@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.ruff_cache/
+# a real health export never enters the repo (D140): the tests build theirs in a temp folder
+Health Connect*.zip
+health_connect_export.db

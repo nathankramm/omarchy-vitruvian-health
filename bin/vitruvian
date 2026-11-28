@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The CLI (§7): bash → the system python3, stdlib only, no bytecode in the plugin folder.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+py=/usr/bin/python3
+[[ -x $py ]] || py=python3
+export PYTHONDONTWRITEBYTECODE=1
+# UTF-8 mode whatever the locale: a non-UTF-8 one failed every verb (round 29, round 24 F8)
+exec "$py" -I -B -X utf8 -c 'import sys; sys.path.insert(0, sys.argv[1]); from vitruvian.cli import main; sys.exit(main(sys.argv[2:]))' "$here/python" "$@"

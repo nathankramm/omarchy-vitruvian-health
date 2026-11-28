@@ -1,0 +1,292 @@
+# Changelog
+
+What changes for you, newest first.
+
+## 0.1.0 "Eloise" (2026-11-28)
+
+The first release.
+
+- The perfect male body for your height: one fixed shape, defined at 1.80 m and scaled
+  exactly (13.5% body fat, FFMI 22 at 1.80 m, waist 0.445 × height, every other
+  tape site derived using the U.S. Army's ANSUR II proportions).
+- A guided check-in with a tape and a scale, measured the way the ideal was measured,
+  and a quick weigh-in from the bar: click the figure, type today's weight and press Save.
+  Next checks a site and moves on. A reading typed but not yet entered is saved by "Save what's done and stop" or
+  Esc too, or named as not saved. Everything is saved at the end, or as soon as you leave the check-in
+  another way (a tab, Add a document, closing the window), as Esc does, by a process of its own, so closing the
+  window never cuts it short and a shell restart keeps what you entered; a reading that still waits for you to confirm
+  it is kept for Start check-in, and the notice says why, and saved under the day you took it whether you confirm it
+  or fix it, the check-in saying so beside its box ("Taken on Oct 15: it is saved under that day."); a site you fix
+  after part of a check-in was saved is saved as you fixed it, or waits; Definitions and ‹ Back return
+  to the same site. Any site in the side list opens with a click, and a site you already entered can be fixed first:
+  click it or press ‹ Previous; it reopens with its readings in their own unit. Your answer to "Press Enter to keep
+  it." or "Is that 91 lb or 91 kg?" belongs to that one reading: a reading you change is asked about again, and so is
+  one you reopen when you press Enter on it (Tab leaves it as it was); no way out saves a reading you didn't answer
+  for as it reads, so a reading Esc can't save waits for Start check-in too. A reading kept for Start check-in is saved under the day you took it. Up and Down move exactly one
+  site, Enter and Next go on to the next site that still needs a reading, and Left and Right move between readings.
+  The fitness tests (push-ups, one-leg stand, sit-to-stand) join it until done once, then every 13 weeks, or start any
+  time from Health's "Start fitness tests" ("Due Jan 3, 2027"); leave a box
+  empty when you skip one. A first weight that doesn't fit your height in the unit typed asks "Is that 82 lb or
+  82 kg?" before it is saved, and so does a later one that reads as your last in the other unit; a weight far from
+  your last asks first however long ago that was. Two tape readings apart by more than the rule allows say exactly
+  that much ("more than 0.47 in"). "199.8 lbs" and "199,8" are read as typed; "90.6 kg" in a box in lb asks for lb.
+- Your waist against its ideal first, then fat to lose, muscle to build and every
+  site against its ideal, each saying whether it is measured or estimated and which way is good ("3.3 in over",
+  "0.8 in under"). Muscle above the ideal stays: fat to lose and the weight ideal are then 13.5% of your own body.
+  With your weight under its ideal and fat to lose, one line says the gap is fat against muscle, not weight.
+- No schedule: the ideal is a lifelong goal.
+- **Definitions**: a reference in the window for every number, what it is, why it is
+  tracked, where its ideal comes from and how to measure it, one line per number until you
+  click it; click a number's name on Body or Health to open its entry. ‹ Back stays above the list, and Esc
+  does the same. Each entry gives the
+  ideal at your height first, the units you can use and where a value comes from. It also says what
+  "reps in reserve" means, with its evidence in the README, and "seconds in reserve", energy use and the talk test too.
+- **Add a document**: any health document (a lab report, a visit note, a photo of paper, many
+  pages), or type a reading ("BP 128/82 this morning"); your agent reads it and sends Vitruvian only the
+  values it tracks. Add a document says once what your agent sees: Vitruvian asks for no name, address or ID
+  numbers, but a document is read whole, your name included, with two ways to share less. "How to export
+  Apple Health, Health Connect or WHOOP ›" opens the same steps as onboarding (send export.zip by LocalSend, or a
+  cloud or USB drive; Health Connect.zip from the cloud drive Android saves it to; WHOOP's from its app's Data Export,
+  the zip it emails you; then drop it or Add it), and "What Vitruvian reads ›" opens Definitions at Labs. One document
+  goes at a time: while your agent reads one, the next waits, and no file's name reaches the agent's instructions; an
+  agent's note that names a link or a command is refused and never shown. What passes Vitruvian's checks saves itself ("Added 7
+  values from your Oct 17 lab report · Undo"); a value that changed a lot since last time (on the
+  converted values: a different unit alone is fine) waits in Review for one click on "Confirm" ("check it
+  was read right"; "Confirm all" saves two or more at once, or "Confirm 3 of 5" when some wait for a Fix), and so
+  does a saved value your agent changes later, until you confirm it, and a row whose own label names another value
+  than the metric it was sent as ("HDL CHOLESTEROL" as LDL-C, "Hip circumference" as the waist, "Goal weight" as a
+  weight). Fix closes with Cancel or Esc, and a fix that
+  reads right is saved at once; Discard asks first, in place, and ends the request. A date that reads both ways
+  round (11/05/2026) is asked once for the document, and a month by name reads as itself. A file dropped on the window
+  asks first, as Add does. The list of files is headed by its
+  folder ("In ~/Downloads"), wrapped when the path is long. A stored copy stays while a value from it counts and goes a
+  day after nothing reads it. Records lists what was added, dated
+  and grouped (date · count · file name), with Remove for each document, asked in place and undone
+  with Restore for a day after, on any tab (rows that waited in Review come back too, even after another Add), and
+  exports your record: "Copy for your agent" (Markdown on the clipboard) and
+  "Save PDF" (~/Documents/Vitruvian; "Saved · Open folder ›" beside the button). Good news is in the
+  normal color, and the attention color is kept for problems. The PDF holds Your details, Labs, Daily, Fitness and
+  Body, then the Tape table, the last results of each lab and each measure you took more than once at your latest
+  and first check-ins, under the plan's header; it is one page when your record fits, a long table breaks between
+  rows, and no cell is cut. **Back up** saves your record as one zip in Documents and says where; **Restore from a
+  backup** shows what a backup holds and asks before it replaces your record, keeping the one it replaces as a
+  backup beside it; a value waiting in Review, and a check-in reading waiting for Start check-in, are kept whole in
+  both, and a restore that leaves one behind names it. Your data names the folder your record is in as you'd type it
+  (~/.local/share/vitruvian), whole on one line. While your agent may still write into the folder,
+  Back up, Restore and Delete everything wait and say how to end it (close its terminal, or Stop waiting), and a
+  terminal that already closed holds nothing. Vitruvian keeps 17 labs,
+  each with at least two peer-reviewed sources (Definitions and the README list them): the
+  lipids, ApoB, Lp(a), hs-CRP, fasting glucose, HbA1c, ALT, total testosterone, TSH, ferritin,
+  hemoglobin, eGFR and vitamin D. Glucose counts only when the report says fasting (the test name
+  or its fasting field); a plain glucose is left out.
+  An Apple Health export (export.zip), an Android Health Connect export (Health Connect.zip) or a WHOOP
+  export is read by Vitruvian itself: weight, height, waist (Apple), blood pressure, resting heart rate, HRV
+  (WHOOP's and Health Connect's as RMSSD, Apple's as SDNN, never mixed; HRV another app wrote into Apple Health
+  waits in Review: Confirm, or "This is RMSSD" when that app reports RMSSD, and a day you discard isn't asked again), VO₂ max, steps and sleep (WHOOP's naps left out); never body fat or lean mass from a scale. An Apple export is found in any zip layout, and one bad
+  character an app wrote in it no longer fails the import. A crafted export that unpacks to far more than it holds
+  (a database whose rows reuse its own pages, entries that share one file, gigabytes of padding) is refused with a
+  plain line, before it fills memory or the disk. Any other zip
+  is opened safely: an export inside goes
+  to its importer, or its documents and data go to your agent together; what it holds and Vitruvian didn't add is
+  named ("Not added from labs.zip: IMG_0001.heic, IMG_0002.heic, IMG_0003.heic and 3 more (Vitruvian can't read
+  that file type)."), and a zip with nothing Vitruvian tracks says so. An iPhone's HEIC photo is named with the way on, and a
+  document over 100 MB is refused. Drop several files at once and they are all added, or the window says which weren't. Each import has
+  Remove and Restore in Records, one line per source with its runs behind its Show all ("Apple Health · last import
+  Nov 11 · Show all (2) ›").
+- **Make a plan**, on demand: fill in Your setup once on the Plan tab (Gym or Home,
+  equipment, days, limits, experience). A gym uses the standard gym list; "Edit gym equipment ›"
+  changes it, and the Plan tab's line lists only what you changed ("Gym: Example Gym, Springfield
+  · standard equipment without rower"). "other" takes a line of your own ("GHD, landmine"). Your agent writes a plan from
+  your record and Your setup and asks you nothing. With a named gym it may look up the gym's site and
+  add one line about equipment Your setup doesn't list, but it plans only with what Your setup has; it may
+  use your "other" items, naming each and the joints it loads. What it reads carries your
+  whole index: every measurement, the fitness tests, each lab with its role and evidence note,
+  what changed since your last plan and your age. After the plan is ready its terminal stays open:
+  reply there with anything the plan should know, and the agent rewrites it through the same check.
+  The Plan tab lays the plan out as its PDF does: "DAY 1" and the day's title, numbered rows with the sets and reps
+  in bold in one column, rest and reserve a size smaller, then a smaller gray line with only the equipment the name
+  doesn't already say and your agent's note; where the window is wide enough for every row, each exercise is one line
+  of three columns, and where one row wouldn't fit, rest and reserve go under every name. Progression's kinds stand
+  in a bold column and the habits are plain paragraphs. A line
+  joined by " · " (Your setup's, a citation list) breaks only between its pieces.
+  With the pointer on an exercise's row, or Tab on it, "Not at my gym" (or "Don't have this" at home) shows past its
+  sets and reps and takes that equipment out of Your setup (where its own column would cost the plan its second
+  column, it shows under the row's rest and reserve instead); then "Your setup changed · Rewrite plan ›" makes a new plan in one click.
+  An eGFR under 60, or a lab's "<60", keeps protein moderate (0.8 g per kg of your ideal weight) and
+  says why. The food line gives protein per meal, and one daily calorie figure from your intake range when
+  there is fat to lose ("about 2,800 kcal a day"; with none to lose it may name one or none): with fat to
+  lose under a waist priority, up to 500 kcal under the middle of your energy estimate; otherwise the estimate
+  itself. Definitions says what it is and lists its sources. Under Progression your agent writes one
+  line for each kind of exercise the plan holds, "Lifts:", "Bodyweight:", "Holds:", "Cardio:", each saying when
+  and by how much (add 5 lb, add 1 rep, add 5 s, the next dumbbell), with room for what to do after two
+  sessions short and at your heaviest weight; what a short set changes is said once, for every kind. At home
+  the line says what happens at the heaviest weight Your setup lists, and at a gym it names no ceiling unless
+  Your setup lists one. A habit serves the plan's focus and adds what the days and Food don't already say, or
+  there is none. Your agent treats every value as current, and it's yours to update what looks old: a date
+  turns the attention color past twice its normal retest (14 days for a weigh-in, 28 for a check-in, 182 for a
+  fitness test, 12 months for each lab), in the window and the PDF, and bold in Copy for your agent. Where the
+  screen would otherwise mislead, it says so in words: a late check-in reads "Overdue since Nov 19", an old weight
+  "from Nov 6", and a scan past 28 days names itself as the reason the body fat is now the estimate.
+  A "Consider checking with your doctor." line shows beside your plan for as long as it holds, and a
+  plan can't argue with it. A plan needs a waist, and one more than 28 days old with a check-in due
+  asks for that first ("Make a plan waits for a current waist: check-in today · Start check-in ›", or "a current
+  weight: weigh in today" when the weigh-in is what is old); before your
+  first weigh-in it says so with the same link. If your record moves while the plan is written (a stop, a
+  kidney result, a new priority, Your setup), the plan is refused and your agent starts again. The
+  Checked line claims only what is exactly true: "Checked by Vitruvian: each exercise's equipment is in your setup · the
+  calorie and protein figures stated are in your ranges", never a limit, a cap or a hold, and none shows under a stop
+  or after Your setup changes. An exercise named for gear your setup lacks ("Incline …", "Trapbar …", "… or SkiErg") is
+  refused, and so is that gear in an exercise's load, workaround or bad-weather line ("Use the leg extension instead");
+  when a name says more than its own, or a line says more than gear Vitruvian checks, the body and how the lift is
+  done, the equipment part is left off the line and Not checked counts those names and lines; "1k" is read as 1,000
+  kcal, a protein figure a meal is counted across its meals, one said at a meal by its name ("at dinner") is held to
+  a meal's range, and every field is read for them. No list of words covers what a plan can say, so wherever you have Limits, a doctor's
+  cap or a hold (16 and 17, a lean waist or a BMI under 18.5, an eating disorder, the kidney cap, a blood pressure or
+  lab line, a weight-loss or resting heart rate line, no cut at or under your ideal weight, or a sentence of your
+  experience note that names a body part or a word Vitruvian doesn't read as training or a preference), one line in the attention color, on the tab, the plan's PDF and plan-check's answer, says "Vitruvian
+  refused what it could read against these. Read your plan against them yourself:" and names each, Limits in your own
+  words. plan-check still refuses every plan it reads breaking one, in any field it shows, the day names and
+  Progression too, and it refuses a plan whose words it reads as naming Vitruvian or claiming a check or a safety
+  of its own ("limits ✓", "safe for your knee", "Checked by Vitruvian", "risk-free", "fits your limits", "your knee is
+  spared"), in the wordings its lists hold: a line under "Written by your agent" is your agent's word. Everything your agent wrote sits under "Written by your agent";
+  Vitruvian's own lines sit apart under "From Vitruvian", above the plan on the tab and in their own block on the PDF. A heart device, Long QT
+  or a doctor's "no exercise" stops the plan with the doctor line, and an order to keep your weight or to limit protein
+  that Vitruvian can't put a figure on means no figure at all. The first Make a plan starts nothing while Limits holds
+  words Vitruvian can't read, so you can reword them first. A Limits phrase the rules can't read ("Knee surgery 6 weeks ago", a
+  stiff neck) is named under the box: "Vitruvian can't read: stiff neck.".
+  Limits reads a muscle as the joints it crosses ("hamstring"), a move it rules out as a ban ("No jumping",
+  "Nothing overhead": every exercise that does it is left out, whatever its workaround), every exercise a list rules
+  out ("No running, jumping or deadlifts"), every load cap, each with its own
+  exercise ("No more than 100 lb deadlifts and 20 lb overhead"), and a side for each phrase; a weight you say you
+  lift is no cap ("I can deadlift 300 lb but no squats"). A workaround must say what it spares, never just a side and
+  never to push through it, and the plan's own exercise names and the summary are held to Limits too. A lift or carry
+  that loads the spine (a front squat, a lunge, a leg press, a carry) loads the lower back. Under a doctor's cap every
+  loaded lift states its weight, and gear whose own weight isn't known (a trap bar, a Smith machine, a leg press, a
+  sled) is left out. Under the box Your setup says what it read ("Limits read: left shoulder") and, in the attention
+  color, what it can't ("Vitruvian can't read: blood thinners."). A symptom in Limits, in plain words too ("my chest hurts when I
+  run", "passing out", "out of breath", "my heart skips beats"), a heart condition (a past heart attack, a stent,
+  AFib, a heart valve), pregnancy or an organ transplant is never read as a body part: the plan says only "See your doctor before starting." and the stop's line ends
+  "Remove it from Limits when your doctor clears you.", and the bar shows it; one you say you don't have ("No chest
+  pain") or your doctor cleared ("cleared by my cardiologist") stops nothing; a clearance counts only from a
+  clinician, for exercise, and never for a symptom that came after it. A lab in the range that defines a disease
+  stops the plan the same way: an eGFR under 15, an HbA1c of 6.5% or more, a fasting glucose of 126 mg/dL (7.0 mmol/L) or more, a hemoglobin
+  under 8.0 g/dL. An eating disorder in Your setup keeps your weight steady: no calorie figure and no fat-loss talk. An address or an ID
+  number is left out of what you type, and Vitruvian says so ("An address was left out of Limits."); "max 20 lb
+  per Dr Lee" and "2 knee surgeries along the way" stay, "12 Oak Dr Austin" goes, and so does an ID number your agent copies into a value's label; the
+  README lists exactly the forms it catches. Every plan is kept, even two in a day, and a value you fixed
+  in Review shows as you fixed it; Fix opens with your last fix, so a second fix never goes back to the misread
+  value, and a body fat with no DEXA or BodPod named waits in Review. When your height or another number a plan rests on changes, the Plan tab
+  says "Your numbers changed · Rewrite plan ›". While a plan is made, one line names your agent and its
+  terminal window; with an agent whose terminal Vitruvian can't see, the line says it waits, with Stop waiting at
+  once. The moment the plan passes, the Plan tab shows it with one line beside Make a plan, "Your plan is
+  ready. You can close Claude's window.", until you next act or for 20 seconds. If your agent's window closes with no
+  plan back, the tab says so within a minute and offers a "Stop waiting for this plan" button; a plan still being
+  written offers it after 15 minutes. Make a plan with nothing changed since your plan was written starts nothing and
+  says so. An Add whose window closes says your agent didn't answer, and Test it fails, within a minute; an import
+  that stops says so at once. A plan and a document never run at once. A plan with fewer days than Your setup allows says so ("3 of your 4 days"). Your setup asks what you own, not your heaviest: "Weights you have" takes
+  a list ("35, 53, 75", exactly those) or a range ("5–50", adjustable), in your own units, and a plan can't
+  state a weight you don't have. A saved top weight becomes a list of that one weight. "Save plan as PDF", beside
+  Make a plan once a plan has passed, puts it in ~/Documents/Vitruvian on one narrow page as tall as the plan, for your
+  phone or the printer, laid out as a business would hand it to you: the app's mark and name, "Training plan" and the
+  date, each day under a band ("DAY 1 Upper body", its minutes on the right), its exercises as numbered rows with the
+  sets and reps on the right and your agent's notes under them, then Progression, Habits and Food together and any
+  doctor line in a block of its own. No page is numbered; the tab's own Checked line closes the plan, in words. Both PDFs
+  carry their own typeface and colors, so they look the same on any machine.
+  Vitruvian checks every
+  exercise against your equipment, refuses what it reads breaking your limits, states sets, reps, rest and effort for each, counts an
+  interval's whole rounds for you and says the time they take ("12 min · 3 rounds of 2 min hard, 2 min easy"), fits
+  every session in your minutes, a habit tied to it included ("After lifting, walk 20 minutes"), keeps isolation work off a measurement already over its ideal,
+  and checks every number and every word before it shows: a number must appear in your record or Your
+  setup, with that same unit, and a number named for a measurement must be that measurement's own. The
+  bar shows only your index, waist first; Vitruvian never tracks the plan or reminds you about it.
+- **Daily ideals**, each judged on your 30-day average, never one day: resting heart rate at most
+  60 bpm, blood pressure under 120/80, sleep 7 to under 9 hours, steps at least 8,000; HRV is
+  compared only with your own trend from the same device. Health › Daily shows the 30-day average,
+  the date of your newest reading and the ideal, marked ✓ when you meet it, in the same three
+  columns as Fitness and Labs; Definitions and the README give the
+  studies. A resting heart rate averaging 30 bpm or less says "Consider checking with your doctor."; sleep averaging
+  9 h or more gets a neutral line.
+- **Onboarding** asks your height and your birth year, offers a first check-in, then says what your agent is and
+  how to bring in Apple Health; the first check-in returns to those steps, and the tabs show once it ends. A button
+  that waits says what it waits for ("Next waits for a year from 1900 to 2026."). Closed partway, Body offers
+  "Finish setup ›" until its last step.
+- **Your details**: onboarding says which units it uses and where to change them, then asks your height and your
+  birth year (year only). Change either
+  from the right-click menu or by clicking your height under Body's table; a new height is a new
+  entry and every ideal follows it.
+- **The hover is always the same**: your waist line, then Weight, Waist and Body fat (with what
+  measured it, or "estimate from your waist on May 3"), then your next check-in, 14 days after your waist. Every measurement is on Body.
+- **What a button did shows beside it**: "Saved · Open folder ›", "Copied", "Your check-in is saved." or why
+  it couldn't, on the button's own line, and nothing above it moves; the line under the window's header is
+  kept for the tabs and the window itself. Every paragraph wraps at about 86 characters, a section at one
+  width, a list's lines hang clear of their bullet, and no line starts with a " · ". Plan's three actions
+  (Make a plan, Save plan as PDF, Edit setup) share one line. Tables keep a space before each column, a
+  column with nothing in it yet doesn't show, and nothing is cut at a half-width window.
+- **Every Omarchy theme reads clearly.** Where a theme's own colors fall short, Vitruvian moves just that color
+  toward white on a dark theme or black on a light one, as it always did for the attention color: a box's hint and the
+  edge of a box or button reach 3:1 against the window, and a link under the pointer, the selected tab's name and a
+  button's label 4.5:1. Everywhere else the theme's own colors stay.
+- **Zoom the window**: Ctrl + (or Ctrl =) and Ctrl − zoom it in steps of 10% from 80% to 150%, and Ctrl 0 sets it
+  back to 100%; the zoom is remembered, every view keeps its layout at each step, at Omarchy's own text size too; where a
+  window is too narrow or too short for a step it is held lower, down to 80%, and says so; the bar and the PDFs keep their size. Definitions names the keys.
+- Body, Health, Plan and Records in one window; every view scrolls as far per wheel notch as
+  Omarchy's launcher and follows your fingers on a touchpad. Your record stays in one folder on your
+  computer (what your agent reads goes to its provider; a PDF or a backup goes only where you save it, and the PDF's
+  print reaches no network), and Delete everything removes it in one step, a half-written copy included.
+- Safe for a real person: a man is cut only when both his weight and his waist are over their ideals; under his
+  ideal weight, whatever his waist, the plan builds muscle at a steady weight, and no calorie range goes under your
+  resting energy. Vitruvian is for ages 16 and up, counted as the youngest
+  your birth year allows; at 16 and 17 a plan never cuts, names no calorie figure and works on strength and fitness,
+  and Body says the ideal is a grown adult's. A blood pressure above 180/120 keeps its stop until a week of readings, on
+  at least 3 days, follows it, never on one lower reading; one at or over 160/100 says "See your doctor soon.";
+  Health and the bar flag it, and the Plan tab and its PDF then show only the doctor line. At 160/100 a plan
+  keeps every lift 2 reps short of failure, cardio steady and the breath never held; under any doctor line or a gate
+  lab outside its range no effort goes all out. An eGFR under 30 says "See your doctor soon.". A doctor's cap in Limits ("no lifting
+  over 20 lb") is the plan's top weight, named in every step; a load counts every weight it says ("two 10 lb
+  dumbbells per hand" is 40 lb), and a line that could break the cap in words Vitruvian can't read whole is refused. Progression lines are checked like every other line. The weight-loss doctor line shows
+  unless your plan is a cut. A lab's range is kept only as numbers and units, and read with its unit or a decimal comma. Plans never advise
+  laxatives, purging, going without water, fasting in any words, skipped meals, fat burners, painkillers, stimulants,
+  smoking, stopping a medicine, skipping the doctor, a second session or no rest day, or any supplement, drug or
+  peptide; under the kidney cap a per-meal protein figure says how
+  many meals; a new lifter keeps 2 reps in
+  reserve; a low hemoglobin or heart-rate line holds the intensity (with no range on the report, hemoglobin reads against 13.0
+  g/dL and TSH against 0.45–4.5 mIU/L); a loss figure is your own fat to lose.
+- You always know what's running: one line under the header says "Importing export.zip · 45%", with **Stop import ›**
+  beside it, or "Claude is
+  reading lab-report.pdf in a terminal window · 2 min", then what it did ("Imported 312 new values", or why
+  nothing was new), and the bar's figure pulses while anything runs. An engine failure says what kind it is and
+  where its log is, and a failed import says why. The Plan tab has one layout: Your setup on top, the plan's focus
+  one of its lines and a faint rule under it across the whole plan, each day's rule across its column, every training day down the first column, and Progression, Habits, Food
+  and Summary in a reading column beside them that stays in view while the days scroll (and scrolls on its
+  own when it is taller than the window). Only a window too narrow to keep every exercise on one line beside it (half
+  a screen, say) shows one column: the days, then the rest. A long plan opens, and takes a step of the zoom, a day at
+  a time, so the window never holds up the shell.
+- Sleep from two devices: each night keeps its own source, so a switch from Oura to WHOOP just works; resting
+  heart rate and HRV take one source a day too, the device with more days of it whatever order you add them in,
+  and a device's own import beats the same day read from a document; Health names the device that counts on such days,
+  and one blood-pressure reading two exports both hold counts once. An HRV
+  more than 60 days old shows its date in the attention color. Records says when a line of your record can't be read
+  and is left out; a count written "8.500" waits in Review as 8,500 or 8.5; an estimate says when it counted lean
+  mass only up to an FFMI of 25; Downloads and Documents are your own, wherever your desktop keeps them; and a Data
+  folder you chose keeps its own permissions, and one Vitruvian can't open says so instead of starting setup again.
+  Remove and Discard delete the document's
+  stored copy (after Remove's day, the agent's note and labels go with it, a zip's too; your record never keeps a label
+  as written, and of a value only a plain number and unit as written), the banner's Undo asks first and can be restored, and Delete everything deletes only
+  Vitruvian's own files, a stopped print's page included, and says what stays, your agent's own history included.
+  Every job's agent starts in one folder, so an agent that asks whether to trust its folder asks once.
+- The plan you see is checked every time it is shown: a plan that no longer passes, or one an agent wrote straight
+  into Vitruvian's folder, shows "Your plan doesn't pass Vitruvian's check now. · Rewrite plan ›" instead, one in an older format shows
+  nothing of itself, and a plan file's own lines (a kidney line, a warning) are never shown: the record's are. For a
+  16- or 17-year-old, someone with an eating disorder or a BMI under 18.5, under a kidney protein cap, a 160/100 line,
+  a doctor's load cap, a protein ceiling or "not to lose weight", a plan whose words Vitruvian can't read whole is
+  refused, never passed with a note, and so is a line in another script; a BMI under 18.5 gets no
+  calorie figure, no fat to lose in the brief and a doctor line on Body; a hemoglobin or TSH out of range holds the plan's effort as 160/100 does; at 16 or 17 a lift keeps
+  2 reps in reserve. A waist over twice its ideal for your height asks before it is kept, and once kept the plan is a
+  doctor line. A waist past its 28 days asks for a check-in even when another site was measured since.
+- What you type in the window reaches the engine privately, never on a command line; a dropped file's name stays
+  in Vitruvian's own record, never in what your agent reads; a Japanese zip's file names read whole. On a gray theme
+  the attention lines are bold too; the window fits a small screen's free height and, opened from Omarchy's menu,
+  keeps your Units and Data folder; and while a job runs the window watches its files instead of reading the record
+  every 2 seconds.
+
+0.1.0 is named for my daughter, Eloise, born the week it shipped.

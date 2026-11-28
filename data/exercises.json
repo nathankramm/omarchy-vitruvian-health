@@ -1,0 +1,2634 @@
+{
+ "about": "The exercise catalog (D126): every exercise a plan may use, with the equipment it needs, the body parts it loads, and whether it is outdoors. plan-check takes equipment and loads from here, never from the agent. targets is the tape site an exercise mainly trains (null when none) and isolation says it trains that site alone (D131): plan-check keeps isolation work off a site over its ideal. kind is lift (sets, reps, rest, reps in reserve), hold (sets, seconds, rest, seconds left) or cardio (minutes and effort) (D137, D147). no_rir marks a lift where reps in reserve mean nothing. moves are the moves a Limits line can rule out that the exercise does, whatever its name says: a ski erg and a swim go overhead (round 33, H3).",
+ "exercises": [
+  {
+   "id": "barbell_back_squat",
+   "name": "Barbell back squat",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_front_squat",
+   "name": "Barbell front squat",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "upper_back",
+    "wrist",
+    "lower_back",
+    "elbow",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_box_squat",
+   "name": "Barbell box squat",
+   "equipment": [
+    "barbell_rack",
+    "bench_flat"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_deadlift",
+   "name": "Barbell deadlift",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "knee",
+    "hand",
+    "elbow",
+    "wrist",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_rdl",
+   "name": "Barbell Romanian deadlift",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_bench_press",
+   "name": "Barbell bench press",
+   "equipment": [
+    "barbell_rack",
+    "bench_flat"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_incline_press",
+   "name": "Barbell incline bench press",
+   "equipment": [
+    "barbell_rack",
+    "bench_incline"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_overhead_press",
+   "name": "Barbell overhead press",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "lower_back",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_row",
+   "name": "Barbell bent-over row",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "upper_back",
+    "lower_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_hip_thrust",
+   "name": "Barbell hip thrust",
+   "equipment": [
+    "barbell_rack",
+    "bench_flat"
+   ],
+   "loads": [
+    "hip",
+    "lower_back",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_lunge",
+   "name": "Barbell reverse lunge",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_curl",
+   "name": "Barbell curl",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_floor_press",
+   "name": "Barbell floor press",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "chest",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "trap_bar_deadlift",
+   "name": "Trap-bar deadlift",
+   "equipment": [
+    "trap_bar"
+   ],
+   "loads": [
+    "hip",
+    "knee",
+    "lower_back",
+    "hand",
+    "elbow",
+    "wrist",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "trap_bar_carry",
+   "name": "Trap-bar carry",
+   "equipment": [
+    "trap_bar"
+   ],
+   "loads": [
+    "hand",
+    "upper_back",
+    "shoulder",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "forearm_flexed",
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "db_bench_press",
+   "name": "Dumbbell bench press",
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_incline_press",
+   "name": "Dumbbell incline press",
+   "equipment": [
+    "dumbbells",
+    "bench_incline"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_floor_press",
+   "name": "Dumbbell floor press",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "chest",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_shoulder_press",
+   "name": "Dumbbell shoulder press",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "lower_back",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_lateral_raise",
+   "name": "Dumbbell lateral raise",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "db_rear_delt_fly",
+   "name": "Dumbbell rear-delt fly",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "shoulder",
+    "upper_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "db_one_arm_row",
+   "name": "One-arm dumbbell row",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "upper_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_chest_supported_row",
+   "name": "Chest-supported dumbbell row",
+   "equipment": [
+    "dumbbells",
+    "bench_incline"
+   ],
+   "loads": [
+    "upper_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_goblet_squat",
+   "name": "Dumbbell goblet squat",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_split_squat",
+   "name": "Dumbbell split squat",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_bulgarian_split_squat",
+   "name": "Dumbbell Bulgarian split squat",
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_lunge",
+   "name": "Dumbbell reverse lunge",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_step_up",
+   "name": "Dumbbell step-up",
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_rdl",
+   "name": "Dumbbell Romanian deadlift",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "db_hip_thrust",
+   "name": "Dumbbell hip thrust",
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "loads": [
+    "hip",
+    "lower_back",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "db_curl",
+   "name": "Dumbbell curl",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "db_hammer_curl",
+   "name": "Dumbbell hammer curl",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "db_triceps_extension",
+   "name": "Dumbbell overhead triceps extension",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "db_calf_raise",
+   "name": "Dumbbell calf raise",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "ankle",
+    "foot",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "calf",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "db_farmer_carry",
+   "name": "Dumbbell farmer carry",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "hand",
+    "upper_back",
+    "shoulder",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "forearm_flexed",
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "db_suitcase_carry",
+   "name": "Dumbbell suitcase carry",
+   "equipment": [
+    "dumbbells"
+   ],
+   "loads": [
+    "hand",
+    "lower_back",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "db_pullover",
+   "name": "Dumbbell pullover",
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "loads": [
+    "shoulder",
+    "chest",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "kb_swing",
+   "name": "Kettlebell swing",
+   "equipment": [
+    "kettlebells"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "hand",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "upper_back",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "kb_goblet_squat",
+   "name": "Kettlebell goblet squat",
+   "equipment": [
+    "kettlebells"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "kb_deadlift",
+   "name": "Kettlebell deadlift",
+   "equipment": [
+    "kettlebells"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "kb_press",
+   "name": "Kettlebell press",
+   "equipment": [
+    "kettlebells"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand",
+    "lower_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "kb_row",
+   "name": "Kettlebell row",
+   "equipment": [
+    "kettlebells"
+   ],
+   "loads": [
+    "upper_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "kb_carry",
+   "name": "Kettlebell carry",
+   "equipment": [
+    "kettlebells"
+   ],
+   "loads": [
+    "hand",
+    "upper_back",
+    "shoulder",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "forearm_flexed",
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "kb_turkish_getup",
+   "name": "Kettlebell Turkish get-up",
+   "equipment": [
+    "kettlebells"
+   ],
+   "loads": [
+    "shoulder",
+    "hip",
+    "wrist",
+    "elbow",
+    "hand",
+    "lower_back",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_row",
+   "name": "Seated cable row",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "upper_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_face_pull",
+   "name": "Cable face pull",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "shoulder",
+    "upper_back",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_fly",
+   "name": "Cable fly",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_pressdown",
+   "name": "Cable triceps pressdown",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_curl",
+   "name": "Cable curl",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_pull_through",
+   "name": "Cable pull-through",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_woodchop",
+   "name": "Cable woodchop",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "lower_back",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand",
+    "hip"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "cable_lateral_raise",
+   "name": "Cable lateral raise",
+   "equipment": [
+    "cable_stack"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "leg_press",
+   "name": "Leg press",
+   "equipment": [
+    "leg_press"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "lat_pulldown",
+   "name": "Lat pulldown",
+   "equipment": [
+    "lat_pulldown"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "upper_back",
+    "wrist",
+    "hand"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "machine_chest_press",
+   "name": "Machine chest press",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "machine_shoulder_press",
+   "name": "Machine shoulder press",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "machine_row",
+   "name": "Machine row",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "upper_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "leg_extension",
+   "name": "Leg extension",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "knee",
+    "ankle"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "leg_curl",
+   "name": "Machine hamstring curl",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "knee",
+    "ankle"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "machine_calf_raise",
+   "name": "Machine calf raise",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "ankle",
+    "foot",
+    "shoulder",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "calf",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "hip_abduction",
+   "name": "Hip abduction machine",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "hip"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "back_extension",
+   "name": "Back extension",
+   "equipment": [
+    "machines_other"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "ankle"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "push_up",
+   "name": "Push-up",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "wrist",
+    "elbow",
+    "hand",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "incline_push_up",
+   "name": "Incline push-up",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "wrist",
+    "elbow",
+    "hand",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "bodyweight_squat",
+   "name": "Bodyweight squat",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "bodyweight_lunge",
+   "name": "Bodyweight reverse lunge",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "glute_bridge",
+   "name": "Glute bridge",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "plank",
+   "name": "Plank",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "lower_back",
+    "shoulder",
+    "elbow"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "side_plank",
+   "name": "Side plank",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "shoulder",
+    "hip",
+    "elbow",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "dead_bug",
+   "name": "Dead bug",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "lower_back",
+    "hip"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift",
+   "no_rir": true
+  },
+  {
+   "id": "bird_dog",
+   "name": "Bird dog",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "lower_back",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand",
+    "hip",
+    "knee"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift",
+   "no_rir": true
+  },
+  {
+   "id": "wall_sit",
+   "name": "Wall sit",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": true,
+   "kind": "hold"
+  },
+  {
+   "id": "calf_raise",
+   "name": "Bodyweight calf raise",
+   "equipment": [
+    "bodyweight"
+   ],
+   "loads": [
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "calf",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "pull_up",
+   "name": "Pull-up",
+   "equipment": [
+    "pullup_bar"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "upper_back",
+    "hand",
+    "wrist"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "chin_up",
+   "name": "Chin-up",
+   "equipment": [
+    "pullup_bar"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "upper_back",
+    "hand",
+    "wrist"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "hanging_knee_raise",
+   "name": "Hanging knee raise",
+   "equipment": [
+    "pullup_bar"
+   ],
+   "loads": [
+    "shoulder",
+    "hand",
+    "hip",
+    "elbow",
+    "wrist",
+    "lower_back"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "dip",
+   "name": "Dip",
+   "equipment": [
+    "dip_station"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "chest",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "inverted_row",
+   "name": "Inverted row",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "upper_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "band_row",
+   "name": "Band row",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "upper_back",
+    "elbow",
+    "shoulder",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "band_pull_apart",
+   "name": "Band pull-apart",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "shoulder",
+    "upper_back",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "band_press",
+   "name": "Band chest press",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "band_overhead_press",
+   "name": "Band overhead press",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "band_squat",
+   "name": "Band squat",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "band_good_morning",
+   "name": "Band good morning",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "band_curl",
+   "name": "Band curl",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "band_pressdown",
+   "name": "Band triceps pressdown",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "biceps_flexed",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "band_lateral_walk",
+   "name": "Band lateral walk",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "band_face_pull",
+   "name": "Band face pull",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "shoulder",
+    "upper_back",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "band_lateral_raise",
+   "name": "Band lateral raise",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "band_lat_pull",
+   "name": "Band lat pull",
+   "equipment": [
+    "bands"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "upper_back",
+    "wrist",
+    "hand"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "shoulders",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "barbell_calf_raise",
+   "name": "Barbell calf raise",
+   "equipment": [
+    "barbell_rack"
+   ],
+   "loads": [
+    "ankle",
+    "foot",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "calf",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "rower_steady",
+   "name": "Rower, steady",
+   "equipment": [
+    "rower"
+   ],
+   "loads": [
+    "knee",
+    "lower_back",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "rower_intervals",
+   "name": "Rower intervals",
+   "equipment": [
+    "rower"
+   ],
+   "loads": [
+    "knee",
+    "lower_back",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "bike_steady",
+   "name": "Bike, steady",
+   "equipment": [
+    "bike"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "bike_intervals",
+   "name": "Bike intervals",
+   "equipment": [
+    "bike"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "treadmill_walk",
+   "name": "Treadmill walk",
+   "equipment": [
+    "treadmill"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "treadmill_incline_walk",
+   "name": "Treadmill incline walk",
+   "equipment": [
+    "treadmill"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot",
+    "hip"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "treadmill_run",
+   "name": "Treadmill run",
+   "equipment": [
+    "treadmill"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot",
+    "hip",
+    "lower_back"
+   ],
+   "moves": [
+    "run"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "ski_erg",
+   "name": "Ski erg",
+   "equipment": [
+    "ski_erg"
+   ],
+   "loads": [
+    "shoulder",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "swim",
+   "name": "Swim",
+   "equipment": [
+    "pool"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "upper_back",
+    "lower_back",
+    "chest",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "sled_push",
+   "name": "Sled push",
+   "equipment": [
+    "sled"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "elbow",
+    "wrist",
+    "hand",
+    "lower_back",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "sled_drag",
+   "name": "Sled drag",
+   "equipment": [
+    "sled"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "sandbag_carry",
+   "name": "Sandbag carry",
+   "equipment": [
+    "sandbag"
+   ],
+   "loads": [
+    "lower_back",
+    "hand",
+    "upper_back",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "hold"
+  },
+  {
+   "id": "sandbag_squat",
+   "name": "Sandbag squat",
+   "equipment": [
+    "sandbag"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "outdoor_walk",
+   "name": "Outdoor walk",
+   "equipment": [
+    "outdoor_route"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": true,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "outdoor_brisk_walk",
+   "name": "Outdoor brisk walk",
+   "equipment": [
+    "outdoor_route"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": true,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "outdoor_hill_walk",
+   "name": "Outdoor hill walk",
+   "equipment": [
+    "outdoor_route"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot",
+    "hip"
+   ],
+   "moves": [],
+   "outdoor": true,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "outdoor_run",
+   "name": "Outdoor run",
+   "equipment": [
+    "outdoor_route"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot",
+    "hip",
+    "lower_back"
+   ],
+   "moves": [
+    "run"
+   ],
+   "outdoor": true,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "outdoor_intervals",
+   "name": "Outdoor run-walk intervals",
+   "equipment": [
+    "outdoor_route"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot",
+    "hip",
+    "lower_back"
+   ],
+   "moves": [
+    "run"
+   ],
+   "outdoor": true,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "smith_machine_squat",
+   "name": "Smith machine squat",
+   "equipment": [
+    "smith_machine"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "smith_machine_bench_press",
+   "name": "Smith machine bench press",
+   "equipment": [
+    "smith_machine",
+    "bench_flat"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "chest",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "smith_machine_incline_press",
+   "name": "Smith machine incline press",
+   "equipment": [
+    "smith_machine",
+    "bench_incline"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "chest",
+    "hand"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "smith_machine_hip_thrust",
+   "name": "Smith machine hip thrust",
+   "equipment": [
+    "smith_machine",
+    "bench_flat"
+   ],
+   "loads": [
+    "hip",
+    "lower_back",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "hips",
+   "isolation": true,
+   "kind": "lift"
+  },
+  {
+   "id": "box_jump",
+   "name": "Box jump",
+   "equipment": [
+    "plyo_box"
+   ],
+   "loads": [
+    "knee",
+    "ankle",
+    "foot",
+    "hip",
+    "lower_back"
+   ],
+   "moves": [
+    "jump"
+   ],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "plyo_box_step_up",
+   "name": "Plyo box step-up",
+   "equipment": [
+    "plyo_box"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "med_ball_slam",
+   "name": "Medicine ball slam",
+   "equipment": [
+    "medicine_ball"
+   ],
+   "loads": [
+    "shoulder",
+    "lower_back",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "upper_back",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "med_ball_rotational_throw",
+   "name": "Medicine ball rotational throw",
+   "equipment": [
+    "medicine_ball"
+   ],
+   "loads": [
+    "lower_back",
+    "hip",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "med_ball_thruster",
+   "name": "Medicine ball thruster",
+   "equipment": [
+    "medicine_ball"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "hand",
+    "lower_back",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "jump_rope_steady",
+   "name": "Jump rope, steady",
+   "equipment": [
+    "jump_rope"
+   ],
+   "loads": [
+    "ankle",
+    "foot",
+    "knee",
+    "elbow",
+    "wrist",
+    "hand",
+    "lower_back",
+    "hip"
+   ],
+   "moves": [
+    "jump"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "jump_rope_intervals",
+   "name": "Jump rope intervals",
+   "equipment": [
+    "jump_rope"
+   ],
+   "loads": [
+    "ankle",
+    "foot",
+    "knee",
+    "elbow",
+    "wrist",
+    "hand",
+    "lower_back",
+    "hip"
+   ],
+   "moves": [
+    "jump"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "stair_climber_steady",
+   "name": "Stair climber, steady",
+   "equipment": [
+    "stair_climber"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "stair_climber_intervals",
+   "name": "Stair climber intervals",
+   "equipment": [
+    "stair_climber"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "elliptical_steady",
+   "name": "Elliptical, steady",
+   "equipment": [
+    "elliptical"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "elliptical_intervals",
+   "name": "Elliptical intervals",
+   "equipment": [
+    "elliptical"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "battle_rope_waves",
+   "name": "Battle rope waves",
+   "equipment": [
+    "battle_ropes"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "lower_back",
+    "wrist",
+    "hand",
+    "hip",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "battle_rope_slams",
+   "name": "Battle rope slams",
+   "equipment": [
+    "battle_ropes"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "lower_back",
+    "hip",
+    "wrist",
+    "hand",
+    "knee",
+    "ankle",
+    "foot"
+   ],
+   "moves": [
+    "overhead"
+   ],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "cardio"
+  },
+  {
+   "id": "suspension_row",
+   "name": "Suspension trainer row",
+   "equipment": [
+    "suspension_trainer"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "hand",
+    "wrist",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": null,
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "suspension_push_up",
+   "name": "Suspension trainer push-up",
+   "equipment": [
+    "suspension_trainer"
+   ],
+   "loads": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "chest",
+    "hand",
+    "lower_back"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "chest",
+   "isolation": false,
+   "kind": "lift"
+  },
+  {
+   "id": "suspension_split_squat",
+   "name": "Suspension trainer split squat",
+   "equipment": [
+    "suspension_trainer"
+   ],
+   "loads": [
+    "knee",
+    "hip",
+    "elbow",
+    "wrist",
+    "hand",
+    "ankle",
+    "foot"
+   ],
+   "moves": [],
+   "outdoor": false,
+   "targets": "thigh_upper",
+   "isolation": false,
+   "kind": "lift"
+  }
+ ]
+}

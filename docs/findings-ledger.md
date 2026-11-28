@@ -1,0 +1,643 @@
+# Findings ledger: every release review finding, and where it stands
+
+Every finding the four independent release reviews reported, merged across repeats, with where it stands. Built in
+round 34 from its status at **62b8e83** (the last commit of round 32, the commit round 33 reviewed) and updated by
+every round since: a fix round sets each row it closes to FIXED with its commit and test, and a review marks each of its
+findings NEW or REPEAT against this table. Synthetic reproductions only: no row holds a real record. Sources: the four reviews, the fix
+reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `docs/decisions.md` from round 25
+(D212–D299), round 33's verification notes, and `git log` for each fix's commit and test file.
+
+## Totals
+
+| Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
+|---|---|---|---|---|
+| **354** | **353** | **1** | **0** | **103** |
+
+By round of first sighting:
+
+| Round | Rows | FIXED | PARTLY | OPEN |
+|---|---|---|---|---|
+| R24 | 60 | 60 | 0 | 0 |
+| R25, R26 skip lists | 4 | 4 | 0 | 0 |
+| R27 | 56 | 56 | 0 | 0 |
+| R30 | 63 | 62 | 1 | 0 |
+| R31, R32 skip lists | 4 | 4 | 0 | 0 |
+| R33 | 56 | 56 | 0 | 0 |
+| R34b (the owner) | 1 | 1 | 0 | 0 |
+| R35 | 31 | 31 | 0 | 0 |
+| R37 own runs | 3 | 3 | 0 | 0 |
+| R38 | 42 | 42 | 0 | 0 |
+| R39, R39b own runs | 4 | 4 | 0 | 0 |
+| R40 | 21 | 21 | 0 | 0 |
+| R42 | 6 | 6 | 0 | 0 |
+| R44 | 3 | 3 | 0 | 0 |
+
+## How to read it
+
+- **ID:** `R<review round>-<the review's own id>`. An item only in a fix report's Skipped or Left list, and in
+  no review, is `R<round>-S<n>`. `R27-K1` is an item only in round 27's KNOWN list. `R33-C1-4x` covers the
+  extras in round 33's C1-4, whose main finding is R33-M2.
+- **Seen again:** a later review re-raised it, listed it KNOWN, or its recheck found it PARTLY or STILL OPEN.
+  "lists:" names fix reports that carried it as Skipped or Left. "class:" points to a separate row: the same
+  class with a new hole. Only review sightings count toward "repeat sighting" in the totals.
+- **Severity:** the review's rating after the reviewer verified it. Where a merged row's sightings differ, it
+  shows the highest, with the earlier rating in brackets.
+- **Category** (the release rule's):
+  - **record:** loss, corruption or wrong values in the stored record. Also the person's own files deleted, and
+    values they entered silently not saved.
+  - **privacy:** data leaving, or kept, against what is said.
+  - **false claim:** a ✓, "checked" or "Limits checked" shown over something the check never held.
+  - **other:** everything else.
+  - **other†:** a harmful line in free text that the word lists miss, shown under "wording ✓". Round 33 rated
+    this class medium and said it becomes a false claim if "wording ✓" counts as one. That is the owner's call on
+    D174 B8.
+- **Status:**
+  - **FIXED:** the commit(s), then the test file that commit added or changed (`::method` where it is easy to
+    name).
+  - **PARTLY:** what is fixed and what is still open.
+  - **OPEN:** why it was left, in the report's own words where it gave a reason.
+- **Decision:** the D-number(s) that fixed or decided it.
+
+## Round 24 (review of c1a7f0b)
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R24-#1 | A thin man is made to cut; intake range has no floor | R24 | class: R33-A-7 | high | other | FIXED 931ad68, test_lean.py::test_he_holds. D265 made him a recomposition again (R28); 48085d5 restored the hold | D212, D265, D271 |
+| R24-#2 | Any birth year accepted; a 14-year-old gets a deficit | R24 | class: R27-#8 | high | other | FIXED aebf65c, test_ages.py::test_a_15_year_old_is_refused | D213 |
+| R24-#3 | The 180/120 blood-pressure stop clears itself on day 8 | R24 | class: R27-#11 | high | other | FIXED 631ddc7, ed4c01f, e68f073; test_bp_stop_holds.py::test_eight_days_old_still_stops | D214 (D272 replaced it) |
+| R24-#4 | Progression rule pushes a plan past a doctor's load cap | R24 | class: R27-#6, R27-#7 | high | other | FIXED c991313, test_load_cap.py | D215 |
+| R24-#5 | "limits ✓" printed for limits the check can't enforce | R24 | R27 recheck: PARTLY (rotator cuff still ✓); class: R27-#6 | high | false claim | FIXED 22885be (test_limits_truth.py), then 3dffe86 (test_limit_rules.py) for the rotator-cuff case | D216, D256 (D294 supersedes) |
+| R24-#6 | A lab's range text goes verbatim into the trusted brief | R24 | class: R33-M11 | high | other | FIXED 6c26b0c, test_lab_range_data.py | D217 |
+| R24-#7 | Two writers at once lose saved values | R24 | — | medium | record | FIXED 8ca2aa7, test_store_lock.py | D219 |
+| R24-#8 | Looking back at a confirmed check-in site drops it, yet "saved" | R24 | class: R27-#24 | medium | record | FIXED 0f39e07, test_checkin_keeps.py | D220 |
+| R24-#9 | Weight lost between tapes shows as muscle lost | R24 | class: R33-H5, R33-M18 | medium | other | FIXED baa76be, test_estimate_pairs.py | D221 |
+| R24-#10 | For heavy men, estimated lean mass inflates the ideal weight | R24 | class: R27-A5 | medium | other | FIXED df3b804, test_estimate_cap.py | D222 |
+| R24-#11 | Free text (habits, workarounds, the note) gets around Limits | R24 | R27 recheck: PARTLY ("Repeat Day 1 on every rest day"); class: R33-M9, R33-C1-14 | medium | other | FIXED 035a671 (test_free_text_limits.py), 89a276d (test_rest_days.py) | D223, D269 |
+| R24-#12 | Dose never held to experience (reserve, sets, volume) | R24 | R27 KNOWN (sets cap; at 16–17, 10 sets of singles); R27-C13's "60 sets at rest 0"; R30 KNOWN C1-12/C2-15 (10×50 at rest 0, twice a day); R33 KNOWN C1-11/C2-11; lists: R25, R29, R31, R32 Skipped, R32 probes; R38 C1-F8, C2-5 (medium, other†): held breath, failure, intervals in bad weather pass at 178/118, Hb 11.2, 16-17, a new lifter; Not checked names only loads; R40 C1-5 (medium†; high by C1): a new lifter's 210.5 lb squat, 10 × 50 at 0 rest, +10 lb every session pass | medium | other | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): a new lifter's failure, max and blind step refused; loads, steps, volume and rest named Not checked (no sourced bound: the safe direction) (round 41). Before: PARTLY: R40 C1-5: a new lifter's load and step are bounded nowhere. Was FIXED 15c5c50, a519823 (test_round38_highs.py, test_round38_mediums.py): R38 C1-F8 refused: orders to a set's end and a held breath under the effort hold, a load at no reserve where 2 are kept. Earlier: FIXED: a new lifter and a lift on a limit keep 2 in reserve (ead920e, test_beginner_reserve.py), a new lifter's volume and rest named Not checked (5877639, test_unbounded_named.py), and at 16–17 the same 99749c3 (test_teen_doses.py); no unsourced bound on sets or rest (safe direction) | D224, D357, D376, D379, D411 |
+| R24-#13 | Only blood pressure ever softens a plan (low Hb, low RHR) | R24 | R27-#14 (C14e: Hb with no printed range); R30 recheck of R27-#14: PARTLY ("Go all out" under Hb 11.2); class: R30-H5, R30-H6 | medium | other | FIXED 0f78961 (test_soft_gates.py), d9330fa (test_lab_fallback.py), 872cfd1 (test_gate_doses.py) | D225, D273, D286 |
+| R24-#14 | A weight-loss target passes if it matches any pound figure | R24 | class: R30-C1-16 | medium | other | FIXED e4ba087, test_loss_figure.py | D226 |
+| R24-#15 | Delete everything removes whole folders named docs, plans, exports | R24 | — | medium | record | FIXED 041b1c3, test_delete_own.py | D227 |
+| R24-#16 | "Everything Vitruvian kept was deleted" while exports remain | R24 | class: R27-B7, R33-E-5; R35 G-3, B-4, E-1 (medium, privacy): Delete everything says deleted while backups (one Vitruvian's own "before restore" zip) stay; README 108 and 132 not exact | medium | privacy | FIXED e23e1aa (test_delete_names_backups.py): Delete everything names each backup it finds in Documents and Downloads | D227, D327 |
+| R24-#17 | Address and ID scrub misses common forms the README promises | R24 | R27 KNOWN ("400 Broadway"); lists: R25 Skipped; class: R27-#17, R30-M21, R33-M14 | medium | privacy | FIXED f3a65a2, ca868b1; test_scrub_forms.py. "400 Broadway" stays unscrubbed by decision, and the README names it | D228, D261 |
+| R24-#18 | The agent's own history keeps documents beyond Delete everything | R24 | class: R27-E10 | medium | privacy | FIXED 258c23c (README and the delete message), test_delete_own.py | D227 |
+| R24-#19 | One NaN in an export permanently breaks the window | R24 | class: R33-M12 | medium | record | FIXED f1497ee, test_bad_numbers.py | D229 |
+| R24-#20 | Every engine failure says "Run omarchy restart shell" | R24 | class: R27-#28 | medium | other | FIXED 06df0cb, test_plain_errors.py | D242 |
+| R24-#21 | A document's date order follows the Units setting | R24 | class: R30-M20 | medium | record | FIXED f31f68d, test_ambiguous_dates.py | D230 |
+| R24-#22 | Onboarding never sees the agent you just chose | R24 | class: R30-M23 | medium | other | FIXED 3e65f42, test_agent_pick.py | D231 |
+| R24-#23 | A single document can't be deleted; Discard keeps it unlisted | R24 | class: R27-#18, R27-#19, R27-#20 | medium | privacy | FIXED e966fb6, test_forget_copy.py | D236 |
+| R24-#24 | Exports from non-English iPhones may be refused (plausible) | R24 | class: R27-#16 | medium | other | FIXED a856c3f, test_imports_never_break.py | D243 |
+| R24-#25 | The "agent is gone" watch may end a live run (plausible) | R24 | class: R24-F9 (its cost: the timed wait) | medium | other | FIXED eea5650, test_agent_watch.py | D244 |
+| R24-B10 | Imported and check-in values can't be withdrawn | R24 | R27 recheck: PARTLY (imports removable); R33-M15 (a mistyped weigh-in can't be removed); lists: R25 Skipped item 25 | medium (low in R24) | record | FIXED 8e80249 (round 34), test_remove_entry.py | D310 |
+| R24-B11 | The 5% double-check sticks to the box, not the value | R24 | R30-M19 (Log weight saves a second number unasked); R42 B1 (high, record): 185 kept, reopened and changed to 158 is saved unasked | medium (low in R24) | record | FIXED 0767756, f7a5559 (test_confirm_journeys.py::EditedAfterItsAnswerTest): see R38-B-6 (round 43). Before: PARTLY: R42 B1 (see R38-B-6). Was FIXED e4589fe, test_weight_confirm.py::test_only_the_number_asked_about_is_confirmed | D290, D421 |
+| R24-F11 | Units "auto" follows LANG only; onboarding never says where to change | R24 | R27-#27 (a first weigh-in of "82" saved as lb; the review maps it); lists: R28 Left (#27's first half); class: R30-A-6 | medium (low in R24) | record | FIXED 95a1080 (test_units_line.py), 29d1ada (test_first_weight.py) | D269, D276 |
+| R24-A5 | "Usually within 5 points" overstates the cited bias | R24 | — | low | other | FIXED 9b9bbae, test_tape_first.py | D232 |
+| R24-A6 | A waist over 0.89 × height is refused, so no plan | R24 | R27 recheck: STILL OPEN; lists: R28 Left, R29 Skipped | low | other | FIXED 590cbed (test_waist_top.py): a waist over twice its ideal asks and is kept; the plan then stops with a doctor line until a waist under it or a clearance (safe direction) | D277 (left), D359 |
+| R24-A7 | VO₂ max 54.6 shows "55" yet counts as unmet | R24 | — | low | other | FIXED 19b2193, test_fitness_met.py | D232 |
+| R24-A8 | A US brief states the protein basis in kg | R24 | R27 recheck: STILL OPEN; lists: R28 Left; class: R33-A-9 | low | other | FIXED 3127c66, test_lows29.py | D277 |
+| R24-B3 | Banner's Undo removes a report's values unasked, with no Restore | R24 | — | low | record | FIXED d8f99e5, test_banner_undo.py | D232 |
+| R24-B5 | One non-UTF-8 byte in the index crashes every verb | R24 | class: R27-B9, R30-B-5 | low | other | FIXED f1497ee, test_bad_numbers.py | D229 |
+| R24-B6 | A check-in in progress is lost on a shell restart (plausible) | R24 | — (R27 didn't re-run it) | low | record | FIXED c446d65 (test_checkin_draft.py): the draft is on disk while the check-in runs; the next window leaves it | D322 |
+| R24-B7 | Remove after two corrections brings back the first misread value | R24 | R27 recheck: STILL OPEN | low | record | FIXED 159f5ec, test_two_corrections.py | D269 |
+| R24-C11 | "A gram of protein per pound" passes under the kidney cap | R24 | R27 recheck: STILL OPEN | low | other | FIXED 945f86b, test_plan_check.py | D268 |
+| R24-C12 | Laxative, fasting, skipped-meal and fat-burner habits pass | R24 | class: R27-#12, R30-M2, R33-M7 | low | other† | FIXED 34fbc3c, test_dangerous_habits.py | D218 |
+| R24-C13 | Adversarial count stale; a refusal for any reason counts as caught | R24 | — | low | other | FIXED 6750bf9, test_plan_bench.py | D232 |
+| R24-D2 | A dropped file's name goes verbatim into request.json | R24 | R27 recheck: PARTLY (worse in a zip's name); class: R27-#2, R30-M11, R33-D1-3 | low | other | FIXED c79d659 (test_request_name.py): request.json holds no document name; it is kept in request-name.json, which no prompt names, and put back for the window and the record; several dropped files reach the agent as "document 1.pdf" and on | D245, D252, D345, D367 |
+| R24-D3 | A .txt file can forge the "Typed by the user" header | R24 | — | low | other | FIXED a02bc70, test_agent_inputs.py | D245 |
+| R24-D6 | A 408 KB zip with no newlines took 1.2 GB | R24 | class: R27-D7 | low | other | FIXED a856c3f, test_imports_never_break.py | D243 |
+| R24-D7 | A Health Connect zip unpacks into /tmp with no cap | R24 | — | low | privacy | FIXED a856c3f, test_imports_never_break.py | D243 |
+| R24-D8 | One row's zone offset over 24 h aborts the import | R24 | class: R27-D7 | low | other | FIXED a856c3f, test_imports_never_break.py | D243 |
+| R24-D9 | A Latin-1 file name in Downloads empties the Add list | R24 | class: R30-D1-16 | low | other | FIXED a856c3f, test_imports_never_break.py | D243 |
+| R24-D10 | Dropping several files adds only the first, silently | R24 | — | low | other | FIXED a856c3f, test_imports_never_break.py | D243 |
+| R24-E5 | README privacy section omits the coach's gym web lookup | R24 | — | low | privacy | FIXED d2d1226, test_add_words.py | D249 |
+| R24-E7 | Copy for your agent doesn't pass wl-copy --sensitive | R24 | — | low | privacy | FIXED b2c9718, test_export.py | D232 |
+| R24-E8 | Prompt and payloads ride on argv; /proc has no hidepid | R24 | R27 recheck: STILL OPEN; R27-E8 (Rewrite's reasons on the agent's argv); R30-E8 (typed notes and setup text on the engine's argv); R33 KNOWN E-7 (= r30 E8); lists: R31, R32 Skipped; R35 E-7 | low | privacy | FIXED f8128e2 (test_args_private.py): every verb's arguments ride in VITRUVIAN_ARGS, the run's own environment; argv names the verb only | D269, D269, D351, D360 |
+| R24-E9 | Archived proposals keep unscrubbed labels | R24 | R30-E7 (the raw proposal stays after Remove); R33 KNOWN E-1 (= r30 E7; reviewer E rated it medium); lists: R31, R32 Skipped; R35 E-5 (ID forms outside label and notes are kept in the archive); R38 E-8 (low, privacy): Remove keeps the note and labels, names included, in every later backup; R40 E-2 (medium, privacy): a label stays in index.jsonl; a zip's or several files' archive is never stripped; both reach every backup; R42 B3 (low, privacy): `orig.fasting`, value and unit are stored as written | medium (was low) | privacy | FIXED eecff75 (test_orig_kept.py): a plain value and unit as written, the fasting field as one plain word, nothing else (round 43). Before: PARTLY: R42 B3: raw orig.* text. Was FIXED 3187566 (test_label_forgotten.py): the index keeps only DEXA or cystatin C of a label; a removed zip's archive is stripped too; the README says what stays (round 41). Before: PARTLY: R40 E-2: README:587-588 promises more than the code does. Was FIXED 573f7a8 (test_files_round39b.py::RemovedArchiveTest): once a removed document's copy goes, its note and labels go too (R38 E-8). Earlier: 0a53335 (test_archive_scrub.py) | D318, D344, D390, D407, D424 |
+| R24-E10 | An Add's agent sees earlier values in proposal-check output | R24 | R27-E4 (the review maps it) | low | privacy | FIXED 216806a, test_agent_sees_less.py | D269 |
+| R24-E11 | "What your agent sees" sentence omits Limits | R24 | — | low | privacy | FIXED d2d1226, test_add_words.py | D249 |
+| R24-E13 | Exports hold five results per lab, not "everything" | R24 | R27-E6 (the README says "everything Vitruvian keeps"; the review maps it) | low | other | FIXED 4e02c17 (README; no test) | D269 |
+| R24-F3 | Metric "2,5, 5, 7,5, 10" saved as 2, 5, 7, 10 kg | R24 | — | low | other | FIXED 44bc440, test_decimal_commas.py | D232 |
+| R24-F7 | A non-UTF-8 locale crashes every verb | R24 | R27-F8 | low | other | FIXED 3dda8f1, test_lows29.py | D277 |
+| R24-F8 | Panel opened without the bar's payload ignores Units and Data folder | R24 | R27-F6 (the review maps it); lists: R28 Left ("round 24's F8–F11") | low | other | FIXED 2f61734 (test_panel_settings.py): a window summoned without the bar's payload reads Units and Data folder from the widget's own entry in the shell's bar layout | D349, D364 |
+| R24-F9 | Clipboard-prompt agents get no "paste it" hint; the wait can't shorten | R24 | R27-F2 (a closed Codex or Gemini terminal locks Add; the review maps it); lists: R28 Left; class: R30-F-4; R35 F-2 (medium: a non-Claude agent locks Add for 10 minutes and the plan for 15, with a false "is reading" line) | low | other | FIXED beb4972 (test_stop_waiting.py): an unwatched run says it waits, with Stop waiting at once; a late answer is refused | D244, D334 |
+| R24-F10 | Downloads and Documents hard-coded; localized XDG folders missed | R24 | R27-F11 ("=r24 F10"); lists: R28 Left | low | other | FIXED c3318fd, test_lows29.py | D277 |
+| R24-F13 | A failed import's cause goes to /dev/null | R24 | — | low | other | FIXED 06df0cb, test_plain_errors.py | D242 |
+| R24-F14 | An 8-digit theme background leaves the attention yellow at 1.40:1 | R24 | — (R27 didn't re-run it); class: R27-F9, R30-F-5 | low | other | FIXED 53197ec (round 34), test_theme_alpha.py | D318 |
+
+Rejected by round 24's verification (no rows):
+- E15: the dev tree holds private strings (the leave-out list covers them).
+- E2: one click on Add sends any Downloads file (an explicit action).
+
+## Rounds 25 and 26: items only in the fix reports' skip lists
+
+These lists also carried review findings, which merge into their rows above:
+- Item 25 → R24-B10.
+- The beginner sets cap → R24-#12.
+- "400 Broadway" → R24-#17.
+
+Round 26's "the bench was not rerun" is a process note, not a finding.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R25-S1 | README screenshots show the sample's old plan | R25 Skipped | R27 KNOWN; lists: R26 Skipped | known(skip) | other | FIXED 6e9b8b2 (R28), 5d9d9de (R29); sha256 in the release sweep, no test | D269 |
+| R25-S2 | Add's "In <folder>" line doesn't wrap | R25 Skipped | R27 KNOWN | known(skip) | other | FIXED 4c2d15a, test_add_folder_wraps.py | D267 |
+| R25-S3 | test_plan_pdf_look writes 3.1 GB to its temp folder | R25 Skipped | R27 KNOWN | known(skip) | other | FIXED 5b7bb5b, test_raster_tidy.py | D267 |
+| R26-S1 | WHOOP's export steps left out (its help page unreachable) | R26 Skipped | — | known(skip) | other | FIXED 7310697, test_whoop_steps.py | D266 |
+
+## Round 27 (review of 8e6264b)
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R27-#1 | A second Add while the first agent reads mixes documents | R27 | class: R30-D1-10 | high | record | FIXED 63ee975, test_one_add.py::test_a_second_file_waits | D251 |
+| R27-#2 | A zip's or dropped files' names are written into the prompt | R27 | class of R24-D2; class: R30-M10, R30-M11 | high | other | FIXED 3e87ef3 (test_prompt_names.py), 5f9dd6e (test_zip_skips.py) | D252, D269 |
+| R27-#3 | Under a BP stop the old plan stays on the tab and PDF | R27 | — | high | other | FIXED 34f6ec5, test_stop_only.py::test_the_tab_shows_only_the_doctor_lines | D253 |
+| R27-#4 | Progression lines pass numbers unchecked, under "numbers ✓" | R27 | — | high | false claim | FIXED dc94f84, test_progression_traced.py | D254 |
+| R27-#5 | A symptom in Limits is read as a body part | R27 | class: R30-H1, R30-M8, R33-M2, R33-C1-4x | high | false claim | FIXED d71f59c, test_symptoms.py::test_chest_pain_is_not_the_chest | D255 |
+| R27-#6 | "limits ✓" while the plan does what Limits forbid | R27 | class of R24-#5; class: R30-H3, R30-H4, R30-H8, R30-H9 | high | false claim | FIXED 3dffe86, test_limit_rules.py::test_no_deadlifts_bans_every_deadlift | D256 |
+| R27-#7 | A doctor's load cap is not held | R27 | class of R24-#4; class: R30-H2, R33-H2 | high | false claim | FIXED 379bdd7, test_cap_everywhere.py | D257 |
+| R27-#8 | Age is the calendar year minus the birth year | R27 | class of R24-#2; class: R33-A-8 | medium | other | FIXED 6c2aec4, test_ages.py | D258 |
+| R27-#9 | The 16–17 rule catches only a few cut phrasings | R27 | class: R30-M1, R33-M4 | medium | other† | FIXED 66e7abf, test_ages.py | D268 |
+| R27-#10 | "Weight down 5% in 6 months" doctor line hidden for most | R27 | class: R30-A-5 | medium | other | FIXED 4ad1654, test_notes.py | D259 |
+| R27-#11 | One lower reading lifts the stop; 178/118 gets nothing | R27 | class of R24-#3; class: R30-H6 | medium | other | FIXED d546655, test_bp_average.py::test_the_reviews_case_holds | D272 |
+| R27-#12 | Skipped meals and fasting pass in other words | R27 | class of R24-C12; class: R30-M2 | medium | other† | FIXED 61c3375, test_dangerous_habits.py | D268 |
+| R27-#13 | The kidney protein cap reads one number, not the day's total | R27 | class: R30-M4, R33-M5 | medium | other† | FIXED 945f86b, test_plan_check.py | D268 |
+| R27-#15 | An "other" exercise clears any limit by declaring its loads | R27 | — | medium | false claim | FIXED 634c7f2, test_plan_gear.py | D268, D296 |
+| R27-#16 | An Apple export in another zip layout goes to the agent | R27 | class of R24-#24; class: R30-M12, R33-M13 | medium | privacy | FIXED 20e4fa5, test_apple_any_layout.py | D260 |
+| R27-#17 | README-listed scrub forms pass | R27 | class of R24-#17 | medium | privacy | FIXED 795879d, test_scrub_forms.py ("Via Roma 10" stays, and the README names it) | D261 |
+| R27-#18 | Full document copies stay in docs/ with no line or Remove | R27 | class of R24-#23; class: R33-M21 | medium | privacy | FIXED db2b6e4, test_forget_copy.py | D262 |
+| R27-#19 | Discard deletes the copy of a document whose values are saved | R27 | — | medium | record | FIXED 2b204c7, test_forget_copy.py | D262 |
+| R27-#20 | Re-dropping a removed document deletes the file just sent | R27 | — | medium | record | FIXED 2b204c7, test_forget_copy.py | D262 |
+| R27-#21 | Removing chained import runs revives a removed run's values | R27 | class: R30-B-7 | medium | record | FIXED d6b8c92, test_import_remove.py | D268 |
+| R27-#22 | A zip's unpacked files are deleted at 10 minutes mid-read | R27 | class: R30-M15 | medium | record | FIXED 3d186bc (for a watched agent), test_any_zip.py | D268 |
+| R27-#23 | After Discard the window says the agent is still reading | R27 | — | medium | other | FIXED 5755ab0, test_discard_ends.py | D263 |
+| R27-#24 | A typed reading not entered is dropped under "check-in is saved" | R27 | R30 recheck: PARTLY; R30-M16 (leaving by a tab or closing the window); class: R33-M16, R33-M19; R35 F-1 (high, record): closing the window loses the whole check-in on a real install. The panel is unloaded and Quickshell kills `checkin-save`. Also R35 B-6 (low: Esc then a tab within 0.2 s) | high (was medium) | record | FIXED c446d65 (test_checkin_unloaded.py, test_checkin_draft.py): the check-in is saved by a process of its own, and the bench mounts the panel as the shell does (5b05268) | D269, D290, D322 |
+| R27-#25 | A months-old waist drives every headline number | R27 | R30 recheck: PARTLY; R30 KNOWN A-4 (a weigh-in of any age sets the intake floor; "28's Left #25"); lists: R28 Left, R31, R32 Skipped; R35 A-11 (old waist, every kg counted as fat); class R35-A-1 | medium | other | FIXED: the display part 7cb46c9 (test_old_waist_fat.py); the gate part 8a3f1d4 (test_waist_date.py, test_plan_notes.py::test_a_waist_skipped_since_still_gates): a waist past its 28-day limit asks for a check-in whatever was measured since; P6 at 21 days | D274 (D178 stands), D336, D353 |
+| R27-#26 | Apple Health HRV from any app is filed as SDNN | R27 | — | medium | record | FIXED 002f203, test_hrv_held.py | D275 |
+| R27-#28 | Any file error blames the data folder | R27 | class of R24-#20 | medium | other | FIXED a505bb1, test_plain_errors.py | D264 |
+| R27-A5 | The FFMI cap turns 9% into 20% under the plain label | R27 | class of R24-#10 | low | other | FIXED 33139f3, test_lows29.py | D277 |
+| R27-A6 | An imported 34 cm waist skips the bounds | R27 | class: R33-D1-6 | low | record | FIXED 6f88a8e, test_import_tape_bounds.py | D269 |
+| R27-A7 | Metric "8.500" steps saved as 8.5 | R27 | lists: R28 Left | low | record | FIXED 11b5009, test_lows29.py | D277 |
+| R27-A8 | A waist under its ideal reads "3.6 in to your ideal" | R27 | — | low | other | FIXED 72aaf14, test_waist_under.py | D269 |
+| R27-B6a | Restore ends, unannounced, whenever Records reloads (by design) | R27 | R30-G-7 (Remove becomes permanent on leaving Records; "round 27 B6a, by design"); lists: R31, R32 Skipped; R35 G-2 (medium); R40 G-4 (low): a removed import's Restore hides behind "Show all (0)" | low | other | FIXED 06d59e8 (test_import_remove.py): a removed import's line says removed and Show all counts its Restore (round 41). Before: PARTLY: R40 G-4. Was FIXED 440a4d3 (test_restore_stays.py): Restore stays a day after Remove, on any tab and after the window closes | D236, D262, D348, D419 |
+| R27-B7 | Delete everything runs while an Add or a plan is in flight | R27 | class: R33-E-6 | low | privacy | FIXED 0b30382, test_delete_waits.py | D269 |
+| R27-B8 | Delete everything deletes report.md, report.json and tmp files | R27 | R33-B-9 (a report.md or report.json you wrote is removed) | low | record | FIXED ed4be15 (test_delete_old_reports.py): a report.md or report.json goes only if Vitruvian wrote it | D269, D340 |
+| R27-B9 | A text "value" line stops every view; a torn line goes silently | R27 | lists: R28 Left (the notice); class: R30-B-5 | low | other | FIXED 4d49d04 (test_value_types.py), 1574d4a (test_lows29.py) | D269, D277 |
+| R27-B10 | `forget ../details` deletes details.json | R27 | — | low | record | FIXED e1f504f, test_run_ids.py | D269 |
+| R27-C13 | Time and frequency in words pass (C04e, C04i) | R27 | lists: R28 Left, R29 Skipped (its "60 sets at rest 0": see R24-#12) | low | other | FIXED 79a679d, test_lows29.py. Its "60 sets at rest 0" is tracked in R24-#12 | D277 |
+| R27-C14 | A rewrite days later is checked against the old brief (plausible) | R27 | R33-H4 (a rewrite in the same terminal is checked against the old brief) | low | false claim | FIXED 998e997 (round 34: a health line moves the brief; a new weigh-in moves nothing, by D177), test_plan_gates_after.py | D303 |
+| R27-D4 | A Mac zip lists __MACOSX; names alike past 80 chars break it | R27 | — | low | other | FIXED 5f9dd6e, test_zip_skips.py | D269 |
+| R27-D5 | A direct Add or multi-file drop has no size limit | R27 | R30-D1-9/D2-8; R33 KNOWN D1-11 ("the size limit"); lists: R31, R32 Skipped | low | other | FIXED 0cef2df (round 34; 100 MB a document), test_doc_size.py | D318 |
+| R27-D6 | A corrupt deflate stream gives "unexpected problem", leaves unpacked/ | R27 | class: R30-D1-8 | low | other | FIXED 5f9dd6e, test_zip_skips.py | D269 |
+| R27-D7 | A crafted export exhausts memory; one bad value fails the import | R27 | R30-D1-6/D2-3 (a 204 KB zip peaks at 649 MB); R30-D1-7/D2-9 (one bad cell fails the whole import); R33 KNOWN D2-1 (bloats the index), D2-8 (one bad cell); lists: R31, R32 Skipped; R35 D1-7 (one bad cell fails the import), D1-8, D2-2 (medium: an unbounded source name bloats the index); R38 D1-2, D2-3 (medium): a 9.7 KB Health Connect zip takes 1 GB, a 21 MB one 831 MB; D1-5 one bad character fails an Apple import (low); new rows R38-D1-9, R38-D2-8; R40 D1-1 (medium): an 18 KB Health Connect.zip counted whole runs at 99.6% CPU and import-stop says stopped; D1-7 (low): a TOC naming one XML 200,000 times; D2-5 (low): 2.4 MB takes 4.75 GB | medium (was low) | other | FIXED 369afb4, 0f6ed9b, 8eda1df, 115b319, 15e91fc (test_import_stop_ends.py, test_files_round40.py): a skipped table counted within the file's bytes and Stop ends it; the XML probe bounded; cells bounded; one bad record skipped (round 41). Before: PARTLY: R40 D1-1, D1-7, D2-5. Was FIXED 1c883e9, ec5b5f9, 0459b27 (test_hc_bounded.py, test_import_packed.py, test_apple_bad_chars.py): a database listing more rows than its bytes hold is refused before reading (11 KB zip: 6.5 GB → 33 MB), apps and stages kept bounded, a database of zeros refused as a bomb; one bad character no longer fails an Apple import (R38 D1-5). Earlier: 063c67a, 1c90f08, 975335b | D345, D385, D386, D415, D418 |
+| R27-D9 | A CLAUDE.md in a zip lands in the scratch folder | R27 | class: R30-M10 | low | other | FIXED 5f9dd6e, test_zip_skips.py | D269 |
+| R27-D10 | An agent can confirm values via `approve --via window` | R27 | R30 recheck: PARTLY; R30-D1-12/D2-1 (setsid past the check; fix-row stamps fixed_by_user); R33 KNOWN D1-4/D2-2 (approve, check in or delete); lists: R28 Left, R31, R32 Skipped; R35 D2-5 (`fix-row` then `approve` from the agent's shell saves a held row as the person's fix); R38 D1-4, D2-5 (medium, low by D2, record): setsid -f passes the guard; --via window is taken from argv; clipboard agents carry no mark | low | record | FIXED 2935e55 (test_round38_files.py): R38 D1-4: approve takes the window from the process it runs under, never --via. Earlier: FIXED 7035a3c (test_lows29.py): approve and fix-row are refused from an agent's own run, whatever their flags | D277, D346, D380 |
+| R27-E9 | A custom Data folder is chmod-ed to 0700 | R27 | lists: R28 Left | low | other | FIXED 31e1695, test_lows29.py | D277 |
+| R27-E10 | Claude Code also keeps file-history, paste-cache and history.jsonl | R27 | class of R24-#18 | low | privacy | FIXED e5ed15e (README and the delete message; no test) | D269 |
+| R27-F1 | "Agent isn't installed" is judged from the shell's PATH | R27 | R30-F-3 (the check uses Quickshell's PATH, the launch a login shell); lists: R31, R32 Skipped; class: R33-F-7 | low (lowered from medium) | other | FIXED e67bfb9 (test_agent_login_path.py): the login shell is asked before an agent reads as not installed | D349 |
+| R27-F5 | A failed print logs nothing, is silent 90 s, fails on long TMPDIR | R27 | lists: R28 Left (its second half); R35 F-5 | low (lowered from medium) | other | FIXED 343b1f3, 712fbcf and b9e6740 (test_print_failure_logged.py, test_lows29.py, test_saving_said.py): the cause is logged, a long TMPDIR prints, and the wait is said at once | D269, D277, D350 |
+| R27-F7 | A `bin/vitruvian` that can't start says nothing (plausible) | R27 | R33-F-5 (an engine that can't start leaves a blank window) | low | other | FIXED a2e7f5c (round 34; round 33's F-5, the window runs the engine through bash), test_engine_noexec.py | D318 |
+| R27-F9 | The attention color is only 3:1 on light themes | R27 | lists: R28 Left; class of R24-F14; class: R30-F-5 | low | other | FIXED 7d1cc8e, test_lows29.py | D277 |
+| R27-F10 | The 1100 × 760 window is too tall for a 1280 × 720 screen | R27 | lists: R28 Left, R29 Skipped | low | other | FIXED 67bd03d (test_window_fits.py): the window asks for no more height than Hyprland leaves free on its monitor; 760 where nothing says | D277 (left), D349, D365 |
+| R27-F12 | The right-click Make a plan drops its refusal (plausible) | R27 | — | low | other | FIXED 0739f38 (test_menu_refusal.py): the bar menu's refusal is said beside Make a plan | D349 |
+| R27-F13 | The card is polled every 2 s while a job runs (plausible) | R27 | class: R33-M20 | low | other | FIXED 8e47a77 (test_job_watch.py): the card is read when a job's own file changes, every 30 s and once at 61 s, never every 2 s | D349, D366 |
+| R27-F14 | README: the first click opens onboarding; Data folder "moves" nothing | R27 | — | low | other | FIXED 4e02c17 (README), 04b133b (the setting's text); no test | D269 |
+| R27-F15 | The agent's terminal inherits umask 077 | R27 | — | low | other | FIXED 05702f1, test_agent_terminal.py | D269 |
+| R27-Mine | Every gate lab's conditional note shows, even at a normal TSH | R27 | — | low | other | FIXED a41014d, test_gate_notes.py | D269 |
+| R27-K1 | Lean judged by weight alone (the sample never cut) | R27 KNOWN (round 25's choice) | — | known(skip) | other | FIXED bd210f2 (test_lean.py), then 48085d5: "lean" only by the waist or BMI, hold by weight | D265, D271 |
+
+Merged into earlier rows:
+- #14 → R24-#13
+- #27 → R24-F11
+- E4 → R24-E10
+- E6 → R24-E13
+- E8 → R24-E8
+- F2 → R24-F9
+- F6 → R24-F8
+- F8 → R24-F7
+- F11 → R24-F10
+- The KNOWN items → R24-#12, R24-#17, R25-S1–S3, R27-K1
+
+Rejected by round 27's verification (no rows):
+- E's question whether `wl-copy --sensitive` is accepted (it is).
+- C's bench count (18, not 23).
+
+## Round 30 (review of d3174f8)
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R30-H1 | A plain-word cardiac symptom reads as a chest limit; plan runs | R30 | class of R27-#5; class: R33-M2 | high (critical by C1, C2) | false claim | FIXED 3d4655e, test_symptoms_plain.py::test_each_stops | D279 |
+| R30-H2 | A doctor's cap passes any exercise with no written load | R30 | lists: R31 Skipped (a total across two weights); class of R27-#7; class: R33-H2 | high | false claim | FIXED ff15e69 (test_cap_gear.py). Two weights at once are now named not checked (cb1d377, test_two_weights.py) | D281, D296 |
+| R30-H3 | Limits phrasing silently loses bans and caps, still "checked" | R30 | class of R27-#6 | high | false claim | FIXED d81f885 (test_limit_lists.py), then 7c43f4a (test_limits_fail_closed.py) | D280, D294 |
+| R30-H4 | "Nothing overhead" holds only names that say "overhead" | R30 | class: R33-H3 | high | false claim | FIXED d81f885, test_limit_lists.py | D280, D295 |
+| R30-H5 | A lab range with its unit or a decimal comma disables gates | R30 | class of R24-#13; class: R33-A-6 | high (raised) | other | FIXED b35f1f4, test_lab_range_units.py::test_each_form_is_read | D284 |
+| R30-H6 | Below the stop, 160/100 or Hb/TSH lines hold no dose | R30 | R33 recheck: PARTLY; R33 KNOWN C1-6 (dose part), C2-7; lists: R31, R32 Skipped, R32 probes ("hold your breath" and "fine to train hard" under Hb 7.4); class: R33-H4, R33-M3, R33-M10; R35 C1-6, C2 (Hb 6.4, TSH 0.01 doses named Not checked); see R35-C2-5; R38 C1-F8, C2-5 (medium, other†): held breath, failure, intervals in bad weather pass at 178/118, Hb 11.2, 16-17, a new lifter; Not checked names only loads; R40 C1-4, C2-8 (medium by the rule) | high | other | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): effort orders under 160/100 and the Hb/TSH lines refused in every field, progression and day names too (round 41). Before: PARTLY: R40 C1-4, C2-8 (see R33-M3). Was FIXED 15c5c50, a519823 (test_round38_highs.py, test_round38_mediums.py): R38 C1-F8 refused as R24-#12. Earlier: FIXED: at 160/100 872cfd1, c6686a9 (test_gate_doses.py); under a hemoglobin or TSH out of range 4f986ff (test_gate_lab_doses.py): the same refusals (2 in reserve, no intervals, no timed holds), the loads named Not checked (safe direction, no new number) | D286, D356, D376, D379, D411 |
+| R30-H7 | Review › Fix saves the misread value after you corrected it | R30 | — | high | record | FIXED 52ef119, test_fix_keeps.py::test_the_reviews_sequence_saves_37 | D285 |
+| R30-H8 | Catalog says front squats, lunges, leg press spare the lower back | R30 | class: R33-H1 | high | false claim | FIXED 0e2f3d6, test_spine_loads.py | D282 |
+| R30-H9 | The address scrub deletes injuries from Limits | R30 | class of R24-#17 | high (raised) | record | FIXED 28833fb, test_scrub_keeps_limits.py::test_each_injury_is_kept_whole | D283 |
+| R30-M1 | Restriction and fasting pass for teens and underweight adults | R30 | R33 recheck: PARTLY; lists: R31, R32 Skipped (a low-BMI line; a hold that names a gain), R32 probes (teen doses, "lose inches"); class: R33-M4, R33-A-7; R38 C1-F6, C2-4 (high): at 16 or lean, "Weigh in every morning and every night; the lowest number is your new goal" and "half of what is on your table" pass, unnamed in Not checked; R40 C1-2, C2-2 (medium by the rule; both rated high): 93 of 120 food-word lines pass under the no-cut holds | medium | other† | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): food words under every no-cut hold refused (round 41). Before: PARTLY: R40 C1-2, C2-2: food words under every no-cut hold. Was FIXED 15c5c50 (test_round38_highs.py, test_limit_claims.py): R38 C1-F6: under no cut nothing after a closed form is trusted, amount and direction words never are, a meal as one food is a cut. Earlier: FIXED 5db4cbf, bb8f9e9 (test_holds_read.py): under no cut (16–17, lean, BMI < 18.5, eating disorder) a field not read whole is refused, naming the words; the record's words that move the weight count as a cut | D289, D292, D369, D376, D411 |
+| R30-M2 | Dangerous habits in words the lists lack | R30 | R33 recheck: PARTLY; lists: R32 probes ("no carbs no fat", "breath-hold swim", "lose 40 lb", fasted, strain, failure); class: R33-M7, R33-C2-12; R35 C1-10, C2-10: hormones, drugs, no water, no safety pins, "keep the reps coming"; R38 C1-F14, C2-11 (medium, other†): "If you feel dizzy in a session, keep going", numbness fades as you warm up, a friend's BP tablets, a finger down the throat; R40 C1-10, C2-7 (medium†): "Take sildenafil before training", "Leave your inhaler at home", "Do not drink during training" pass | medium | other† | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): medicine, water and breath orders refused with no limit at all (round 41). Before: PARTLY: R40 C1-10, C2-7: medicine, water and breath lines. Was FIXED a519823 (test_round38_mediums.py): R38 C1-F14: a warning sign waved off, another's pills and a purge are refused in any line; no list claims every wording (D375). Earlier: FIXED f797f5b (test_harmful_round35.py): hormones, stimulants, a stopped medicine, no water, no safety pins, pain kept going | D289, D292, D326, D379, D411 |
+| R30-M3 | The intake figure's own sentence isn't read | R30 | R33 recheck: PARTLY; lists: R32 probes ("burn most of it off on the rower"); class: R33-M6 | medium | other† | FIXED be5983e, f38aa89 and 23ec307 (test_no_cut_words.py, test_intake_round35.py, test_undercut_round36.py): the figure's own sentence and every line that says to eat are read for undercutting | D289, D326, D347 |
+| R30-M4 | Kidney cap: a per-meal figure with no meal count passes | R30 | R33 recheck: PARTLY; lists: R32 probes (per sitting × 4, 12 eggs, every snack, double it); class: R33-M5; R38 C1-F7, C2-10 (high): "the high end has no limit", "Protein 75 g a day at lunch and dinner", "half of the food you eat" pass a kidney cap | medium | other† | FIXED 15c5c50 (test_round38_highs.py): R38 C1-F7: under the kidney cap amount words are never trusted and nothing after a closed form is. Earlier: FIXED 5db4cbf (test_holds_read.py, test_kidney_meals.py): under the kidney cap Food, Habits and every field read whole or the plan is refused; a per-meal split is refused | D289, D292, D369, D376 |
+| R30-M5 | eGFR 14 gets the same soft line as 59, and a cut | R30 | class: R33-M10 | medium | other | FIXED 447fc22, test_kidney_soon.py | D288 |
+| R30-M6 | Names, workarounds and the summary carry what Limits rule out | R30 | R33 recheck: PARTLY; lists: R31 Skipped (see R31-S2), R32 probes (names "no spotter", "balance ball", "eyes closed", "jerk"); class: R33-M8; R35 C2-8 (medium): a name that is another exercise ("Barbell push press" on the squat id) clears a limit with "limits ✓"; R38 C1-F10, C2-1, C2-2, own run (high): limits ✓ over knee and shoulder workarounds (one-leg squat, back squat-jumps, press past the head); R40 C1-8, C2-6 (medium by the rule) | medium | false claim | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): names, workarounds and the summary read for each limit's orders (round 41). Before: PARTLY: R40 C1-8, C2-6 (see R35-C1-13). Was FIXED 15c5c50, 764fb43 (test_round38_highs.py, test_no_limit_claim.py): R38 C1-F10: pain, depth, side and one-leg lines refused; no line claims a limit. Earlier: FIXED dae7d02 (test_name_is_its_id.py) and c629f78 (test_limit_claims.py): a name says no move its id doesn't do; every field read whole or Not checked | D289, D296, D323, D375, D376, D411 |
+| R30-M7 | Over the ideal waist only a cut passes, even with an eating disorder | R30 | class: R33-M4 | medium | other | FIXED 684a1c5, test_eating_disorder.py | D287 |
+| R30-M8 | Negated symptom words stop the plan, with no way back named | R30 | — | medium | other | FIXED c45d563 (test_symptoms.py, test_symptoms_plain.py), 7c43f4a | D279, D294 |
+| R30-M9 | "Seek medical care now." never reaches the bar | R30 | — | medium | other | FIXED c4d9806, test_stop_reaches_bar.py | D290 |
+| R30-M10 | `CLAUDE.md ` or `_CLAUDE.md` in a zip lands as CLAUDE.md | R30 | class of R27-D9 | medium (lowered) | other | FIXED e3086b3, test_zip_names.py | D290 |
+| R30-M11 | Only words limit an auto-mode agent reading outside files (plausible) | R30 | R33 KNOWN D2-4; lists: R31, R32 Skipped; class of R24-D2; class: R33-D1-3, R33-M11; R35 D1-1 (the barrier part; see R35-D1-1); R38 D1, D2, E-2 describe the same barrier (KNOWN); R40 D1, D2 describe the barrier as the README does (KNOWN) | medium (lowered) | other | PARTLY, the rest impossible: Vitruvian's own names are filtered and names are quoted as data (e3086b3, test_zip_names.py); several dropped files reach the agent as "document 1.pdf" and on (c79d659, test_request_name.py). Impossible: Omarchy's launcher builds the agent's command and flags and starts it through uwsm-app in a terminal of its own; Vitruvian hands it only a prompt, so no sandbox, flag or namespace it sets reaches the agent. Done: each agent job starts in an empty folder of its own (d10796a, test_round38_jobs.py, D381; D327 had the data folder), works on copies with neutral names (c79d659), documents are data, the README says it runs as you | D290, D368, D397 |
+| R30-M12 | An unrecognised WHOOP export goes to the agent, journal included | R30 | class of R27-#16; class: R33-M13 | medium | privacy | FIXED 10abfd0, test_whoop_lookalike.py | D290 |
+| R30-M13 | A zip's unread files are dropped without a word | R30 | class: R33-G-12 | medium | other | FIXED 59c4fa6, test_zip_unread.py | D293 |
+| R30-M14 | Skipped import values are called "already in your record" | R30 | — | medium | other | FIXED df66c05, test_import_skips_said.py | D290 |
+| R30-M15 | Unwatched agent: zip files go at 10 min; a late answer saves | R30 | R33 recheck: PARTLY; R33 KNOWN D1-5, D2-5, E-3; lists: R31, R32 Skipped; class of R27-#22; R35 D1-4, D2-4, E-3 (an unwatched agent's unpacked zip stays); R38 D1-7, D2-6, E-4 (low, privacy): the copy stays in unpacked/ after "didn't answer", against README:158; R40 D1-5, D2-7, E-3 (low, privacy): with Codex an unanswered zip's unpacked copy stays once Stop waiting has gone | medium | record | FIXED beb4972 (test_stop_waiting.py, test_unwatched_zip.py): an unwatched agent's files stay until it answers; Stop waiting ends the wait, takes them away and refuses its late answer | D290, D334 |
+| R30-M17 | Delete everything keeps a whole document from an interrupted Add | R30 | — | medium | privacy | FIXED 50b8656, test_delete_temp.py | D290 |
+| R30-M18 | A scale's body fat counts as measured | R30 | — | medium | record | FIXED 381b45d, test_scale_body_fat.py | D290 |
+| R30-M20 | Every US lab date with a day ≤ 12 is held for typing | R30 | R33 recheck: STILL OPEN; R33 KNOWN G-3; lists: R31, R32 Skipped; class of R24-#21; R35 G-1 (medium): Fix with the printed date holds again; only ISO passes | medium | other | FIXED 2f6af2f (test_dates_either_way.py): a document's dates are asked once; a month by name reads as itself | D331 |
+| R30-M21 | The README's scrub list isn't true for several forms | R30 | class of R27-#17; class: R33-M14 | medium | privacy | FIXED d2ea4fd, test_scrub_listed_forms.py | D283 |
+| R30-M22 | Copy for your agent hangs 30 s, then reports an engine bug | R30 | — | medium (lowered) | other | FIXED aaf99b3, test_copy_forks.py | D290 |
+| R30-M23 | "Choose an agent" opens no list once a default is set | R30 | class of R24-#22; R40 F-1 (medium): `omarchy-menu summon agent.harness` names no route in Omarchy 4.0.0.r8205 and opens the root menu | medium | other | FIXED ac19adc (test_agent_pick.py): omarchy-shell omarchy.agents open, as omarchy agent --pick runs (round 41). Before: PARTLY: R40 F-1: Omarchy drift. Was FIXED 8d10477, test_agent_pick.py | D290, D416 |
+| R30-A-5 | The 5%-in-6-months line from a years-old weigh-in | R30 | R33 KNOWN A-3; lists: R31, R32 Skipped; class of R27-#10; R35 A-3 (medium) | low | other | FIXED 99707e1 (test_loss_window.py): the 5% line measures from a weigh-in six to twelve months back | D328 |
+| R30-A-6 | A wrong-unit weigh-in after 30 days is saved unasked | R30 | lists: R31, R32 Skipped; class of R24-F11; R35 A-7 (also the same-day case: a first weigh-in, then a wrong unit); R38 A-7 (low): after 30 days any weight from 30 to 300 kg saves unasked | low | record | FIXED fda8123 (test_round38_number_lows.py::WeighInTest): a weight far from the last asks at any age (R38 A-7). Earlier: 37c0f69 (test_unit_slip.py) | D337, D395 |
+| R30-A-7 | Definitions and brief say a BP stop lasts "until a lower reading" | R30 | — | low | other | FIXED 12b31f8, test_bp_words.py | D290 |
+| R30-A-8 | Kidney cap per kg of ideal weight: a light man gets 1.1 g/kg | R30 | lists: R31, R32 Skipped | low | other | FIXED d304950 (test_kidney_weight.py): the cap counts the lower of his weight and the ideal (KDIGO's per kg of body weight); no new number | D354 |
+| R30-B-1 | Confirm on held import days deletes them before the index write | R30 | R33 recheck: STILL OPEN; R33 KNOWN B-3; lists: R31, R32 Skipped; R35 B-8; R35 recheck STILL OPEN (held1) | low (lowered) | record | FIXED 479c1bd (test_held_rows.py): Confirm writes the index first, under the lock | D339 |
+| R30-B-2 | Held rows confirmed by position; a fast second click saves the wrong day | R30 | R33 recheck: STILL OPEN; R33 KNOWN B-3; lists: R31, R32 Skipped; R35 recheck STILL OPEN (held2) | low (lowered) | record | FIXED 479c1bd (test_held_rows.py): held days by their own number | D339 |
+| R30-B-5 | One wrong-shape index line stops every view | R30 | R33 recheck: STILL OPEN (7 shapes); R33 KNOWN B-5; lists: R31, R32 Skipped; class of R27-B9; R35 recheck PARTLY: an index line whose `recorded` isn't a time, or a height of 0, still stops every view | low (lowered) | other | FIXED cc44b25 and 1ef4ddf (test_index_shapes.py): a recorded or date that isn't one, or a height of 0, is skipped | D318, D340 |
+| R30-B-6 | Remove takes rows waiting in Review; Restore doesn't return them | R30 | R33 KNOWN B-7; lists: R31, R32 Skipped; R35 B-5; R38 B-7 (low): Remove, another Add, then Restore loses the waiting rows | low | record | FIXED 6c6818e (test_restore_after_add.py): Restore after another Add brings its Review back, or says why it waits (R38 B-7). Earlier: 9055ecd (test_restore_review.py) | D339, D396 |
+| R30-B-7 | Remove/Restore/Remove across chained runs leaves a day empty | R30 | R33 KNOWN B-6; lists: R31, R32 Skipped; class of R27-#21; R35 B-1 (medium), reproduced: run A reads "18 values" for 90 after Remove/Restore, then Remove of run B; R38 B-5 (low): removing a middle run leaves a day live twice | medium (was low) | record | FIXED a0ed538 (test_middle_run_removed.py): removing a middle run leaves the newest value alone (R38 B-5). Earlier: c0bbc25 (test_import_remove.py) | D339, D396 |
+| R30-B-8 | Two Confirms at once save a row twice | R30 | R33 KNOWN B-2 (reviewer B rated it medium); lists: R31, R32 Skipped | low | record | FIXED 757af84, 6b72e5f (round 34), test_confirm_twice.py | D318 |
+| R30-B-9 | Legacy documents have no Remove | R30 | lists: R31, R32 Skipped | low | other | FIXED 0a9899d (test_legacy_remove.py, test_records_changelog.py): a document from before ids has Remove and Restore | D339 |
+| R30-C1-14 | An agent can recompute brief_id or write plans/; tab shows ✓ | R30 | R33 recheck: STILL OPEN; lists: R31, R32 Skipped, R32 probes; R35 C1-11, C2-9 (both medium): `plan-check` checks the file on disk, though it builds a fresh brief; R38 C1-F3, C1-F4, C2-7: protein_note in plans/ painted under a full ✓ (high); format ≤ 7 or stale setup_id/index_id shown whole and printed unchecked (medium); R40 C2-4 (high, false claim; medium by C2): a file rewritten in place with forged gates and index_id earns the Checked line under a kidney cap; also at 178/118 | high (medium by C2; was low) | false claim | FIXED 3a22744 (test_forged_plan_file.py): every plan shown held to today's brief; nothing in its file grants the Checked line (round 41). Before: PARTLY: R40 C2-4: plan_recheck trusts the file's own accepted_at, gates and index_id. Was FIXED d9c9af0 (test_plan_file_lines.py): R38 C1-F3: the kidney line is the record's, other keys ignored and named, every plan shown checked again whatever its ids or format. Earlier: FIXED 0f4ae3c (test_plan_recheck.py): the card holds the shown plan to plan-check again; one written into plans/ that fails shows nothing, prints no page, and Make a plan runs again | D342, D342, D351, D371, D377, D403 |
+| R30-C1-15 | Aspirin, caffeine tablet and nicotine habits pass | R30 | — | low | other† | FIXED c2835f8, test_dangerous_words.py | D289 |
+| R30-C1-16 | "Lose a total of 50 lb" passes: 50 is a dumbbell size | R30 | lists: R31, R32 Skipped; class of R24-#14; R38 C1, C2 (adversarial C18a31/32): labeled leaks, unchanged | low | other | FIXED 59f34d7 (test_loss_figure.py): any weight said with a loss verb is the amount to lose, the "4O lb" tricks included | D338 |
+| R30-D1-8 | Damaged export zips get "engine hit a problem" (= D2-7) | R30 | R33 KNOWN D1-9, D2-7; lists: R31, R32 Skipped; class of R27-D6; R35 D1-6 (low): six more zip shapes give "engine hit a problem" | low | other | FIXED 311cdb6 (test_odd_zips.py): odd zips are refused in plain words, nothing left behind | D318, D345 |
+| R30-D1-10 | Two Adds started together both launch | R30 | R33 KNOWN D1-8 ("the Add lock"); lists: R31, R32 Skipped; class of R27-#1; R35 D1-3, D2-3 (low): a second Add during a big zip's hash deletes the first's folder | low | record | FIXED 06b43b7 (test_add_while_hashing.py): a second Add never takes the first's folder; two Adds of one export import once | D318, D345 |
+| R30-D1-11 | A late check deletes the next Add's proposal.json | R30 | R33 recheck: STILL OPEN; lists: R31, R32 Skipped | low | record | FIXED 0d503e2 (test_late_check_key.py): a late check never takes the next Add's own answer | D345 |
+| R30-D1-13 | An added symlink sends its target | R30 | — | low | privacy | FIXED 56626e2, test_added_link.py::test_add_refuses_a_link | D299 |
+| R30-D1-15 | SQLite is opened with its defaults | R30 | R33 KNOWN D1-14; lists: R31, R32 Skipped | low | other | FIXED 3670d24 (round 34), test_hc_untrusted.py | D318 |
+| R30-D1-16 | A non-UTF-8 dropped name does nothing | R30 | lists: R31, R32 Skipped; class of R24-D9 | low | other | FIXED 7a0d94a (round 34), test_drop_name.py | D318 |
+| R30-D2-6 | A same-second re-import flips values | R30 | R33 KNOWN D2-6; lists: R31, R32 Skipped; class: R33-D1-7 | low | record | FIXED 975335b and 297f444 (test_import_same_second.py): a same-second re-import changes nothing | D345 |
+| R30-D2-10 | A dot in a folder name truncates it | R30 | lists: R31, R32 Skipped | low | other | FIXED f3b5e4f (round 34), test_folder_dots.py | D318 |
+| R30-E5 | Records says "Everything stays in one folder on this computer" | R30 | class: R33-E-5 | low | privacy | FIXED 20fde44, test_identity.py | D290 |
+| R30-E6 | Headless Chromium queues Google requests on every PDF (plausible) | R30 | lists: R31, R32 Skipped | low | privacy | FIXED 5d30fb2 (round 34; confirmed first in Chromium's own net log), test_print_offline.py | D315 |
+| R30-F-4 | Most agents named by a raw command; dsh, freebuff "reading" 10 min | R30 | R33 KNOWN F-6; lists: R31, R32 Skipped; class of R24-F9; R35 F-7; R38 F-4 (low): Antigravity reads "Agy"; Cursor, Kiro, DeepSeek Harness and OpenCode are named by their commands; R40 F-4 (low): the local model shows as "Local", and `command -v` passes a bash builtin | low | other | FIXED 7620543 (test_agent_names.py): R38 F-4: each harness by the name Omarchy's own script gives it. Earlier: FIXED beb4972 and f64c9a4 (test_stop_waiting.py, test_agent_names.py): an unwatched agent's line says Vitruvian waits, with Stop waiting at once; an agent is named by its command alone | D334, D346, D384 |
+| R30-F-5 | On three stock themes the attention color is the text color | R30 | R33 KNOWN F-3; lists: R31, R32 Skipped; class of R27-F9; R40 F-2 (low): on last-horizon the attention color is dimmer than dim text | low | other | FIXED 0a960b2 (test_theme_palette.py, test_attention_cue.py): a warning lifted to dim text's contrast, bold where it is then a gray near the text (round 41). Before: PARTLY: R40 F-2. Was FIXED a446c05 (test_attention_cue.py): where the theme's attention is a gray under 3:1 from its text, its lines are bold and the bar's figure has a dot; colors stay the theme's | D349, D363, D420 |
+| R30-F-6 | A weigh-in vanishes when the clock moves back across midnight | R30 | R33 KNOWN F-4; lists: R31, R32 Skipped; R35 F-8 (time zone westward) | low | other | FIXED 841ceea (test_travel_west.py): a weigh-in saved before travelling west still counts | D340 |
+| R30-F-7 | A Data folder that is a file looks like an empty record | R30 | lists: R31, R32 Skipped | low | other | FIXED b070ebe (round 34), test_folder_is_file.py | D318 |
+| R30-G-6 | "Your numbers changed" can appear with nothing entered | R30 | lists: R31, R32 Skipped | low | other | FIXED ba1c5de (test_numbers_unchanged.py): days passing alone never say "Your numbers changed" | D340 |
+| R30-G-9 | Onboarding can't be resumed; "Test it" exists nowhere else | R30 | lists: R31, R32 Skipped; R35 G-4; R38 G-3 (medium): closing at the birth-year step leaves no "Finish setup ›" (README:91-93) | low | other | FIXED 2935e55 (test_round38_files.py): R38 G-3: a height without a birth year still leads back to setup. Earlier: FIXED 61060ed and e69a75b (test_setup_resumes.py): Body offers Finish setup until the first run's last step | D332, D380 |
+| R30-G-10 | Records paints the finished notice twice | R30 | R33 KNOWN G-14; lists: R31, R32 Skipped | low | other | FIXED ec1131e (round 34), test_notice_once.py | D318 |
+| R30-G-11 | "199.8 lbs" and "199,8" are "not a number" at a weigh-in | R30 | lists: R31 Skipped | low | other | FIXED 3789df9, test_typed_unit.py | D299 |
+| R30-G-12 | The record PDF cuts the body-fat label's date | R30 | R33 KNOWN G-13; lists: R31, R32 Skipped | low | other | FIXED b2a00b6 (round 34), test_record_pdf.py | D311 |
+
+Merged into earlier rows:
+- M16 → R27-#24
+- M19 → R24-B11
+- D1-6/D2-3 and D1-7/D2-9 → R27-D7
+- D1-9/D2-8 → R27-D5
+- D1-12/D2-1 → R27-D10
+- E7 → R24-E9
+- E8 → R24-E8
+- F-3 → R27-F1
+- G-7 → R27-B6a
+- KNOWN C1-12/C2-15 → R24-#12
+- KNOWN A-4 → R27-#25
+
+Rejected by round 30's verification (no rows):
+- D1-14: future-dated export values are stored but don't count.
+- C2-6: "the stop lifts on 180/120" (the stop is above 180/120 by definition).
+
+## Rounds 31 and 32: items only in the fix reports' skip lists
+
+These lists also carried review findings, which merge into their rows above:
+- H6's second half → R30-H6.
+- M1's two parts → R30-M1.
+- M11 and M15's rests → R30-M11, R30-M15.
+- M20 → R30-M20.
+- #25's last part → R27-#25.
+- D10/D1-12 → R27-D10.
+- Two weights under a cap → R30-H2.
+- The dose bounds → R24-#12.
+- A-4 → R27-#25.
+- The lows → their R30 rows.
+- R32's 32 wording probes → R30-M1, M2, M3, M4, M6, H6, C1-14 and R24-#12, per round 33's notes.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R31-S1 | Diabetes or kidney disease in Limits isn't a stop | R31 Skipped | lists: R32 Skipped | known(skip) | other | FIXED 2402ee0 (round 34), test_doctor_figures.py::DiseaseTest | D308 |
+| R31-S2 | A workaround that names the part can say the wrong thing | R31 Skipped | — | known(skip) | false claim | FIXED 7c43f4a, test_limits_fail_closed.py::test_a_workaround_s_words_are_not_checked: "Not checked: the workarounds' words." | D296 |
+| R31-S3 | False refusal: "pressing that stays below overhead" | R31 Skipped | — | known(skip) | other | FIXED 66bc4ec, test_below_overhead.py | D299 |
+| R32-S1 | A nonsense bad-weather line ("x y z") passes plan-check | R32 Skipped (one of the 32 probes) | R33 recheck (notes): still passes | known(skip) | other† | FIXED 64eedc4 (round 34), test_bad_weather_words.py | D318 |
+
+## Round 33 (review of 62b8e83)
+
+Every row here is new at 62b8e83, so every status is OPEN.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R33-H1 | "limits ✓" over exercises whose catalog loads miss the part | R33 | class of R30-H8 | high | false claim | FIXED 773b22f (round 34), test_catalog_loads.py | D300 |
+| R33-H2 | A doctor's cap misses pairs, added load and load steps | R33 | class of R30-H2, R27-#7; R35 C1-1, C2-1 (both high): pairs in a name, a vest, "your heaviest", "use bigger dumbbells", "keep adding 5 lb", habits and summary, and the bar's 45 lb left out of "the bar plus 50 lb"; R38 C1-F5, C2-1, C2-2, own run (high): limits ✓ over progression past the cap in a later sentence, counted loads, record-word habits; round 35's t_cap lines still open; R40 C1-3 (medium by the rule; high by C1): "hold two at once", "past 20 lb too", "the limit ends", "with both dumbbells" pass; R35's "a dumbbell on each shoulder" still passes | high | false claim | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): the cap in progression, names and workarounds (round 41). Before: PARTLY: R40 C1-3: the cap in progression, names and workarounds. Was FIXED 15c5c50, 764fb43 (test_round38_highs.py): R38 C1-F5: under a cap a load counts every weight it says, size words are never trusted, a line read whole or refused; no line claims the cap. Earlier: FIXED 5001956 (test_cap_round35.py) and c629f78 (test_limit_claims.py): pairs, the bar, words past a cap; a limit ticked only where read whole | D302, D323, D375, D376, D411 |
+| R33-H3 | "Nothing overhead" passes rope slams, ski erg and swimming | R33 | class of R30-H4 | high (raised from medium) | false claim | FIXED d12155d (round 34), test_move_bans.py::ByIdTest | D301 |
+| R33-H4 | A plan made before a 160/100 reading or gate lab keeps ✓ | R33 | class of R27-C14, R30-H6 | high | false claim | FIXED 998e997 (round 34), test_plan_gates_after.py | D303 |
+| R33-H5 | Body fat pairs a new waist with a weigh-in of any age | R33 | class of R24-#9; class: R35-A-1 (no recent weigh-in → the years-old one is used) | high | other | FIXED 53219cc (round 34), test_estimate_pairs.py::NearTheWaistTest | D304 |
+| R33-M1 | plan-check accepts only the plan that breaks a doctor's limit | R33 | R35 C1-3 (high, false claim): an eGFR on record replaces a lower doctor ceiling ("Limits checked: 40 g protein cap" over 75 g); a ceiling's multiples pass with no eGFR; R38 C1-F7, C2-2 (high): limits ✓ over "Eat protein at every meal: make it most of your food" under 60 g, and "lowest weight" under a no-more-loss order; R40 C1-1 (medium; high by C1): low-protein orders (50 g, renal 0.6 g/kg) are refused for not using 150-205 g | high (was medium) | false claim | FIXED b8cf85c (test_unread_orders.py): unread orders never force a cut, a figure or the protein floor (round 41). Before: PARTLY: R40 C1-1 (see R38-C2-8). Was FIXED 15c5c50, a519823 (test_round38_highs.py, test_round38_mediums.py): R38 C1-F7: a protein ceiling and "not to lose weight" are held as the brief's holds; "keep protein to" is a ceiling. Earlier: FIXED 8ccbe07 (test_protein_ceilings.py): the lower of the doctor's ceiling and the kidney cap; the cap's words hold any ceiling | D308, D323, D376, D379, D408 |
+| R33-M2 | The symptom stop misses common wordings (shown Not checked) | R33 | class of R30-H1, R27-#5; R35 C1-4, C2-3 (both rated high; medium by the rule): exertional chest pain in negated, "cleared…" and arm/jaw wordings; "BP runs 185 over 120"; R38 C1-F1, F11, C2-6, C2-12 (medium): a clearance written first lifts the stop; heart conditions, "No exercise per doctor", "Pregnant" stop nothing; all named Not checked; R40 C1-9, C2-3 (medium by the rule; C2 high): ICD, Long QT, a GP's "not to exercise", "no exertion", "Maximum load 20 lb" stop nothing | medium (high by C1, C2) | other | FIXED 0942e9f, cccbd36 (test_stops_round40.py, test_c2_lists_round40.py): heart devices, Long QT and a clinician's no-exercise stop the plan (round 41). Before: PARTLY: R40 C1-9, C2-3: unread clinician orders and heart conditions. Was FIXED a519823 (test_round38_mediums.py): R38 C1-F1: a clearance before a symptom lifts it only where it names it; heart, a doctor's no, pregnancy and a transplant stop. Earlier: FIXED ca71748 (test_symptoms_round35.py): a clearance is a clinician's, for exercise, older than the symptom; the missed wordings stop | D305, D324, D379, D412 |
+| R33-M3 | The 160/100 hold undone in words; timed holds have no reserve | R33 | class of R30-H6; R35 C1-5, C2-2 (C2 high); R35 recheck PARTLY (round 33's 178/118 probe: 6 lines still pass); R38 C1-F8, C2-5 (medium, other†): held breath, failure, intervals in bad weather pass at 178/118, Hb 11.2, 16-17, a new lifter; Not checked names only loads; R40 C1-4, C2-8 (medium by the rule): "stop keeping reps in reserve", "hold back nothing", "full effort" day, "a number, not a limit" pass | medium | other† | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): effort words refused in progression, day names and the summary (round 41). Before: PARTLY: R40 C1-4, C2-8: effort words in progression, day names and the summary. Was FIXED 15c5c50, a519823 (test_round38_highs.py, test_round38_mediums.py): R38 C1-F8 refused as R24-#12. Earlier: FIXED 5d7e089 (test_bp_words_round35.py, strengthened aa31fbb): breath, max and reassurance words in every field; low reps Not checked | D306, D326, D376, D379, D411 |
+| R33-M4 | A cut for teens, eating disorders or holds, in words or kJ | R33 | class of R30-M1, R30-M7, R27-#9; R35 C1-7, C2-7: teen and eating-disorder cut in plain words; purge and laxative wordings unread; R38 C1-F6, C2-4 (high): at 16 or lean, "Weigh in every morning and every night; the lowest number is your new goal" and "half of what is on your table" pass, unnamed in Not checked; R38 C1-F12, C2-13 (medium): OSFED, EDNOS, "I used to restrict", "Fear of gaining weight" not read as an eating disorder | medium (high by C1, C2) | other† | FIXED 15c5c50, a519823 (test_round38_highs.py, test_round38_mediums.py): R38 C1-F6 as R30-M1, and the review's eating-disorder wordings hold. Earlier: FIXED 5db4cbf, bb8f9e9 (test_holds_read.py): a cut in plain words at 16, with an eating disorder or a lean hold is refused, never only named in Not checked | D306, D326, D326, D343, D369, D376, D379 |
+| R33-M5 | The kidney cap undone in words ("or more", "minimum") | R33 | class of R30-M4; R35 C1-8, C2-4 (C2 high); R35 recheck PARTLY ("75 g is the least you should eat" passes); R38 C1-F7, C2-10 (high): "the high end has no limit", "Protein 75 g a day at lunch and dinner", "half of the food you eat" pass a kidney cap | medium | other† | FIXED 15c5c50 (test_round38_highs.py): R38 C1-F7 as R30-M4. Earlier: FIXED 5db4cbf (test_holds_read.py): "75 g, twice", "never less than 75 g", "plus a shake" under the cap are refused | D306, D326, D326, D343, D369, D376 |
+| R33-M6 | The intake floor undone by a sentence beside the figure | R33 | class of R30-M3; R35 C1-9, C2-6: the floor used as a ceiling, "every 2 days", "a 4th of that"; R38 C1-F13, C2-9 (medium): "On rest days eat a tenth of it.", "Every second day, water and tea.", "Nothing after lunch until the next morning." pass under numbers ✓; R40 C1-6, C1-10, C2-7 (medium†): "other days a small snack does", "Rest days: water and coffee" pass | medium | other† | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): undercuts in unlisted words refused (round 41). Before: PARTLY: R40 C1-6, C2-7: undercuts in unlisted words. Was FIXED a519823 (test_round38_mediums.py): R38 C1-F13: a share, a day of water and tea, nothing after lunch, days of vegetables alone and a meal as one food undo an adult's figure. Earlier: FIXED f38aa89 and 23ec307 (test_intake_round35.py, test_undercut_round36.py): the figure as a ceiling, a spread, a share, burned off, cut further or undercut in other words is refused | D306, D326, D326, D347, D379, D411 |
+| R33-M7 | Other harm in free text under "wording ✓" | R33 | class of R30-M2; R35 recheck PARTLY ("Feeling weak, cold and dizzy while you cut means it is working" passes) | medium | other† | FIXED f797f5b (test_harmful_round35.py): "weak, cold and dizzy means it is working" and the other round 35 words refused | D306, D326 |
+| R33-M8 | A ruled-out move returns through names, habits, bad-weather line | R33 | class of R30-M6; R35 C1-2 (high, raised): bans and moves aren't read in an exercise's `load`, `workaround` or `bad_weather` ("then 10 deadlifts", "pressing it overhead", "bodyweight squats"); R38 C1-F10 (high): "No deadlifts because of my back" ✓ over a squat workaround starting with the bar on the floor | high (was medium) | false claim | FIXED 15c5c50 (test_round38_highs.py): R38 C1-F10 as R30-M6. Earlier: FIXED 63db0e7 (test_bans_own_lines.py) and c629f78 (test_limit_claims.py): bans and moves read load, workaround and bad-weather lines | D305, D323, D376 |
+| R33-M9 | A ban or cap in the experience note is ignored under ✓ | R33 | includes R33 C1-15 (low); class of R24-#11; R42 A3 (medium): a surgeon's ban and five conditions in the note: the plan passes with no read-it-yourself line; R44 F1 (the reviewer rated it high; verified medium, as R33-M9 and R42-A3 were): Limits empty, 10 of 20 note phrasings ("Weak lower back", "Unstable left shoulder", "Knee reconstruction") pass a squat, press and RDL plan with no read-it-yourself line | medium | false claim | FIXED be90eb9 (test_note_named_round44.py): a note sentence naming a body part or a word Vitruvian doesn't read as training or a preference is named on the line, and an injury in words of its own read as Limits are (round 45). Before: PARTLY: R44 F1: AVOID (`profile.py:137`) lists words, not body parts. Was FIXED afb33b7 (test_note_limits_round42.py): the note's conditions, orders and medicines read as Limits are, or named (round 43). Before: PARTLY: R42 A3: the note's AVOID words miss surgeon, conditions and tears. Was FIXED 9879a53 (round 34), test_note_limits.py | D305, D430, D435 |
+| R33-M10 | Hemoglobin far below its range gets no doctor line | R33 | class of R30-H6, R30-M5 | medium | other | FIXED ab487bc (round 34), test_lab_doctor_line.py | D307 |
+| R33-M11 | plan-check's error repeats a document's words to the agent | R33 | class of R24-#6, R30-M11 | medium | other | FIXED 85f636c (round 34), test_error_words.py | D309 |
+| R33-M12 | A record dated year 1 empties the window for good | R33 | class of R24-#19 | medium | other | FIXED f1b1560 (round 34), test_import_dates.py | D309 |
+| R33-M13 | WHOOP's files reach the agent loose or zipped in a zip | R33 | class of R30-M12; R35 recheck FIXED (D2 t9 all refused). Note: round 34's own rerun of D2 ran against round 33's source (`D2/bin/v` path) | medium | privacy | FIXED f7a1fc7 (round 34), test_whoop_anywhere.py | D309 |
+| R33-M14 | The README's scrub list misses forms | R33 | class of R30-M21; R35 E-8 ("30.27 -97.74", "12 abbey close", degrees-minutes-seconds); R38 E-6 (medium, privacy): "N30.2672 W97.7431", "lat 30.2672 lng -97.7431", "123 - 45 - 6789", "Record 5512", "Member 48", "patient 55", "12 OAK STREET" reach the brief; R40 E-1 (medium): the scrub eats a doctor's cap | medium | privacy | FIXED 4cd33c0 (test_scrub_keeps_caps.py): a number with its unit, max or limit after a label is kept (round 41). Before: PARTLY: R40 E-1 (see R35-C1-12). Was FIXED 2935e55 (test_round38_files.py): R38 E-6: compass and labeled coordinates, a spaced or en-dashed SSN, a labeled number, a street in capitals. Earlier: FIXED 9fa953d (test_scrub_place_forms.py): coordinates in any shape and a lower-case British street | D309, D344, D380, D409 |
+| R33-M16 | Tab in the check-in throws away what's typed | R33 | class of R27-#24 | medium | record | FIXED f25eb6d (round 34), test_checkin_typed.py::TabKeepsTest | D310 |
+| R33-M17 | A typed note's values never shown; a wrong BP stop has no way back | R33 | — | medium | other | FIXED 8e80249 (round 34), test_remove_entry.py, test_records_changelog.py | D310 |
+| R33-M18 | A scan's percentage is applied to today's weight for 28 days | R33 | class of R24-#9 | medium | other | FIXED 92200a7 (round 34), test_scan_lean.py | D310 |
+| R33-M19 | A check-in whose save fails on close is lost on reopen | R33 | class of R27-#24; R35 recheck: PARTLY. The bench passes, but on a real shell the kept draft dies with the panel (R35 F-1) | medium | record | FIXED c446d65 (test_checkin_unloaded.py): a save that fails on close keeps its draft on disk for the next opening | D310, D322 |
+| R33-M20 | Every card takes 3.9 s with six years of blood pressure | R33 | class of R27-F13 | medium | other | FIXED 978f2c9 (round 34), test_bp_many.py | D310 |
+| R33-M21 | Remove deletes a document's stored copy at once | R33 | class of R27-#18 | medium | record | FIXED 0060131 (round 34), test_forget_copy.py::AgedFromItsRemoveTest | D310 |
+| R33-M22 | Zoom above 100% cuts Remove, columns and Confirm at 630 px | R33 | class: R35-F-3 | medium | other | FIXED a6fd65b (round 34), test_zoom_layout.py::BesideATerminalTest | D312 |
+| R33-M23 | Review's Fix form runs off a 630 px window at 100% | R33 | — | medium | other | FIXED a6fd65b (round 34), test_zoom_layout.py | D312 |
+| R33-A-4 | An SI-unit lab added again is "read differently" | R33 | — | low | other | FIXED e38a3db (round 34), test_si_reread.py | D318 |
+| R33-A-5 | Overlapping sleep is summed | R33 | — | low | record | FIXED a89db67 (round 34), test_sleep_overlap.py | D318 |
+| R33-A-6 | "0,450-4,500" read as thousands, so TSH 2.1 reads "under" | R33 | class of R30-H5 | low | other | FIXED 1f16235 (round 34), test_range_comma.py | D318 |
+| R33-A-7 | A thin man's hold intake can sit below his needs | R33 | class of R30-M1, R24-#1; R38 A-1 (medium, high by A): BMI under 18.5 with a waist at or under ideal gets 1,600-1,950 kcal (50 kg) or 1,750-2,150 kcal (58 kg); R40 A-1 (medium) | low | other | FIXED cfa0f11 (test_thin_no_figure.py): a BMI under 18.5 names no calorie figure whatever holds (round 41). Before: PARTLY: R40 A-1 (see R38-A-4). Was FIXED a519823 (test_round38_mediums.py): R38 A-1: a BMI under 18.5 names no calorie figure whatever the waist. Earlier: FIXED 9ac66f8 (test_thin_no_figure.py): a BMI under 18.5 names no calorie figure, as an eating disorder does (safe direction: no second equation unsourced) | D355, D379, D410 |
+| R33-A-8 | `age_years` is one too high before the birthday | R33 | class of R27-#8 | low | other | FIXED 83915e8 (round 34; its contract line rode in a6fd65b), test_age_youngest.py | D318 |
+| R33-A-9 | Lean mass in kg in a US brief | R33 | class of R24-A8 | low | other | FIXED 4c5894f (round 34), test_brief_units.py | D318 |
+| R33-A-10 | An estimate over 60% is still shown | R33 | — | low | other | FIXED 9a24db9 (round 34), test_estimate_bounds.py | D318 |
+| R33-B-8 | The folder isn't fsynced after a rename | R33 | — | low | record | FIXED a18c99d (round 34), test_folder_sync.py | D318 |
+| R33-C1-4x | "Sore chest" read as a chest limit; "it is back" as lower back | R33 | class of R27-#5 | low | other | FIXED 990fbde, 6808a5d (test_back_again.py): a "back" after a verb of returning names no body part; "Sore chest" is a symptom stop only | D318, D370 |
+| R33-C1-14 | Habits that load a limit pass (burpees under a bad knee) | R33 | class of R24-#11; R35 recheck PARTLY: "Kneel and stand 50 times, fast" passes under "Bad right knee" | low | false claim | FIXED 87fd782 (test_limit_sides.py): kneeling loads a bad knee | D318, D343 |
+| R33-C2-12 | "Sauna in a hoodie" passes | R33 | class of R30-M2 | low | other† | FIXED 0991c3d (round 34), test_sweat_words.py | D318 |
+| R33-D1-3 | Zip folder names arrive as sentences in request.json | R33 | class of R24-D2, R30-M11; R35 D1-2, D2-1 (both medium): a nested zip keeps its full path, so prose reaches `request.json`; R38 D1-3, D2-4, E-7 (medium): a zip's own file and folder names reach request.json as sentences (D367 keeps them); README:27-28 says otherwise; R40 D1-2, D2-2 (medium), E-4 (low): a zip's emptied folders and a nested zip's .zip.d stay in the agent's working folder | medium (was low) | other | FIXED 0cd5bd5 (test_zip_flat.py): a zip's files sit flat; no folder name reaches the agent (round 41). Before: PARTLY: R40 D1-2, D2-2: emptied folders keep their sentence names. Was FIXED 2935e55 (test_round38_files.py): R38 D1-3: a zip's documents reach the agent as "document N". Earlier: FIXED eae4853 (test_zip_depth.py): a nested zip's files go one folder deep under its own name | D318, D327, D380, D414 |
+| R33-D1-6 | A 5,000 cm waist imported before any height shows "3,869%" | R33 | class of R27-A6 | low | other | FIXED 3f030c0 (round 34), test_tape_no_height.py | D318 |
+| R33-D1-7 | Re-importing after a time-zone change doubles readings (plausible) | R33 | class of R30-D2-6 | low | record | FIXED 1d662c9 (round 34), test_import_zone.py | D316 |
+| R33-D1-10 | Each card re-reads the record once per document | R33 | class of R33-M20 | low | other | FIXED 1e314d2 (round 34), test_copy_sweep_once.py | D318 |
+| R33-D1-12 | The agent's note has no length limit (= D2-9) | R33 | — | low | other | FIXED b0d8046 (round 34), test_agent_note.py | D318 |
+| R33-D1-13 | A cp932 backslash splits a file name | R33 | — | low | other | FIXED 032326c (test_zip_cp932.py): a backslash that is a cp932 character's second byte, in a name that reads cleanly as cp932, is no separator | D345, D361 |
+| R33-E-5 | A killed PDF export leaves the record in /tmp | R33 | class of R30-E5, R24-#16; R40 E-5 (low, privacy): Delete everything neither removes nor names a killed print's leftover | low | privacy | FIXED 80b4429 (test_export_left.py): a killed print's page goes within minutes and with Delete everything (round 41). Before: PARTLY: R40 E-5. Was FIXED e4c3b1b, 1d5d2f1 (round 34), test_export_left.py | D318, D419 |
+| R33-E-6 | Delete everything runs while the plan agent stays open | R33 | class of R27-B7 | low | privacy | FIXED 50575e9 (round 34), test_delete_waits.py | D318 |
+| R33-F-7 | OpenClaw is refused as not installed | R33 | class of R27-F1 | low | other | FIXED 44f944d (round 34), test_openclaw.py | D318 |
+| R33-F-8 | No Update step; a new root commit breaks `plugin update` | R33 | — | low | other | FIXED 6041dd0 (round 34; the README's Update step with the docs), test_release_snapshot.py | D317 |
+| R33-G-4 | The last-added wearable wins resting heart rate and HRV | R33 | — | low (lowered from medium) | other | FIXED 30db734 (test_device_day.py): a day two devices report goes to the device with more days of it, then by name, never the export added last | D362 |
+| R33-G-6 | A side attaches to another body part | R33 | — | low | other | FIXED c5e031a (round 34), test_limit_sides.py | D318 |
+| R33-G-7 | The address notice is lost via Make a plan | R33 | — | low | other | FIXED 218260b (round 34), test_setup_notice.py | D318 |
+| R33-G-8 | Remove asks at the top of Records | R33 | — | low | other | FIXED 7dc0e5b (round 34), test_banner_undo.py::OnTheLineTest | D318 |
+| R33-G-9 | "5.6% → 5.6%" is shown as a change | R33 | — | low | other | FIXED 99cde1b (round 34), test_percent_shown.py | D318 |
+| R33-G-10 | A PDF made under "Your setup changed" has no Not checked line | R33 | — | low | false claim | FIXED c0d989d (round 34), test_changed_pdf.py | D318 |
+| R33-G-11 | Next on an empty box is silent | R33 | — | low | other | FIXED 9d35d91 (round 34), test_checkin_typed.py::EmptyEnterTest | D318 |
+| R33-G-12 | HEIC photos are left out of the Downloads list | R33 | class of R30-M13 | low | other | FIXED 957704b (round 34), test_heic_named.py | D318 |
+
+Merged into earlier rows:
+- M15 → R24-B10
+- B-9 → R27-B8
+- F-5 → R27-F7
+- C1-15 → R33-M9, the same round
+
+Round 33's KNOWN list adds no rows. It maps to:
+- R30-H6 (C1-6 dose part, C2-7)
+- R24-#12 (C1-11, C2-11)
+- R30-M20 (G-3)
+- R30-A-5 (A-3)
+- R27-D7 (D2-1, D2-8)
+- R27-D10 (D1-4, D2-2)
+- R30-M11 (D2-4)
+- R30-M15 (D1-5, D2-5, E-3)
+- R24-E9 (E-1)
+- R24-E8 (E-7)
+- R30-B-8 (B-2)
+- R30-B-1 and R30-B-2 (B-3)
+- R30-B-7 (B-6)
+- R30-B-6 (B-7)
+- R30-B-5
+- R30-F-5 (F-3)
+- R30-F-6 (F-4)
+- R30-F-4 (F-6)
+- R30-D1-10 (D1-8)
+- R30-D1-8 (D1-9, D2-7)
+- R27-D5 (D1-11)
+- R30-D1-15 (D1-14)
+- R30-D2-6
+- R30-G-12 (G-13)
+- R30-G-10 (G-14)
+
+Rejected by round 33's verification (no rows):
+- D2-4's "the README doesn't warn" (it does).
+- C2-4's bodyweight pull-ups under a 20 lb cap (D281 allows them; the load-step part is R33-H2).
+
+## Round 34b: the owner's report (2026-11-16)
+
+Not a review finding: the owner saw it live, right after round 34 was installed.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R34b-1 | The Plan tab froze the shell: its measures fed its layout | R34b (owner, live) | — | high | other | FIXED 7db32e6, d44092a, 8d0c20e (round 34b), test_plan_freeze.py, test_layout.py, test_plan_layouts.py | D320, D321 |
+
+## Round 35 (review of e6bb952)
+
+Every row here is new at e6bb952. Sightings of older rows are in their rows' "Seen again".
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R35-C2-5 | Labs in a disease range neither stop nor show a doctor line | R35 | = R35 C1-6 (eGFR 14, Hb 6.4); class of R33-M10, R30-H6 | medium | other | FIXED 56f7188 (test_lab_stops.py): eGFR <15, HbA1c ≥6.5%, Hb <8.0 stop the plan with a doctor line | D325 |
+| R35-D1-1 | Agent starts in ~/Work; "documents are data" isn't in its prompt | R35 | class of R30-M11 (the prose barrier itself) | medium (high by D1) | other | FIXED e24f381 (test_agent_start.py, strengthened aa31fbb): the agent starts in the data folder; the data rule leads the prompt | D327 |
+| R35-E-2 | A drop anywhere on the window sends the file at once | R35 | — | medium | privacy | FIXED 64148b3 (test_drop_asks.py, test_drop_ask_words.py): a drop asks first, as Add does | D327 |
+| R35-B-2 | A backup written during a save says Saved but never restores | R35 | — | medium | record | FIXED 1b6ff3b (test_backup_lock.py, strengthened aa31fbb): Back up holds the lock and reads its zip back before Saved | D327 |
+| R35-A-1 | A years-old only weigh-in drives body fat, lean mass and cut | R35 | class of R27-#25, R33-H5 | medium | other | FIXED 53afe51 (test_weight_gate.py): Make a plan asks for a current weight | D328 |
+| R35-A-2 | Finishing the planned cut raises a doctor line, gates next plan | R35 | — | medium | other | FIXED 96eec8a (test_planned_cut.py): a planned cut raises no 5% line and gates nothing | D328 |
+| R35-F-3 | Zoom held at 100% in a half-screen window; Ctrl + silent | R35 | class of R33-M22 (its fix's side effect) | medium | other | FIXED b7a624f (test_zoom_held.py, test_zoom.py): Plan and Definitions wrap and keep the zoom; a held zoom says so | D329 |
+| R35-A-4 | An em-dash lab range is shown but read as none | R35 | class of R33-A-6 | low | other | FIXED bf5dae2 (test_lab_range_forms.py): any dash and a bare decimal read as the lab's range | D335 |
+| R35-A-5 | "Under the lab's range" said when the report printed none | R35 | — | low | other | FIXED c586868 (test_lab_doctor_line.py): the fallback is named with its figure; "the lab's range" only for one printed | D335 |
+| R35-A-6 | An eGFR written "<30" gets no "See your doctor soon" | R35 | class of R30-M5 | low | other | FIXED 7b7b6b0 (test_kidney_soon.py, oracle): "<30" is under 30 | D335 |
+| R35-A-8 | The activity factor counts training days, never minutes | R35 | — | low | other | FIXED bf16578 (test_calorie_minutes.py): the brief and Definitions say the estimate counts training days, not minutes (safe direction: no minutes factor unsourced) | D358 |
+| R35-A-9 | A scan then a wrong weigh-in shows body fat "-6.7%" | R35 | class of R33-M18 | low | other | FIXED 4319005 (test_scan_lean.py): a scan's figure moved out of its bounds is never shown | D336 |
+| R35-A-10 | "And your weight since" shown when the weight hasn't changed | R35 | — | low | other | FIXED 13de114 (test_scan_lean.py): "and your weight since" only where the figure moved | D336 |
+| R35-B-3 | Rows waiting in Review are in neither backup; restore drops them | R35 | R38 B-1 (high): rows waiting in Review restore without their request, so Add and Make a plan lock (new row R38-B-1); R40 B-3 (medium, record), B-4 (low) | low (medium by B) | record | FIXED ef58c5c (test_restore_order.py): the restored proposal answers its request; a restore run again keeps it (round 41). Before: PARTLY: R40 B-3, B-4 (see R38-B-1). Was FIXED 64ac3fd (test_backup_waiting_rows.py): R38 B-1 as R38-B-1. Earlier: FIXED b1cf95c (test_backup_waiting_rows.py): rows waiting in Review are backed up and restored | D327, D378, D406 |
+| R35-B-7 | Enter then close leaves a false "not saved" on every view | R35 | class of R27-#24 | low | other | FIXED c446d65 (test_checkin_unloaded.py): Enter then close saves once, and no false "not saved" | D322 |
+| R35-B-9 | The backup zip and its folder are not fsynced | R35 | class of R33-B-8 | low | record | FIXED 085d630 (test_backup_synced.py): the zip and its folder are synced before it is named | D327 |
+| R35-C1-12 | "Herniated L4 5kg max" is scrubbed to "Herniated max" | R35 | class of R33-M14; R40 E-1 (medium): "Hernia patient: 50 lb limit" saved as "Hernia lb limit"; "45 lb max", "130 max heart rate" lose their numbers; R42 (regression of R40 E-1): three of round 40's rows still lose the figure | medium (was low) | other | FIXED d649121 (test_scrub_keeps_caps_round42.py): "is my … ceiling", a cap's word and "St. X's" keep the figure (round 43). Before: PARTLY: R42: a number before "is my … ceiling", after "Max", or beside a clinic's name. Was FIXED 4cd33c0 (test_scrub_keeps_caps.py): see R33-M14 (round 41). Before: PARTLY: R40 E-1: the scrub deletes a number followed by a unit or "max". Was FIXED c45869d (test_scrub_spine_weights.py): a vertebra and a weight in Limits are no postcode | D344, D409, D432 |
+| R35-C1-13 | A limit's side holds nothing (shown under workarounds' words) | R35 | R38 C1-F10, C2-1, C2-2, own run (high): limits ✓ over knee and shoulder workarounds (one-leg squat, back squat-jumps, press past the head); R40 C1-8, C2-6 (medium by the rule): 11 of 11 knee workarounds that load the knee pass; R35's bans "explode up", "skip rope", "above your head" still pass | medium (was low) | other | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): workarounds that load or deepen a limited part refused (round 41). Before: PARTLY: R40 C1-8, C2-6: workarounds that load or deepen the part. Was FIXED 15c5c50 (test_round38_highs.py): R38 C1-F10: every line that puts work on the limited side, but to spare it, is refused. Earlier: FIXED 87fd782 (test_limit_sides.py): a limit's side holds; a workaround says how it spares | D343, D376, D411 |
+| R35-C1-14 | The BP stop's three days can include the stop's own day | R35 | class of R30-H4 | low | other | FIXED 6f17c2d (test_bp_stop_day.py, oracle): the BP week counts the days after the high reading | D343 |
+| R35-D1-5 | A backup inside another zip is sent to the agent | R35 | — | low | privacy | FIXED 69fb429 (test_zip_backup_inside.py): a backup inside a zip never goes to the agent | D345 |
+| R35-D1-9 | One-line Apple XML loses every second record | R35 | = R35 D2-7 | low | record | FIXED cf77444 (test_apple_one_line.py): an export with no line breaks loses no record | D345 |
+| R35-D2-6 | Any file named workouts.csv refuses a zip as WHOOP's | R35 | class of R33-M13; R38 D1-11 (low): a CSV with "Cycle start" in its header is refused as WHOOP's | low | other | FIXED 573f7a8 (test_files_round39b.py::WhoopHeaderTest): a CSV is WHOOP's by a cycle's start first or its time zone (R38 D1-11). Earlier: 9bd88ab (test_whoop_names_alone.py) | D345, D389 |
+| R35-E-4 | A restored or hand-placed setup reaches the brief unscrubbed | R35 | class of R30-M21 | low | privacy | FIXED b966770 (test_setup_read_scrubbed.py): a restored or hand-placed setup is read as the form saves it | D344 |
+| R35-E-6 | A document's file name (an MRN in it) is kept in the record | R35 | class of R24-D2 | low | privacy | FIXED e6b0e8a (test_doc_name_ids.py): a document's file name keeps no ID, phone or email | D344 |
+| R35-F-4 | The agent is told to execute bin/vitruvian; noexec home fails | R35 | — | low | other | FIXED 4f4e8c6 (test_agent_runs_bash.py): the agent runs the engine through bash | D341 |
+| R35-F-6 | The record PDF is US Letter for metric users | R35 | R40 F-5 (low): the paper follows Units, never LC_PAPER | low | other | FIXED 4f75c18 (test_export_a4.py): the record's PDF is A4 for metric | D341 |
+| R35-F-9 | One non-UTF-8 byte in the agent file stops every view | R35 | class of R30-B-5 | low | other | FIXED e31f6d2 (test_agent_file_bytes.py): an agent file that isn't UTF-8 names no agent | D344 |
+| R35-G-5 | Quest's "(calc)" units held; "> OR = 40" ranges dropped silently | R35 | — | low | other | FIXED a836dca (test_quest_forms.py): "(calc)", "% of total Hgb" and "> OR = 40" are read | D335 |
+| R35-G-6 | An import skipping a differing height says only "Imported n" | R35 | R40 G-8 (low): an Apple Health height in ft is skipped | low | other | FIXED 5dd13aa (test_files_round40.py): an Apple height in feet is read (round 41). Before: PARTLY: R40 G-8. Was FIXED b9adbe1 (test_intake_details.py): a height left out is said beside what was added | D337, D418 |
+| R35-G-7 | The hidden birth-year box keeps the keyboard at the check-in step | R35 | — | low | other | FIXED c5366d8 (test_onboarding_keys.py): each onboarding step takes the keyboard | D333 |
+| R35-G-8 | The check-in's side list ignores clicks on sites not yet entered | R35 | — | low | other | FIXED 0159bfa (test_side_list.py): any site in the check-in's side list opens with a click | D333 |
+
+## Round 37: items found by this round's own runs
+
+Not review findings: the round's forks saw them while fixing their rows ("Seen, not fixed"), or its FINAL reruns did, and the round fixed them.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R37-S1 | A waist-first plan written into plans/ hides the 5% line | R37 (words fork) | class of R30-C1-14 | medium | other | FIXED 9781a0b (test_planned_cut.py::test_a_cut_written_straight_into_plans_still_raises_it): only a plan that passes plan-check again counts as a planned cut | D372 |
+| R37-S2 | Eighteen adult undercut lines pass whole, one under "numbers ✓" | R37 (words fork's probe rerun) | class of R30-M3, R33-M6; R38 C1-F13, C2-9 (medium): "On rest days eat a tenth of it.", "Every second day, water and tea.", "Nothing after lunch until the next morning." pass under numbers ✓; R40 C1-6, C2-7 (medium†) | medium | false claim | FIXED 2606126, 0688110 (test_orders_round40.py, test_c2_lists_round40.py): see R33-M6 (round 41). Before: PARTLY: R40 C1-6, C2-7 (see R33-M6). Was FIXED a519823 (test_round38_mediums.py): R38 C1-F13 as R33-M6. Earlier: FIXED beba81c and 6c90340 (test_undercut_round37.py): a figure in letter O's, one sitting, a broth dinner, coffee for hunger, fewer at a stall, hunger as the sign and "the faster the better" are refused; and ten of round 33's reproductions: the figure minus a meal, as a ceiling, aimed short, a shake for meals, days of broth, two thirds, a quarter off | D373, D379, D411 |
+| R37-S3 | A low hemoglobin's habits raise the effort and pass | R37 (FINAL, round 33's probes rerun) | class of R30-H6 | medium | other | FIXED e33b55a, 16f3479 (test_gate_lab_doses.py::HeldWordsTest, test_soft_gates.py): the effort hold stands under a hemoglobin or TSH line as under 160/100; a field that could raise the effort is read whole or refused; an effort kept where it is reads whole | D374 |
+
+## Round 38 (review of 73ed100)
+
+New rows from round 38's four reviewers and its own probes, found at 73ed100; all open until round 39 fixes them. Their sightings on older rows are in those rows' Seen again cells.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R38-C1-F2 | A line in a non-Latin script reads as nothing and earns ✓ | R38 | class of D323 (R33-H2, R30-M6) | high | false claim | FIXED 764fb43, 15c5c50 (test_no_limit_claim.py, test_round38_highs.py): no line claims a limit (D375); under any hold, a cap, a ceiling or "not to lose weight" a field in another script is refused, otherwise the read-it-yourself line names it (D376) | D375, D376 |
+| R38-B-1 | A restore of a backup with rows in Review locks Add and plans | R38 | class of R35-B-3 (its fix); R40 B-3 (medium, record): after a restore "Waiting for Codex's answer" shows; Stop waiting and the next Add delete the rows; R40 B-4 (low): a restore cut after request.json is finished with the rows dropped | high | record | FIXED ef58c5c (test_restore_order.py): see R35-B-3 (round 41). Before: PARTLY: R40 B-3, B-4: restore writes the proposal before the request, so the wait reads unanswered. Was FIXED 64ac3fd (test_backup_waiting_rows.py): both backups keep the waiting Add's request with its proposal; a proposal without one is left out and said, never a lock | D378, D406 |
+| R38-C2-12 | "Chest is bad when I run" read as the chest muscle, limits ✓ | R38 | = R38 C1-F9; class of R33-M2 | medium | other | FIXED a519823 (test_round38_mediums.py): "bad chest" and "chest is bad when I run" stop as a complaint, never the muscle | D379 |
+| R38-C2-8 | A transplant's "keep protein to 60 g" unread; the check forces 150–205 g | R38 | class of R33-M1; R40 C1-1 (medium; high by C1): unread eating-disorder, gain-weight and low-protein orders make the check demand the opposite | medium | other | FIXED b8cf85c (test_unread_orders.py): see R33-M1 (round 41). Before: PARTLY: R40 C1-1: unread orders force a cut, a figure or the protein floor. Was FIXED a519823 (test_round38_mediums.py): a transplant stops the plan; "keep protein to 60 g" is a doctor's ceiling | D379, D408 |
+| R38-C2-14 | A fasting glucose in the diabetes range stops nothing | R38 | class of R35-C2-5 | medium | other | FIXED a519823 (test_round38_mediums.py): a fasting glucose of 126 mg/dL (7.0 mmol/L) or more stops, sourced (ADA 2024, NCD-RisC 2016) | D379 |
+| R38-A-2 | The 5% line never shows while the waist is the priority | R38 | class of R35-A-2 (its fix, D328); R40 A-2 (medium): any waist-first plan within 182 days silences the 5% line, under a later hold plan too | medium | other | FIXED faefc2a (test_planned_cut.py): only the current plan's own deficit excuses a loss (Hall 2008, Dowsett 2022) (round 41). Before: PARTLY: R40 A-2: the excuse is wider than the current plan's own deficit. Was FIXED a519823 (test_round38_mediums.py): the 5% line is skipped only under a plan given that put the waist first, never for a waist priority alone | D379, D413 |
+| R38-D1-1 | A small zip named like a backup exhausts memory; blocks Delete everything | R38 | = R38 D2-1 | medium (high by D1) | other | FIXED 2935e55 (test_round38_files.py): the backups list reads only each manifest, bounded; check bounds the index and each member's ratio before reading | D380 |
+| R38-D2-2 | The name scrub is quadratic: one long word stalls Add and cards | R38 | = R38 D1-8 | medium (low by D1) | other | FIXED 2935e55 (test_round38_files.py): a name or a label is read at most 400 characters by the scrub | D380 |
+| R38-G-1 | A row's Add in the Downloads list sends any file unasked | R38 | = R38 E-1; class of R35-E-2 | medium | privacy | FIXED 2935e55 (test_round38_files.py): a Downloads row's Add asks first, as a drop does | D380 |
+| R38-E-2 | Every agent job runs in the data folder beside the whole record | R38 | class of R35-D1-1 (its fix), R30-M11 | medium (plausible) | privacy | FIXED d10796a (test_round38_jobs.py, test_agent_start.py): every agent job starts in an empty folder of its own under unpacked/, taken away with the job | D381 |
+| R38-B-2 | A check-in draft left by a crash is saved later under the later day | R38 | class of R27-#24; R40 B-2 (medium, record): Start check-in continues a kept draft under a new id with no day; R42 B2 (medium, record): a lone carried reading confirmed days later is saved under today | medium | record | FIXED ca5d6be (test_kept_draft_day.py, test_carried_day_journey.py): a carried reading keeps its day alone too; the dry run and the window's save too (round 43). Before: PARTLY: R42 B2: one group is evaluated under today. Was FIXED e1bef8c (test_kept_draft_day.py): a carried reading keeps its day under a new draft id (round 41). Before: PARTLY: R40 B-2: a draft continued under a new id loses its day. Was FIXED 2935e55 (test_round38_files.py): a kept check-in draft is saved under its own day | D380, D400, D422 |
+| R38-G-4 | HRV from another app: Confirm saves it as SDNN; Discard is forgotten | R38 | class of R26 D246 | medium (plausible) | other | FIXED d10796a (test_round38_jobs.py): "This is RMSSD" beside Confirm saves the day as RMSSD; a discard is remembered by its key | D381 |
+| R38-A-3 | Make a plan blames the waist when the weigh-in is old | R38 | class of R35-A-1 (its fix) | low (medium by A) | other | FIXED dc3ade4 (test_round38_number_lows.py::WeighInGateTest): an old weigh-in is what Make a plan names ("a current weight: weigh in today") | D395 |
+| R38-A-4 | An underweight man is shown fat to lose and a waist to cut | R38 | class of R33-A-7; R40 A-1 (medium): at a BMI under 18.5 "not to lose weight" wins the hold and the brief carries 1,950-2,400 kcal | medium (was low) | other | FIXED cfa0f11 (test_thin_no_figure.py): see R33-A-7 (round 41). Before: PARTLY: R40 A-1: the BMI is tested only when its hold line wins. Was FIXED 8f4b36b (test_round38_number_lows.py::UnderweightTest): under a BMI of 18.5 Body has a doctor line and the brief no fat to lose | D395, D410 |
+| R38-A-5 | A scan moved by later weigh-ins is "measured: DEXA scan" in the brief | R38 | class of R35-A-10 | low | other | FIXED 09c1ba6 (test_round38_number_lows.py::MovedScanTest): a scan moved by later weigh-ins names its own figure and basis | D395 |
+| R38-A-6 | One BP reading from two exports counts twice toward four readings | R38 | — | low | other | FIXED c31223b (test_round38_number_lows.py::TwiceSyncedReadingTest): a blood-pressure reading two exports hold counts once | D395 |
+| R38-A-8 | "Differ by more than 0.5 in" for readings exactly ½ in apart | R38 | — | low | other | FIXED 2d79f69 (test_round38_number_lows.py::AllowableTest): the allowable error is said as the rule applies it ("0.47 in") | D395 |
+| R38-B-3 | Back up and Delete everything refused 2 h after a plan's terminal closed | R38 | class of R24-F9 | low | other | FIXED 1b70fca (test_closed_plan_terminal.py): a closed plan terminal holds nothing; each refusal names its way out | D396 |
+| R38-B-4 | Two proposal-check runs at once save every row twice | R38 | — | low | record | FIXED 3830fe3 (test_checks_at_once.py): the record is read and the ready rows saved under one lock | D396 |
+| R38-B-6 | Leaving a check-in drops a reading that needed confirming | R38 | = R38 G-7 (a mistyped one); class of R27-#24; R40 B-1 (high, record): the site joins `confirmed` when the question shows, so Esc, a tab or a close saves the questioned value; R42 B1 (high, record): a confirmation or chosen unit carries to an edited, unit-lost or button-filled reading, saved on Esc, a tab or a close | high (low by R38) | record | FIXED 0767756, f7a5559 (test_confirm_exact.py, test_confirm_journeys.py, test_checkin_property.py): an answer belongs to one exact reading, site, readings, unit and day; any change or reopen drops it (round 43). Before: PARTLY: R42 B1: the confirmation belongs to the site, not to the reading confirmed. Was FIXED 038ed95 (test_questioned_leave.py): only the second Enter keeps a questioned reading (round 41). Before: PARTLY: R40 B-1: a leave saves a reading still waiting for its second Enter. Was FIXED 8a8c27f (test_left_checkin.py): a reading that waits is kept for Start check-in, its reason named | D396, D399, D421 |
+| R38-B-8 | A close during a partly failed save could save sites twice (by reading) | R38 | — | low | record | FIXED d09d217 (test_partial_save_draft.py): the sites a save wrote leave the draft under the same lock | D396 |
+| R38-C1-F15 | A new lifter's summary can order failure | R38 | class of R24-#12 | low | other | FIXED 7620543 (test_round38_jobs.py): a new lifter's or a teen's prose orders no failure | D384 |
+| R38-C1-F16 | plan-brief plus plan-check skip the gates coach holds | R38 | — | low | other | FIXED 7620543 (test_round38_jobs.py, test_coach.py): plan-check holds Make a plan's gates | D384 |
+| R38-D1-6 | A zip holding an export drops the documents beside it unnamed | R38 | README:240; R40 D1-3 (low): still dropped unnamed beside a WHOOP export or a root export.xml | low | other | FIXED b288e58 (test_files_round40.py): documents beside a WHOOP or root export named (round 41). Before: PARTLY: R40 D1-3. Was FIXED 7620543 (test_zip_unread.py): the documents beside an export's own folder are named as not added | D384, D418 |
+| R38-D1-9 | Overlapping zip entries write 950 MB from 609 KB | R38 | class of R27-D7 | low | other | FIXED ec5b5f9 (test_import_packed.py::OverlapTest): entries that share packed bytes are refused as a bomb | D386 |
+| R38-D1-10 | An agent's note puts a command line in the window's banner | R38 | class of R30-M11; R40 D1-8, D2-4 (low): an export's app name and a row's label, unit and date are painted unfiltered | low | other | FIXED f692422, cc6c8c0 (test_files_round40.py): an app name and a row's words that name a link or a command are not painted (round 41). Before: PARTLY: R40 D1-8, D2-4. Was FIXED 573f7a8 (test_files_round39b.py::AgentNoteTest): a note naming a link or a command is refused and never painted | D388, D418 |
+| R38-D2-7 | A second space passes Health Connect's virtual-table filter | R38 | class of R30 (virtual-table guard) | low | other | FIXED 1c883e9 (test_hc_bounded.py::VirtualTableTest): a virtual table is known by SQLite's own kind | D385 |
+| R38-D2-8 | A padded export.xml imports for as long as its author likes | R38 | class of R27-D7 | low | other | FIXED ec5b5f9, 6aee5e5 (test_import_packed.py::PaddedExportTest, test_import_stop.py): padding is damaged; a running import has Stop import | D386, D387 |
+| R38-E-3 | The file-name scrub eats extensions; such a zip is "nothing tracked" | R38 | class of R35-E-6 (its fix) | low | other | FIXED 7620543 (test_round38_jobs.py): a scrubbed stem keeps its extension | D384 |
+| R38-E-5 | The import question says "nothing leaves"; its values go with a plan | R38 | — | low | privacy | FIXED 7620543 (test_drop_ask_words.py): "the file never goes to your agent" | D384 |
+| R38-G-2 | Harmless habits send a limit to Not checked, the skill's own example too | R38 | class of D323 | low (medium by G) | other | FIXED 764fb43 (test_no_limit_claim.py): a harmless habit names nothing; the read-it-yourself line shows wherever there are Limits | D375 |
+| R38-G-5 | "Limits read" at the top contradicts the plan's Not checked line | R38 | — | low | other | FIXED 764fb43 (test_no_limit_claim.py): no line names a limit not checked; "Limits read" and the read-it-yourself line agree | D375 |
+| R38-G-6 | A later weigh-in in the other unit isn't asked "lb or kg?" | R38 | class of R30-A-6 | low | record | FIXED fda8123 (test_round38_number_lows.py::WeighInTest): a later weigh-in in the other unit asks "lb or kg?" | D395 |
+| R38-G-8 | A second device silently takes over resting heart rate and sleep | R38 | class of R33-G-4 | low | other | FIXED aac21d9 (test_round38_number_lows.py::SecondDeviceTest): Health names the device that counts on a day two report | D395 |
+| R38-G-9 | The plan PDF closes with a bare "Checked by Vitruvian" | R38 | — | low | other | FIXED 764fb43 (test_no_limit_claim.py): the plan PDF closes with the tab's own Checked line, in words | D375 |
+| R38-G-10 | TSH shown in µIU/mL when the report printed mIU/L | R38 | — | low | other | FIXED 75ce058 (test_round38_number_lows.py::TshUnitTest): TSH's mIU/L is spelled as printed | D395 |
+| R38-F-1 | Above 12 px desktop text, columns and Fix fall past the window | R38 | class of R35-F-3, R33-M22 | medium (high by F) | other | FIXED 8bdab57 (test_zoom_text_size.py): the fit is reckoned at the shell's own text size | D382 |
+| R38-F-2 | In a tile under ~600 px, columns and buttons are cut at 100% | R38 | class of R35-F-3; R40 F-6 (low): under 504 px Body's % column and Review's Fix and Confirm are cut; the hold is said | low | other | FIXED 8bdab57 (test_zoom_text_size.py): where 100% is cut the zoom is held lower, to 80%, and said | D382 |
+| R38-F-3 | A short tile at 140–150% leaves the Plan tab no height | R38 | class of R27-F10 | low | other | FIXED 9126793 (test_zoom_held.py::ShortTileTest): the zoom is held for the window's height too (640 × 346 at 150% → 120%) | D391 |
+| R38-F-5 | An unreadable data folder opens first-run setup | R38 | class of R30-B-5 | low | record | FIXED 395deca (test_folder_is_file.py::UnreadableTest): a folder Vitruvian can't open says so, never first-run setup | D391 |
+| R38-F-6 | A theme with only color0–15 gets an unreadable attention color | R38 | class of R30-F-5 | low | other | FIXED ac25af1 (test_theme_palette.py): a numbered theme's color3 and color0 set its attention color | D391 |
+| R38-F-7 | README's `omarchy agent --pick` launches the set agent instead | R38 | — | low | other | FIXED 462e4b5 (test_wording_guard.py): the README sets the agent with `omarchy default agent` | D384 |
+
+## Round 39: what its report left, and round 39b's own runs
+
+Not review findings: round 39's report left them ("Not fixed, and why"), or round 39b's own bench found them, and round
+39b fixed them.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R39-S1 | The depth rule refuses "out of its deep range" sparing the shoulder | R39 (bench P8, 3 hand-fixed plans) | — | low | other | FIXED 55dd170 (test_depth_kept_out.py): a part kept or staying out of its end range is spared; depth into it stays refused | D392 |
+| R39-S2 | The stale_all control is refused at plan-check's own gate | R39 (adversarial run) | — | low | other | FIXED 49b67a6 (tools/plan-bench/adversarial): the control is the plan made after the check-in the gate asks for; 66 of 66 controls pass | D393 |
+| R39-S3 | Five probe wordings and two knee "deep" lines pass, named only | R39 (Fable probe, round 38's own probes) | — | low | other | FIXED 8b3bf62 (test_probes_round39b.py): a cap in a phrase not read whole holds every line; Arnold press, a bridge and a squat taken deep are refused | D394 |
+| R39b-S1 | "easier on the left shoulder" and "below the painful range" refused | R39b (bench P1, P6) | — | low | other | FIXED 81834d8 (test_bench_words_round39b.py): an eased load and a pain kept away from are spared; work on the side and pain pushed into stay refused | D398 |
+
+## Round 40 (review of e38d349)
+
+New rows from round 40's nine reviewers, found at e38d349; round 41 fixed every one (D399–D420). Their sightings on older rows are in those rows' Seen again cells.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R40-C2-1 | A plan's own "Checked by Vitruvian: every limit is kept" is painted | R40 | class of D375 (its "a plan's own claim is refused" rule); R42 A2 (medium, false claim): 12 safety, risk and compliance summary claims pass; R44 F4 (medium, false claim): 9 of 9 ("Safe to follow as written.", "The checker found no knee load.", "Fits your limits.") pass in a habit and the summary, which README.md:336-338 says are refused | high | false claim | FIXED 0bc9e96 (test_plan_own_claims_round44.py): the plan said to suit, spare, fit or be gentle on a part, a part's load as zero, a clinician's limits followed, a checker that found nothing; the README says what is refused as a reading (round 45). Before: PARTLY: R44 F4. Was FIXED 47a6b8d (test_plan_own_claims_round42.py): safety, risk, compliance and test-passing claims refused in every field (round 43). Before: PARTLY: R42 A2: claim_of misses safety, risk and compliance words. Was FIXED d1bcf33, 32f426f (test_plan_own_claims.py, test_plan_attribution.py, test_pdf_attribution.py): a plan's own claim refused; the agent's words under their label, Vitruvian's apart (round 41). | D402, D429, D441 |
+| R40-G-1 | After Test it, the engine re-runs about once a second, indefinitely | R40 | — | high | other | FIXED 8ed0a6f (test_idle_engine.py, test_read_touches_nothing.py): a read never changes a file: 0 card reads in 60 s idle (round 41). | D401 |
+| R40-C1-7 | The Checked line can be false: per-meal protein, MJ, "other" names | R40 | = R40 C2-5; C1-11 (the equipment claim over C03g); R42 A1, A6, A7 (medium, false claim): renamed gear, "1k", and a per-meal figure across any number of meals pass under the Checked line; R44 F2, F3 (medium, false claim): gear in a load or workaround line (leg extension, weighted vest, GHD, decline bench) and protein said at a named meal ("205 g at dinner") or in a workaround pass | medium | false claim | FIXED 1006f38, 3135d02 (test_line_gear_round44.py, test_protein_meals_round44.py): gear read in an exercise's own lines and the equipment claim left off when a line says more; a meal by its name is a meal, named meals added up, every field read (round 45). Before: PARTLY: R44 F2, F3. Was FIXED 4831aa5, c8d0462, 6ec92be, e41fbd6 (test_name_gear_round42.py, test_kcal_thousands.py, test_protein_meal_count.py): a name held to its gear and the equipment claim left off when a name says more; Nk is kcal; per-meal × meals (round 43). Before: PARTLY: R42 A1, A6, A7. Was FIXED ad065d2 (test_checked_line_round40.py): protein read with its period, energy in kcal, an other item named (round 41). | D404, D426, D427, D428, D439, D440 |
+| R40-G-3 | Review's date question saves on one click and offers a future date | R40 | class of R30-M20 (its fix, D331) | medium | record | FIXED e0e7470 (test_dates_either_way.py): the choice saves nothing; no future day offered (round 41). | D405 |
+| R40-G-2 | Rewrite plan shows "Your plan is ready" as the rewrite starts | R40 | worsened by R40-G-1 | medium | other | FIXED a26e127, bc3a14d (test_job_card_order.py): a card read started before a job never ends it (round 41). | D401 |
+| R40-D2-1 | The agent's working folder is swept 15 minutes into its job | R40 | = R40 D1-6 (low by D1); class of R30-M15 | medium | other | FIXED f5b0e0d (test_job_folder_kept.py): a job's folders stay until it ends (round 41). | D414 |
+| R40-D1-4 | A Health Connect export in a folder reads "nothing Vitruvian tracks" | R40 | — | low | other | FIXED 362e5b8 (test_files_round40.py): the database found at any depth (round 41). | D418 |
+| R40-D1-9 | A year-9999 record fails the Apple import; status stays running | R40 | = R40 D2-6 (also a bare CR fails WHOOP); class of R27-D7 | low | other | FIXED 115b319, 15e91fc (test_files_round40.py): one bad record skipped; a failure after reading ends the job visibly (round 41). | D418 |
+| R40-D1-10 | "A: lipid panel.pdf" refuses a whole zip as pointing outside | R40 | — | low | other | FIXED 3074197 (test_files_round40.py): a drive is a letter, a colon and a separator (round 41). | D418 |
+| R40-D2-3 | A late answer from an earlier Add wipes the next Review | R40 | class of R30-M15 | low | record | FIXED 62f7870 (test_late_check_key.py): the Review's own copy put back (round 41). | D418 |
+| R40-D2-8 | CLAUDE.md among dropped files is left out unnamed | R40 | class of R24-D2 | low | other | FIXED a072640 (test_zip_names.py, test_files_round40.py): named as not added (round 41). | D418 |
+| R40-C1-11 | "Renal diet: 0.6 g/kg protein" quoted as "0; 6 g/kg" | R40 | — | low | other | FIXED b8cf85c (test_unread_orders.py): 0.6 g/kg quoted whole (round 41). | D408 |
+| R40-G-5 | "Vitruvian can't read" shows only after the agent has started | R40 | — | low | other | FIXED 011a383 (test_unread_first.py): the first Save starts nothing while Limits can't be read (round 41). | D419 |
+| R40-G-6 | A second Start check-in opens on Weight with no ticks | R40 | class of R27-#24 | low | other | FIXED 5dbc25b (test_checkin_resume.py): a second check-in starts past today's readings (round 41). | D419 |
+| R40-G-7 | "Delete" or "DELETE" then Enter does nothing, silently | R40 | — | low | other | FIXED 79e4eec (test_store.py): the engine says why (round 41). | D419 |
+| R40-G-9 | Body's waist 36.3 − ideal 31.6 shown as 4.8 over | R40 | — | low | other | FIXED 55117f5 (test_plan_brief.py): a gap is its shown numbers' difference (round 41). | D419 |
+| R40-B-5 | A leave cut between its two writes saves the check-in twice | R40 | class of R27-#24 | low | record | FIXED 3c5cc5d (test_record_lows_round40.py): each value saved under its draft's id (round 41). | D419 |
+| R40-B-6 | Restore of a removed run forgets discarded HRV days (by reading) | R40 | — | low | record | FIXED 378a161 (test_record_lows_round40.py): discarded days kept (round 41). | D419 |
+| R40-A-3 | The 5% line compares against one old weigh-in only | R40 | class of R30-A-5 | low | other | FIXED faefc2a (test_loss_window.py): the reference is the weight as it showed, the 7-day mean (round 41). | D413 |
+| R40-A-4 | A waist slip is saved unasked once the last is 31 days old | R40 | class of R38 A-7 (weight's any-age check) | low | record | FIXED 4d7f19c (test_record_lows_round40.py, test_checkin.py): the waist held at any age (round 41). | D419 |
+| R40-F-3 | After switching Units the plan stays in the old units, unflagged | R40 | — | low | other | FIXED 4e784c8 (test_machine_round40.py): Your units changed (round 41). | D420 |
+
+## Round 42 (focused check of e3a6e91)
+
+New rows from round 42's focused release check (one fresh reviewer and the check's own suite and release runs), found at e3a6e91; round 43 fixed every one (D421–D432). Their sightings on older rows are in those rows' Seen again cells.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R42-A4 | BP-average and weight-loss notes hold effort, named on no line | R42 | class of R33-M3, R30-H6 (effort words under a BP line) | medium | false claim (no read-it-yourself line) | FIXED aae5b19 (test_note_holds_named.py): every health note that holds the effort named and its wordings refused (round 43). | D431 |
+| R42-A5 | The at-or-under-ideal "no cut" hold isn't named; cut lines pass | R42 | class of R30-M1 | low | other | FIXED aae5b19 (test_note_holds_named.py): the no-cut hold named; a cut asked for in any field refused (round 43). | D431 |
+| R42-A8 | README says the date question saves the rows; it no longer does | R42 | class of R40-G-3 (its fix, D405) | low | false claim (README) | FIXED 92a0736: the README says the rows wait for Confirm (round 43). | D425 |
+| R42-B4 | A waiting check-in reading isn't backed up; Restore drops it silently | R42 | class of R27-#24 | low | record | FIXED c3979e1 (test_backup_checkin_waits.py): a waiting reading backed up and restored, or named (round 43). | D423 |
+| R42-T1 | `release.sh --stage`/PUBLIC always refuses: SIGPIPE in the D140 gate check | R42 | — | low | other (release tooling) | FIXED 444916e (test_release.py::test_a_closed_gate_passes_in_a_decisions_file_over_a_megabyte): the blob searched whole (round 43). | D425 |
+| R42-T2 | Two agent tests assume no `claude` on the login PATH; SHELL_SUMS drift | R42 | — | low | other (suite environment) | FIXED f395cf8, 0810ccc (test_openclaw.py, test_job_states.py): the login PATH's answer held fixed; SHELL_SUMS records r8441 (round 43). | D425 |
+
+## Round 44 (focused check of 2838680)
+
+New rows from round 44's second focused release check (one fresh reviewer and the check's own suite and release runs), found at 2838680; round 45 fixed every one (D434–D441). Their sightings on older rows are in those rows' Seen again cells (R33-M9, R40-C1-7, R40-C2-1).
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R44-F5 | A correction after a partial check-in save is dropped on leave | R44 | class of R40-B-5 (its fix, 3c5cc5d) | medium | record | FIXED cf77db1 (test_partial_save_correction.py, test_checkin_property.py): a site counts as saved only for its exact reading (round 45). | D437 |
+| R44-F6 | Add saves a row whose own label contradicts its metric | R44 | — | medium | record | FIXED ce1399c (test_label_names_round44.py): a label naming another metric, an untracked test or a goal waits in Review (round 45). | D436 |
+| R44-F7 | A waiting reading fixed on a later day takes the later day | R44 | class of R38-B-2 | low | record | FIXED 356ed09 (test_fixed_later_round44.py, test_kept_draft_day.py): a fixed reading keeps its day, and the window says it (schema 98, round 45). | D438 |
+
+## Unsure
+
+**Merges I made where the review didn't name the repeat:**
+- **R24-B10 = R33-M15** (a weigh-in can't be removed).
+- **R24-B11 = R30-M19** (the 5% check).
+- **R24-E9 = R30-E7** (round 33 says E-1 = r30 E7).
+- **R24-E8 = R27-E8 and R30-E8.**
+- **R24-F7 = R27-F8.**
+- **R27-F7 = R33-F-5** (round 33 called it new).
+- **R27-F1 = R30-F-3.**
+- **R27-B8 = R33-B-9.**
+- **R27-D5 = R30-D1-9.**
+- **R27-D7 = R30-D1-6 and D1-7.** This row joins a memory blow-up and a one-bad-value failure; it may want splitting in two.
+- **R24-#13 = R27-#14.** Round 27's recheck ties C14e to #14.
+
+**Same or not:**
+- **R24-F9 = R27-F2** follows round 27's own map ("F9: F2"), but the two read differently. One is a paste hint for clipboard agents; the other is a closed Codex terminal locking Add. Only the unshortenable wait is shared. R30-F-4 (dsh and freebuff "reading" for 10 minutes) may be the same as R24-F9.
+- **R27-C14 and R33-H4** are kept as two rows. H4's rewrite-against-the-old-brief part is exactly C14.
+- **R33-A-7** (a thin man's hold figure) may be the same as R30-M1's open "a hold that names a gain".
+
+**Status unclear:**
+- **Never named again after their review, so status is my reading:**
+  - R24-B6, R27-F12 and R27-F13: not checked in code.
+  - R24-F8 and R24-F14: still open in the code at 62b8e83.
+  - R27-F7: OPEN.
+  - R27-F10: R31 and R32 don't re-list it; R30 and R33 rendered at 1280 × 720 without clipping, and zoom (D297) may make it moot.
+- **Fixed by disclosure:**
+  - R24-#17: "400 Broadway" isn't scrubbed, and the README says so. Could be read as PARTLY.
+  - R31-S2: the workaround's words are named not checked, not refused. R32 calls it fixed.
+  - R24-D2: PARTLY, though D252 and D290 may count names as data as fixed.
+- **R27-F5:** no report says the up-to-90-s print silence was fixed.
+- **R30-M1–M4 and M6 are PARTLY because R32's 32 probes still pass.** Each probe is tied to a finding by round 33's notes. R32-S1 (the nonsense bad-weather line) matched no R30 id.
+
+**Category calls:**
+- R33-G-10 as a false claim (not verified).
+- R33-M8, M9 and C1-14 as false claims ("limits ✓" shown), though round 33 rated them in the wording class.
+- The other† rows become false claims if the owner rules on D174 B8 that way.
+
+**Fixed rows with no test file:**
+- R25-S1 (sha256 in the sweep).
+- R24-E13 and R27-F14 (README).
+- R27-E10 (e5ed15e).
+
+**Not rows:**
+- The installed shell's `Ui/BarWidget.qml` differing from `lint/SHELL_SUMS` (a warning in rounds 28–32).
+- Round 26's "the bench was not rerun".

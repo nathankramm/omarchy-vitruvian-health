@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Every suite and linter in AGENTS.md "Commands", in order; stops at the first
+# failure. MUTANTS=0 skips the mutation run (the slow step); MUTANTS_SINCE=<commit>
+# runs only the mutants whose target file changed since that commit.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# Every test and engine run uses a temporary data folder and writes no bytecode
+# (tests/helpers.py refuses to run otherwise).
+scratch=$(mktemp -d -t vitruvian-check-XXXXXX)
+trap 'rm -rf "$scratch"' EXIT
+export VITRUVIAN_HOME=$scratch/home PYTHONDONTWRITEBYTECODE=1
+
+step() { printf '\n== %s\n' "$*"; }
+
+step ruff
+# the pinned ruff from uv's cache: through uvx, or, where a newer uvx can't resolve it offline (round 36), the cached
+# 0.16.6 itself, never another version
+ruff=(uvx --offline ruff@0.16.6)
+if ! "${ruff[@]}" --version >/dev/null 2>&1; then
+  ruff=()
+  for cached in "${XDG_CACHE_HOME:-$HOME/.cache}"/uv/archive-v0/*/bin/ruff; do
+    if [[ -x $cached && $("$cached" --version 2>/dev/null) == "ruff 0.16.6" ]]; then ruff=("$cached"); break; fi
+  done
+  ((${#ruff[@]})) || { echo "ruff 0.16.6 is not in uv's cache"; exit 1; }
+fi
+"${ruff[@]}" check python/ tests/ tools/
+"${ruff[@]}" format --check python/ tests/ tools/
+step python tests
+(cd tests && /usr/bin/python3 -B -m unittest discover -s . -t .)
+if [[ ${MUTANTS:-1} != 0 && -f tools/mutants.py ]]; then
+  step mutants
+  /usr/bin/python3 -B tools/mutants.py ${MUTANTS_SINCE:+--since "$MUTANTS_SINCE"}
+fi
+if [[ -d qml ]]; then
+  step qmllint
+  imports=$(tools/lint-imports.sh 2>"$scratch/lint-imports.err")
+  cat "$scratch/lint-imports.err"
+  # a shell file that differs from what the repo was linted against fails, never passes named (round 36)
+  if grep -qE 'FAILED|differs' "$scratch/lint-imports.err"; then
+    echo "qmllint: the installed shell differs from lint/SHELL_SUMS; lint against it, then tools/lint-imports.sh --refresh"
+    exit 1
+  fi
+  /usr/lib/qt6/bin/qmllint -I "$imports" qml/*.qml qml/views/*.qml
+  step qmlformat
+  fail=0
+  for f in qml/*.qml qml/views/*.qml; do
+    /usr/lib/qt6/bin/qmlformat "$f" | cmp -s - "$f" || { echo "needs formatting: $f"; fail=1; }
+  done
+  ((fail == 0))
+  step validate
+  omarchy plugin validate .
+fi
+step no bytecode
+if find . -name __pycache__ -not -path './.git/*' | grep -q .; then
+  echo "found __pycache__"; exit 1
+fi
+printf '\nALL GREEN\n'

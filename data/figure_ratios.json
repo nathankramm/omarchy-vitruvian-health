@@ -1,0 +1,84 @@
+{
+ "format": 1,
+ "provenance": "The ideal body at 1.80 m, ANSUR II fit, computed 2026-10-30. Every ratio is x height. Never adjust a ratio by eye.",
+ "heights": {
+  "cervicale": 0.8629,
+  "suprasternale": 0.8182,
+  "acromion": 0.8179,
+  "chest": 0.7395,
+  "waist_navel": 0.6142,
+  "iliac_crest": 0.6079,
+  "trochanter": 0.5183,
+  "buttock": 0.5112,
+  "crotch": 0.4898,
+  "wrist_arms_down": 0.477,
+  "knee_mid_patella": 0.2802,
+  "ankle": 0.0407
+ },
+ "widths": {
+  "head_breadth": 0.0861,
+  "head_length": 0.112,
+  "biacromial": 0.2364,
+  "bideltoid": 0.2808,
+  "chest_breadth": 0.1581,
+  "waist_breadth": 0.1603,
+  "hip_breadth": 0.1856,
+  "bicristal": 0.1497,
+  "foot_length": 0.156,
+  "hand_breadth": 0.0502,
+  "hand_length": 0.1109
+ },
+ "lengths": {
+  "shoulder_elbow": 0.2073,
+  "forearm_hand": 0.2766,
+  "span": 1.0396
+ },
+ "limb_widths": {
+  "rule": "circumference / pi, from data/dictionary.json ideal_ratio",
+  "sites": ["neck", "thigh_upper", "thigh_above_knee", "calf", "ankle", "biceps_flexed", "forearm_flexed", "wrist"]
+ },
+ "placement": {
+  "note": "Where a width sits along a limb when the data gives no height for it. Conventions of the drawing, not measurements.",
+  "rules": {
+   "neck_width": "midway between the chin (1 - head_length) and cervicale",
+   "thigh_upper": "crotch - thigh_below_crotch (just below the buttock crease); the thighs touch from there up to the crotch",
+   "thigh_above_knee": "knee + thigh_above_knee_frac x (crotch - knee)",
+   "calf": "knee - calf_frac x (knee - ankle)",
+   "ankle_width": "ankle_width_factor x ankle height (the narrowest point above the ankle bones)",
+   "leg_axis": "thigh_upper width / 2 from the midline, so the thighs touch",
+   "arm_length": "span / 2 - biacromial / 2, from the acromion to the middle fingertip",
+   "arm_axis": "acromion height - biceps width / 2, so the level arm's top edge meets the acromion",
+   "elbow": "the acromion-to-wrist length split as shoulder_elbow : (forearm_hand - hand_length)",
+   "biceps": "midway along the upper arm",
+   "forearm": "at the elbow (the dictionary's tape sits at the elbow crease)",
+   "hand_breadth": "wrist + hand_breadth_frac x hand_length",
+   "toe_height": "the toe's thickness at the tip, and the heel's rounding"
+  },
+  "values": {
+   "thigh_below_crotch": 0.01,
+   "thigh_above_knee_frac": 0.15,
+   "calf_frac": 0.3,
+   "ankle_width_factor": 1.5,
+   "hand_breadth_frac": 0.4,
+   "toe_height": 0.012
+  }
+ },
+ "frame": {
+  "square": "side = height, resting on the soles",
+  "circle": "centered at the navel (waist height), radius = navel height, so it meets the square's base as in Leonardo"
+ },
+ "raised_pose": {
+  "note": "Leonardo's own rule, not fitted to the circle: spread the legs until the height drops by 1/14; raise the arms until the middle fingertips reach the top of the head. Both poses share one torso, so the spread feet rise by 1/14 instead.",
+  "legs_rise": 0.0714285714,
+  "fingertip_height": 1.0
+ },
+ "not_drawn": {
+  "suprasternale": "a front midline point; not on the outline",
+  "iliac_crest": "bicristal is a bone breadth under the calipers, not the outline; drawn, it would notch the outline 6 mm below the waist",
+  "bicristal": "as iliac_crest",
+  "bideltoid": "the deltoids' outer edge with the arms hanging; neither pose hangs the arms",
+  "wrist_arms_down": "neither pose hangs the arms",
+  "shoulder_elbow": "used only to place the elbow (placement.elbow)",
+  "forearm_hand": "used only to place the elbow (placement.elbow)"
+ }
+}

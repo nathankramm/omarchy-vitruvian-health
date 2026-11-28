@@ -1,0 +1,802 @@
+{
+ "about": "The fixed keys of Your setup (D124): equipment, the commercial-gym list a commercial gym starts with, body parts, and the words that find a body part in the limits line.",
+ "equipment": [
+  {
+   "id": "bodyweight",
+   "label": "bodyweight",
+   "always": true
+  },
+  {
+   "id": "barbell_rack",
+   "label": "barbell, rack"
+  },
+  {
+   "id": "smith_machine",
+   "label": "Smith machine"
+  },
+  {
+   "id": "trap_bar",
+   "label": "trap bar"
+  },
+  {
+   "id": "bench_flat",
+   "label": "flat bench"
+  },
+  {
+   "id": "bench_incline",
+   "label": "incline bench"
+  },
+  {
+   "id": "dumbbells",
+   "label": "dumbbells",
+   "one": "dumbbell",
+   "weights": true,
+   "weights_label": "Dumbbells · Weights you have",
+   "weights_name": "Dumbbell weights"
+  },
+  {
+   "id": "kettlebells",
+   "label": "kettlebells",
+   "one": "kettlebell",
+   "weights": true,
+   "weights_label": "Kettlebells · Weights you have",
+   "weights_name": "Kettlebell weights"
+  },
+  {
+   "id": "medicine_ball",
+   "label": "medicine ball"
+  },
+  {
+   "id": "cable_stack",
+   "label": "cable stack"
+  },
+  {
+   "id": "leg_press",
+   "label": "leg press"
+  },
+  {
+   "id": "lat_pulldown",
+   "label": "lat pulldown"
+  },
+  {
+   "id": "machines_other",
+   "label": "other machines"
+  },
+  {
+   "id": "pullup_bar",
+   "label": "pull-up bar"
+  },
+  {
+   "id": "dip_station",
+   "label": "dip station"
+  },
+  {
+   "id": "suspension_trainer",
+   "label": "suspension trainer"
+  },
+  {
+   "id": "bands",
+   "label": "bands"
+  },
+  {
+   "id": "plyo_box",
+   "label": "plyo box"
+  },
+  {
+   "id": "jump_rope",
+   "label": "jump rope"
+  },
+  {
+   "id": "battle_ropes",
+   "label": "battle ropes"
+  },
+  {
+   "id": "rower",
+   "label": "rower"
+  },
+  {
+   "id": "bike",
+   "label": "bike"
+  },
+  {
+   "id": "treadmill",
+   "label": "treadmill"
+  },
+  {
+   "id": "elliptical",
+   "label": "elliptical"
+  },
+  {
+   "id": "stair_climber",
+   "label": "stair climber"
+  },
+  {
+   "id": "ski_erg",
+   "label": "ski erg"
+  },
+  {
+   "id": "sled",
+   "label": "sled"
+  },
+  {
+   "id": "sandbag",
+   "label": "sandbag"
+  },
+  {
+   "id": "pool",
+   "label": "pool"
+  },
+  {
+   "id": "outdoor_route",
+   "label": "outdoor running route"
+  },
+  {
+   "id": "other",
+   "label": "other",
+   "text": true,
+   "text_hint": "e.g. GHD, landmine"
+  }
+ ],
+ "commercial_gym": [
+  "barbell_rack",
+  "smith_machine",
+  "trap_bar",
+  "bench_flat",
+  "bench_incline",
+  "dumbbells",
+  "cable_stack",
+  "leg_press",
+  "lat_pulldown",
+  "machines_other",
+  "pullup_bar",
+  "dip_station",
+  "bands",
+  "rower",
+  "bike",
+  "treadmill",
+  "elliptical",
+  "stair_climber"
+ ],
+ "body_parts": [
+  "neck",
+  "shoulder",
+  "elbow",
+  "wrist",
+  "hand",
+  "upper_back",
+  "lower_back",
+  "chest",
+  "hip",
+  "knee",
+  "ankle",
+  "foot"
+ ],
+ "body_part_words": {
+  "neck": [
+   "neck"
+  ],
+  "shoulder": [
+   "shoulder",
+   "shoulders",
+   "rotator cuff",
+   "labrum",
+   "deltoid",
+   "deltoids",
+   "biceps",
+   "triceps"
+  ],
+  "elbow": [
+   "elbow",
+   "elbows",
+   "tennis elbow",
+   "forearm",
+   "forearms",
+   "biceps",
+   "triceps"
+  ],
+  "wrist": [
+   "wrist",
+   "wrists",
+   "forearm",
+   "forearms"
+  ],
+  "hand": [
+   "hand",
+   "hands",
+   "finger",
+   "fingers",
+   "thumb"
+  ],
+  "upper_back": [
+   "upper back",
+   "trap",
+   "traps",
+   "lat",
+   "lats"
+  ],
+  "lower_back": [
+   "lower back",
+   "low back",
+   "back",
+   "spine",
+   "disc",
+   "discs",
+   "disk",
+   "disks",
+   "sciatica",
+   "lumbar",
+   "abs",
+   "core"
+  ],
+  "chest": [
+   "chest",
+   "pec",
+   "pecs"
+  ],
+  "hip": [
+   "hip",
+   "hips",
+   "groin",
+   "glute",
+   "glutes",
+   "hamstring",
+   "hamstrings",
+   "quad",
+   "quads",
+   "thigh",
+   "thighs"
+  ],
+  "knee": [
+   "knee",
+   "knees",
+   "acl",
+   "meniscus",
+   "patella",
+   "kneecap",
+   "mcl",
+   "lcl",
+   "pcl",
+   "hamstring",
+   "hamstrings",
+   "quad",
+   "quads",
+   "thigh",
+   "thighs",
+   "calf",
+   "calves",
+   "shin",
+   "shins"
+  ],
+  "ankle": [
+   "ankle",
+   "ankles",
+   "achilles",
+   "calf",
+   "calves",
+   "shin",
+   "shins"
+  ],
+  "foot": [
+   "foot",
+   "feet",
+   "heel",
+   "plantar"
+  ]
+ },
+ "move_words": {
+  "jump": [
+   "jump",
+   "jumps",
+   "jumping"
+  ],
+  "overhead": [
+   "overhead"
+  ],
+  "run": [
+   "run",
+   "runs",
+   "running"
+  ]
+ },
+ "move_names": {
+  "_about": "Round 30, H4: what an exercise's name or a line says for a move Limits rules out; move_words are how Limits says it. \"Nothing overhead\" holds a shoulder press and a pull-up, not only a name saying overhead. Round 33, M8: \"hop at the top\", \"switch legs in the air\" and \"with sprints\" are the moves too.",
+  "jump": [
+   "jump",
+   "jumps",
+   "jumping",
+   "burpee",
+   "burpees",
+   "bounding",
+   "plyometric",
+   "plyometrics",
+   "hop",
+   "hops",
+   "hopping",
+   "leap",
+   "leaps",
+   "leaping",
+   "legs in the air",
+   "skipping steps",
+   "skip steps",
+   "feet leave the floor",
+   "feet leave the ground"
+  ],
+  "overhead": [
+   "overhead",
+   "shoulder press",
+   "military press",
+   "arnold press",
+   "arnold presses",
+   "kettlebell press",
+   "thruster",
+   "thrusters",
+   "get-up",
+   "get-ups",
+   "getup",
+   "pullover",
+   "pullovers",
+   "pull-up",
+   "pull-ups",
+   "pullup",
+   "pullups",
+   "chin-up",
+   "chin-ups",
+   "pulldown",
+   "pulldowns",
+   "lat pull",
+   "hanging",
+   "dead hang",
+   "ball slam",
+   "ball slams",
+   "snatch",
+   "snatches",
+   "jerk",
+   "jerks",
+   "handstand",
+   "handstands",
+   "wall ball",
+   "wall balls"
+  ],
+  "run": [
+   "run",
+   "runs",
+   "running",
+   "jog",
+   "jogs",
+   "jogging",
+   "sprint",
+   "sprints",
+   "sprinting",
+   "dash",
+   "dashes"
+  ]
+ },
+ "equipment_words": {
+  "barbell_rack": [
+   "barbell"
+  ],
+  "trap_bar": [
+   "trap bar",
+   "trap-bar",
+   "hex bar",
+   "trapbar",
+   "trap bars",
+   "hex-bar",
+   "hexbar"
+  ],
+  "dumbbells": [
+   "dumbbell",
+   "dumbbells"
+  ],
+  "kettlebells": [
+   "kettlebell",
+   "kettlebells",
+   "kettle bell",
+   "kettle bells",
+   "kettle-bell",
+   "kettle-bells",
+   "kb",
+   "kbs"
+  ],
+  "cable_stack": [
+   "cable",
+   "cables",
+   "pulley",
+   "pulleys"
+  ],
+  "leg_press": [
+   "leg press"
+  ],
+  "lat_pulldown": [
+   "pulldown",
+   "pull-down"
+  ],
+  "pullup_bar": [
+   "pull-up",
+   "pull-ups",
+   "pullup",
+   "chin-up",
+   "chin-ups",
+   "chinup"
+  ],
+  "dip_station": [
+   "dip",
+   "dips",
+   "parallel bars",
+   "parallettes",
+   "dip bars",
+   "dip bar"
+  ],
+  "bands": [
+   "band",
+   "bands",
+   "banded"
+  ],
+  "rower": [
+   "rower",
+   "rowing machine"
+  ],
+  "bike": [
+   "bike",
+   "cycling",
+   "cycle",
+   "peloton",
+   "airdyne",
+   "air bike",
+   "assault bike"
+  ],
+  "treadmill": [
+   "treadmill",
+   "the tread",
+   "tread walk",
+   "tread walks",
+   "tread run",
+   "tread runs",
+   "treadmills"
+  ],
+  "ski_erg": [
+   "ski erg",
+   "ski-erg",
+   "skierg",
+   "skiergs",
+   "ski ergs"
+  ],
+  "sled": [
+   "sled"
+  ],
+  "sandbag": [
+   "sandbag"
+  ],
+  "pool": [
+   "swim",
+   "swimming",
+   "pool"
+  ],
+  "outdoor_route": [
+   "outdoor",
+   "outside",
+   "trail"
+  ],
+  "bench_incline": [
+   "incline bench"
+  ],
+  "machines_other": [
+   "machine",
+   "hack squat",
+   "hack squats",
+   "pec deck",
+   "seated calf"
+  ],
+  "smith_machine": [
+   "smith machine",
+   "smith"
+  ],
+  "plyo_box": [
+   "plyo box",
+   "box jump",
+   "box jumps"
+  ],
+  "medicine_ball": [
+   "medicine ball",
+   "med ball",
+   "med-ball",
+   "medball",
+   "medballs",
+   "med balls",
+   "medicine balls",
+   "slam ball",
+   "slam balls",
+   "wall ball",
+   "wall balls"
+  ],
+  "jump_rope": [
+   "jump rope",
+   "jump-rope",
+   "skipping rope"
+  ],
+  "stair_climber": [
+   "stair climber",
+   "stairmaster",
+   "stair mill",
+   "stepmill",
+   "stepper",
+   "steppers",
+   "stair stepper"
+  ],
+  "elliptical": [
+   "elliptical",
+   "cross-trainer",
+   "cross trainer",
+   "crosstrainer",
+   "cross-trainers",
+   "cross trainers"
+  ],
+  "battle_ropes": [
+   "battle rope",
+   "battle ropes"
+  ],
+  "suspension_trainer": [
+   "suspension",
+   "trx",
+   "gymnastic rings",
+   "gym rings",
+   "ring dips",
+   "ring dip",
+   "ring rows",
+   "ring row"
+  ]
+ },
+ "habit_words": {
+  "_about": "Round 25: a habit that names one of these loads that part, so under a limit on it the habit is refused. Round 33 (C1-14): burpees under a bad knee and sit-ups under a disc passed; the lists take them, and each catalog exercise's own name reads for the parts it loads.",
+  "neck": [
+   "neck bridge",
+   "headstand"
+  ],
+  "shoulder": [
+   "press",
+   "presses",
+   "pressing",
+   "overhead",
+   "push-up",
+   "push-ups",
+   "pushups",
+   "pull-up",
+   "pull-ups",
+   "chin-up",
+   "chin-ups",
+   "dips",
+   "handstand",
+   "handstands",
+   "throw",
+   "throws",
+   "burpee",
+   "burpees",
+   "mountain climbers"
+  ],
+  "elbow": [
+   "push-up",
+   "push-ups",
+   "pushups",
+   "dips",
+   "curls"
+  ],
+  "wrist": [
+   "push-up",
+   "push-ups",
+   "pushups",
+   "handstand",
+   "handstands",
+   "burpee",
+   "burpees",
+   "mountain climbers"
+  ],
+  "upper_back": [
+   "pull-up",
+   "pull-ups",
+   "chin-up",
+   "chin-ups"
+  ],
+  "lower_back": [
+   "deadlift",
+   "deadlifts",
+   "heavy lifting",
+   "lift heavy",
+   "sit-up",
+   "sit-ups",
+   "situps",
+   "crunches",
+   "v-ups",
+   "toe touches",
+   "burpee",
+   "burpees",
+   "swings",
+   "good mornings",
+   "jump",
+   "jumps",
+   "jumping",
+   "run",
+   "runs",
+   "running"
+  ],
+  "hip": [
+   "squat",
+   "squats",
+   "lunge",
+   "lunges",
+   "sprint",
+   "sprints",
+   "run",
+   "runs",
+   "running",
+   "burpee",
+   "burpees",
+   "jump",
+   "jumps",
+   "jumping"
+  ],
+  "knee": [
+   "run",
+   "runs",
+   "running",
+   "jog",
+   "jogs",
+   "jogging",
+   "sprint",
+   "sprints",
+   "jump",
+   "jumps",
+   "jumping",
+   "squat",
+   "squats",
+   "lunge",
+   "lunges",
+   "step-ups",
+   "stairs",
+   "burpee",
+   "burpees",
+   "box jumps",
+   "jump rope",
+   "skipping",
+   "wall sits",
+   "split squats",
+   "step-up",
+   "kneel",
+   "kneels",
+   "kneeling"
+  ],
+  "ankle": [
+   "run",
+   "runs",
+   "running",
+   "jog",
+   "jogging",
+   "sprint",
+   "sprints",
+   "jump",
+   "jumps",
+   "jumping",
+   "burpee",
+   "burpees",
+   "jump rope",
+   "skipping",
+   "box jumps"
+  ],
+  "foot": [
+   "run",
+   "runs",
+   "running",
+   "jog",
+   "jogging",
+   "sprint",
+   "sprints",
+   "jump",
+   "jumps",
+   "jumping",
+   "burpee",
+   "burpees",
+   "jump rope",
+   "skipping",
+   "box jumps"
+  ]
+ },
+ "name_gear_words": {
+  "_about": "Gear an exercise's name may say in words equipment_words leaves to prose, where an incline may be a hill: read in names (round 42, A1) and in an exercise's own load, workaround and bad-weather lines, where an incline or a decline is a bench's only in a sentence that says bench (round 44, F2). A key that is no equipment id is gear no setup lists, which a name or a line may say only when Your setup's other line does.",
+  "bench_incline": [
+   "incline",
+   "inclined"
+  ],
+  "machines_other": [
+   "preacher",
+   "leg extension",
+   "leg extensions",
+   "leg curl",
+   "leg curls",
+   "hip abduction",
+   "hip adduction",
+   "hip abductor",
+   "hip adductor",
+   "back extension",
+   "back extensions",
+   "reverse hyper"
+  ],
+  "cable_stack": [
+   "crossover",
+   "crossovers"
+  ],
+  "suspension_trainer": [
+   "rings",
+   "ring"
+  ],
+  "decline bench": [
+   "decline",
+   "declined"
+  ],
+  "landmine": [
+   "landmine"
+  ],
+  "EZ bar": [
+   "ez bar",
+   "ez-bar",
+   "ezbar",
+   "ez curl bar",
+   "curl bar"
+  ],
+  "GHD": [
+   "ghd",
+   "glute-ham",
+   "glute ham"
+  ],
+  "stability ball": [
+   "stability ball",
+   "swiss ball",
+   "exercise ball",
+   "physio ball",
+   "bosu"
+  ],
+  "ab wheel": [
+   "ab wheel",
+   "ab roller"
+  ],
+  "specialty bar": [
+   "safety squat bar",
+   "safety bar",
+   "ssb",
+   "cambered bar",
+   "belt squat"
+  ],
+  "weighted vest": [
+   "weighted vest",
+   "weight vest",
+   "vest"
+  ],
+  "chains": [
+   "chains",
+   "lifting chains"
+  ],
+  "dip belt": [
+   "dip belt",
+   "weighted belt"
+  ],
+  "roman chair": [
+   "roman chair",
+   "hyperextension bench",
+   "back extension bench"
+  ],
+  "ankle weights": [
+   "ankle weights",
+   "ankle weight",
+   "wrist weights"
+  ],
+  "sliders": [
+   "sliders",
+   "gliders",
+   "slider discs"
+  ],
+  "slant board": [
+   "slant board"
+  ],
+  "foam roller": [
+   "foam roller"
+  ]
+ }
+}

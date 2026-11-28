@@ -1,0 +1,250 @@
+"""The sample-data folders (§5.1 sample mode): reproducible, synthetic, and every view has content."""
+
+import filecmp
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import helpers
+
+TOOL = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
+
+
+def regenerate(name, *flags):
+    out = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), name)
+    subprocess.run([sys.executable, "-B", TOOL, out, "--today", "2026-10-30", *flags], check=True, capture_output=True)
+    return out
+
+
+def same_tree(a, b):
+    cmp = filecmp.dircmp(a, b)
+    if cmp.left_only or cmp.right_only or cmp.diff_files or cmp.funny_files:
+        return False
+    _, mismatch, errors = filecmp.cmpfiles(a, b, cmp.common_files, shallow=False)
+    return (
+        not mismatch and not errors and all(same_tree(os.path.join(a, d), os.path.join(b, d)) for d in cmp.common_dirs)
+    )
+
+
+def copy(name):
+    dst = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), name)
+    shutil.copytree(os.path.join(helpers.FIXTURES, name), dst)
+    return dst
+
+
+class SampleTest(unittest.TestCase):
+    def test_the_committed_folders_are_the_generator_output(self):
+        self.assertTrue(same_tree(regenerate("sample"), os.path.join(helpers.FIXTURES, "sample")))
+        self.assertTrue(
+            same_tree(regenerate("sample-review", "--review"), os.path.join(helpers.FIXTURES, "sample-review"))
+        )
+
+    def test_every_view_has_content(self):
+        card, _ = helpers.run(copy("sample"), "card")
+        self.assertTrue(card["sample"])
+        self.assertEqual((card["bar"]["attention"], card["bar"]["spinning"]), (False, False))
+        self.assertEqual(card["start_view"], "body")
+        self.assertEqual(len(card["body"]["tape"]), 13)
+        self.assertEqual(card["plan"]["state"], "active")
+        self.assertTrue(card["plan"]["sessions"] and card["plan"]["summary"] and card["plan"]["profile_line"])
+        # D137: every exercise states its dose; every session its time against the setup's
+        first = card["plan"]["sessions"][0]
+        self.assertEqual(first["exercises"][0]["prescription"], "4 × 6–8 reps · rest 120 s · 2 reps in reserve")
+        self.assertEqual(first["minutes"], "about 47 of your 60 min, warm-up included")
+        for s in card["plan"]["sessions"]:
+            self.assertTrue(all(ex["prescription"] for ex in s["exercises"]), s["name"])
+        self.assertTrue(card["health"]["daily"] and card["health"]["labs"])
+        # D133: vitamin D maps and shows under Labs; D163: no other results, no homocysteine
+        self.assertIn("vitamin_d_25oh", [r["id"] for r in card["health"]["labs"]])
+        self.assertNotIn("other", card["health"])
+        self.assertNotIn("HOMOCYSTEINE", json.dumps(card))
+        # documents; the sample's typed values are "Your entries" (round 33, M15)
+        docs = [g for g in card["records"]["groups"] if g["id"] not in ("imports", "entries")]
+        self.assertEqual(sum(len(g["lines"]) for g in docs), 2)
+        self.assertTrue(any(g["id"] == "entries" for g in card["records"]["groups"]))
+        self.assertTrue(card["coach"]["enabled"])
+
+    def test_rich_enough_to_audit_every_screen(self):
+        """D86: six tape check-ins, 30 days of daily data, one lab outside its printed range and one
+        unmapped, fitness done with one test hidden, all dated relative to the day it is written."""
+        folder = os.path.join(helpers.FIXTURES, "sample")
+        with open(os.path.join(folder, "index.jsonl"), encoding="utf-8") as f:
+            entries = [json.loads(line) for line in f]
+        for site in ("waist", "neck", "hips", "arm_span"):
+            self.assertEqual(len([e for e in entries if e["metric"] == site]), 6, site)
+        for metric in ("resting_hr", "hrv_sdnn", "sleep_total", "steps", "bp_systolic", "bp_diastolic"):
+            days = {e["date"][:10] for e in entries if e["metric"] == metric}
+            self.assertEqual(len(days), 30, metric)
+        # D163: the sample holds only dictionary metrics (its homocysteine is gone)
+        self.assertEqual([e for e in entries if e["metric"] is None], [])
+        card, _ = helpers.run(copy("sample"), "card")
+        labs = {r["id"]: r for r in card["health"]["labs"]}
+        self.assertEqual((labs["ldl_c"]["text"], labs["ldl_c"]["lab_range"]), ("112 mg/dL", "0–99"))
+        self.assertEqual((labs["apob"]["text"], labs["apob"]["lab_range"]), ("86 mg/dL", "< 90"))
+        fitness = {r["id"]: r["measured"] for r in card["health"]["fitness"]}
+        # D155: every test shows; sit-to-stand has not been done yet
+        self.assertEqual(fitness, {"vo2max": True, "pushups": True, "one_leg_stand": True, "sit_to_stand": False})
+
+    def test_the_sample_plan_passes_the_wording_checks(self):
+        """D106: the sample's coach talks about habits and the body, never a timeline."""
+        from vitruvian import plan
+
+        folder = os.path.join(helpers.FIXTURES, "sample", "plans")
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                p = json.load(f)
+            for text in [p["summary"], *p["habits"]]:
+                self.assertEqual(plan.schedule_words(text) + plan.blocked_words(text), [], (name, text))
+                self.assertFalse(plan.software_talk(text), (name, text))
+
+    def test_the_sample_keeps_only_a_habit_that_serves_its_plan(self):
+        """D193: none is better than filler, so the one-leg stand went and the warm-up's habit stays."""
+        folder = os.path.join(helpers.FIXTURES, "sample", "plans")
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                p = json.load(f)
+            self.assertEqual(p["habits"], ["Spend the 5-minute warm-up on easy rowing and band pull-aparts."], name)
+
+    def test_the_sample_says_what_a_short_set_changes_once(self):
+        """D193: once for the whole Progression, in its first line, never once per kind."""
+        folder = os.path.join(helpers.FIXTURES, "sample", "plans")
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                lines = json.load(f)["progression"]
+            self.assertEqual(sum(line.count("short: repeat it") for line in lines.values()), 1, name)
+            self.assertIn("Any set or hold short: repeat it", lines["lifts"], name)
+
+    def test_the_review_variant(self):
+        home = copy("sample-review")
+        card, _ = helpers.run(home, "card")
+        names = [r["name"] for r in card["review"]["rows"]]
+        self.assertEqual(
+            names,
+            [
+                "GLUCOSE, FASTING · Fasting glucose (the test name says fasting)",
+                "LDL-C",
+                "Blood pressure (sys) · Systolic blood pressure",
+                "FERRITIN",
+                "HDL · HDL-C",
+            ],
+        )
+        self.assertEqual((card["quick"]["status"], card["start_view"]), ("Waist: 3.4 in to your ideal", "review"))
+        self.assertIn({"text": "5 values to check", "attention": True}, card["quick"]["lines"])
+        # what waits for review lights the bar, the check-in not yet due (Nov 23)
+        self.assertTrue(card["bar"]["attention"])
+        statuses = [r["status"] for r in card["review"]["rows"]]
+        self.assertEqual((statuses.count("ok"), statuses.count("held"), len(statuses)), (3, 2, 5))
+
+    def test_the_overflow_variant(self):
+        """D136: every view taller than the window; the long plan still passes plan-check."""
+        card, _ = helpers.run(regenerate("sample-overflow", "--overflow"), "card")
+        # D163: every lab of the dictionary's 17 (Lp(a) has two ids; the sample has its molar one)
+        self.assertEqual(len(card["health"]["labs"]), 17)
+        docs = [
+            ln
+            for g in card["records"]["groups"]
+            if g["id"] not in ("imports", "entries")
+            for ln in g["lines"] + g["more"]
+        ]
+        self.assertEqual(len(docs), 13)
+        self.assertTrue(all(ln["remove"] for ln in docs))
+        self.assertGreaterEqual(len(card["review"]["rows"]), 25)
+        self.assertEqual(len(card["plan"]["sessions"]), 4)
+        self.assertEqual(card["plan"]["state"], "active")
+
+    def test_the_audit_variant(self):
+        """Round 18: every surface at its fullest, and its plan still passes plan-check."""
+        home = regenerate("sample-audit", "--audit")
+        card, _ = helpers.run(home, "card")
+        self.assertEqual(len(card["health"]["labs"]), 18)
+        self.assertTrue(any(lab["old"] for lab in card["health"]["labs"]))
+        self.assertTrue(any(fit["old"] for fit in card["health"]["fitness"]))
+        self.assertEqual(len(card["health"]["fitness"]), 4)
+        self.assertTrue(card["plan"]["profile_line"].startswith("Gym: "))
+        self.assertEqual(len(card["plan"]["sessions"]), 6)
+        self.assertGreaterEqual(max(len(s["exercises"]) for s in card["plan"]["sessions"]), 12)
+        self.assertEqual(len(card["plan"]["progression"]), 4)
+        self.assertTrue(all(len(line) >= 200 for line in card["plan"]["progression"]))
+        self.assertNotEqual(card["plan"]["protein_note"], "")
+        statuses = {r["status"] for r in card["review"]["rows"]}
+        self.assertTrue({"held", "check"} <= statuses, statuses)
+        with open(os.path.join(home, "plans", sorted(os.listdir(os.path.join(home, "plans")))[-1])) as f:
+            self.assertEqual(json.load(f)["format"], 8)
+
+    def test_the_estimate_variant(self):
+        """No measured body fat: every gap is the tape estimate, and the hover's body fat says so (D139)."""
+        card, _ = helpers.run(regenerate("sample-estimate", "--estimate"), "card")
+        self.assertEqual((card["bar"]["attention"], card["bar"]["spinning"]), (False, False))
+        # round 29: the estimate carries its waist's date
+        self.assertRegex(
+            card["body"]["headline_source"], r"^both estimated from your waist on \w{3} \d+ and your weight$"
+        )
+        self.assertEqual(card["body"]["body_fat"]["note"], "")
+        for h in card["body"]["headline"]:
+            self.assertTrue(h["value"].startswith("about "), h)
+        bf = card["quick"]["rows"][2]
+        self.assertEqual(bf["label"], "Body fat")
+        self.assertRegex(bf["note"], r"^estimate from your waist on \w{3} \d+$")
+        self.assertEqual(card["quick"]["status"], "Waist: 3.4 in to your ideal")
+
+    def test_it_says_it_is_synthetic(self):
+        with open(os.path.join(helpers.FIXTURES, "sample", "SAMPLE")) as f:
+            self.assertIn("Not a real person", f.read())
+
+    def test_refuses_the_real_folder(self):
+        sys.path.insert(0, os.path.join(helpers.REPO, "tools"))
+        import sample_fixture
+
+        target = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "pretend-real")
+        old = sample_fixture.REAL_DATA
+        sample_fixture.REAL_DATA = target
+        try:
+            with self.assertRaises(SystemExit):
+                sample_fixture.write(target, __import__("datetime").date(2026, 10, 30), False)
+        finally:
+            sample_fixture.REAL_DATA = old
+        self.assertFalse(os.path.exists(target))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class SampleNeverReadsDownloadsTest(unittest.TestCase):
+    """D66: in sample mode Add a document lists the sample's own downloads/, never ~/Downloads."""
+
+    def fake_home(self):
+        home = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
+        os.makedirs(os.path.join(home, "Downloads"))
+        with open(os.path.join(home, "Downloads", "CANARY-real-tax-return.pdf"), "w") as f:
+            f.write("not a real file")
+        return home
+
+    def names(self, folder, home, **env):
+        env = {"HOME": home, "VITRUVIAN_DOWNLOADS": "", **env}
+        out, _ = helpers.run(folder, "recent-docs", env=env)
+        return out, [d["name"] for d in out["docs"]]
+
+    def test_sample_mode_lists_only_the_sample(self):
+        home = self.fake_home()
+        out, names = self.names(copy("sample"), home)
+        self.assertEqual(names, ["sample-visit-summary.txt", "sample-lab-report.txt", "export.zip"])
+        self.assertTrue(out["folder"].endswith(os.path.join("sample", "downloads")))
+        self.assertNotIn("CANARY-real-tax-return.pdf", names)
+
+    def test_sample_mode_ignores_vitruvian_downloads_too(self):
+        out, names = self.names(copy("sample"), self.fake_home(), VITRUVIAN_DOWNLOADS=helpers.FIXTURES)
+        self.assertNotIn("synthetic-lab-report.txt", names)
+
+    def test_positive_control_a_real_folder_reads_downloads(self):
+        out, names = self.names(helpers.new_home(), self.fake_home())
+        self.assertEqual(names, ["CANARY-real-tax-return.pdf"])
+
+    def test_the_sample_export_is_an_apple_health_export(self):
+        from vitruvian import apple_health
+
+        self.assertTrue(apple_health.is_export(os.path.join(helpers.FIXTURES, "sample", "downloads", "export.zip")))

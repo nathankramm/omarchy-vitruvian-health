@@ -1,0 +1,352 @@
+"""The plan verbs (D121–D122): plan-brief, profile-save, coach (Make a plan), plan-check, agent-test."""
+
+import json
+import os
+import time
+
+from . import brief, cli, details, jobs, lab_stops, launch, notes, plan, plan_recheck, profile, retest, unzip
+from .card import Record, View
+from .clock import iso
+from .store import new_id
+
+AGENT_TEST_SECONDS = 10 * 60
+
+
+def view(ctx):
+    return View(ctx.store, ctx.env, ctx.sys, ctx.today, ctx.now)
+
+
+NO_SETUP = "Save Your setup on the Plan tab first."
+NO_BIRTH_YEAR = "Add your birth year in Your details first."
+NEEDS_WAIST = "A plan needs a weigh-in and a waist measurement first."
+# the window's own words for a check-in that is due (D178)
+CHECK_IN_FIRST = "Check-in today"
+# the weigh-in is what is old, not the waist: "a current waist" told a person who measured it today to measure it again
+# (round 38, A-3)
+WEIGH_IN_FIRST = "Weigh in today"
+REVIEW_FIRST = "Check the values waiting in Review first."
+PLAN_RUNNING = "A plan is being made in your agent's terminal."
+# two jobs never overlap: a lab half read must not miss the plan (M-101)
+DOCUMENT_FIRST = "Wait for your agent to finish the document first."
+# Make a plan on a brief its plan already answers: no second run (round 23)
+PLAN_CURRENT = "Nothing has changed since your plan was written."
+
+
+def _stopped(v):
+    """A stop from the record: a blood pressure above 180/120, or a lab in a disease's range (round 35, M2). The plan
+    is then only the doctor line, which needs no setup, birth year or fresh waist."""
+    return bool(notes.bp_stop(v.record, v.today, v.sys) or lab_stops.stop(v))
+
+
+def waist_gate(v):
+    """A plan rests on the waist: what it needs first, or None. Waist first needs a waist (Q11), and
+    a current one: past twice its interval it asks for a check-in (D178), whatever site was measured since, so a waist
+    skipped at a recent check-in drives no plan for months (round 37, R27-#25's gate part). Nothing else is gated by
+    age, and a stop flag never is (D122)."""
+    waist = next((r for r in v.body["tape"] if r["id"] == "waist"), None)
+    if v.body["height_cm"] is None or v.body["gaps"] is None or waist is None:
+        return NEEDS_WAIST
+    old = retest.is_old(waist["date"], v.today, retest.TAPE_DAYS)
+    if old and not _stopped(v):
+        return CHECK_IN_FIRST
+    # and a current weight, held to the waist's own limit: a years-old weigh-in beside today's waist set the body
+    # fat, the lean mass and whether to cut (round 35, M14)
+    weight = v.body.get("weight") or {}
+    if weight.get("date") and retest.is_old(weight["date"], v.today, retest.TAPE_DAYS) and not _stopped(v):
+        return WEIGH_IN_FIRST
+    return None
+
+
+def blocked(v, store):
+    """Why Make a plan cannot start now, or None. A missing setup is not a block: the button opens
+    Your setup first (D124)."""
+    gate = waist_gate(v)
+    if gate:
+        return gate
+    if store.has("proposal.json"):
+        return REVIEW_FIRST
+    if jobs.adding(store):
+        return DOCUMENT_FIRST
+    # a plan that was written and never checked ends the wait: Rewrite plan is the way on
+    if jobs.coaching(store) and not jobs.unchecked(store):
+        return PLAN_RUNNING
+    return None
+
+
+def verb_plan_brief(ctx, args):
+    """Writes plan-brief.json from the record and the saved profile (D121)."""
+    if args:
+        return cli.refuse("usage: plan-brief")
+    v = view(ctx)
+    if v.body["height_cm"] is None:
+        return cli.refuse("Add your height in Your details first.")
+    b = brief.write(v)
+    return {"ok": True, "path": ctx.store.p(brief.FILE), "brief_id": b["brief_id"]}, cli.EXIT_OK
+
+
+def verb_profile_save(ctx, args):
+    """Saves Your setup from the Plan tab as the training profile; never an address (D124)."""
+    if len(args) != 1:
+        return cli.refuse("usage: profile-save <json>")
+    try:
+        raw = cli.load_payload(args[0])
+    except (OSError, ValueError):
+        return cli.refuse("not valid JSON")
+    clean, errors = profile.clean(raw, ctx.sys)
+    if errors:
+        # the window paints `shown`: each refusal by its field's label, never a JSON path (D175)
+        return {"ok": False, "reasons": errors, "shown": profile.shown_reasons(errors)}, cli.EXIT_REFUSED
+    # D163: the birth year moved to Your details; carry an older setup's year there first
+    details.migrate(ctx.store, ctx.now)
+    profile.save(ctx.store, clean, ctx.now)
+    return {
+        "ok": True,
+        "line": profile.line(clean, ctx.sys),
+        "profile": clean,
+        "dropped": profile.dropped(raw),
+        # Make a plan's first Save starts nothing while Limits holds words Vitruvian can't read: the line saying so
+        # showed only once the agent was already writing (round 40, G-5)
+        "unread_first": UNREAD_FIRST if profile.limits_lines(clean)[1] else "",
+    }, cli.EXIT_OK
+
+
+UNREAD_FIRST = (
+    "Vitruvian can't read part of your Limits (named below): reword it with Edit setup, or Make a plan as it is."
+)
+
+
+def verb_setup_remove(ctx, args):
+    """setup-remove <equipment key>: "Not at my gym" / "Don't have this" (D172). Nothing launches:
+    the Plan tab then says Your setup changed."""
+    if len(args) != 1:
+        return cli.refuse("usage: setup-remove <equipment key>")
+    saved = profile.load(ctx.store)
+    key = args[0]
+    if not saved or key not in (saved.get("equipment") or {}):
+        return cli.refuse("Your setup does not have that equipment.")
+    if key in profile.always_keys():
+        return cli.refuse("Bodyweight is always part of Your setup.")
+    profile.save(ctx.store, profile.without(saved, key), ctx.now)
+    return {"ok": True, "removed": key, "line": profile.line(profile.load(ctx.store), ctx.sys)}, cli.EXIT_OK
+
+
+def verb_details_save(ctx, args):
+    """Your details (D163): {"birth_year": "1988", "height": {"feet","inches"} | {"text"}}. A
+    changed height is a new entry; the birth year is required."""
+    if len(args) != 1:
+        return cli.refuse("usage: details-save <json>")
+    try:
+        raw = cli.load_payload(args[0])
+    except (OSError, ValueError):
+        return cli.refuse("not valid JSON")
+    if not isinstance(raw, dict):
+        return cli.refuse("not a JSON object")
+    year, why = details.parse_year(raw.get("birth_year"), ctx.today)
+    if why:
+        return {"ok": False, "reasons": [why]}, cli.EXIT_REFUSED
+    new = []
+    if raw.get("height") is not None:
+        entries, _ = ctx.store.read_index()
+        new, refusal = details.height_entry(raw["height"], Record(entries, ctx.today), ctx.sys, ctx.today, ctx.now)
+        if refusal:
+            return {"ok": False, "height": refusal, "reasons": [refusal.get("reason", "")]}, cli.EXIT_REFUSED
+    if new:
+        ctx.store.append_index(new)
+    details.save_year(ctx.store, year, ctx.now)
+    return {"ok": True, "birth_year": year, "height_changed": bool(new)}, cli.EXIT_OK
+
+
+def last_reasons(store):
+    """What the last plan-check refused in the plan.json on disk: one rewritten since has no failure
+    yet (D177). They go to the agent with Rewrite plan; the Plan tab never paints them (D175)."""
+    check = store.read_json("plan-check.json")
+    if not store.has("plan.json") or not isinstance(check, dict) or check.get("ok") is not False:
+        return []
+    if (store.mtime("plan-check.json") or 0) < (store.mtime("plan.json") or 0):
+        return []
+    return [str(r) for r in check.get("reasons") or []]
+
+
+def plan_prompt(home, sysname, reasons=(), request_id=""):
+    bj, pj = (os.path.join(home, n) for n in (brief.FILE, "plan.json"))
+    bin_ = f"{launch.engine_command()} {launch.engine_flags(home, sysname)}"
+    # the reasons stay in request.json, never on a command line other processes can read (round 28, review E8)
+    asked = os.path.join(home, "request.json")
+    failed = (
+        f"Your last plan.json failed plan-check: its reasons are in {asked} under last_reasons. " if reasons else ""
+    )
+    return (
+        f"{launch.request_line(request_id)}{failed}"
+        f"Read {bj}. Follow {launch.skill('vitruvian-coach')} and {launch.rules()} "
+        "(if your harness has no skill mechanism, read those files). "
+        f"Write {pj} from the brief, run `{bin_}plan-check` and fix it until it passes, "
+        "then tell me the plan is ready and stay: I may reply with anything the plan should know, "
+        "and you then rewrite plan.json and run plan-check again until it passes. "
+        "Ask me nothing unless the brief is missing something required."
+    )
+
+
+def _fails_now(v):
+    """The plan on file fails the check again (round 37): its brief answers nothing, so Rewrite plan runs."""
+    plans = plan.accepted_plans(v.store)
+    return bool(plans) and bool(plan_recheck.reasons(v, plans[-1], plans[:-1]))
+
+
+def _gate(ctx):
+    """What Make a plan would refuse to start on that a plan's check needs: a setup, a birth year, an age, a waist."""
+    v = view(ctx)
+    if _stopped(v):
+        return None
+    if profile.load(ctx.store) is None:
+        return NO_SETUP
+    if details.birth_year(ctx.store) is None:
+        return NO_BIRTH_YEAR
+    if details.too_young(ctx.store, ctx.today):
+        return details.TOO_YOUNG
+    return waist_gate(v)
+
+
+def verb_coach(ctx, args):
+    if args:
+        return cli.refuse("usage: coach")
+    v = view(ctx)
+    why = blocked(v, ctx.store)
+    if why:
+        return cli.refuse(why)
+    # under a stop flag the plan is only the doctor line: no setup needed (D122)
+    if profile.load(ctx.store) is None and not _stopped(v):
+        return cli.refuse(NO_SETUP, setup=True)
+    # no birth year yet: Your details opens on it (D163)
+    if details.birth_year(ctx.store) is None and not _stopped(v):
+        return cli.refuse(NO_BIRTH_YEAR, details=True)
+    if details.too_young(ctx.store, ctx.today):
+        return cli.refuse(details.TOO_YOUNG, details=True)
+    missing = launch.no_agent(ctx.env)
+    if missing:
+        return missing, cli.EXIT_REFUSED
+    if brief.answered(v) and not _fails_now(v):
+        return {"ok": True, "kind": "coach", "launched": False, "current": True, "text": PLAN_CURRENT}, cli.EXIT_OK
+    b = brief.write(v)
+    # the last job's own folder goes, as an Add's does; this one starts in a new empty one (round 38, M20)
+    _tidy_workspace(ctx.store, ctx.store.read_json("request.json"))
+    workspace = unzip.workspace(ctx.store.p(unzip.FOLDER), stable=jobs.stable_free(ctx.store))
+    request = {
+        "format": 1,
+        "kind": "coach",
+        "request_id": new_id(),
+        "brief_id": b["brief_id"],
+        "started": iso(ctx.now),
+        # its run is watched by the id in its prompt (round 23)
+        "watch": launch.watchable(ctx.env),
+        # what the last plan-check refused, for Rewrite plan: data, never on the agent's command line (review E8)
+        "last_reasons": last_reasons(ctx.store),
+        "workspace": workspace,
+    }
+    ctx.store.write_json("request.json", request)
+    prompt = plan_prompt(ctx.store.path, ctx.sys, request["last_reasons"], request["request_id"])
+    # the agent starts clean: the last plan is in the brief, and a leftover would be read instead (N-5)
+    ctx.store.remove("plan.json")
+    ctx.store.remove("plan-check.json")
+    started = launch.start(ctx.env, launch.agent_command(prompt), cwd=workspace)
+    return {"ok": True, "kind": "coach", "brief_id": b["brief_id"], **started}, cli.EXIT_OK
+
+
+def _tidy_workspace(store, kept):
+    """A finished job's own empty folder, named in what it kept (request.json, agent-test.json)."""
+    if isinstance(kept, dict) and isinstance(kept.get("workspace"), str):
+        unzip.tidy(kept["workspace"], store.p(unzip.FOLDER))
+
+
+def verb_plan_check(ctx, args):
+    raw = ctx.store.read_json("plan.json", agent_written=True)
+    if raw is None:
+        return cli.refuse("no plan.json")
+    # the gates Make a plan holds hold a plan written from plan-brief alone too: with no birth year it was checked by an
+    # adult's rules (round 38, C1-F16)
+    gate = _gate(ctx)
+    if gate:
+        return cli.refuse(gate)
+    current = ctx.store.read_json(brief.FILE)
+    v = view(ctx)
+    fresh = brief.build(v)
+    what = brief.moved(current, fresh)
+    if what:
+        # the same brief in the other units is no move: the brief was written in metric and the check ran without
+        # --units, or Units changed between them (round 36: the bench's metric controls were refused)
+        other = View(ctx.store, ctx.env, "metric" if ctx.sys == "us" else "us", ctx.today, ctx.now)
+        in_other = brief.build(other)
+        if not brief.moved(current, in_other):
+            what, fresh, v = [], in_other, other
+    if what:
+        brief.keep(ctx.store, fresh)
+    reasons = [plan.moved_reason(what)] if what else plan.check(raw, current)
+    if reasons:
+        ctx.store.write_json("plan-check.json", {"ok": False, "reasons": reasons, "at": iso(ctx.now)})
+        return {"ok": False, "reasons": reasons}, cli.EXIT_REFUSED
+    plan.save(ctx.store, plan.accept(raw, current, ctx.today, ctx.now, brief.index_id(v), brief.gates(v)))
+    ctx.store.write_json("plan-check.json", {"ok": True, "reasons": [], "at": iso(ctx.now)})
+    # under a stop the plan is only the doctor line: nothing was checked (D177)
+    stopped = current.get("stop_flags")
+    from . import views_plan  # the tab's own lines, so the agent hears what the person reads
+
+    prof = current.get("training_profile")
+    checked, not_checked, reading = ("", "", "") if stopped else views_plan.checked_for(v, prof, raw)
+    return {"ok": True, "checked": checked, "not_checked": not_checked, "read_yourself": reading}, cli.EXIT_OK
+
+
+def agent_test_state(store):
+    """none | waiting | passed | failed, from agent-test.json."""
+    t = store.read_json("agent-test.json", agent_written=True)
+    if t is None:
+        return "none"
+    if isinstance(t, dict) and t.get("ok") is True:
+        return "passed"
+    written = store.mtime("agent-test.json")
+    age = None if written is None else time.time() - written
+    if age is not None and age < AGENT_TEST_SECONDS and not jobs.gone(t, age):
+        return "waiting"
+    return "failed"
+
+
+def verb_agent_test(ctx, args):
+    if args == ["status"]:
+        return {"ok": True, "state": agent_test_state(ctx.store)}, cli.EXIT_OK
+    missing = launch.no_agent(ctx.env)
+    if missing:
+        return missing, cli.EXIT_REFUSED
+    target = ctx.store.p("agent-test.json")
+    _tidy_workspace(ctx.store, ctx.store.read_json("agent-test.json", agent_written=True))
+    workspace = unzip.workspace(ctx.store.p(unzip.FOLDER), stable=jobs.stable_free(ctx.store))
+    test = {"ok": False, "started": iso(ctx.now), "request_id": new_id(), "watch": launch.watchable(ctx.env)}
+    test["workspace"] = workspace
+    ctx.store.write_json("agent-test.json", test)
+    prompt = (
+        f"{launch.request_line(test['request_id'])}"
+        f"Vitruvian is checking that it can reach you. Write exactly {json.dumps({'ok': True})} "
+        f'to {target} (replace the file), then print exactly "{launch.DONE}" and stop. Do nothing else.'
+    )
+    started = launch.start(ctx.env, launch.agent_command(prompt), cwd=workspace)
+    return {"ok": True, **started}, cli.EXIT_OK
+
+
+def verb_coach_reset(ctx, args):
+    """Start over (U9): a plan that stopped arriving no longer holds Make a plan."""
+    if args:
+        return cli.refuse("usage: coach-reset")
+    req = ctx.store.read_json("request.json")
+    if isinstance(req, dict) and req.get("kind") == "coach":
+        _tidy_workspace(ctx.store, req)
+        ctx.store.remove("request.json")
+    return {"ok": True}, cli.EXIT_OK
+
+
+VERBS = {
+    "plan-brief": verb_plan_brief,
+    "profile-save": verb_profile_save,
+    "setup-remove": verb_setup_remove,
+    "details-save": verb_details_save,
+    "coach": verb_coach,
+    "coach-reset": verb_coach_reset,
+    "plan-check": verb_plan_check,
+    "agent-test": verb_agent_test,
+}

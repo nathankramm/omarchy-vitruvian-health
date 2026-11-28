@@ -1,0 +1,110 @@
+"""The README shows the window from the sample (round 23): Body, Health, Plan and Records, and the plan PDF on a phone,
+each crisp at the size GitHub shows it, with no metadata, and each reviewed by its sha256 before it ships (D203). Its
+demo (round 46) is a GIF at the top: 8 to 12 seconds, under 4 MB, looping, with no block but its frames' own."""
+
+import os
+import re
+import struct
+import unittest
+
+import helpers
+
+SHOTS = ("body", "health", "plan", "records", "plan-pdf-phone")
+DEMO = "docs/readme/demo.gif"
+IMG = re.compile(r'<img src="([^"]+)" width="(\d+)" alt="([^"]+)">')
+
+
+def readme():
+    with open(os.path.join(helpers.REPO, "README.md"), encoding="utf-8") as f:
+        return f.read()
+
+
+def png_size_and_chunks(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", path
+    width, height = struct.unpack(">II", data[16:24])
+    chunks, i = set(), 8
+    while i < len(data):
+        (n,) = struct.unpack(">I", data[i : i + 4])
+        chunks.add(data[i + 4 : i + 8].decode("ascii"))
+        i += 12 + n
+    return width, height, chunks
+
+
+def gif_facts(path):
+    """(width, height, seconds one loop plays, {extension: count}) of a GIF, read block by block."""
+    with open(path, "rb") as f:
+        data = f.read()
+    assert data[:6] == b"GIF89a", path
+    width, height = struct.unpack("<HH", data[6:10])
+    i = 13 + (3 * 2 ** ((data[10] & 7) + 1) if data[10] & 0x80 else 0)
+    hundredths, blocks = 0, {}
+    while data[i] != 0x3B:
+        if data[i] == 0x21:
+            label, j = data[i + 1], i + 2
+            name = data[j + 1 : j + 1 + data[j]].decode("ascii", "replace") if label == 0xFF else f"{label:#x}"
+            blocks[name] = blocks.get(name, 0) + 1
+            if label == 0xF9:
+                hundredths += struct.unpack("<H", data[j + 2 : j + 4])[0]
+        else:
+            assert data[i] == 0x2C, (path, i)
+            flags, j = data[i + 9], i + 10
+            j += (3 * 2 ** ((flags & 7) + 1) if flags & 0x80 else 0) + 1
+        while data[j] != 0:
+            j += data[j] + 1
+        i = j + 1
+    return width, height, hundredths / 100, blocks
+
+
+class ReadmeImagesTest(unittest.TestCase):
+    def test_each_view_and_the_phone_are_shown(self):
+        shown = {src: int(width) for src, width, _ in IMG.findall(readme())}
+        for name in SHOTS:
+            with self.subTest(name=name):
+                self.assertIn(f"docs/readme/{name}.png", shown)
+
+    def test_each_reads_at_its_size_and_carries_no_metadata(self):
+        for src, width, alt in IMG.findall(readme()):
+            if not src.startswith("docs/readme/") or not src.endswith(".png"):
+                continue
+            with self.subTest(src=src):
+                w, _, chunks = png_size_and_chunks(os.path.join(helpers.REPO, src))
+                # drawn at twice the size it is shown, so text stays sharp on any screen
+                self.assertGreaterEqual(w, 2 * int(width))
+                self.assertLessEqual(int(width), 840)
+                self.assertEqual(chunks, {"IHDR", "IDAT", "IEND"})
+                self.assertIn("sample", alt)
+
+    def test_the_demo_opens_the_readme(self):
+        text = readme()
+        shown = {src: (int(width), alt) for src, width, alt in IMG.findall(text)}
+        self.assertIn(DEMO, shown)
+        self.assertLess(text.index(DEMO), text.index("## What it does"))
+        self.assertIn("sample", shown[DEMO][1])
+        self.assertLessEqual(shown[DEMO][0], 840)
+
+    def test_the_demo_plays_8_to_12_seconds_under_4_mb(self):
+        path = os.path.join(helpers.REPO, DEMO)
+        width, _, seconds, blocks = gif_facts(path)
+        self.assertGreaterEqual(width, 1280)
+        self.assertLess(os.path.getsize(path), 4 * 1024 * 1024)
+        self.assertGreaterEqual(seconds, 8)
+        self.assertLessEqual(seconds, 12)
+        # it loops, and holds nothing but its frames' timing: no comment, no XMP, no other application's block
+        self.assertEqual(blocks.get("NETSCAPE2.0"), 1)
+        self.assertEqual(set(blocks), {"NETSCAPE2.0", "0xf9"})
+
+    @unittest.skipUnless(helpers.DEV_REPO, "the sweep is a dev-only file")
+    def test_each_is_reviewed_by_its_sha256(self):
+        import hashlib
+
+        with open(os.path.join(helpers.REPO, "tools", "release-sweep.txt"), encoding="utf-8") as f:
+            reviewed = {tuple(line.split("\t")[1:3]) for line in f if line.startswith("binary\t")}
+        for path in [f"docs/readme/{name}.png" for name in SHOTS] + [DEMO]:
+            with self.subTest(path=path), open(os.path.join(helpers.REPO, path), "rb") as f:
+                self.assertIn((hashlib.sha256(f.read()).hexdigest(), path), reviewed)
+
+
+if __name__ == "__main__":
+    unittest.main()

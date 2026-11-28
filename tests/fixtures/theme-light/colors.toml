@@ -1,0 +1,5 @@
+mode = "light"
+background = "#f5f5f0"
+foreground = "#202020"
+accent = "#3060c0"
+yellow = "#f0d000"

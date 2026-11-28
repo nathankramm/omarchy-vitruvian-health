@@ -1,0 +1,889 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.Commons
+import qs.Commons as Commons
+import "zoom.js" as Zoom
+
+// The Vitruvian window (§9.4): an Item that owns a FloatingWindow, the
+// dev-gallery pattern (D2). open(payload) picks the view; the bar widget sends
+// its settings in every payload (D3).
+Item {
+    id: root
+
+    readonly property string pluginId: "io.github.nathankramm.vitruvian"
+    property var shell: null
+    property bool closingFromHost: false
+    property string view: ""
+    property string pendingView: ""
+    property string pendingNotice: ""
+    property bool pendingPick: false
+    // Your setup shown in place of the Plan tab's content (D124); Save starts the plan when
+    // Make a plan opened it
+    property bool setupEditing: false
+    property bool startAfterSave: false
+    // Your details opened by Make a plan (no birth year yet, D163): its Save starts the plan
+    property bool startAfterDetails: false
+    // "fitness" is the check-in with only the fitness tests, started from Health (D155)
+    property bool checkinFitness: false
+    // a check-in left for Definitions (D187): kept whole for ‹ Back. Left any other way, it is saved by the engine on
+    // its own (round 36, H1): Omarchy unloads this window the moment it hides, and a save it ran died with it
+    property var checkinDraft: null
+    // the drafts this window's check-ins kept on disk; any other one still open is a window's that died with it
+    property var draftIds: []
+    // the last notice of the card's this window showed (`window_notice`, what leaving a check-in saved)
+    property int noticeShown: 0
+    // onboarding runs from its first step to its last, the first check-in included: no tabs until it ends,
+    // and the check-in returns to the step after it (D187)
+    property bool onboarding: false
+    property string onboardingStep: ""
+    property bool wantStart: false
+    property string notice: ""
+    // good news ("Saved", "Copied", "Imported"): the normal color, never the attention color, which
+    // stays for problems (D187)
+    property bool noticeGood: false
+    // any other notice is a problem; say() sets good news after the text
+    onNoticeChanged: root.noticeGood = false
+    // what a control just did, for the view to paint beside that control (round 18): {view, slot, text,
+    // good, link, file, pick}. The notice line under the header keeps only what the header's own controls
+    // and the window caused; leaving a view drops it.
+    property var result: null
+    // "Your plan is ready…" while it shows, so the timer takes away that line and no other
+    property string readyText: ""
+    Timer {
+        id: readyLine
+        interval: 20000
+        onTriggered: {
+            if (root.result !== null && root.result.text === root.readyText)
+                root.result = null;
+        }
+    }
+    // the view Definitions was opened from; Back returns there (D135)
+    property string returnView: "body"
+    // where the reference was opened from, and the entry it opened at (D149)
+    property real returnY: 0
+    property string referenceMetric: ""
+    // the group a link opened it at, its title at the top (D186)
+    property string referenceGroup: ""
+    // a job the window started that ends with a file appearing (Add, Make a plan, agent test)
+    readonly property var card: engine.card
+    // for the views: the attention color even without a card (D68)
+    readonly property color attention: engine.attentionColor
+
+    // the tabs, each a view by its name: "Body" opens "body"
+    readonly property var tabs: ["Body", "Health", "Plan", "Records"]
+
+    Engine {
+        id: engine
+        // each job ends on its own result only, never on another's (D112)
+        onJobDone: kind => root.finishJob(kind)
+    }
+
+    // the bar widget's settings as shell.json's bar layout holds them, which the shell hands every plugin (its
+    // `barConfig`): Units and Data folder reach a window summoned without the bar's payload (round 37, R24-F8)
+    function barSettings() {
+        const layout = root.shell && root.shell.barConfig ? root.shell.barConfig.layout : null;
+        if (!layout || typeof layout !== "object")
+            return {};
+        for (const section in layout) {
+            const entries = Array.isArray(layout[section]) ? layout[section] : [];
+            for (const entry of entries) {
+                if (entry !== null && typeof entry === "object" && entry.id === root.pluginId)
+                    return entry;
+            }
+        }
+        return {};
+    }
+
+    // the height Hyprland leaves a window on the window's screen, in logical px: the monitor's height less what its
+    // bars reserve (`reserved` is left, top, right, bottom); 0 where nothing says (offscreen, another compositor)
+    readonly property var monitor: window.screen ? Hyprland.monitorFor(window.screen) : null
+    // what Hyprland says of that monitor (a bench sets its own)
+    property var monitorInfo: root.monitor ? root.monitor.lastIpcObject : null
+    readonly property real freeHeight: {
+        const o = root.monitorInfo;
+        if (!o || !Array.isArray(o.reserved) || o.reserved.length !== 4 || !(o.scale > 0) || !(o.height > 0))
+            return 0;
+        // a monitor turned a quarter shows its width as its height
+        const tall = o.transform % 2 === 1 ? o.width : o.height;
+        return Math.max(0, Math.floor(tall / o.scale) - o.reserved[1] - o.reserved[3]);
+    }
+
+    // the folder and units the window's engine reads, for a bench
+    readonly property string dataPath: engine.dataPath
+    readonly property string units: engine.units
+
+    function open(payloadJson) {
+        root.closingFromHost = false;
+        var p = {};
+        try {
+            p = JSON.parse(String(payloadJson || "{}")) || {};
+        } catch (e) {
+            p = {};
+        }
+        // the bar sends its settings; a summon without them (Omarchy's menu, a key) reads the widget's own entry
+        const own = root.barSettings();
+        if (typeof p.dataPath === "string")
+            engine.dataPath = p.dataPath;
+        else if (typeof own.dataPath === "string")
+            engine.dataPath = own.dataPath;
+        if (typeof p.units === "string")
+            engine.units = p.units;
+        else if (typeof own.units === "string")
+            engine.units = own.units;
+        root.pendingView = typeof p.view === "string" ? p.view : "";
+        root.pendingNotice = typeof p.notice === "string" ? p.notice : "";
+        root.pendingPick = p.pick === true;
+        root.wantStart = true;
+        window.visible = true;
+        root.applyStart();
+        engine.refresh();
+    }
+
+    // Host-initiated close (`shell hide`): the host already knows.
+    function close() {
+        root.closingFromHost = true;
+        window.visible = false;
+        root.closingFromHost = false;
+    }
+
+    // User-initiated close: tell the shell so toggle stays consistent.
+    function requestClose() {
+        if (root.shell && typeof root.shell.hide === "function")
+            root.shell.hide(root.pluginId);
+        else
+            window.visible = false;
+    }
+
+    function applyStart() {
+        if (!root.wantStart || root.card === null)
+            return;
+        root.wantStart = false;
+        root.go(root.pendingView !== "" ? root.pendingView : root.card.start_view);
+        root.showWindowNotice();
+        // the bar menu's Make a plan, refused: its words beside Make a plan, with the way on when no agent is set
+        if (root.pendingNotice !== "")
+            root.report("plan", "actions", root.pendingNotice, false, "", root.pendingPick ? "Choose an agent ›" : "", root.pendingPick);
+        root.pendingNotice = "";
+    }
+
+    // what leaving a check-in saved, said once in the window, then taken down (round 36, H1)
+    function showWindowNotice() {
+        const n = root.card ? root.card.window_notice : null;
+        if (n === null || !window.visible || root.wantStart || n.id === root.noticeShown)
+            return;
+        root.noticeShown = n.id;
+        root.notice = n.text;
+        root.noticeGood = n.good;
+        engine.run(["checkin-draft", "seen", JSON.stringify({
+                "notice": n.id
+            })], null);
+    }
+
+    // a draft still open on disk that no check-in of this window kept: the window it ran in was closed or died
+    // before it was left (a shell restart), so it is left now, as that close would have
+    function leaveStaleDraft() {
+        const kept = root.card ? root.card.checkin_draft : null;
+        if (kept === null || kept.state !== "open" || root.draftIds.indexOf(kept.id) >= 0)
+            return;
+        root.draftIds = root.draftIds.concat([kept.id]);
+        Quickshell.execDetached(engine.detached(["checkin-draft", "leave", JSON.stringify({
+                "id": kept.id
+            })]));
+    }
+
+    // the check-in as it stands, on disk at each reading entered (round 36: R24-B6, a shell restart lost it)
+    function keepCheckin(draft) {
+        if (root.draftIds.indexOf(draft.id) < 0)
+            root.draftIds = root.draftIds.concat([draft.id]);
+        engine.run(["checkin-draft", "keep", JSON.stringify({
+                "id": draft.id,
+                "draft": draft
+            })], null);
+    }
+
+    // a draft with something entered or typed in it
+    function draftHolds(draft) {
+        return Object.keys(draft.values || {}).length > 0 || Object.keys(draft.pending || {}).length > 0;
+    }
+
+    function takeCheckinDraft() {
+        const draft = root.checkinDraft;
+        root.checkinDraft = null;
+        return draft;
+    }
+
+    // leaving the check-in, or Definitions opened from it, for `name` ("" when the window closes): Definitions
+    // and the check-in itself keep it whole; anything else saves what was entered, as Esc does (D187)
+    function leaveCheckin(name) {
+        if (root.view === "checkin" && viewLoader.item && viewLoader.item.takeDraft) {
+            const taken = viewLoader.item.takeDraft();
+            // an empty check-in never takes the place of one kept after a failed save (round 33, M19)
+            if (taken !== null && (root.checkinDraft === null || root.draftHolds(taken)))
+                root.checkinDraft = taken;
+        }
+        if (root.checkinDraft === null || name === "reference" || name === "checkin" || name === "fitness")
+            return;
+        // detached, in the engine's own process: it outlives this window, which Omarchy unloads as it hides. What it
+        // saved comes back as the card's window_notice, and a draft it couldn't save waits on disk for Start check-in
+        const draft = root.takeCheckinDraft();
+        if (!draft.id)
+            return;
+        Quickshell.execDetached(engine.detached(["checkin-draft", "leave", JSON.stringify({
+                "id": draft.id,
+                "draft": draft
+            })]));
+    }
+
+    Connections {
+        target: engine
+        function onCardChanged() {
+            root.applyStart();
+            root.leaveStaleDraft();
+            root.showWindowNotice();
+        }
+    }
+
+    // a check-in still open when this window goes without hiding first (another shell unloading it) is left too
+    Component.onDestruction: root.leaveCheckin("")
+
+    // the footer link opens every entry as one line; a metric's name opens its entry (D149);
+    // a link about a whole group opens at its title (D186)
+    function openReference(metric, group) {
+        if (root.view !== "reference") {
+            root.returnView = root.view !== "" ? root.view : "body";
+            root.returnY = viewLoader.item ? viewLoader.item.contentY : 0;
+        }
+        root.referenceMetric = typeof metric === "string" ? metric : "";
+        root.referenceGroup = typeof group === "string" ? group : "";
+        root.go("reference");
+    }
+
+    // back to the view and the place in it the reference was opened from
+    function closeReference() {
+        const y = root.returnY;
+        root.go(root.returnView);
+        Qt.callLater(function () {
+            if (viewLoader.item && viewLoader.item.clampY)
+                viewLoader.item.contentY = viewLoader.item.clampY(y);
+        });
+    }
+
+    // for a button inside the view being replaced: switch once its click is over, or the new
+    // view's first key is lost (D155, D156)
+    function goAfterClick(name) {
+        Qt.callLater(function () {
+            root.go(name);
+        });
+    }
+
+    // a dropped file's path: a name not in UTF-8 has percent bytes decodeURIComponent throws on, and the drop did
+    // nothing (round 30, D1-16); read byte for byte, the engine then says it can't find it
+    function droppedPath(u) {
+        const raw = u.startsWith("file://") ? u.slice(7) : u;
+        try {
+            return decodeURIComponent(raw);
+        } catch (e) {
+            return unescape(raw);
+        }
+    }
+
+    function go(name) {
+        root.leaveCheckin(name);
+        // a drop's question belongs to the Add view: leaving it is a no
+        if (name !== "add")
+            root.dropAsk = null;
+        root.notice = "";
+        root.result = null;
+        root.checkinFitness = name === "fitness";
+        if (name === "fitness")
+            name = "checkin";
+        if (name === "checkin" && root.checkinDraft !== null)
+            root.checkinFitness = root.checkinDraft.fitness;
+        if (name === "onboarding") {
+            root.onboarding = true;
+        } else if (name !== "checkin" && name !== "reference") {
+            root.onboarding = false;
+            root.onboardingStep = "";
+        }
+        // "setup" is the Plan tab with Your setup open in place (D124)
+        if (name === "setup") {
+            root.setupEditing = true;
+            name = "plan";
+        } else if (name !== "plan") {
+            root.setupEditing = false;
+            root.startAfterSave = false;
+        }
+        if (name !== "details")
+            root.startAfterDetails = false;
+        root.view = name;
+        viewLoader.setSource(Qt.resolvedUrl("views/" + root.fileFor(name) + ".qml"), {
+            "host": root
+        });
+    }
+
+    function fileFor(name) {
+        var files = {
+            "body": "Body",
+            "onboarding": "Onboarding",
+            "checkin": "CheckIn",
+            "health": "Health",
+            "records": "Records",
+            "review": "Review",
+            "add": "AddPicker",
+            "plan": "Plan",
+            "details": "Details",
+            "reference": "Reference"
+        };
+        return files[name] || "Body";
+    }
+
+    // what a control did, painted beside it (round 18); `view` and `slot` name the place
+    function report(view, slot, text, good, file, link, pick) {
+        root.result = {
+            "view": view,
+            "slot": slot,
+            "text": text,
+            "good": good === true,
+            "file": file || "",
+            "link": link || (file ? "Open folder ›" : ""),
+            "pick": pick === true
+        };
+    }
+
+    // the slot's result text, or ""
+    function resultFor(view, slot) {
+        return root.result !== null && root.result.view === view && root.result.slot === slot ? root.result.text : "";
+    }
+
+    // a result's way on: a saved PDF's folder, the page to print, or Omarchy's list of agents
+    function followResult() {
+        if (root.result === null)
+            return;
+        if (root.result.pick)
+            root.pickAgent();
+        else if (root.result.file !== "")
+            Quickshell.execDetached(["xdg-open", root.result.file]);
+    }
+
+    // Add a document, a pick from Downloads, or a drop: a document goes to the agent,
+    // a health export (D140) to the importer; either way the window waits for the result. A refusal sits
+    // beside what was added (`slot`: the file's row, or "typed"); a drop has no row, so Add's own line.
+    function add(path, slot) {
+        root.sendToAgent(["add", path], slot || "drop");
+    }
+
+    // a drop asks first (round 35, M12): a file dropped anywhere went to the agent at once, and what leaves the
+    // computer can't be taken back. {paths, kind, text, button} while the Add view asks it
+    property var dropAsk: null
+
+    function dropped(paths) {
+        if (paths.length === 0)
+            return;
+        engine.run(["add-ask"].concat(paths), function (result, code) {
+            if (!result || !result.ok)
+                return;
+            root.dropAsk = {
+                "paths": paths,
+                "kind": result.kind,
+                "text": result.text,
+                "button": result.button
+            };
+            if (root.view !== "add")
+                root.go("add");
+        });
+    }
+
+    function confirmDrop() {
+        const ask = root.dropAsk;
+        root.dropAsk = null;
+        if (ask === null)
+            return;
+        if (ask.paths.length === 1)
+            root.add(ask.paths[0]);
+        else
+            root.sendToAgent(["add-many"].concat(ask.paths), "drop");
+    }
+
+    // Or type it (D138): the typed note becomes a text document and goes the same way
+    function addText(text) {
+        root.sendToAgent(["add-text", text], "typed");
+    }
+
+    function sendToAgent(verbArgs, slot) {
+        engine.run(verbArgs, function (result, code) {
+            if (!result || !result.ok) {
+                if (root.view !== "add")
+                    root.go("add");
+                const pick = result !== null && result.pick !== undefined;
+                root.report("add", slot, result ? result.error : "Vitruvian could not add that file. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
+                return;
+            }
+            engine.startJob(result.kind === "import" ? "import" : "add");
+            root.go("records");
+            // several files dropped: the ones that weren't added say so after (round 26)
+            const left = result.text ? " " + result.text : "";
+            if (result.kind === "import")
+                root.report("records", "top", "Importing your " + result.name + " export. You can keep using Vitruvian." + left, left === "");
+            else
+                root.report("records", "top", "Sent to " + root.card.onboarding.agent_name + " in a terminal. Its values appear here when it finishes." + left, left === "");
+        });
+    }
+
+    // Make a plan: with no saved setup, Your setup opens first and its Save starts the plan
+    // (D124); then the engine writes the plan brief and opens the agent, which asks nothing,
+    // and the window waits on the Plan tab for the checked plan.
+    // `justSaved`: Your setup's Save calls this before the card shows the new setup (live,
+    // 2026-10-31: the stale card reopened the setup instead of starting the plan)
+    function coach(justSaved, dropped) {
+        // with no setup Your setup opens first; under a stop flag none is needed (the plan is
+        // only the doctor line)
+        if (justSaved !== true && root.card !== null && root.card.plan && !root.card.plan.setup.ready && root.card.plan.stop === "") {
+            root.startAfterSave = true;
+            root.go("setup");
+            return;
+        }
+        engine.run(["coach"], function (result, code) {
+            // the engine's word wins over a stale card: no setup opens Your setup
+            if (result && result.setup === true) {
+                root.startAfterSave = true;
+                root.go("setup");
+                return;
+            }
+            // no birth year yet: Your details, the year focused, and its Save starts the plan (D163)
+            if (result && result.details === true) {
+                root.go("details");
+                root.startAfterDetails = true;
+                return;
+            }
+            root.go("plan");
+            // what Save left out of the setup, said beside Make a plan once the tab is up: going there cleared it
+            // (round 33, G-7); a refusal below takes the line
+            if (dropped)
+                root.report("plan", "actions", dropped, false);
+            if (!result || !result.ok) {
+                // beside Make a plan, with the way on when no agent is set (round 18)
+                const pick = result !== null && result.pick !== undefined;
+                root.report("plan", "actions", result ? result.error : "Vitruvian could not ask your agent for a plan. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
+                return;
+            }
+            // the plan below already answers this very brief: no second run, and the line beside the button says so
+            // (round 23)
+            if (result.current === true) {
+                root.report("plan", "actions", result.text, true);
+                return;
+            }
+            // the Plan tab's own line says the plan is on its way, and where (D187)
+            engine.startJob("coach");
+        });
+    }
+
+    // Save in Your setup: the engine checks and saves it; then back to the plan, or on to
+    // Make a plan when that is what opened the setup
+    function saveSetup(setup, done) {
+        engine.run(["profile-save", JSON.stringify(setup)], function (result, code) {
+            if (!result || !result.ok) {
+                // `shown` names each field by its label; `reasons` keeps the engine's own words (D175)
+                done(result && result.shown ? result.shown : [result ? result.error : "Vitruvian could not save your setup."]);
+                return;
+            }
+            done([]);
+            root.setupEditing = false;
+            // the engine's sentence when an address was left out of a field, beside Edit setup; "" when
+            // nothing was (D179, round 18)
+            if (result.dropped !== "")
+                root.report("plan", "actions", result.dropped, false);
+            if (root.startAfterSave) {
+                root.startAfterSave = false;
+                // the engine says when Limits holds words it can't read: then nothing starts until Make a plan
+                if (result.unread_first)
+                    root.report("plan", "actions", result.unread_first, false);
+                else
+                    root.coach(true, result.dropped);
+            }
+        });
+    }
+
+    // Save in Your details (D163): the engine checks and saves; then Make a plan when it opened them
+    function saveDetails(payload, done) {
+        engine.run(["details-save", JSON.stringify(payload)], function (result, code) {
+            if (!result || !result.ok) {
+                done(result && result.reasons ? result.reasons : [result ? result.error : "Vitruvian could not save your details."], result ? result.height : null);
+                return;
+            }
+            done([], null);
+            if (root.startAfterDetails) {
+                root.startAfterDetails = false;
+                root.coach(true);
+            } else {
+                root.go("body");
+            }
+        });
+    }
+
+    function cancelSetup() {
+        root.setupEditing = false;
+        root.startAfterSave = false;
+    }
+
+    // a refusal sits beside Test it (round 18)
+    function testAgent() {
+        engine.run(["agent-test"], function (result, code) {
+            if (result && result.ok) {
+                engine.startJob("agent_test");
+            } else {
+                const pick = result !== null && result.pick !== undefined;
+                root.report("onboarding", "agent", result ? result.error : "Vitruvian could not test your agent. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
+            }
+        });
+    }
+
+    // Omarchy's list writes defaults/agent from its own window, which no watch here sees: the card is asked again
+    // every 2 s for 2 minutes after the pick, so onboarding and Test it see the agent chosen (round 25, review #22)
+    property int agentChecks: 0
+    Timer {
+        id: agentPoll
+        interval: 2000
+        repeat: true
+        onTriggered: {
+            engine.refresh();
+            root.agentChecks -= 1;
+            if (root.agentChecks <= 0)
+                agentPoll.stop();
+        }
+    }
+
+    function pickAgent() {
+        // Omarchy's agents panel, as its own Agent menu entry and "omarchy agent --pick" open it (round 40, M21)
+        Quickshell.execDetached(["omarchy-shell", "omarchy.agents", "open"]);
+        root.agentChecks = 60;
+        agentPoll.restart();
+    }
+
+    // the job's own result is in the card: show it. The engine's card, not root.card:
+    // jobDone fires while the engine's card changes, before bindings on it update.
+    function finishJob(kind) {
+        const card = engine.card;
+        if (card === null)
+            return;
+        if (kind === "add") {
+            root.notice = "";
+            // the ready rows saved themselves (D168): the review holds only what waits
+            root.go(card.review !== null ? "review" : "records");
+        } else if (kind === "coach") {
+            root.notice = "";
+            // a plan passed: one line beside Make a plan says so, and that the agent's window may close; it goes
+            // when the person next acts, or after a short while (round 23)
+            if (card.coach.ready !== "") {
+                root.report("plan", "actions", card.coach.ready, true);
+                root.readyText = card.coach.ready;
+                readyLine.restart();
+            }
+        } else if (kind === "import" && card.import !== null && root.view === "records") {
+            // where the import's own line said it started (round 18)
+            root.report("records", "top", card.import.message, card.import.state !== "failed");
+        } else if (kind === "import" && card.import !== null) {
+            root.notice = card.import.message;
+            root.noticeGood = card.import.state !== "failed";
+        }
+    }
+
+    // one step of the window's zoom, saved in Vitruvian's own settings; the fresh card carries it (round 32)
+    function zoom(how) {
+        engine.run(["zoom"].concat(how.split(" ")), null);
+    }
+
+    // the step's own words, from the card
+    function zoomText(z) {
+        const s = (root.card && root.card.zoom_steps ? root.card.zoom_steps : []).find(x => Math.abs(x.zoom - z) < 0.001);
+        return s ? s.text : "";
+    }
+
+    function run(verbArgs, done) {
+        engine.run(verbArgs, done);
+    }
+
+    function say(text) {
+        root.notice = text;
+        root.noticeGood = true;
+    }
+
+    // beside Open data folder when there is none yet (round 18)
+    function openFolder() {
+        engine.run(["open-folder"], function (result, code) {
+            if (result && result.exists)
+                Quickshell.execDetached(["xdg-open", result.path]);
+            else
+                root.report("records", "folder", "Nothing saved yet, so there is no folder to open.", false);
+        });
+    }
+
+    FloatingWindow {
+        id: window
+        title: "Vitruvian"
+        color: Commons.Color.background
+        implicitWidth: 1100
+        // the height it asks for (a bench sets its own here), within what Hyprland leaves free on its screen: on a
+        // 1280 × 720 screen under a 26 px bar, 760 ran past the bottom (round 27, F10)
+        readonly property int askedHeight: 760
+        implicitHeight: root.freeHeight > 0 ? Math.min(window.askedHeight, root.freeHeight) : window.askedHeight
+        minimumSize: Qt.size(760, 560)
+        visible: false
+
+        onVisibleChanged: {
+            if (!visible)
+                root.leaveCheckin("");
+            if (!visible && !root.closingFromHost && root.shell && typeof root.shell.hide === "function")
+                root.shell.hide(root.pluginId);
+        }
+
+        Item {
+            id: zoomed
+            // the engine's colors for everything in the window, where the theme's own fall short (D204)
+            readonly property var vitruvianTheme: root.card ? root.card.theme : null
+            // and its zoom, Ctrl + and Ctrl − (round 32): every size in the window reads it through zoom.js. Held to
+            // what the window's width shows whole, as every view fits 630 px at 100% (round 33, M22: at 130% in a
+            // 630 px window, beside an agent's terminal, Remove ended 27 px past the edge)
+            // the zoom saved, held to the largest step this tab shows whole: a view that wraps says how narrow it goes
+            // (`fitWidth`, Plan and Definitions), the rest fit 630 px at 100% (round 35, M16: a 150% person dropped to
+            // 100% beside the agent's terminal, and nothing said so)
+            readonly property real zoomSaved: root.card && root.card.zoom ? root.card.zoom : 1
+            // at the shell's own text size: the widths fit at Omarchy's default 12 px, and at 16 px Body's columns and
+            // Review's Fix ran past a 760 px window at 100% (round 38, M24)
+            readonly property real fitWidth: (viewLoader.item && viewLoader.item.fitWidth !== undefined ? viewLoader.item.fitWidth : Zoom.FIT_WIDTH) * Style.fontScale
+            readonly property real fitHeight: Zoom.FIT_HEIGHT * Style.fontScale
+            readonly property var steps: root.card && root.card.zoom_steps ? root.card.zoom_steps : []
+            readonly property var fitStep: {
+                let best = null;
+                for (const s of zoomed.steps)
+                    if (s.zoom <= window.width / zoomed.fitWidth + 0.0001 && s.zoom <= window.height / zoomed.fitHeight + 0.0001)
+                        best = s;
+                return best;
+            }
+            // below 100% too, where even that is cut, down to the smallest step; the line under the view says so
+            readonly property real zoomWanted: Math.min(zoomed.zoomSaved, zoomed.fitStep !== null ? zoomed.fitStep.zoom : (zoomed.steps.length > 0 ? zoomed.steps[0].zoom : 1))
+            readonly property bool zoomHeld: zoomed.zoomWanted < zoomed.zoomSaved - 0.001
+            // the zoom every size reads: the one wanted, an event-loop turn later, so a view can first set down what it
+            // only measures (the Plan tab's hidden layouts) and a step is never one long stall (round 34b)
+            property real vitruvianZoom: 1
+
+            onZoomWantedChanged: zoomStep.restart()
+            Component.onCompleted: zoomed.vitruvianZoom = zoomed.zoomWanted
+
+            Timer {
+                id: zoomStep
+                interval: 0
+                onTriggered: zoomed.vitruvianZoom = zoomed.zoomWanted
+            }
+
+            anchors.fill: parent
+            anchors.margins: Zoom.px(header, Style.spacing.panelPadding)
+
+            // a browser's keys: Ctrl + (with or without Shift) and Ctrl − a step of 10%, Ctrl 0 back to 100%
+            // held, Ctrl + changes nothing it can't show (the line under the view says why), and Ctrl − goes below
+            // what is shown, never only below what is saved
+            Shortcut {
+                sequences: ["Ctrl+=", "Ctrl++", "Ctrl+Shift+=", "Ctrl+Shift++"]
+                onActivated: {
+                    if (!zoomed.zoomHeld)
+                        root.zoom("in");
+                }
+            }
+            Shortcut {
+                sequences: ["Ctrl+-"]
+                onActivated: {
+                    // a step only a narrow window holds is never one Ctrl − sets (round 40, F-6)
+                    const below = zoomed.steps.filter(s => !s.fit_only && s.zoom < zoomed.zoomWanted - 0.001);
+                    if (zoomed.zoomHeld && below.length > 0)
+                        root.zoom("set " + below[below.length - 1].percent);
+                    else if (!zoomed.zoomHeld)
+                        root.zoom("out");
+                }
+            }
+            Shortcut {
+                sequence: "Ctrl+0"
+                onActivated: root.zoom("reset")
+            }
+
+            // one row on a wide window; at half width (an agent's terminal beside it) the tabs
+            // wrap and the actions take their own row, so nothing overlaps (D114)
+            Item {
+                id: header
+                width: parent.width
+                readonly property bool oneRow: width >= Zoom.px(parent, Style.space(860))
+                readonly property real cell: Zoom.px(parent, Style.space(40))
+                // the actions' own row only when it holds something: onboarding hides Add a document (round 18)
+                readonly property bool actionsShown: root.card !== null && root.card.body !== null && !root.onboarding
+                height: oneRow || !actionsShown ? (oneRow ? header.cell : headerFlow.height) : headerFlow.height + Zoom.px(parent, Style.spacing.md) + actions.height
+
+                Flow {
+                    id: headerFlow
+                    width: header.oneRow ? header.width - actions.width - Zoom.px(parent, Style.spacing.xxl) : header.width
+                    spacing: Zoom.px(parent, Style.spacing.xxl)
+
+                    // the bar's glyph, md-human (U+F02E6), beside the name (D78)
+                    Item {
+                        width: nameRow.implicitWidth
+                        height: header.cell
+                        Row {
+                            id: nameRow
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Zoom.px(parent, Style.spacing.md)
+
+                            VText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: String.fromCodePoint(0xf02e6)
+                                font.pixelSize: Zoom.px(parent, Style.font.heading)
+                                Accessible.ignored: true
+                            }
+
+                            VHeading {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Vitruvian"
+                            }
+                        }
+                    }
+
+                    Item {
+                        visible: root.card !== null && root.card.sample
+                        width: sampleBadge.width
+                        height: header.cell
+                        Rectangle {
+                            id: sampleBadge
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: sampleLabel.implicitWidth + Zoom.px(parent, Style.spacing.lg) * 2
+                            height: sampleLabel.implicitHeight + Zoom.px(parent, Style.spacing.sm) * 2
+                            radius: Style.cornerRadius
+                            color: "transparent"
+                            border.color: root.card ? root.card.theme.attention : Commons.Color.accent
+                            VText {
+                                id: sampleLabel
+                                anchors.centerIn: parent
+                                text: "SAMPLE DATA"
+                                font.pixelSize: Zoom.px(parent, Style.font.caption)
+                                font.bold: true
+                                color: root.card ? root.card.theme.attention : Commons.Color.accent
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: root.card && root.card.body && !root.onboarding ? root.tabs.concat(root.card.review ? ["Review"] : []) : []
+                        delegate: Item {
+                            id: tab
+                            required property var modelData
+                            width: tabButton.width
+                            height: header.cell
+                            VButton {
+                                id: tabButton
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: tab.modelData
+                                selected: root.view === tab.modelData.toLowerCase()
+                                onClicked: root.go(tab.modelData.toLowerCase())
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    id: actions
+                    x: header.oneRow ? header.width - width : 0
+                    y: header.oneRow ? 0 : headerFlow.height + Zoom.px(parent, Style.spacing.md)
+                    height: header.cell
+                    spacing: Zoom.px(parent, Style.spacing.lg)
+                    VButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.card !== null && root.card.body !== null && !root.onboarding
+                        text: "Add a document"
+                        selected: root.view === "add"
+                        onClicked: root.go("add")
+                    }
+                    // Make a plan lives on the Plan tab only (D122)
+                }
+            }
+
+            Row {
+                id: noticeLine
+                anchors.top: header.bottom
+                anchors.topMargin: Zoom.px(parent, Style.spacing.md)
+                width: parent.width
+                spacing: Zoom.px(parent, Style.spacing.lg)
+                visible: noticeText.text !== ""
+                height: visible ? implicitHeight : 0
+                VText {
+                    id: noticeText
+                    objectName: "notice"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, viewLoader.item && viewLoader.item.measure ? viewLoader.item.measure : noticeLine.width)
+                    // the header's own feedback and the engine's failure; a quiet job says so on Records and
+                    // Add a document, where documents are added (U10, round 18)
+                    text: root.notice !== "" ? root.notice : engine.error
+                    color: root.notice !== "" && root.noticeGood ? Commons.Color.foreground : engine.attentionColor
+                }
+            }
+
+            // whatever runs, one line under the header on every tab (round 26); Records shows an import's or an
+            // Add's own line where it said it started, and Plan a plan's beside Make a plan
+            VActivity {
+                id: activityLine
+                objectName: "activity"
+                anchors.top: noticeLine.bottom
+                anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
+                height: visible ? implicitHeight : 0
+                card: root.card
+                onActed: action => root.run([action], function () {})
+                room: viewLoader.item && viewLoader.item.measure ? viewLoader.item.measure : parent.width
+                kinds: root.view === "records" ? ["coach"] : (root.view === "plan" ? ["import", "add"] : ["import", "add", "coach"])
+            }
+
+            DropArea {
+                anchors.fill: parent
+                keys: ["text/uri-list"]
+                // every dropped file: several go together, and the window says which weren't added (round 26)
+                onDropped: drop => root.dropped(drop.urls.map(url => root.droppedPath(url.toString())))
+            }
+
+            // every view's content is capped at about 1000 px and left-aligned, so columns stay
+            // close on a wide window (D98); each view scrolls inside it (D136)
+            Loader {
+                id: viewLoader
+                anchors.top: activityLine.bottom
+                anchors.topMargin: Zoom.px(parent, Style.spacing.lg)
+                anchors.left: parent.left
+                anchors.bottom: footer.top
+                anchors.bottomMargin: Zoom.px(parent, Style.spacing.md)
+                // Plan sets its own columns, two on a wide window (round 26)
+                width: root.view === "plan" ? parent.width : Math.min(parent.width, Zoom.px(parent, Style.space(1000)))
+                focus: true
+            }
+
+            // Definitions ›, on every view once there is a card (D135)
+            Item {
+                id: footer
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: footerLink.visible || zoomHeldLine.visible ? Math.max(footerLink.visible ? footerLink.implicitHeight : 0, zoomHeldLine.visible ? zoomHeldLine.implicitHeight : 0) : 0
+                // a zoom this tab holds lower than the one saved, said once (round 35, M16)
+                VText {
+                    id: zoomHeldLine
+                    objectName: "zoom-held"
+                    visible: zoomed.zoomHeld && root.card !== null && root.card.zoom_held !== undefined
+                    anchors.right: parent.right
+                    text: visible ? root.card.zoom_held.replace("{held}", root.zoomText(zoomed.zoomWanted)).replace("{saved}", root.zoomText(zoomed.zoomSaved)) : ""
+                    dim: true
+                    font.pixelSize: Zoom.px(parent, Style.font.caption)
+                }
+                VLink {
+                    id: footerLink
+                    visible: root.card !== null && root.card.reference !== undefined && root.view !== "reference" && root.view !== "onboarding"
+                    text: root.card && root.card.reference ? root.card.reference.link : ""
+                    opacity: footerLink.hovered ? 1 : 0.7
+                    font.pixelSize: Zoom.px(parent, Style.font.caption)
+                    onClicked: root.openReference()
+                }
+            }
+        }
+    }
+}

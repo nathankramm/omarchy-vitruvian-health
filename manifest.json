@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.nathankramm.vitruvian",
+  "name": "Vitruvian",
+  "version": "0.1.0",
+  "author": "nathankramm",
+  "license": "MIT",
+  "description": "The perfect male body for your height, your measurements against it, and a plan your own agent writes and Vitruvian checks.",
+  "category": "Health",
+  "keywords": ["health", "fitness", "body measurements", "body fat", "apple health", "labs", "training plan"],
+  "kinds": ["bar-widget", "panel"],
+  "entryPoints": {
+    "barWidget": "qml/BarWidget.qml",
+    "panel": "qml/Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Vitruvian",
+    "description": "Your body against the ideal for your height",
+    "category": "Health",
+    "aliases": ["health", "body", "fitness"],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "units": "auto",
+      "dataPath": ""
+    },
+    "schema": [
+      { "key": "units", "type": "enum", "label": "Units", "options": ["auto", "us", "metric"], "defaultValue": "auto", "description": "Auto follows your locale" },
+      { "key": "dataPath", "type": "path", "label": "Data folder", "defaultValue": "", "description": "Leave empty for ~/.local/share/vitruvian. Set it only for sample data or a record you moved there yourself: it moves nothing." }
+    ]
+  }
+}

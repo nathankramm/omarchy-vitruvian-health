@@ -1,0 +1,1687 @@
+{
+ "format": 2,
+ "version": "2026-11-03.1",
+ "note": "accept_units: value in that unit x factor = canonical. A {formula} entry names a function in python/vitruvian/units.py. Bounds are hard limits that catch unit and parse errors, not health judgements. ideal_ratio and ideal are keyed by sex; only \"male\" is filled in (D88). daily_ideal (D164): a daily metric's ideal, judged on its 30-day mean; sleep in minutes. change_fold (D169): a value the agent read is held for one tap when new/old is at or above it, or at or below its inverse; from the Change Check Evidence of 2026-11-02 (data/sources.json).",
+ "metrics": [
+  {
+   "id": "height",
+   "label": "Height",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "ft_in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": [
+    120,
+    250
+   ],
+   "aliases": [
+    "height",
+    "stature"
+   ],
+   "ansur_allowable_mm": 6,
+   "checkin": {
+    "cadence": "once",
+    "readings": 2,
+    "instruction": "Barefoot, heels together, head level, at the top of a normal breath in."
+   }
+  },
+  {
+   "id": "weight",
+   "label": "Weight",
+   "group": "body",
+   "canonical_unit": "kg",
+   "display": {
+    "us": {
+     "unit": "lb",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "kg",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "kg": 1,
+    "lb": 0.45359237,
+    "lbs": 0.45359237,
+    "pound": 0.45359237,
+    "pounds": 0.45359237
+   },
+   "bounds": [
+    30,
+    300
+   ],
+   "aliases": [
+    "weight",
+    "body weight",
+    "body mass"
+   ],
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 1,
+    "instruction": "Morning, after the bathroom, before eating or drinking, same scale on a hard floor, no clothes."
+   },
+   "change_fold": 1.2
+  },
+  {
+   "id": "body_fat_pct",
+   "label": "Body fat",
+   "group": "body",
+   "canonical_unit": "%",
+   "display": {
+    "us": {
+     "unit": "%",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "%",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "%": 1
+   },
+   "bounds": [
+    2,
+    60
+   ],
+   "aliases": [
+    "body fat",
+    "body fat %",
+    "body fat percentage",
+    "total body fat",
+    "% fat",
+    "fat %"
+   ]
+  },
+  {
+   "id": "lean_mass",
+   "label": "Lean mass",
+   "group": "body",
+   "canonical_unit": "kg",
+   "display": {
+    "us": {
+     "unit": "lb",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "kg",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "kg": 1,
+    "lb": 0.45359237,
+    "lbs": 0.45359237,
+    "pound": 0.45359237,
+    "pounds": 0.45359237
+   },
+   "bounds": [
+    25,
+    200
+   ],
+   "aliases": [
+    "lean mass",
+    "lean body mass",
+    "fat-free mass",
+    "ffm"
+   ]
+  },
+  {
+   "id": "waist",
+   "label": "Waist",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "waist",
+    "waist circumference",
+    "abdomen"
+   ],
+   "ansur_allowable_mm": 12,
+   "ideal_ratio": {
+    "male": 0.445
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "At the navel, standing relaxed, at the end of a normal breath out. In the morning, fasted; same tape each time."
+   },
+   "change_fold": 1.2
+  },
+  {
+   "id": "neck",
+   "label": "Neck",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "neck",
+    "neck circumference"
+   ],
+   "ansur_allowable_mm": 6,
+   "ideal_ratio": {
+    "male": 0.217111
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Just below the Adam's apple, tape square to the neck."
+   }
+  },
+  {
+   "id": "shoulders",
+   "label": "Shoulders",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "shoulders",
+    "shoulder circumference"
+   ],
+   "ansur_allowable_mm": 12,
+   "ideal_ratio": {
+    "male": 0.660701
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Around both shoulders over the midpoint of each deltoid (the tape may not be level), at the top of a normal breath in."
+   }
+  },
+  {
+   "id": "chest",
+   "label": "Chest",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "chest",
+    "chest circumference"
+   ],
+   "ansur_allowable_mm": 14,
+   "ideal_ratio": {
+    "male": 0.563504
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Tape level around the chest's most forward point, arms hanging, at the top of a normal breath in."
+   }
+  },
+  {
+   "id": "hips",
+   "label": "Hips",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "hips",
+    "hip circumference",
+    "buttock circumference"
+   ],
+   "ansur_allowable_mm": 12,
+   "ideal_ratio": {
+    "male": 0.550426
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Around the buttocks at their fullest point, tape level."
+   }
+  },
+  {
+   "id": "biceps_flexed",
+   "label": "Flexed biceps",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "biceps",
+    "biceps flexed",
+    "arm"
+   ],
+   "ansur_allowable_mm": 6,
+   "ideal_ratio": {
+    "male": 0.202763
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Arm forward at shoulder height, elbow at 90°, flex hard; tape around the peak, square to the arm."
+   }
+  },
+  {
+   "id": "forearm_flexed",
+   "label": "Flexed forearm",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "forearm",
+    "forearm flexed"
+   ],
+   "ansur_allowable_mm": 5,
+   "ideal_ratio": {
+    "male": 0.17633
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Upper arm forward at shoulder height, elbow at 90°, fist clenched hard and facing your head; tape across the elbow crease, square to the forearm."
+   }
+  },
+  {
+   "id": "wrist",
+   "label": "Wrist",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "wrist"
+   ],
+   "ansur_allowable_mm": 3,
+   "ideal_ratio": {
+    "male": 0.099145
+   },
+   "checkin": {
+    "cadence": "once",
+    "readings": 2,
+    "instruction": "Just below the bony tip on the thumb side, tape square to the forearm."
+   }
+  },
+  {
+   "id": "thigh_upper",
+   "label": "Upper thigh",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "thigh",
+    "upper thigh"
+   ],
+   "ansur_allowable_mm": 6,
+   "ideal_ratio": {
+    "male": 0.340758
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Just below the buttock crease, tape square to the thigh, muscles relaxed."
+   }
+  },
+  {
+   "id": "thigh_above_knee",
+   "label": "Lower thigh",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "lower thigh",
+    "thigh above knee"
+   ],
+   "ansur_allowable_mm": 4,
+   "ideal_ratio": {
+    "male": 0.226411
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 2,
+    "instruction": "Tape level, lower edge at the top of the kneecap, standing, knee relaxed."
+   }
+  },
+  {
+   "id": "calf",
+   "label": "Calf",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "calf"
+   ],
+   "ansur_allowable_mm": 4,
+   "ideal_ratio": {
+    "male": 0.21948
+   },
+   "checkin": {
+    "cadence": "biweekly",
+    "readings": 3,
+    "instruction": "Tape level at the largest point; three readings, the largest counts."
+   }
+  },
+  {
+   "id": "ankle",
+   "label": "Ankle",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "ankle"
+   ],
+   "ansur_allowable_mm": 4,
+   "ideal_ratio": {
+    "male": 0.130153
+   },
+   "checkin": {
+    "cadence": "once",
+    "readings": 2,
+    "instruction": "Standing, feet about 4 in (10 cm) apart; tape level at the narrowest point above the ankle bones."
+   }
+  },
+  {
+   "id": "arm_span",
+   "label": "Arm span",
+   "group": "body",
+   "canonical_unit": "cm",
+   "display": {
+    "us": {
+     "unit": "in",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "cm",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "cm": 1,
+    "mm": 0.1,
+    "m": 100,
+    "in": 2.54,
+    "inch": 2.54,
+    "inches": 2.54
+   },
+   "bounds": {
+    "ideal_multiple": [
+     0.5,
+     2.0
+    ]
+   },
+   "aliases": [
+    "arm span",
+    "span",
+    "wingspan"
+   ],
+   "ansur_allowable_mm": 10,
+   "ideal_ratio": {
+    "male": 1.039614
+   },
+   "checkin": {
+    "cadence": "once",
+    "readings": 2,
+    "instruction": "Needs a helper. Back to a wall, arms straight out level, fingertip to fingertip, stretched fully."
+   }
+  },
+  {
+   "id": "vo2max",
+   "label": "VO₂ max",
+   "group": "fitness",
+   "canonical_unit": "mL/kg/min",
+   "display": {
+    "us": {
+     "unit": "mL/kg/min",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mL/kg/min",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "mL/kg/min": 1,
+    "ml/kg/min": 1,
+    "mL/min·kg": 1,
+    "mL/(kg·min)": 1
+   },
+   "bounds": [
+    10,
+    90
+   ],
+   "aliases": [
+    "vo2 max",
+    "vo2max",
+    "cardio fitness"
+   ],
+   "ideal": {
+    "male": 55
+   },
+   "source_note": "From a watch or a lab test"
+  },
+  {
+   "id": "pushups",
+   "label": "Push-ups",
+   "group": "fitness",
+   "canonical_unit": "count",
+   "display": {
+    "us": {
+     "unit": "count",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "count",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "count": 1,
+    "reps": 1
+   },
+   "bounds": [
+    0,
+    200
+   ],
+   "aliases": [
+    "push-ups",
+    "pushups"
+   ],
+   "ideal": {
+    "male": 41
+   },
+   "checkin": {
+    "cadence": "quarterly",
+    "readings": 1,
+    "instruction": "As many full push-ups as you can in a row, chest to a fist's height from the floor."
+   }
+  },
+  {
+   "id": "one_leg_stand",
+   "label": "One-leg stand",
+   "group": "fitness",
+   "canonical_unit": "s",
+   "display": {
+    "us": {
+     "unit": "s",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "s",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "s": 1,
+    "sec": 1,
+    "seconds": 1
+   },
+   "bounds": [
+    0,
+    60
+   ],
+   "aliases": [
+    "one-leg stand",
+    "single leg stance"
+   ],
+   "ideal": {
+    "male": 10
+   },
+   "checkin": {
+    "cadence": "quarterly",
+    "readings": 1,
+    "instruction": "Eyes open, hands on hips, one foot lifted; seconds until it touches down, stop at 60."
+   }
+  },
+  {
+   "id": "sit_to_stand",
+   "label": "Sit-to-stand",
+   "group": "fitness",
+   "canonical_unit": "score",
+   "display": {
+    "us": {
+     "unit": "score",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "score",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "score": 1,
+    "points": 1
+   },
+   "bounds": [
+    0,
+    10
+   ],
+   "aliases": [
+    "sitting-rising test",
+    "sit to stand"
+   ],
+   "ideal": {
+    "male": 10
+   },
+   "checkin": {
+    "cadence": "quarterly",
+    "readings": 1,
+    "instruction": "Sit on the floor and stand up without hands, knees or arms; start at 10, minus 1 for each support used."
+   }
+  },
+  {
+   "id": "resting_hr",
+   "label": "Resting heart rate",
+   "group": "daily",
+   "canonical_unit": "bpm",
+   "display": {
+    "us": {
+     "unit": "bpm",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "bpm",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "bpm": 1,
+    "count/min": 1,
+    "beats/min": 1,
+    "/min": 1
+   },
+   "bounds": [
+    25,
+    200
+   ],
+   "aliases": [
+    "resting heart rate",
+    "resting hr",
+    "pulse",
+    "heart rate"
+   ],
+   "daily_ideal": {
+    "direction": "at_most",
+    "value": 60,
+    "unit_text": "bpm",
+    "doctor_at_or_below": 30
+   }
+  },
+  {
+   "id": "hrv_sdnn",
+   "label": "HRV (SDNN)",
+   "group": "daily",
+   "canonical_unit": "ms",
+   "display": {
+    "us": {
+     "unit": "ms",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "ms",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "ms": 1
+   },
+   "bounds": [
+    5,
+    300
+   ],
+   "aliases": [
+    "hrv sdnn",
+    "heart rate variability"
+   ],
+   "daily_ideal": {
+    "direction": "own_trend"
+   }
+  },
+  {
+   "id": "hrv_rmssd",
+   "label": "HRV (RMSSD)",
+   "group": "daily",
+   "canonical_unit": "ms",
+   "display": {
+    "us": {
+     "unit": "ms",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "ms",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "ms": 1
+   },
+   "bounds": [
+    5,
+    300
+   ],
+   "aliases": [
+    "hrv rmssd",
+    "rmssd"
+   ],
+   "daily_ideal": {
+    "direction": "own_trend"
+   }
+  },
+  {
+   "id": "bp_systolic",
+   "label": "Systolic blood pressure",
+   "group": "daily",
+   "canonical_unit": "mmHg",
+   "display": {
+    "us": {
+     "unit": "mmHg",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmHg",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "mmHg": 1,
+    "mm Hg": 1
+   },
+   "bounds": [
+    60,
+    260
+   ],
+   "aliases": [
+    "systolic",
+    "systolic blood pressure",
+    "bp systolic"
+   ],
+   "daily_ideal": {
+    "direction": "below",
+    "value": 120,
+    "unit_text": "mmHg"
+   }
+  },
+  {
+   "id": "bp_diastolic",
+   "label": "Diastolic blood pressure",
+   "group": "daily",
+   "canonical_unit": "mmHg",
+   "display": {
+    "us": {
+     "unit": "mmHg",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmHg",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "mmHg": 1,
+    "mm Hg": 1
+   },
+   "bounds": [
+    30,
+    160
+   ],
+   "aliases": [
+    "diastolic",
+    "diastolic blood pressure",
+    "bp diastolic"
+   ],
+   "daily_ideal": {
+    "direction": "below",
+    "value": 80,
+    "unit_text": "mmHg"
+   }
+  },
+  {
+   "id": "sleep_total",
+   "label": "Sleep",
+   "group": "daily",
+   "canonical_unit": "min",
+   "display": {
+    "us": {
+     "unit": "h_min",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "h_min",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "min": 1,
+    "h": 60,
+    "hr": 60,
+    "hours": 60
+   },
+   "bounds": [
+    0,
+    1080
+   ],
+   "aliases": [
+    "sleep",
+    "total sleep",
+    "time asleep"
+   ],
+   "daily_ideal": {
+    "direction": "range",
+    "low": 420,
+    "high": 540,
+    "soft_at_or_above": 540
+   }
+  },
+  {
+   "id": "steps",
+   "label": "Steps",
+   "group": "daily",
+   "canonical_unit": "count",
+   "display": {
+    "us": {
+     "unit": "count",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "count",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "count": 1,
+    "steps": 1
+   },
+   "bounds": [
+    0,
+    100000
+   ],
+   "aliases": [
+    "steps",
+    "step count"
+   ],
+   "daily_ideal": {
+    "direction": "at_least",
+    "value": 8000,
+    "brief_unit": "steps"
+   }
+  },
+  {
+   "id": "total_cholesterol",
+   "label": "Total cholesterol",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmol/L",
+     "decimals": 2
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "mmol/L": 38.669760247486465
+   },
+   "bounds": [
+    40,
+    1000
+   ],
+   "aliases": [
+    "total cholesterol",
+    "cholesterol, total",
+    "cholesterol",
+    "chol",
+    "tc"
+   ],
+   "change_fold": 2.0
+  },
+  {
+   "id": "ldl_c",
+   "label": "LDL-C",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmol/L",
+     "decimals": 2
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "mmol/L": 38.669760247486465
+   },
+   "bounds": [
+    1,
+    900
+   ],
+   "aliases": [
+    "ldl",
+    "ldl-c",
+    "ldl cholesterol",
+    "ldl-cholesterol",
+    "ldl chol calc (nih)",
+    "ldl cholesterol calc",
+    "ldl-c (calc)",
+    "ldl direct",
+    "ldl cholesterol, calculated",
+    "ldl, calculated"
+   ],
+   "check_unit_below": 10,
+   "change_fold": 3.5
+  },
+  {
+   "id": "hdl_c",
+   "label": "HDL-C",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmol/L",
+     "decimals": 2
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "mmol/L": 38.669760247486465
+   },
+   "bounds": [
+    5,
+    200
+   ],
+   "aliases": [
+    "hdl",
+    "hdl-c",
+    "hdl cholesterol",
+    "hdl-cholesterol",
+    "hdl chol"
+   ],
+   "change_fold": 2.0
+  },
+  {
+   "id": "non_hdl_c",
+   "label": "Non-HDL-C",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmol/L",
+     "decimals": 2
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "mmol/L": 38.669760247486465
+   },
+   "bounds": [
+    10,
+    950
+   ],
+   "aliases": [
+    "non-hdl",
+    "non hdl cholesterol",
+    "non-hdl-c",
+    "non-hdl cholesterol",
+    "non hdl-c"
+   ],
+   "check_unit_below": 10
+  },
+  {
+   "id": "triglycerides",
+   "label": "Triglycerides",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmol/L",
+     "decimals": 2
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "mmol/L": 88.57395925597875
+   },
+   "bounds": [
+    10,
+    10000
+   ],
+   "aliases": [
+    "triglycerides",
+    "triglyceride",
+    "trig",
+    "trigs",
+    "tg"
+   ],
+   "change_fold": 3.0
+  },
+  {
+   "id": "apob",
+   "label": "ApoB",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "g/L",
+     "decimals": 2
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "g/L": 100
+   },
+   "bounds": [
+    10,
+    400
+   ],
+   "aliases": [
+    "apolipoprotein b",
+    "apo b",
+    "apob",
+    "apo-b",
+    "apolipoprotein b-100"
+   ],
+   "change_fold": 3.0
+  },
+  {
+   "id": "lpa_mass",
+   "label": "Lp(a)",
+   "reference_label": "Lp(a), mg/dL",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mg/dL",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "g/L": 100
+   },
+   "bounds": [
+    0,
+    500
+   ],
+   "aliases": [
+    "lipoprotein(a)",
+    "lp(a)",
+    "lipoprotein a",
+    "lpa"
+   ],
+   "never_convert_to": "lpa_molar",
+   "change_fold": 1.6
+  },
+  {
+   "id": "lpa_molar",
+   "label": "Lp(a)",
+   "reference_label": "Lp(a), nmol/L",
+   "group": "labs",
+   "canonical_unit": "nmol/L",
+   "display": {
+    "us": {
+     "unit": "nmol/L",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "nmol/L",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "nmol/L": 1
+   },
+   "bounds": [
+    0,
+    1000
+   ],
+   "aliases": [
+    "lipoprotein(a)",
+    "lp(a)",
+    "lipoprotein a",
+    "lpa"
+   ],
+   "never_convert_to": "lpa_mass",
+   "change_fold": 1.6
+  },
+  {
+   "id": "hs_crp",
+   "label": "hs-CRP",
+   "group": "labs",
+   "canonical_unit": "mg/L",
+   "display": {
+    "us": {
+     "unit": "mg/L",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "mg/L",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "mg/L": 1,
+    "mg/dL": 10
+   },
+   "bounds": [
+    0.01,
+    300
+   ],
+   "aliases": [
+    "hs-crp",
+    "high sensitivity c-reactive protein",
+    "c-reactive protein, high sensitivity",
+    "crp, high sensitivity"
+   ],
+   "change_fold": 8.0
+  },
+  {
+   "id": "glucose_fasting",
+   "label": "Fasting glucose",
+   "group": "labs",
+   "canonical_unit": "mg/dL",
+   "display": {
+    "us": {
+     "unit": "mg/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mmol/L",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "mg/dL": 1,
+    "mmol/L": 18.01477211313277
+   },
+   "bounds": [
+    30,
+    600
+   ],
+   "aliases": [
+    "glucose, fasting",
+    "fasting glucose",
+    "fasting plasma glucose",
+    "fpg"
+   ],
+   "change_fold": 2.5
+  },
+  {
+   "id": "hba1c",
+   "label": "HbA1c",
+   "group": "labs",
+   "canonical_unit": "%",
+   "display": {
+    "us": {
+     "unit": "%",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "mmol/mol",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "%": 1,
+    "% of total Hgb": 1,
+    "mmol/mol": {
+     "formula": "hba1c_ifcc_to_ngsp"
+    }
+   },
+   "bounds": [
+    3.0,
+    20.0
+   ],
+   "aliases": [
+    "hemoglobin a1c",
+    "hba1c",
+    "a1c",
+    "glycated hemoglobin",
+    "glycohemoglobin",
+    "hgb a1c"
+   ],
+   "change_fold": 1.5
+  },
+  {
+   "id": "alt",
+   "label": "ALT",
+   "group": "labs",
+   "canonical_unit": "U/L",
+   "display": {
+    "us": {
+     "unit": "U/L",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "U/L",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "U/L": 1,
+    "IU/L": 1,
+    "ukat/L": 59.98800239952009
+   },
+   "bounds": [
+    1,
+    5000
+   ],
+   "aliases": [
+    "alt",
+    "alt (sgpt)",
+    "sgpt",
+    "alanine aminotransferase",
+    "alanine transaminase"
+   ],
+   "change_fold": 5.0
+  },
+  {
+   "id": "testosterone_total",
+   "label": "Total testosterone",
+   "group": "labs",
+   "canonical_unit": "ng/dL",
+   "display": {
+    "us": {
+     "unit": "ng/dL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "nmol/L",
+     "decimals": 1
+    }
+   },
+   "accept_units": {
+    "ng/dL": 1,
+    "nmol/L": 28.84338044418806,
+    "ng/mL": 100
+   },
+   "bounds": [
+    5,
+    3000
+   ],
+   "aliases": [
+    "testosterone, total",
+    "total testosterone",
+    "testosterone",
+    "testosterone, serum",
+    "testosterone, total, ms"
+   ],
+   "change_fold": 4.0
+  },
+  {
+   "id": "tsh",
+   "label": "TSH",
+   "group": "labs",
+   "canonical_unit": "mIU/L",
+   "display": {
+    "us": {
+     "unit": "mIU/L",
+     "decimals": 2
+    },
+    "metric": {
+     "unit": "mIU/L",
+     "decimals": 2
+    }
+   },
+   "accept_units": {
+    "mIU/L": 1,
+    "uIU/mL": 1,
+    "µIU/mL": 1,
+    "mU/L": 1
+   },
+   "bounds": [
+    0.005,
+    200
+   ],
+   "aliases": [
+    "tsh",
+    "thyroid stimulating hormone",
+    "thyrotropin",
+    "tsh, 3rd generation",
+    "tsh, sensitive"
+   ]
+  },
+  {
+   "id": "ferritin",
+   "label": "Ferritin",
+   "group": "labs",
+   "canonical_unit": "ng/mL",
+   "display": {
+    "us": {
+     "unit": "ng/mL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "ug/L",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "ng/mL": 1,
+    "ug/L": 1,
+    "µg/L": 1
+   },
+   "bounds": [
+    1,
+    5000
+   ],
+   "aliases": [
+    "ferritin",
+    "ferritin, serum"
+   ],
+   "change_fold": 2.0
+  },
+  {
+   "id": "hemoglobin",
+   "label": "Hemoglobin",
+   "group": "labs",
+   "canonical_unit": "g/dL",
+   "display": {
+    "us": {
+     "unit": "g/dL",
+     "decimals": 1
+    },
+    "metric": {
+     "unit": "g/L",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "g/dL": 1,
+    "g/L": 0.1,
+    "mmol/L": 1.6113438607798902
+   },
+   "bounds": [
+    3,
+    25
+   ],
+   "aliases": [
+    "hemoglobin",
+    "hgb",
+    "hb",
+    "haemoglobin"
+   ],
+   "change_fold": 1.4
+  },
+  {
+   "id": "egfr",
+   "label": "eGFR",
+   "group": "labs",
+   "canonical_unit": "mL/min/1.73m2",
+   "display": {
+    "us": {
+     "unit": "mL/min/1.73m2",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "mL/min/1.73m2",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "mL/min/1.73m2": 1,
+    "mL/min/1.73 m2": 1,
+    "mL/min/1.73m²": 1,
+    "mL/min/{1.73_m2}": 1,
+    "mL/min": 1
+   },
+   "bounds": [
+    1,
+    200
+   ],
+   "aliases": [
+    "egfr",
+    "egfr (ckd-epi)",
+    "egfr if nonafricn am",
+    "egfr non-afr. american",
+    "estimated gfr",
+    "egfr ckd-epi 2021",
+    "glomerular filtration rate, estimated",
+    "egfr cystatin c",
+    "egfr (cystatin c)",
+    "egfrcys",
+    "egfr cr-cys",
+    "egfr creatinine-cystatin c"
+   ],
+   "change_fold": 1.5
+  },
+  {
+   "id": "vitamin_d_25oh",
+   "label": "Vitamin D (25-OH)",
+   "group": "labs",
+   "canonical_unit": "ng/mL",
+   "display": {
+    "us": {
+     "unit": "ng/mL",
+     "decimals": 0
+    },
+    "metric": {
+     "unit": "nmol/L",
+     "decimals": 0
+    }
+   },
+   "accept_units": {
+    "ng/mL": 1,
+    "nmol/L": 0.40064102564102566
+   },
+   "bounds": [
+    2,
+    250
+   ],
+   "aliases": [
+    "vitamin d, 25-oh",
+    "vitamin d, 25-hydroxy",
+    "25-hydroxyvitamin d",
+    "25-oh vitamin d",
+    "25(oh)d",
+    "vitamin d 25-oh, total",
+    "vitamin d, 25-oh, total",
+    "vitamin d"
+   ],
+   "change_fold": 2.0
+  }
+ ]
+}

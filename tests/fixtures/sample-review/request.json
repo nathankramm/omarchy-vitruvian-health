@@ -1,0 +1,11 @@
+{
+ "document": {
+  "name": "sample-visit-summary.pdf",
+  "path": "",
+  "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+ },
+ "format": 1,
+ "kind": "add",
+ "request_id": "01SAMPLEREQUEST00000000000",
+ "started": "2026-10-30T09:00:00-05:00"
+}

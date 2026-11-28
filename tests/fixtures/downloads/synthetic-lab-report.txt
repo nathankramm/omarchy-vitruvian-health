@@ -1,0 +1,12 @@
+SYNTHETIC TEST DOCUMENT - NOT A REAL PERSON - FOR VITRUVIAN TESTS ONLY
+
+Example Labs                                   Collected: 10/14/2026
+Patient: TEST PERSON                           DOB: 01/01/1990
+
+LIPID PANEL
+  CHOLESTEROL, TOTAL        201   mg/dL     100-199
+  LDL-CHOLESTEROL           104   mg/dL     <100
+  HDL CHOLESTEROL            52   mg/dL     >39
+  TRIGLYCERIDES              88   mg/dL     0-149
+  NON HDL CHOLESTEROL       149   mg/dL
+FERRITIN                    142   ng/mL     38-380

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# A stand-in for headless Chromium (D171): "prints" the page by copying its HTML, and keeps the argv. Asked to
+# --dump-dom (D188's first pass), it prints the page, with FAKE_BROWSER_HEIGHT as the height a real one measures.
+set -euo pipefail
+out="" src="" dump=0
+for a in "$@"; do
+  case $a in
+    --print-to-pdf=*) out=${a#--print-to-pdf=} ;;
+    --dump-dom) dump=1 ;;
+    file://*) src=${a#file://} ;;
+  esac
+done
+# FAKE_BROWSER_CRASHES=FILE: the first run of a kind (measure or print) that finds no FILE.KIND makes it and dies
+# by a signal, as a real one now and then does on a busy machine
+if [[ -n ${FAKE_BROWSER_CRASHES:-} ]]; then
+  kind=print; ((dump)) && kind=measure
+  if [[ ! -e $FAKE_BROWSER_CRASHES.$kind ]]; then
+    : > "$FAKE_BROWSER_CRASHES.$kind"
+    kill -KILL $$
+  fi
+fi
+if ((dump)); then
+  [[ -z ${FAKE_BROWSER_DUMPS:-} ]] || { cp "$src" "$FAKE_BROWSER_DUMPS"; printf '%s\n' "$@" > "$FAKE_BROWSER_DUMPS.argv"; }
+  [[ -z ${FAKE_BROWSER_DUMPS:-} || -z ${FAKE_BROWSER_ENV:-} ]] || printf '%s\n' "${FONTCONFIG_FILE:-}" > "$FAKE_BROWSER_DUMPS.env"
+  page=$(cat "$src")
+  [[ -z ${FAKE_BROWSER_HEIGHT:-} ]] || page=${page/<body>/<body data-height=\"$FAKE_BROWSER_HEIGHT\">}
+  printf '%s\n' "$page"
+  exit 0
+fi
+cp "$src" "$out"
+printf '%s\n' "$@" > "$out.argv"
+[[ -z ${FAKE_BROWSER_TMPDIR:-} ]] || printf '%s\n' "${TMPDIR:-}" > "$FAKE_BROWSER_TMPDIR"
+[[ -z ${FAKE_BROWSER_ENV:-} ]] || printf '%s\n' "${FONTCONFIG_FILE:-}" > "$out.env"

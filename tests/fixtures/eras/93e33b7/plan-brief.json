@@ -1,0 +1,1733 @@
+{
+ "age_years": 40,
+ "body_fat": {
+  "label": "measured: DEXA, 2026-10-21",
+  "pct": "18.6 %"
+ },
+ "body_measures": [
+  {
+   "date": "2026-08-01",
+   "id": "height",
+   "label": "Height",
+   "latest": "6′2″"
+  },
+  {
+   "date": "2026-10-30",
+   "id": "weight",
+   "label": "Weight",
+   "latest": "199.8 lb"
+  },
+  {
+   "date": "2026-10-21",
+   "id": "body_fat_pct",
+   "label": "Body fat",
+   "latest": "18.6 %"
+  }
+ ],
+ "body_parts": [
+  "neck",
+  "shoulder",
+  "elbow",
+  "wrist",
+  "hand",
+  "upper_back",
+  "lower_back",
+  "chest",
+  "hip",
+  "knee",
+  "ankle",
+  "foot"
+ ],
+ "brief_id": "78a4fc26a434279b945894c6a90dea803f5be8a39cea3faef3f7920a682cedd3",
+ "commercial_gym": [
+  "barbell_rack",
+  "smith_machine",
+  "trap_bar",
+  "bench_flat",
+  "bench_incline",
+  "dumbbells",
+  "cable_stack",
+  "leg_press",
+  "lat_pulldown",
+  "machines_other",
+  "pullup_bar",
+  "dip_station",
+  "bands",
+  "rower",
+  "bike",
+  "treadmill",
+  "elliptical",
+  "stair_climber"
+ ],
+ "daily_ideals": [
+  {
+   "direction": "at_most",
+   "doctor": "",
+   "id": "resting_hr",
+   "ideal": "≤ 60 bpm",
+   "label": "Resting heart rate",
+   "mean_30_days": "58 bpm",
+   "met": true,
+   "note": "lower is better; never penalize a low value. At or below 30 bpm, or with symptoms: \"see your doctor\" (Drezner JA et al. Br J Sports Med 2017;51:704–31, PMID 28258178: trained athletes' bradycardia ≥30 bpm is normal). 60 is a pragmatic cut; risk is continuous",
+   "soft_flag": "",
+   "threshold": {
+    "unit": "bpm",
+    "value": 60
+   },
+   "trend": ""
+  },
+  {
+   "direction": "own_trend",
+   "doctor": "",
+   "id": "hrv_sdnn",
+   "ideal": "Your own trend",
+   "label": "HRV (SDNN)",
+   "mean_30_days": "49 ms",
+   "met": null,
+   "note": "no population ideal is valid (age-, sex-, device- and window-dependent); compare only to the user's own 30-day trend, same device",
+   "soft_flag": "",
+   "threshold": null,
+   "trend": "latest below your mean"
+  },
+  {
+   "direction": "own_trend",
+   "doctor": "",
+   "id": "hrv_rmssd",
+   "ideal": "Your own trend",
+   "label": "HRV (RMSSD)",
+   "mean_30_days": null,
+   "met": null,
+   "note": "no population ideal is valid (age-, sex-, device- and window-dependent); compare only to the user's own 30-day trend, same device",
+   "soft_flag": "",
+   "threshold": null,
+   "trend": ""
+  },
+  {
+   "direction": "below",
+   "doctor": "",
+   "id": "bp_systolic",
+   "ideal": "< 120 mmHg",
+   "label": "Systolic blood pressure",
+   "mean_30_days": "124 mmHg",
+   "met": false,
+   "note": "both numbers count; the existing stop flag (above 180/120) is unchanged",
+   "soft_flag": "",
+   "threshold": {
+    "unit": "mmHg",
+    "value": 120
+   },
+   "trend": ""
+  },
+  {
+   "direction": "below",
+   "doctor": "",
+   "id": "bp_diastolic",
+   "ideal": "< 80 mmHg",
+   "label": "Diastolic blood pressure",
+   "mean_30_days": "77 mmHg",
+   "met": true,
+   "note": "",
+   "soft_flag": "",
+   "threshold": {
+    "unit": "mmHg",
+    "value": 80
+   },
+   "trend": ""
+  },
+  {
+   "direction": "range",
+   "doctor": "",
+   "id": "sleep_total",
+   "ideal": "7–9 h",
+   "label": "Sleep",
+   "mean_30_days": "7 h 09 min",
+   "met": true,
+   "note": "the 7 h floor is firm; over 9 h is a soft flag (often a marker of illness), not a target to cut",
+   "soft_flag": "",
+   "threshold": {
+    "high": 9.0,
+    "low": 7.0,
+    "unit": "h"
+   },
+   "trend": ""
+  },
+  {
+   "direction": "at_least",
+   "doctor": "",
+   "id": "steps",
+   "ideal": "≥ 8,000",
+   "label": "Steps",
+   "mean_30_days": "8,881 steps",
+   "met": true,
+   "note": "no cap: more is fine. Wrist counts may differ from the hip-worn cohorts",
+   "soft_flag": "",
+   "threshold": {
+    "unit": "steps",
+    "value": 8000
+   },
+   "trend": ""
+  }
+ ],
+ "equipment_keys": [
+  "bodyweight",
+  "barbell_rack",
+  "smith_machine",
+  "trap_bar",
+  "bench_flat",
+  "bench_incline",
+  "dumbbells",
+  "kettlebells",
+  "medicine_ball",
+  "cable_stack",
+  "leg_press",
+  "lat_pulldown",
+  "machines_other",
+  "pullup_bar",
+  "dip_station",
+  "suspension_trainer",
+  "bands",
+  "plyo_box",
+  "jump_rope",
+  "battle_ropes",
+  "rower",
+  "bike",
+  "treadmill",
+  "elliptical",
+  "stair_climber",
+  "ski_erg",
+  "sled",
+  "sandbag",
+  "pool",
+  "outdoor_route",
+  "other"
+ ],
+ "exercises": [
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_back_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back"
+   ],
+   "loads_limit": [],
+   "name": "Barbell back squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_front_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip",
+    "upper_back",
+    "wrist"
+   ],
+   "loads_limit": [],
+   "name": "Barbell front squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "barbell_rack",
+    "bench_flat"
+   ],
+   "id": "barbell_box_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip",
+    "lower_back"
+   ],
+   "loads_limit": [],
+   "name": "Barbell box squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_deadlift",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "lower_back",
+    "hip",
+    "knee",
+    "hand"
+   ],
+   "loads_limit": [],
+   "name": "Barbell deadlift",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_rdl",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "lower_back",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Barbell Romanian deadlift",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "barbell_rack",
+    "bench_flat"
+   ],
+   "id": "barbell_bench_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow",
+    "wrist"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Barbell bench press",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_overhead_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "elbow",
+    "lower_back",
+    "wrist"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Barbell overhead press",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_row",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "upper_back",
+    "lower_back",
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "Barbell bent-over row",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "barbell_rack",
+    "bench_flat"
+   ],
+   "id": "barbell_hip_thrust",
+   "isolates_over_ideal": true,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Barbell hip thrust",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_lunge",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Barbell reverse lunge",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_curl",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "elbow",
+    "wrist"
+   ],
+   "loads_limit": [],
+   "name": "Barbell curl",
+   "outdoor": false,
+   "targets": "biceps_flexed"
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "barbell_floor_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "chest",
+    "elbow",
+    "shoulder"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Barbell floor press",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "id": "db_bench_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Dumbbell bench press",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_floor_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "chest",
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell floor press",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_shoulder_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "elbow"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Dumbbell shoulder press",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_lateral_raise",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "shoulder"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Dumbbell lateral raise",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_rear_delt_fly",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "upper_back"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Dumbbell rear-delt fly",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_one_arm_row",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "upper_back",
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "One-arm dumbbell row",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_goblet_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell goblet squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_split_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell split squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "id": "db_bulgarian_split_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell Bulgarian split squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_lunge",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell reverse lunge",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "id": "db_step_up",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell step-up",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_rdl",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "lower_back",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell Romanian deadlift",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "id": "db_hip_thrust",
+   "isolates_over_ideal": true,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell hip thrust",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_curl",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "elbow",
+    "wrist"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell curl",
+   "outdoor": false,
+   "targets": "biceps_flexed"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_hammer_curl",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "elbow",
+    "wrist"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell hammer curl",
+   "outdoor": false,
+   "targets": "biceps_flexed"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_triceps_extension",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "elbow",
+    "shoulder"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Dumbbell overhead triceps extension",
+   "outdoor": false,
+   "targets": "biceps_flexed"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_calf_raise",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "ankle",
+    "foot"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell calf raise",
+   "outdoor": false,
+   "targets": "calf"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_farmer_carry",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "hold",
+   "loads": [
+    "hand",
+    "upper_back"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell farmer carry",
+   "outdoor": false,
+   "targets": "forearm_flexed"
+  },
+  {
+   "equipment": [
+    "dumbbells"
+   ],
+   "id": "db_suitcase_carry",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "hold",
+   "loads": [
+    "hand",
+    "lower_back"
+   ],
+   "loads_limit": [],
+   "name": "Dumbbell suitcase carry",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "dumbbells",
+    "bench_flat"
+   ],
+   "id": "db_pullover",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "chest"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Dumbbell pullover",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "kettlebells"
+   ],
+   "id": "kb_swing",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "lower_back",
+    "hip",
+    "hand"
+   ],
+   "loads_limit": [],
+   "name": "Kettlebell swing",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "kettlebells"
+   ],
+   "id": "kb_goblet_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Kettlebell goblet squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "kettlebells"
+   ],
+   "id": "kb_deadlift",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "lower_back",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Kettlebell deadlift",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "kettlebells"
+   ],
+   "id": "kb_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "elbow"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Kettlebell press",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "kettlebells"
+   ],
+   "id": "kb_row",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "upper_back",
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "Kettlebell row",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "kettlebells"
+   ],
+   "id": "kb_carry",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "hold",
+   "loads": [
+    "hand",
+    "upper_back"
+   ],
+   "loads_limit": [],
+   "name": "Kettlebell carry",
+   "outdoor": false,
+   "targets": "forearm_flexed"
+  },
+  {
+   "equipment": [
+    "kettlebells"
+   ],
+   "id": "kb_turkish_getup",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "hip",
+    "wrist"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Kettlebell Turkish get-up",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "push_up",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "chest",
+    "shoulder",
+    "wrist",
+    "elbow"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Push-up",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "incline_push_up",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "chest",
+    "shoulder",
+    "wrist"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Incline push-up",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "bodyweight_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Bodyweight squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "bodyweight_lunge",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Bodyweight reverse lunge",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "glute_bridge",
+   "isolates_over_ideal": true,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Glute bridge",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "plank",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "hold",
+   "loads": [
+    "lower_back",
+    "shoulder"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Plank",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "side_plank",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "hold",
+   "loads": [
+    "shoulder",
+    "hip"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Side plank",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "dead_bug",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [],
+   "loads_limit": [],
+   "name": "Dead bug",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "bird_dog",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "lower_back"
+   ],
+   "loads_limit": [],
+   "name": "Bird dog",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "wall_sit",
+   "isolates_over_ideal": true,
+   "isolation": true,
+   "kind": "hold",
+   "loads": [
+    "knee"
+   ],
+   "loads_limit": [],
+   "name": "Wall sit",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "bodyweight"
+   ],
+   "id": "calf_raise",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "ankle",
+    "foot"
+   ],
+   "loads_limit": [],
+   "name": "Bodyweight calf raise",
+   "outdoor": false,
+   "targets": "calf"
+  },
+  {
+   "equipment": [
+    "pullup_bar"
+   ],
+   "id": "pull_up",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "elbow",
+    "upper_back",
+    "hand"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Pull-up",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "pullup_bar"
+   ],
+   "id": "chin_up",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "elbow",
+    "upper_back",
+    "hand"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Chin-up",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "pullup_bar"
+   ],
+   "id": "hanging_knee_raise",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "hand",
+    "hip"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Hanging knee raise",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "barbell_rack"
+   ],
+   "id": "inverted_row",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "upper_back",
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "Inverted row",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_row",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "upper_back",
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "Band row",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_pull_apart",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "upper_back"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Band pull-apart",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "chest",
+    "shoulder",
+    "elbow"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Band chest press",
+   "outdoor": false,
+   "targets": "chest"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_overhead_press",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "elbow"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Band overhead press",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_squat",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "knee",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Band squat",
+   "outdoor": false,
+   "targets": "thigh_upper"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_good_morning",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "lift",
+   "loads": [
+    "lower_back",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Band good morning",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_curl",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "Band curl",
+   "outdoor": false,
+   "targets": "biceps_flexed"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_pressdown",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "elbow"
+   ],
+   "loads_limit": [],
+   "name": "Band triceps pressdown",
+   "outdoor": false,
+   "targets": "biceps_flexed"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_lateral_walk",
+   "isolates_over_ideal": true,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "hip",
+    "knee"
+   ],
+   "loads_limit": [],
+   "name": "Band lateral walk",
+   "outdoor": false,
+   "targets": "hips"
+  },
+  {
+   "equipment": [
+    "bands"
+   ],
+   "id": "band_face_pull",
+   "isolates_over_ideal": false,
+   "isolation": true,
+   "kind": "lift",
+   "loads": [
+    "shoulder",
+    "upper_back"
+   ],
+   "loads_limit": [
+    "shoulder"
+   ],
+   "name": "Band face pull",
+   "outdoor": false,
+   "targets": "shoulders"
+  },
+  {
+   "equipment": [
+    "rower"
+   ],
+   "id": "rower_steady",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "cardio",
+   "loads": [
+    "knee",
+    "lower_back",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Rower, steady",
+   "outdoor": false,
+   "targets": null
+  },
+  {
+   "equipment": [
+    "rower"
+   ],
+   "id": "rower_intervals",
+   "isolates_over_ideal": false,
+   "isolation": false,
+   "kind": "cardio",
+   "loads": [
+    "knee",
+    "lower_back",
+    "hip"
+   ],
+   "loads_limit": [],
+   "name": "Rower intervals",
+   "outdoor": false,
+   "targets": null
+  }
+ ],
+ "fitness": [
+  {
+   "date": "2026-09-30",
+   "id": "vo2max",
+   "ideal": "55 mL/kg/min",
+   "label": "VO₂ max",
+   "latest": "44 mL/kg/min"
+  },
+  {
+   "date": "2026-09-30",
+   "id": "pushups",
+   "ideal": "41",
+   "label": "Push-ups",
+   "latest": "32"
+  },
+  {
+   "date": "2026-09-30",
+   "id": "one_leg_stand",
+   "ideal": "10 s",
+   "label": "One-leg stand",
+   "latest": "8 s"
+  },
+  {
+   "date": null,
+   "id": "sit_to_stand",
+   "ideal": "10",
+   "label": "Sit-to-stand",
+   "latest": null
+  }
+ ],
+ "format": 2,
+ "gaps": {
+  "basis": "measured body fat",
+  "fat_to_lose": "9.4 lb",
+  "lean_mass": "163.2 lb",
+  "muscle_to_build": "15.7 lb"
+ },
+ "generated_at": "2026-10-30T19:00:00-05:00",
+ "gym": "",
+ "height": "6′2″",
+ "labs": [
+  {
+   "as_written": "188 mg/dL",
+   "date": "2026-10-14",
+   "id": "total_cholesterol",
+   "label": "Total cholesterol",
+   "note": "weaker risk signal than LDL-C, non-HDL-C, ApoB",
+   "range": "100-199",
+   "role": "outcome"
+  },
+  {
+   "as_written": "112 mg/dL",
+   "date": "2026-10-14",
+   "id": "ldl_c",
+   "label": "LDL-C",
+   "note": "the main treatment target",
+   "range": "0-99",
+   "role": "outcome"
+  },
+  {
+   "as_written": "51 mg/dL",
+   "date": "2026-10-14",
+   "id": "hdl_c",
+   "label": "HDL-C",
+   "note": "a dip during active fat loss is not worsening",
+   "range": ">39",
+   "role": "outcome"
+  },
+  {
+   "as_written": "96 mg/dL",
+   "date": "2026-10-14",
+   "id": "triglycerides",
+   "label": "Triglycerides",
+   "note": "",
+   "range": "0-149",
+   "role": "outcome"
+  },
+  {
+   "as_written": "86 mg/dL",
+   "date": "2026-10-14",
+   "id": "apob",
+   "label": "ApoB",
+   "note": "tested selectively, not routinely",
+   "range": "<90",
+   "role": "outcome"
+  },
+  {
+   "as_written": "5.3 %",
+   "date": "2026-10-14",
+   "id": "hba1c",
+   "label": "HbA1c",
+   "note": "both in T2D; smaller effect in non-diabetics",
+   "range": "4.8-5.6",
+   "role": "outcome"
+  },
+  {
+   "as_written": "38 ng/mL",
+   "date": "2026-10-14",
+   "id": "vitamin_d_25oh",
+   "label": "Vitamin D (25-OH)",
+   "note": "bone-stress risk only as impact volume rises; never for muscle or strength (Bislev, JBMR 2021, 54 RCTs: no benefit)",
+   "range": "30-100",
+   "role": "gate"
+  }
+ ],
+ "nutrition": {
+  "energy_kcal_per_day": {
+   "basis": "Katch–McArdle from lean mass 74.0 kg × 1.55 for 4 training days a week, ±10 %",
+   "high": 3350,
+   "label": "estimate",
+   "low": 2750,
+   "text": "2,750–3,350 kcal a day"
+  },
+  "protein_g_per_day": {
+   "basis": "1.6–2.2 g per kg of the ideal weight for your height (93.8 kg)",
+   "high": 205,
+   "kidney": "",
+   "low": 150,
+   "text": "150–205 g a day"
+  }
+ },
+ "other_equipment": "",
+ "previous_plan": null,
+ "priority": "waist",
+ "since_previous_plan": null,
+ "sites": [
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "+3.4 in",
+   "id": "waist",
+   "ideal": "32.9 in",
+   "label": "Waist",
+   "status": "over",
+   "you": "36.3 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "+2.0 in",
+   "id": "hips",
+   "ideal": "40.7 in",
+   "label": "Hips",
+   "status": "over",
+   "you": "42.8 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "+0.5 in",
+   "id": "neck",
+   "ideal": "16.1 in",
+   "label": "Neck",
+   "status": "over",
+   "you": "16.5 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "+0.5 in",
+   "id": "thigh_upper",
+   "ideal": "25.2 in",
+   "label": "Upper thigh",
+   "status": "over",
+   "you": "25.7 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "at ideal",
+   "id": "ankle",
+   "ideal": "9.6 in",
+   "label": "Ankle",
+   "status": "at",
+   "you": "9.6 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "at ideal",
+   "id": "wrist",
+   "ideal": "7.3 in",
+   "label": "Wrist",
+   "status": "at",
+   "you": "7.3 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "at ideal",
+   "id": "arm_span",
+   "ideal": "76.9 in",
+   "label": "Arm span",
+   "status": "at",
+   "you": "76.9 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": false,
+   "gap": "at ideal",
+   "id": "thigh_above_knee",
+   "ideal": "16.8 in",
+   "label": "Lower thigh",
+   "status": "at",
+   "you": "16.8 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": true,
+   "gap": "−0.3 in",
+   "id": "forearm_flexed",
+   "ideal": "13.0 in",
+   "label": "Flexed forearm",
+   "status": "under",
+   "you": "12.8 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": true,
+   "gap": "−0.5 in",
+   "id": "calf",
+   "ideal": "16.2 in",
+   "label": "Calf",
+   "status": "under",
+   "you": "15.8 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": true,
+   "gap": "−1.3 in",
+   "id": "chest",
+   "ideal": "41.7 in",
+   "label": "Chest",
+   "status": "under",
+   "you": "40.4 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": true,
+   "gap": "−2.0 in",
+   "id": "shoulders",
+   "ideal": "48.9 in",
+   "label": "Shoulders",
+   "status": "under",
+   "you": "46.9 in"
+  },
+  {
+   "date": "2026-10-29",
+   "focus_allowed": true,
+   "gap": "−0.8 in",
+   "id": "biceps_flexed",
+   "ideal": "15.0 in",
+   "label": "Flexed biceps",
+   "status": "under",
+   "you": "14.3 in"
+  }
+ ],
+ "stop_flags": [],
+ "town": "Austin, TX",
+ "training_profile": {
+  "days_per_week": 4,
+  "equipment": {
+   "bands": {},
+   "barbell_rack": {},
+   "bench_flat": {},
+   "dumbbells": {
+    "max_lb": 50
+   },
+   "kettlebells": {
+    "max_lb": 75
+   },
+   "pullup_bar": {},
+   "rower": {}
+  },
+  "experience": {
+   "level": "3+",
+   "note": "Enjoys rowing; avoids running."
+  },
+  "format": 2,
+  "limit_parts": [
+   {
+    "body_part": "shoulder",
+    "side": "left"
+   }
+  ],
+  "limits": "Left shoulder hurts pressing overhead.",
+  "minutes_per_session": 60,
+  "where": {
+   "kind": "home",
+   "place": "Austin, TX"
+  }
+ },
+ "trends_4_weeks": {
+  "waist": "−0.9 in over 4 weeks (37.2 in on 2026-10-02 → 36.3 in on 2026-10-29)",
+  "weight": "−7.1 lb over 4 weeks (weekly averages)"
+ },
+ "units": "us",
+ "wearables_30_days": [
+  {
+   "date": "2026-10-29",
+   "id": "resting_hr",
+   "label": "Resting heart rate",
+   "latest": "58 bpm",
+   "mean_30_days": "58 bpm"
+  },
+  {
+   "date": "2026-10-29",
+   "id": "hrv_sdnn",
+   "label": "HRV (SDNN)",
+   "latest": "47 ms",
+   "mean_30_days": "49 ms"
+  },
+  {
+   "date": "2026-10-29",
+   "id": "sleep_total",
+   "label": "Sleep",
+   "latest": "6 h 59 min",
+   "mean_30_days": "7 h 09 min"
+  },
+  {
+   "date": "2026-10-29",
+   "id": "steps",
+   "label": "Steps",
+   "latest": "7,850 steps",
+   "mean_30_days": "8,881 steps"
+  },
+  {
+   "date": "2026-10-29",
+   "id": "bp",
+   "label": "Blood pressure",
+   "latest": "122/77 mmHg",
+   "mean_30_days": "124/77 mmHg"
+  }
+ ],
+ "weight": {
+  "ideal": "206.9 lb",
+  "you": "200.6 lb"
+ }
+}

@@ -1,0 +1,207 @@
+{
+ "accepted_at": "2026-10-30T09:30:00-05:00",
+ "accounted": [
+  {
+   "ids": [
+    "waist",
+    "hips",
+    "neck",
+    "thigh_upper",
+    "forearm_flexed",
+    "calf",
+    "biceps_flexed",
+    "bp_systolic",
+    "vo2max",
+    "pushups"
+   ],
+   "line": "These follow as you lose fat and keep training."
+  },
+  {
+   "ids": [
+    "one_leg_stand"
+   ],
+   "line": "These follow as you lose fat and keep training."
+  },
+  {
+   "ids": [
+    "fat_to_lose",
+    "muscle_to_build"
+   ],
+   "line": "These set how much work there is."
+  },
+  {
+   "ids": [
+    "trend_waist",
+    "trend_weight"
+   ],
+   "line": "The plan keeps this direction going."
+  },
+  {
+   "ids": [
+    "ldl_c"
+   ],
+   "line": "Food and cardio lean toward these."
+  },
+  {
+   "ids": [
+    "hrv_sdnn"
+   ],
+   "line": "Easy days stay easy while this recovers."
+  }
+ ],
+ "brief_id": "a871d29b61c493b0033dde7cc61e6e3e7306187cb9a0e30ef5752741a11f01a0",
+ "focus": [
+  "shoulders",
+  "chest"
+ ],
+ "food": "Protein 150–205 g a day, 40–50 g a meal across 4 meals. Eat about what holds your weight steady.",
+ "format": 8,
+ "gates": [
+  "weight_loss"
+ ],
+ "habits": [
+  "Spend the 5-minute warm-up on easy rowing and band pull-aparts."
+ ],
+ "index_id": "059774aecb9075a2c28b74c28195970661729441c817d07d1de4e69ddf37cd42",
+ "progression": {
+  "bodyweight": "Top reps on every set with reps to spare: add 1 rep a set.",
+  "cardio": "A row stays at full sentences: add 2 min, up to the session's 60 min. The intervals feel steady: add 1 round.",
+  "holds": "Every hold ends with more than 10 s left: add 5 s.",
+  "lifts": "All sets at top reps: add 5 lb or the next dumbbell; at 50 lb, add a rep, then slow the lowering to 3 s. Any set or hold short: repeat it; short two sessions running: go back one step."
+ },
+ "protein_note": "",
+ "sessions": [
+  {
+   "exercises": [
+    {
+     "id": "barbell_bench_press",
+     "name": "Bench press",
+     "reps": [
+      6,
+      8
+     ],
+     "rest_s": 120,
+     "rir": 2,
+     "sets": 4,
+     "workaround": "elbows tucked, never overhead: spares the left shoulder"
+    },
+    {
+     "id": "pull_up",
+     "name": "Pull-ups",
+     "reps": [
+      6,
+      10
+     ],
+     "rest_s": 120,
+     "rir": 2,
+     "sets": 4,
+     "workaround": "palms facing, no dead hang: spares the left shoulder"
+    },
+    {
+     "id": "db_lateral_raise",
+     "name": "Dumbbell lateral raise",
+     "reps": 12,
+     "rest_s": 60,
+     "rir": 2,
+     "sets": 3,
+     "workaround": "raise only to shoulder height"
+    },
+    {
+     "id": "db_curl",
+     "name": "Dumbbell curl",
+     "reps": [
+      10,
+      12
+     ],
+     "rest_s": 60,
+     "rir": 2,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "effort": "easy",
+     "id": "rower_steady",
+     "minutes": 10,
+     "name": "Easy row to finish"
+    }
+   ],
+   "name": "Day 1: upper body"
+  },
+  {
+   "exercises": [
+    {
+     "id": "barbell_back_squat",
+     "name": "Back squat",
+     "reps": [
+      5,
+      8
+     ],
+     "rest_s": 150,
+     "rir": 2,
+     "sets": 4,
+     "workaround": ""
+    },
+    {
+     "id": "barbell_rdl",
+     "name": "Romanian deadlift",
+     "reps": 8,
+     "rest_s": 120,
+     "rir": 2,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "id": "db_calf_raise",
+     "name": "Dumbbell calf raise",
+     "reps": 15,
+     "rest_s": 60,
+     "rir": 2,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "id": "dead_bug",
+     "name": "Dead bug",
+     "reps": 10,
+     "rest_s": 45,
+     "rir": 3,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "id": "plank",
+     "left_s": 10,
+     "name": "Plank",
+     "rest_s": 60,
+     "seconds": 30,
+     "sets": 3,
+     "workaround": "on the forearms, elbows under the shoulders"
+    }
+   ],
+   "name": "Day 2: lower body"
+  },
+  {
+   "exercises": [
+    {
+     "effort": "easy",
+     "id": "rower_steady",
+     "minutes": 30,
+     "name": "Easy row"
+    },
+    {
+     "easy_s": 90,
+     "effort": "intervals",
+     "hard_s": 60,
+     "id": "rower_intervals",
+     "minutes": 15,
+     "name": "Row intervals"
+    }
+   ],
+   "name": "Day 3: rowing"
+  }
+ ],
+ "setup_id": "c369d5c76e7b9b9315b53ba17400f5f101aae4f0f2e1fe9d9a7fbaf5cb749ebc",
+ "start_date": "2026-10-30",
+ "suggestion": "",
+ "summary": "Your waist is 36.3 in against an ideal of 32.9 in, and your weight is under its ideal, so the work is to build muscle at a steady weight: lift on most training days, keep protein high and row easy on the others. Build your shoulders and chest without pressing overhead."
+}

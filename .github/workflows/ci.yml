@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python lint + format + tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install ruff
+        run: pip install "ruff==0.16.6"
+      - name: Lint
+        run: ruff check python/ tests/ tools/
+      - name: Format check
+        run: ruff format --check python/ tests/ tools/
+      - name: Unit tests (engine, oracle); the data folder is a temp folder
+        run: |
+          export TMPDIR="$RUNNER_TEMP" VITRUVIAN_HOME="$RUNNER_TEMP/vitruvian-home" PYTHONDONTWRITEBYTECODE=1
+          cd tests && python3 -B -m unittest discover -s . -t .
+
+  # Every engine mutant must fail the oracle. Only by hand: a full run takes about 2 hours on 16 cores, past
+  # this job's limit, so tools/check.sh runs it before a release instead.
+  mutants:
+    name: Mutation run
+    needs: python
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Mutation run
+        run: |
+          export TMPDIR="$RUNNER_TEMP" VITRUVIAN_HOME="$RUNNER_TEMP/vitruvian-home" PYTHONDONTWRITEBYTECODE=1
+          python3 -B tools/mutants.py
+
+  # QML lint runs locally (tools/check.sh) against the installed shell; a CI
+  # job needs a pinned omarchy commit for tools/lint-imports.sh (D9).

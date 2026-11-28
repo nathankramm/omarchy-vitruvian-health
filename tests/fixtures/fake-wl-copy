@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# A stand-in for wl-copy (D171): the clipboard is the file VITRUVIAN_CLIP_FILE names.
+# the arguments it was given go beside it, so a test can read them (round 25: --sensitive)
+printf '%s\n' "$@" > "$VITRUVIAN_CLIP_FILE.args"
+cat > "$VITRUVIAN_CLIP_FILE"

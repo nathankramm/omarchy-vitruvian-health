@@ -1,0 +1,34 @@
+{
+ "days_per_week": 4,
+ "equipment": {
+  "bands": {},
+  "barbell_rack": {},
+  "bench_flat": {},
+  "dumbbells": {
+   "range_lb": [
+    5,
+    50
+   ]
+  },
+  "pullup_bar": {},
+  "rower": {}
+ },
+ "experience": {
+  "level": "3+",
+  "note": "Enjoys rowing; avoids running."
+ },
+ "format": 2,
+ "limit_parts": [
+  {
+   "body_part": "shoulder",
+   "side": "left"
+  }
+ ],
+ "limits": "Left shoulder hurts pressing overhead.",
+ "minutes_per_session": 60,
+ "saved_at": "2026-10-30T09:30:00-05:00",
+ "where": {
+  "kind": "home",
+  "place": "Austin, TX"
+ }
+}

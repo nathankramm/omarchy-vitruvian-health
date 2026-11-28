@@ -1,0 +1,46 @@
+Vitruvian
+Copyright (c) 2026 Nathan Kramm. MIT license (see LICENSE).
+
+The ideal body shape
+--------------------
+The body ratios in data/dictionary.json (ideal_ratio) are derived from a
+fit to the U.S. Army 2012 Anthropometric Survey (ANSUR II), male public data
+(4,082 men), a U.S. Government work published by the U.S. Army Natick
+Soldier Research, Development and Engineering Center. ANSUR II is public
+data; its use here implies no endorsement by the U.S. Army or the
+Department of Defense.
+Survey report: Gordon CC et al., 2012 Anthropometric Survey of U.S. Army
+Personnel: Methods and Summary Statistics, NATICK/TR-15/007, 2014.
+
+Measuring protocol
+------------------
+The check-in landmarks, posture and allowable errors follow the ANSUR II
+Measurer's Handbook (Hotzman J et al., NATICK/TR-11/017, 2011).
+
+Body-fat estimate
+-----------------
+The body-fat estimate uses the Army one-site equation of Army Directive
+2023-11 (June 2023), which Army Directive 2026-13 rescinded in July 2026.
+Its use implies no endorsement by the U.S. Army or the Department of Defense.
+
+Typeface
+--------
+assets/fonts holds two weights of Adwaita Sans, cut to Latin and a plan's symbols for the
+PDFs. Copyright (c) 2016 The Inter Project Authors, 2015-2025 Renzhi Li, 2025 Jamie
+Gravendeel, 2025 Florian Müllner. SIL Open Font License 1.1: see assets/fonts/OFL.txt.
+
+The mark
+--------
+The plan PDF's mark is md-human (U+F02E6) from Material Design Icons by
+Pictogrammers, as the JetBrainsMono Nerd Font draws it: the glyph the bar and
+the window show. Apache License 2.0
+(assets/Apache-2.0.txt); its outline is in python/vitruvian/pdf_type.py,
+modified: read from the font by tools/mark_from_font.py and redrawn as one SVG
+path with its box's top left at 0,0. The bar and the window draw the glyph
+from the font installed on your computer; Vitruvian ships no glyph of its own.
+
+The figure
+----------
+preview.png and assets/vitruvian-large.png are Vitruvian's own drawing after
+Leonardo da Vinci's Vitruvian Man (about 1490, public domain), made with an
+image model from a hand-drawn construction sheet. MIT license, like the rest.

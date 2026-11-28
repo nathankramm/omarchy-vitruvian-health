@@ -1,0 +1,150 @@
+{
+ "accepted_at": "2026-10-30T19:00:00-05:00",
+ "brief_id": "caf298cc7e1f1215e055fc75e3507ae111f3179ad6e3163f81417e09f7ff36dc",
+ "focus": [
+  "waist",
+  "shoulders",
+  "chest"
+ ],
+ "food": "Protein 150–205 g a day. Your daily energy use is about 2,750–3,350 kcal a day (an estimate); eat a little under it.",
+ "format": 5,
+ "habits": [
+  "Row easy after each lifting day",
+  "Protein at every meal"
+ ],
+ "protein_note": "",
+ "sessions": [
+  {
+   "exercises": [
+    {
+     "id": "barbell_bench_press",
+     "name": "Bench press",
+     "reps": [
+      6,
+      8
+     ],
+     "rest_s": 120,
+     "rir": 2,
+     "sets": 4,
+     "workaround": "elbows tucked, never overhead: spares the left shoulder"
+    },
+    {
+     "id": "pull_up",
+     "name": "Pull-ups",
+     "reps": [
+      6,
+      10
+     ],
+     "rest_s": 120,
+     "rir": 2,
+     "sets": 4,
+     "workaround": "palms facing, no dead hang: spares the left shoulder"
+    },
+    {
+     "id": "db_lateral_raise",
+     "name": "Dumbbell lateral raise",
+     "reps": 12,
+     "rest_s": 60,
+     "rir": 2,
+     "sets": 3,
+     "workaround": "raise only to shoulder height"
+    },
+    {
+     "id": "db_curl",
+     "name": "Dumbbell curl",
+     "reps": [
+      10,
+      12
+     ],
+     "rest_s": 60,
+     "rir": 2,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "effort": "easy",
+     "id": "rower_steady",
+     "minutes": 10,
+     "name": "Easy row to finish"
+    }
+   ],
+   "name": "Day 1: upper body"
+  },
+  {
+   "exercises": [
+    {
+     "id": "barbell_back_squat",
+     "name": "Back squat",
+     "reps": [
+      5,
+      8
+     ],
+     "rest_s": 150,
+     "rir": 2,
+     "sets": 4,
+     "workaround": ""
+    },
+    {
+     "id": "barbell_rdl",
+     "name": "Romanian deadlift",
+     "reps": 8,
+     "rest_s": 120,
+     "rir": 2,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "id": "db_calf_raise",
+     "name": "Dumbbell calf raise",
+     "reps": 15,
+     "rest_s": 60,
+     "rir": 2,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "id": "dead_bug",
+     "name": "Dead bug",
+     "reps": 10,
+     "rest_s": 45,
+     "rir": 3,
+     "sets": 3,
+     "workaround": ""
+    },
+    {
+     "id": "plank",
+     "left_s": 10,
+     "name": "Plank",
+     "rest_s": 60,
+     "seconds": 30,
+     "sets": 3,
+     "workaround": "on the forearms, elbows under the shoulders"
+    }
+   ],
+   "name": "Day 2: lower body"
+  },
+  {
+   "exercises": [
+    {
+     "effort": "easy",
+     "id": "rower_steady",
+     "minutes": 30,
+     "name": "Easy row"
+    },
+    {
+     "easy_s": 90,
+     "effort": "intervals",
+     "hard_s": 60,
+     "id": "rower_intervals",
+     "minutes": 15,
+     "name": "Row intervals"
+    }
+   ],
+   "name": "Day 3: rowing"
+  }
+ ],
+ "setup_id": "e658390fd12e8d953f72c50956fc9e0f059ffce23c6aed42ffc15d8e5ba1a094",
+ "start_date": "2026-10-30",
+ "suggestion": "",
+ "summary": "Your waist is 36.3 in against an ideal of 32.9 in. The work is to lose fat while keeping and building muscle: lift on most training days, keep protein high and row easy on the others. Build your shoulders and chest without pressing overhead; your hips and neck come down as you lose fat."
+}

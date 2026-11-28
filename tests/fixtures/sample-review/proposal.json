@@ -1,0 +1,61 @@
+{
+ "document": {
+  "kind": "visit summary",
+  "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+ },
+ "format": 1,
+ "notes": "Sample visit summary, page 1.",
+ "request_id": "01SAMPLEREQUEST00000000000",
+ "rows": [
+  {
+   "date_as_written": "2026-10-27",
+   "lab_range_as_written": "3.9-5.5",
+   "label_as_written": "GLUCOSE, FASTING",
+   "metric": "glucose_fasting",
+   "page": 1,
+   "row": 1,
+   "unit_as_written": "mmol/L",
+   "value_as_written": "5.1"
+  },
+  {
+   "date_as_written": "2026-10-27",
+   "lab_range_as_written": "<2.6",
+   "label_as_written": "LDL-C",
+   "metric": "ldl_c",
+   "page": 1,
+   "row": 2,
+   "unit_as_written": "mg/dL",
+   "value_as_written": "2.9"
+  },
+  {
+   "date_as_written": "2026-10-27",
+   "lab_range_as_written": null,
+   "label_as_written": "Blood pressure (sys)",
+   "metric": "bp_systolic",
+   "page": 1,
+   "row": 3,
+   "unit_as_written": "mmHg",
+   "value_as_written": "122"
+  },
+  {
+   "date_as_written": "2026-10-27",
+   "lab_range_as_written": "38-380",
+   "label_as_written": "FERRITIN",
+   "metric": "ferritin",
+   "page": 1,
+   "row": 4,
+   "unit_as_written": "ng/mL",
+   "value_as_written": "142"
+  },
+  {
+   "date_as_written": "2026-10-27",
+   "lab_range_as_written": ">39",
+   "label_as_written": "HDL",
+   "metric": "hdl_c",
+   "page": 1,
+   "row": 5,
+   "unit_as_written": null,
+   "value_as_written": "51"
+  }
+ ]
+}

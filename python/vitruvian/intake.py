@@ -1,0 +1,208 @@
+"""Intake saves on its own (D168): when a proposal passes proposal-check, its ready rows are
+saved at once; held rows wait in the review, and a banner says what was added."""
+
+import os
+
+from . import changelog, proposal
+from .clock import day_of, iso
+
+# the banner's document, until it is dismissed or the next document is sent
+BANNER = "intake.json"
+# the last proposal-check: the window waits for the agent's own check, never runs one (D168)
+CHECKED = "proposal-check.json"
+
+
+def saved_rows(entries, pid):
+    """Row numbers of this proposal already in the index (saved on their own or approved)."""
+    return {e["row"] for e in entries if e.get("proposal") == pid and isinstance(e.get("row"), int)}
+
+
+def proposal_entry_ids(entries, pid):
+    return [e["id"] for e in entries if e.get("proposal") == pid and e.get("source") == "document"]
+
+
+def unsaved(rows, saved):
+    """The rows the record doesn't hold as they read now: a saved row the agent rewrote is one (D183)."""
+    return [r for r in rows if r["row"] not in saved or r.get("replaces")]
+
+
+def still_open(rows, saved):
+    """After the user saves rows (D173): the rows that keep the review open, held or to check. A
+    row already in the record ("duplicate") never does on its own."""
+    return [r for r in unsaved(rows, saved) if r["status"] != "duplicate"]
+
+
+def autosave(store, checked, request, now):
+    """Saves every ok row not saved yet (approved_via "auto"); returns (saved now, still waiting).
+    With nothing left to wait for, the proposal is archived as approved. The record is read and the rows saved under
+    one lock: two checks at once both read it before either saved, and saved every row twice (round 38, B-4)."""
+    pid = request["request_id"]
+    with store.locked():
+        entries, _ = store.read_index()
+        already = saved_rows(entries, pid)
+        ready = [r["row"] for r in checked.rows if r["status"] == "ok" and r["row"] not in already]
+        new, _ = proposal.entries(checked.rows, ready, request, now, "auto")
+        store.append_index(new, held=True)
+        # a row already in the record waits for nothing, so a duplicates-only review closes itself (M-92)
+        left = still_open(checked.rows, already | set(ready))
+        if new:
+            store.write_json(BANNER, {"proposal": pid, "at": iso(now)})
+        # a second check at once finds the proposal archived by the first, and leaves that archive whole
+        if checked.rows and not left and store.has("proposal.json"):
+            archive_approved(store, pid, entries + new, now, held=True)
+    return len(new), len(left)
+
+
+# a row's value, a unit and the metric's id are the reading itself: only a labeled ID or a phone comes out of them, so
+# a five-digit count is never taken for a ZIP; every other word of the proposal is scrubbed whole (round 35, E-5)
+READING_KEYS = ("value_as_written", "unit_as_written", "metric", "row")
+
+
+def kept_proposal(raw):
+    """The agent's proposal as it is archived: its own keys only, and every word with the ID, phone and address forms
+    taken out, as everything else Vitruvian keeps (round 24, E9: a patient ID in a label; round 35, E-5: in the kind,
+    a date, a range, a page and a key of the agent's own)."""
+    if not isinstance(raw, dict):
+        return raw
+    from . import proposal
+
+    out = {k: _kept_text(x) for k, x in raw.items() if k in proposal.TOP_KEYS and k not in ("rows", "answer_key")}
+    if isinstance(raw.get("rows"), list):
+        out["rows"] = [_kept_row(r, proposal.ROW_KEYS) for r in raw["rows"]]
+    return out
+
+
+def _kept_text(x):
+    """Every string in it scrubbed, however deep."""
+    from . import profile
+
+    if isinstance(x, str):
+        return profile.scrub(x)
+    if isinstance(x, dict):
+        return {k: _kept_text(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_kept_text(v) for v in x]
+    return x
+
+
+def _kept_row(row, keys):
+    if not isinstance(row, dict):
+        return row
+    from . import identity
+
+    out = {}
+    for k, v in row.items():
+        if k not in keys:
+            continue
+        reading = k in READING_KEYS and isinstance(v, str)
+        out[k] = identity.numbers_out(identity.bounded(v)) if reading else _kept_text(identity.bounded(v))
+    return out
+
+
+def archive_approved(store, pid, entries, now, held=False):
+    """`held`: the caller holds the folder's lock already."""
+    raw = store.read_json("proposal.json", agent_written=True)
+    fixes_all = store.read_json("fixes.json") or {}
+    store.write_json(
+        os.path.join("proposals", f"{pid}.json"),
+        {
+            "action": "approved",
+            "at": iso(now),
+            "proposal": kept_proposal(raw),
+            "fixes": fixes_all.get(pid, {}),
+            "rows": sorted(saved_rows(entries, pid)),
+            "entries": proposal_entry_ids(entries, pid),
+        },
+    )
+    store.remove("proposal.json")
+    drop_review_copy(store)
+    if pid not in fixes_all:
+        return
+    if held:
+        store.write_json("fixes.json", {k: v for k, v in fixes_all.items() if k != pid})
+        return
+    store.update_json("fixes.json", lambda d: {k: v for k, v in (d or {}).items() if k != pid})
+
+
+def put_back_review(store):
+    """proposal.json put back from the check's own copy when a late answer from an earlier Add took its place (round
+    40, D2-3: the waiting rows went without a word, and Add waited again for an answer that had come); True if so."""
+    from . import proposal
+
+    stamp, req = store.read_json(CHECKED), store.read_json("request.json")
+    if not isinstance(stamp, dict) or not isinstance(stamp.get("review"), dict) or not isinstance(req, dict):
+        return False
+    if req.get("kind") != "add" or stamp.get("request_id") != req.get("request_id"):
+        return False
+    raw = store.read_json("proposal.json", agent_written=True)
+    if not isinstance(raw, dict):
+        return False
+    if raw.get("request_id") == req["request_id"] and ("answer_key" not in raw or proposal.keyed(raw, req)):
+        return False
+    store.write_json("proposal.json", stamp["review"])
+    # the stamp's time after the proposal's: the copy put back is the one checked
+    store.write_json(CHECKED, stamp)
+    return True
+
+
+def drop_review_copy(store):
+    """The check's copy of a Review goes when the Review ends: the agent's note is kept nowhere else (round 40, M5)."""
+    stamp = store.read_json(CHECKED)
+    if isinstance(stamp, dict) and "review" in stamp:
+        store.write_json(CHECKED, {k: v for k, v in stamp.items() if k != "review"})
+
+
+def checked_for(store, pid):
+    """The agent's last proposal-check for this request passed."""
+    c = store.read_json(CHECKED)
+    return isinstance(c, dict) and c.get("request_id") == pid and c.get("ok") is True
+
+
+def banner(v):
+    """ "Added 7 values from your Oct 17 lab report", with Undo, or None (D168)."""
+    b = v.store.read_json(BANNER)
+    if not isinstance(b, dict) or not b.get("proposal"):
+        return None
+    mine = [e for e in v.record.entries if e.get("proposal") == b["proposal"] and e.get("source") == "document"]
+    if not mine:
+        return None
+    kind = changelog.in_sentence(changelog.kind_name(mine))
+    day = max(day_of(e["date"]) for e in mine)
+    return {
+        "text": f"Added {changelog.plural(len(mine), 'value')} from your {v.date(day)} {kind}",
+        "proposal": b["proposal"],
+        "undo": "Undo",
+        # Undo asks first and is restorable, as Remove is (review B3, round 25)
+        "ask": f"Remove {changelog.plural(len(mine), 'value')}?",
+        "note": agent_note(v.store, b["proposal"]),
+    }
+
+
+def agent_note(store, pid):
+    """The agent's note on a document, once nothing waits in Review to show it: its one chance to say
+    what was left out (M-94)."""
+    archived = store.read_json(os.path.join("proposals", f"{pid}.json"))
+    raw = archived.get("proposal") if isinstance(archived, dict) else None
+    notes = shown_note(raw.get("notes")) if isinstance(raw, dict) else ""
+    return f"Your agent's note: {notes}" if notes else ""
+
+
+# as Review shows it (round 33, D1-12: a 2,569-character note with a phone number came back whole in the banner)
+NOTE_CHARS = 200
+
+
+# a note that names a link or a command is never painted, in Review or the banner (round 38, D1-10)
+NOTE_WITHHELD = "Vitruvian doesn't show this note: it holds a link or a command."
+
+
+def shown_note(notes):
+    """The agent's note as the window shows it: no ID, phone or address forms, and cut at a word to NOTE_CHARS."""
+    from . import profile, proposal
+
+    text = profile.scrub(str(notes or ""))
+    if proposal.LINK_OR_COMMAND.search(text):
+        return NOTE_WITHHELD
+    if len(text) <= NOTE_CHARS:
+        return text
+    cut = text[: NOTE_CHARS - 1].rsplit(" ", 1)[0].rstrip(" ,;:")
+    return cut + "…"

@@ -1,0 +1,30 @@
+{
+ "action": "approved",
+ "at": "2026-10-21T08:00:00-05:00",
+ "entries": [
+  "01SAMPLE000000000000000165"
+ ],
+ "fixes": {},
+ "proposal": {
+  "document": {
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "format": 1,
+  "request_id": "01SAMPLEPROPOSAL0000000000",
+  "rows": [
+   {
+    "date_as_written": "2026-10-21",
+    "lab_range_as_written": null,
+    "label_as_written": "Total body fat",
+    "metric": "body_fat_pct",
+    "page": 1,
+    "row": 1,
+    "unit_as_written": "%",
+    "value_as_written": "18.6"
+   }
+  ]
+ },
+ "rows": [
+  1
+ ]
+}

@@ -1,0 +1,102 @@
+{
+ "action": "approved",
+ "at": "2026-10-14T08:00:00-05:00",
+ "entries": [
+  "01SAMPLE000000000000000349",
+  "01SAMPLE000000000000000350",
+  "01SAMPLE000000000000000351",
+  "01SAMPLE000000000000000352",
+  "01SAMPLE000000000000000353",
+  "01SAMPLE000000000000000354",
+  "01SAMPLE000000000000000355"
+ ],
+ "fixes": {},
+ "proposal": {
+  "document": {
+   "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "format": 1,
+  "request_id": "01SAMPLEPROPOSAL0000000001",
+  "rows": [
+   {
+    "date_as_written": "2026-10-14",
+    "lab_range_as_written": "100-199",
+    "label_as_written": "CHOLESTEROL, TOTAL",
+    "metric": "total_cholesterol",
+    "page": 1,
+    "row": 1,
+    "unit_as_written": "mg/dL",
+    "value_as_written": "188"
+   },
+   {
+    "date_as_written": "2026-10-14",
+    "lab_range_as_written": "0-99",
+    "label_as_written": "LDL CHOL CALC (NIH)",
+    "metric": "ldl_c",
+    "page": 1,
+    "row": 2,
+    "unit_as_written": "mg/dL",
+    "value_as_written": "112"
+   },
+   {
+    "date_as_written": "2026-10-14",
+    "lab_range_as_written": ">39",
+    "label_as_written": "HDL CHOLESTEROL",
+    "metric": "hdl_c",
+    "page": 1,
+    "row": 3,
+    "unit_as_written": "mg/dL",
+    "value_as_written": "51"
+   },
+   {
+    "date_as_written": "2026-10-14",
+    "lab_range_as_written": "0-149",
+    "label_as_written": "TRIGLYCERIDES",
+    "metric": "triglycerides",
+    "page": 1,
+    "row": 4,
+    "unit_as_written": "mg/dL",
+    "value_as_written": "96"
+   },
+   {
+    "date_as_written": "2026-10-14",
+    "lab_range_as_written": "<90",
+    "label_as_written": "APOLIPOPROTEIN B",
+    "metric": "apob",
+    "page": 1,
+    "row": 5,
+    "unit_as_written": "mg/dL",
+    "value_as_written": "86"
+   },
+   {
+    "date_as_written": "2026-10-14",
+    "lab_range_as_written": "4.8-5.6",
+    "label_as_written": "HEMOGLOBIN A1C",
+    "metric": "hba1c",
+    "page": 1,
+    "row": 6,
+    "unit_as_written": "%",
+    "value_as_written": "5.3"
+   },
+   {
+    "date_as_written": "2026-10-14",
+    "lab_range_as_written": "30-100",
+    "label_as_written": "VITAMIN D, 25-OH",
+    "metric": "vitamin_d_25oh",
+    "page": 1,
+    "row": 7,
+    "unit_as_written": "ng/mL",
+    "value_as_written": "38"
+   }
+  ]
+ },
+ "rows": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ]
+}

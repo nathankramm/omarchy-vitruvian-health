@@ -1,0 +1,831 @@
+{
+ "about": "Definitions: what each metric is, why Vitruvian tracks it, the source of its ideal and how it is measured. The engine builds the reference view from this file and data/dictionary.json; `groups` gives the defaults a metric's own entry may override. A lab's `role` (outcome, gate or context), `citations` and `note` (for the plan's agent) are copied from the verified Lab Evidence of 2026-11-02. A daily metric's `citations` and `note` come from the Daily Evidence of 2026-11-02; its ideal and direction are `daily_ideal` in data/dictionary.json.",
+ "change_check": {
+  "evidence": "Change Check Evidence 2026-11-02",
+  "purpose": "An error catcher, not a health judgment: a value the agent read waits for Confirm when, converted, it changed by the metric's change_fold or more since the last stored value.",
+  "method": [
+   {
+    "cite": "Fokkema 2006. PMID 16873298",
+    "pmid": "16873298",
+    "year": 2006
+   },
+   {
+    "cite": "Røraas 2016. PMID 27001492",
+    "pmid": "27001492",
+    "year": 2016
+   },
+   {
+    "cite": "Fraser 2011. PMID 21958344",
+    "pmid": "21958344",
+    "year": 2011
+   }
+  ],
+  "note": "Log-normal reference change value at Z = 3.29 (99.9%, two-sided); CVi from the EFLM Biological Variation Database meta-analysis medians (read 2026-11-02), CVa the median of the EFLM studies. Each fold limit is a judgment call above plausible real change, accepted as written."
+ },
+ "terms": [
+  {
+   "id": "rir",
+   "text": "Reps in reserve: how many more good reps you could have done.",
+   "citations": [
+    {"cite": "Zourdos MC et al. J Strength Cond Res 2016;30:267–75. PMID 26049792", "finding": "the scale itself: subjects rated each set by the reps left before failure, RPE 10 = 0 in reserve, RPE 9 = 1, and so on"},
+    {"cite": "Halperin I et al. Sports Med 2022;52:377–90. PMID 34542869", "finding": "a set ends on a prediction of the reps left to failure; across 12 studies and 414 people the prediction was off by about 1 rep"}
+   ]
+  },
+  {
+   "id": "seconds_in_reserve",
+   "text": "Seconds in reserve: how many more seconds you could have held.",
+   "citations": []
+  },
+  {
+   "id": "energy",
+   "text": "Energy use: an estimate of what holds your weight steady, from your lean mass and how many days you train, not how long. A plan may name one figure from your intake range: with fat to lose, up to 500 kcal a day under its middle; otherwise the estimate itself.",
+   "citations": [
+    {"cite": "Murphy C, Koehler K. Scand J Med Sci Sports 2022;32:125–37. PMID 34623696", "finding": "a meta-regression of resistance training in an energy deficit: a deficit of about 500 kcal a day prevented gains in lean mass, and people preserving lean mass during weight loss should avoid deficits over 500 kcal a day"},
+    {"cite": "Garthe I et al. Int J Sport Nutr Exerc Metab 2011;21:97–104. PMID 21558571", "finding": "24 athletes lifting 4 times a week: aiming to lose 0.7% of body weight a week, on 19% less food, raised lean mass 2.1%; aiming for 1.4% (1.0% achieved), on 30% less, left it unchanged"},
+    {"cite": "Aragon AA et al. J Int Soc Sports Nutr 2017;14:16. PMID 28630601", "finding": "ISSN position stand: slower weight loss can better preserve lean mass in leaner people"}
+   ]
+  },
+  {
+   "id": "talk_test",
+   "text": "Talk test, for steady efforts. Easy: you can talk in full sentences. Moderate: a few words at a time.",
+   "citations": [
+    {"cite": "Bok D et al. Sports Med 2022;52:2085–109. PMID 35507232", "finding": "a review of subjective intensity methods: the talk test appears valid against both the ventilatory and the respiratory compensation threshold"},
+    {"cite": "Reed JL, Pipe AL. Curr Opin Cardiol 2014;29:475–80. PMID 25010379", "finding": "comfortable speech is likely possible below the ventilatory or lactate threshold and not likely above it; it may not be practical for high-intensity interval training"}
+   ]
+  },
+  {
+   "id": "checked",
+   "text": "Checked by Vitruvian: each exercise's equipment is in Your setup (said only when every name and line reads whole), and each calorie and protein figure stated is in your ranges. Vitruvian's own lines sit above the plan; everything under \"Written by your agent\" is your agent's.",
+   "citations": []
+  }
+ ],
+ "groups": {
+  "labs": {
+   "why": "Useful to a plan and to your doctor. Vitruvian keeps the value exactly as your lab wrote it and never interprets it.",
+   "ideal": "None: Vitruvian shows the lab's range as your lab wrote it.",
+   "short": "lab's range",
+   "source": "The lab's range printed on your report.",
+   "measure": "A blood test your doctor orders."
+  },
+  "daily": {
+   "why": "Judged on your 30-day average, never on one day: daily values vary.",
+   "short": "no ideal",
+   "source": "The studies below, verified Nov 2, 2026. An ideal is a wellness reference, not a diagnosis.",
+   "measure": "From your device, or a reading you type in."
+  },
+  "body": {
+   "why": "One of the sites that make up the ideal shape; the gap shows where you differ from it.",
+   "source": "Derived from the anchor using ANSUR II proportions: ideal = {ratio} × your height.",
+   "note": "Each ratio is what a linear fit to 4,082 U.S. Army men (ANSUR II, 2012; Gordon et al., NATICK/TR-15/007, 2014) predicts for the 1.80 m anchor body (13.5% body fat, FFMI 22, waist 0.445 × height). It is a statistical estimate, not a separately researched ideal. Measure at the landmark shown.",
+   "units": ["cm", "in"]
+  }
+ },
+ "metrics": {
+  "height": {
+   "what": "Your standing height.",
+   "why": "Every other ideal is scaled to your height.",
+   "ideal": "None: the ideal is built for whatever height you are.",
+   "short": "no ideal",
+   "source": "The ideal is one shape, defined at 1.80 m and scaled in proportion to your height (Vitruvian's definition)."
+  },
+  "weight": {
+   "change_check": {"rcv_99_9": "+3.4/−3.3%", "cvi_pct": "0.66 (day-to-day)", "cva_pct": "~0.3 (assumed)", "sources": [{"pmid": "15673099", "year": 2004}, {"pmid": "32353079", "year": 2020}, {"pmid": "24504358", "year": 2014}, {"pmid": "24341761", "year": 2013}], "confidence": "Medium"},
+   "what": "Your body weight.",
+   "why": "With the waist it gives the body-fat estimate, and with body fat it splits into fat and lean mass.",
+   "source": "Your ideal lean mass at 13.5% body fat.",
+   "units": ["kg", "lb"]
+  },
+  "body_fat_pct": {
+   "what": "The share of your weight that is fat.",
+   "why": "It splits your weight into fat to lose and muscle to build.",
+   "source": "13.5%: lean and athletic, between the American Council on Exercise's \"athletes\" and \"fitness\" bands, at the lean end of the band studies find most attractive in men (Xia 2025; Lei & Perrett 2021, PMID 32449533; Brierley 2016, PMID 27257677).",
+   "measure": "A DEXA scan or body scan counts for 28 days. Otherwise Vitruvian estimates it from your waist and the weight of its day with the Army one-site equation (2023), counting no more lean mass than a fat-free mass index of 25, which men rarely pass without drugs. Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise.",
+   "units": ["%"]
+  },
+  "lean_mass": {
+   "what": "Everything that is not fat: muscle, bone, organs, water.",
+   "why": "Its gap to the ideal is the muscle to build.",
+   "source": "FFMI 22 at 1.80 m: a well-trained, drug-free build, below the natural limit of about 25 (height-normalized) found by Kouri et al. (Clin J Sport Med 1995;5:223, PMID 7496846), scaled to your height like the rest of the shape.",
+   "measure": "From a DEXA scan or body scan, or worked out from your weight and body fat.",
+   "units": ["kg", "lb"]
+  },
+  "waist": {
+   "change_check": {"rcv_99_9": "+6.7/−6.3%", "cvi_pct": "1.4 (measurement + day-to-day)", "cva_pct": "in CVi", "sources": [{"pmid": "18160939", "year": 2008}, {"pmid": "22626254", "year": 2013}, {"pmid": "25274418", "year": 2014}, {"pmid": "32020062", "year": 2020}], "confidence": "Low-medium"},
+   "what": "Around your waist at the navel.",
+   "why": "The most important number: it tracks the fat that matters most for health, and it needs only a tape.",
+   "source": "0.445 × height, Vitruvian's choice, well inside the waist-to-height zone under 0.5 that health studies favor (Ashwell et al., Obes Rev 2012;13:275; Ashwell & Gibson 2016, PMID 26975935; Jayedi 2020, PMID 32967840; NICE obesity guidance, 2022 update: keep your waist under half your height)."
+  },
+  "neck": {
+   "what": "Around your neck, just below the Adam's apple."
+  },
+  "shoulders": {
+   "what": "Around both shoulders, over the deltoids."
+  },
+  "chest": {
+   "what": "Around your chest at its most forward point."
+  },
+  "hips": {
+   "what": "Around your hips, at the fullest point of the buttocks."
+  },
+  "biceps_flexed": {
+   "what": "Around your upper arm, biceps flexed."
+  },
+  "forearm_flexed": {
+   "what": "Around your forearm, fist clenched."
+  },
+  "wrist": {
+   "what": "Around your wrist, just below the bony tip on the thumb side.",
+   "why": "A frame measure: it reflects your bone structure and rarely changes."
+  },
+  "thigh_upper": {
+   "what": "Around your thigh, just below the buttock crease."
+  },
+  "thigh_above_knee": {
+   "what": "Around your thigh, just above the kneecap."
+  },
+  "calf": {
+   "what": "Around your calf at its largest."
+  },
+  "ankle": {
+   "what": "Around your ankle at its narrowest.",
+   "why": "A frame measure: it reflects your bone structure and rarely changes."
+  },
+  "arm_span": {
+   "what": "Fingertip to fingertip with your arms straight out.",
+   "why": "A frame measure, the Vitruvian square: in Leonardo's drawing it equals the height."
+  },
+  "vo2max": {
+   "what": "The most oxygen your body can use: cardiorespiratory fitness.",
+   "why": "Cardiorespiratory fitness is among the strongest predictors of long life, with no upper limit of benefit found.",
+   "source": "55 mL/kg/min: elite fitness for adult men. In 122,007 treadmill tests, the elite group (top 2.3% for age and sex) lived longest (Mandsager et al., JAMA Netw Open 2018;1:e183605).",
+   "measure": "From a watch or a lab test.",
+   "units": ["mL/kg/min"]
+  },
+  "pushups": {
+   "what": "Full push-ups in a row.",
+   "why": "A quick test of upper-body strength and endurance.",
+   "source": "41: in 1,104 male firefighters, more than 40 push-ups went with a 96% lower rate of cardiovascular events over 10 years than fewer than 10 (Yang et al., JAMA Netw Open 2019;2:e188341).",
+   "units": ["reps"]
+  },
+  "one_leg_stand": {
+   "what": "Standing on one leg, eyes open, without support.",
+   "why": "A test of balance; in midlife, holding a 10-second stand goes with longer survival.",
+   "source": "10 s: in 1,702 adults aged 51–75, those who could stand on one leg for 10 seconds lived longer (Araujo et al., Br J Sports Med 2022;56:975).",
+   "units": ["s"]
+  },
+  "sit_to_stand": {
+   "what": "Sitting down to the floor and rising, scored 0–10 (the sitting-rising test).",
+   "why": "Strength, flexibility and balance in one move.",
+   "source": "10 of 10: in 2,002 adults aged 51–80, higher scores went with longer survival (Brito et al., Eur J Prev Cardiol 2014;21:892).",
+   "units": ["points"]
+  },
+  "resting_hr": {
+   "what": "Your heart rate at rest.",
+   "measure": "From a watch or ring, or your own pulse count at rest.",
+   "units": ["bpm"],
+   "citations": [
+    {
+     "cite": "Zhang D et al. CMAJ 2016;188:E53–E63. PMID 26598376",
+     "year": 2016,
+     "pmid": "26598376",
+     "finding": "46 studies, 1.25 million people; RR 1.09 per +10 bpm; > 80 bpm RR 1.45"
+    },
+    {
+     "cite": "Aune D et al. Nutr Metab Cardiovasc Dis 2017;27:504–17. PMID 28552551",
+     "year": 2017,
+     "pmid": "28552551",
+     "finding": "87 studies; RR 1.17 per +10 bpm"
+    },
+    {
+     "cite": "Jensen MT et al. Heart 2013;99:882–7. PMID 23595657",
+     "year": 2013,
+     "pmid": "23595657",
+     "finding": "2,798 men; +16% per 10 bpm, independent of VO₂ max"
+    },
+    {
+     "cite": "Drezner JA et al. Br J Sports Med 2017;51:704–31. PMID 28258178",
+     "year": 2017,
+     "pmid": "28258178",
+     "finding": "in trained athletes, a resting rate of 30 bpm or more is an expected training effect"
+    }
+   ],
+   "note": "Lower is better; never penalize a value under 60 bpm. At or under 30 bpm, or with symptoms: \"Consider checking with your doctor.\" 60 bpm is a practical cut-off; the benefit is continuous."
+  },
+  "hrv_sdnn": {
+   "what": "Heart rate variability as SDNN (Apple Watch).",
+   "measure": "From an Apple Watch: Apple Health keeps HRV as SDNN. A WHOOP or Health Connect export carries RMSSD, which Vitruvian keeps apart.",
+   "units": ["ms"],
+   "citations": [
+    {
+     "cite": "Nunan D et al. PACE 2010;33:1407–17. PMID 20663071",
+     "year": 2010,
+     "pmid": "20663071",
+     "finding": "\"no normative data\""
+    },
+    {
+     "cite": "Shaffer F, Ginsberg JP. Front Public Health 2017;5:258. PMID 29034226",
+     "year": 2017,
+     "pmid": "29034226",
+     "finding": ""
+    },
+    {
+     "cite": "Sammito S, Böckelmann I. Heart Rhythm 2016;13:1309–16. PMID 26883166",
+     "year": 2016,
+     "pmid": "26883166",
+     "finding": "norms split by sex and decade"
+    },
+    {
+     "cite": "Natarajan A et al. Lancet Digit Health 2020;2:e650–7. PMID 33328029",
+     "year": 2020,
+     "pmid": "33328029",
+     "finding": "8.2 million Fitbit users; depends on age, sex and time of day"
+    }
+   ],
+   "note": "No population ideal is valid (it depends on age, sex, device and time window); compare only with your own 30-day trend from the same device."
+  },
+  "hrv_rmssd": {
+   "what": "Heart rate variability as RMSSD (WHOOP, Health Connect and others); kept apart from SDNN.",
+   "measure": "From a WHOOP export, a Health Connect export, or a ring or band that reports RMSSD, such as Oura. Apple Health keeps HRV as SDNN, which Vitruvian keeps apart.",
+   "units": ["ms"],
+   "citations": [
+    {
+     "cite": "Nunan D et al. PACE 2010;33:1407–17. PMID 20663071",
+     "year": 2010,
+     "pmid": "20663071",
+     "finding": "\"no normative data\""
+    },
+    {
+     "cite": "Shaffer F, Ginsberg JP. Front Public Health 2017;5:258. PMID 29034226",
+     "year": 2017,
+     "pmid": "29034226",
+     "finding": ""
+    },
+    {
+     "cite": "Sammito S, Böckelmann I. Heart Rhythm 2016;13:1309–16. PMID 26883166",
+     "year": 2016,
+     "pmid": "26883166",
+     "finding": "norms split by sex and decade"
+    },
+    {
+     "cite": "Natarajan A et al. Lancet Digit Health 2020;2:e650–7. PMID 33328029",
+     "year": 2020,
+     "pmid": "33328029",
+     "finding": "8.2 million Fitbit users; depends on age, sex and time of day"
+    }
+   ],
+   "note": "No population ideal is valid (it depends on age, sex, device and time window); compare only with your own 30-day trend from the same device."
+  },
+  "bp_systolic": {
+   "what": "The top blood-pressure number.",
+   "why": "Useful to a plan, and a safety check. A 14-day average of systolic 130 or diastolic 80 or more (four or more readings) shows \"Consider checking with your doctor.\" A reading above systolic 180 or diastolic 120 makes the plan only \"See your doctor before starting.\" until the readings after it make a 7-day average (a week of readings, on at least 3 days); one lower reading is not enough. A reading at or over 160/100 shows \"See your doctor soon.\" the same way.",
+   "source": "The ideal, under 120/80: the 2017 ACC/AHA guideline and AHA Life's Essential 8. The 130/80 note and the 180/120 stop come from the 2017 guideline (Whelton et al., Hypertension 2018;71:e13).",
+   "measure": "From a home blood-pressure cuff on the upper arm.",
+   "units": ["mmHg"],
+   "citations": [
+    {
+     "cite": "Whelton PK et al. 2017 ACC/AHA guideline, Hypertension 2018;71:e13–e115. PMID 29133356",
+     "year": 2018,
+     "pmid": "29133356",
+     "finding": "ideal < 120/80"
+    },
+    {
+     "cite": "Lloyd-Jones DM et al. AHA Life's Essential 8, Circulation 2022;146:e18–e43. PMID 35766027",
+     "year": 2022,
+     "pmid": "35766027",
+     "finding": "< 120/80 optimal for all adults"
+    },
+    {
+     "cite": "Lewington S et al. Lancet 2002;360:1903–13. PMID 12493255",
+     "year": 2002,
+     "pmid": "12493255",
+     "finding": "the lower the pressure, the better, down to 115/75"
+    },
+    {
+     "cite": "Whelton SP et al. JAMA Cardiol 2020;5:1011–8. PMID 32936272",
+     "year": 2020,
+     "pmid": "32936272",
+     "finding": "risk rises from 90 mmHg"
+    }
+   ],
+   "note": "Both numbers count. A reading above 180/120 mmHg is a stop flag until the readings after it make a 7-day average, on at least 3 days."
+  },
+  "bp_diastolic": {
+   "what": "The bottom blood-pressure number.",
+   "why": "Useful to a plan, and a safety check. A 14-day average of systolic 130 or diastolic 80 or more (four or more readings) shows \"Consider checking with your doctor.\" A reading above systolic 180 or diastolic 120 makes the plan only \"See your doctor before starting.\" until the readings after it make a 7-day average (a week of readings, on at least 3 days); one lower reading is not enough. A reading at or over 160/100 shows \"See your doctor soon.\" the same way.",
+   "source": "The ideal, under 120/80: the 2017 ACC/AHA guideline and AHA Life's Essential 8. The 130/80 note and the 180/120 stop come from the 2017 guideline (Whelton et al., Hypertension 2018;71:e13).",
+   "measure": "From a home blood-pressure cuff on the upper arm.",
+   "units": ["mmHg"],
+   "citations": [
+    {
+     "cite": "Whelton PK et al. 2017 ACC/AHA guideline, Hypertension 2018;71:e13–e115. PMID 29133356",
+     "year": 2018,
+     "pmid": "29133356",
+     "finding": "ideal < 120/80"
+    },
+    {
+     "cite": "Lloyd-Jones DM et al. AHA Life's Essential 8, Circulation 2022;146:e18–e43. PMID 35766027",
+     "year": 2022,
+     "pmid": "35766027",
+     "finding": "< 120/80 optimal for all adults"
+    }
+   ],
+   "note": ""
+  },
+  "sleep_total": {
+   "what": "Time asleep each night.",
+   "measure": "From a watch or ring worn overnight.",
+   "units": ["h", "min"],
+   "citations": [
+    {
+     "cite": "Watson NF et al. AASM/SRS consensus, Sleep 2015;38:843–4. PMID 26039963",
+     "year": 2015,
+     "pmid": "26039963",
+     "finding": "7 or more hours"
+    },
+    {
+     "cite": "Yin J et al. J Am Heart Assoc 2017;6:e005947. PMID 28889101",
+     "year": 2017,
+     "pmid": "28889101",
+     "finding": "lowest risk ~7 h; RR 1.13 per hour above 7"
+    },
+    {
+     "cite": "Lloyd-Jones DM et al. AHA Life's Essential 8, Circulation 2022;146:e18–e43. PMID 35766027",
+     "year": 2022,
+     "pmid": "35766027",
+     "finding": "7 to under 9 h scores 100"
+    },
+    {
+     "cite": "Cappuccio FP et al. Sleep 2010;33:585–92. PMID 20469800",
+     "year": 2010,
+     "pmid": "20469800",
+     "finding": ""
+    }
+   ],
+   "note": "The 7 h floor is firm; over 9 h is a soft flag, not a target to cut."
+  },
+  "steps": {
+   "what": "Steps each day.",
+   "measure": "From a phone or watch.",
+   "units": ["steps"],
+   "citations": [
+    {
+     "cite": "Paluch AE et al. Lancet Public Health 2022;7:e219–28. PMID 35247352",
+     "year": 2022,
+     "pmid": "35247352",
+     "finding": "plateau at 8,000–10,000 under age 60, 6,000–8,000 at 60 and over"
+    },
+    {
+     "cite": "Stens NA et al. J Am Coll Cardiol 2023;82:1483–94. PMID 37676198",
+     "year": 2023,
+     "pmid": "37676198",
+     "finding": "optimum 8,763 for mortality"
+    },
+    {
+     "cite": "Saint-Maurice PF et al. JAMA 2020;323:1151–60. PMID 32207799",
+     "year": 2020,
+     "pmid": "32207799",
+     "finding": "8,000 vs 4,000 steps, HR 0.49"
+    },
+    {
+     "cite": "Banach M et al. Eur J Prev Cardiol 2023;30:1975–85. PMID 37555441",
+     "year": 2023,
+     "pmid": "37555441",
+     "finding": "benefit continues to 20,000"
+    }
+   ],
+   "note": "No cap: more is fine. Wrist counts may differ from the hip-worn devices in the studies."
+  },
+  "total_cholesterol": {
+   "change_check": {"rcv_99_9": "+31/−24%", "cvi_pct": "5.35", "cva_pct": "2.2", "sources": [{"pmid": "29941472", "year": 2018}, {"pmid": "35977427", "year": 2022}], "confidence": "High"},
+   "what": "All the cholesterol in your blood.",
+   "units": ["mg/dL", "mmol/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Dattilo AM et al. Am J Clin Nutr 1992;56:320–8. PMID 1386186",
+     "year": 1992,
+     "pmid": "1386186",
+     "finding": "weight loss lowers total cholesterol (70 studies)"
+    },
+    {
+     "cite": "Kelley GA et al. BMC Med 2011;9:74. PMID 21676220",
+     "year": 2011,
+     "pmid": "21676220",
+     "finding": "aerobic exercise and a prudent diet, −15.5 mg/dL"
+    },
+    {
+     "cite": "Koch CA et al. Eur Heart J 2023;44:2609–22. PMID 37226630",
+     "year": 2023,
+     "pmid": "37226630",
+     "finding": "vegetarian or vegan diets lowered total cholesterol by 0.34 mmol/L (30 RCTs)"
+    }
+   ],
+   "note": "A weaker signal than LDL-C, non-HDL-C or ApoB."
+  },
+  "ldl_c": {
+   "change_check": {"rcv_99_9": "+44/−31%", "cvi_pct": "7.56", "cva_pct": "2.1", "sources": [{"pmid": "29941472", "year": 2018}, {"pmid": "35977427", "year": 2022}], "confidence": "High"},
+   "what": "LDL cholesterol.",
+   "units": ["mg/dL", "mmol/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Koch CA et al. Eur Heart J 2023;44:2609–22. PMID 37226630",
+     "year": 2023,
+     "pmid": "37226630",
+     "finding": "vegetarian or vegan diets −0.30 mmol/L (30 RCTs)"
+    },
+    {
+     "cite": "Kelley GA et al. BMC Med 2011;9:74. PMID 21676220",
+     "year": 2011,
+     "pmid": "21676220",
+     "finding": "−9.2 mg/dL"
+    }
+   ],
+   "note": "The main target in cholesterol guidelines."
+  },
+  "hdl_c": {
+   "change_check": {"rcv_99_9": "+34/−25%", "cvi_pct": "5.71", "cva_pct": "2.5", "sources": [{"pmid": "29941472", "year": 2018}, {"pmid": "35977427", "year": 2022}], "confidence": "High"},
+   "what": "HDL cholesterol.",
+   "units": ["mg/dL", "mmol/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Kodama S et al. Arch Intern Med 2007;167:999–1008. PMID 17533202",
+     "year": 2007,
+     "pmid": "17533202",
+     "finding": "aerobic training +2.53 mg/dL; threshold ~120 min/week"
+    },
+    {
+     "cite": "Dattilo AM et al. Am J Clin Nutr 1992;56:320–8. PMID 1386186",
+     "year": 1992,
+     "pmid": "1386186",
+     "finding": "rises after weight stabilizes, dips during active loss"
+    },
+    {
+     "cite": "Smart NA et al. Sports Med 2025;55:67–78. DOI 10.1007/s40279-024-02115-z. PMID 39331324",
+     "year": 2025,
+     "pmid": "39331324",
+     "finding": "148 RCTs (n=8,673); exercise training +2.11 mg/dL; combined aerobic and resistance best; modest and inconsistent across studies"
+    }
+   ],
+   "note": "A dip during active fat loss is expected."
+  },
+  "non_hdl_c": {
+   "what": "Total cholesterol minus HDL-C.",
+   "units": ["mg/dL", "mmol/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Kelley GA et al. Cholesterol 2012:840935. PMID 23198142",
+     "year": 2012,
+     "pmid": "23198142",
+     "finding": "diet and exercise, −11.1 mg/dL"
+    },
+    {
+     "cite": "Grundy SM et al. 2018 AHA/ACC cholesterol guideline, Circulation 2019;139:e1082–e1143. PMID 30586774",
+     "year": 2019,
+     "pmid": "30586774",
+     "finding": "190–219 mg/dL a risk enhancer"
+    }
+   ],
+   "note": "Lifestyle evidence is modest (one small meta-analysis)."
+  },
+  "triglycerides": {
+   "change_check": {"rcv_99_9": "+152/−60%", "cvi_pct": "19.8", "cva_pct": "3.1", "sources": [{"pmid": "29941472", "year": 2018}, {"pmid": "35977427", "year": 2022}], "confidence": "Medium (% fits poorly)"},
+   "what": "Blood fats from food and the liver.",
+   "units": ["mg/dL", "mmol/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Kelley GA et al. BMC Med 2011;9:74. PMID 21676220",
+     "year": 2011,
+     "pmid": "21676220",
+     "finding": "−10.6 mg/dL (~18%), the most responsive lipid"
+    },
+    {
+     "cite": "Dattilo AM et al. Am J Clin Nutr 1992;56:320–8. PMID 1386186",
+     "year": 1992,
+     "pmid": "1386186",
+     "finding": "70-study weight-loss meta-analysis; no triglyceride figure given"
+    },
+    {
+     "cite": "Grundy SM et al. 2018 AHA/ACC cholesterol guideline, Circulation 2019;139:e1082–e1143. PMID 30586774",
+     "year": 2019,
+     "pmid": "30586774",
+     "finding": "persistent ≥ 175 mg/dL a risk enhancer"
+    }
+   ],
+   "note": ""
+  },
+  "apob": {
+   "change_check": {"rcv_99_9": "+36/−26%", "cvi_pct": "6.27", "cva_pct": "2.0", "sources": [{"pmid": "32353129", "year": 2020}, {"pmid": "35977427", "year": 2022}], "confidence": "Medium-high"},
+   "what": "Apolipoprotein B: one per LDL-type particle.",
+   "units": ["mg/dL", "g/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Koch CA et al. Eur Heart J 2023;44:2609–22. PMID 37226630",
+     "year": 2023,
+     "pmid": "37226630",
+     "finding": "vegetarian or vegan diets −12.9 mg/dL"
+    },
+    {
+     "cite": "Grundy SM et al. 2018 AHA/ACC cholesterol guideline, Circulation 2019;139:e1082–e1143. PMID 30586774",
+     "year": 2019,
+     "pmid": "30586774",
+     "finding": "≥ 130 mg/dL a risk enhancer"
+    }
+   ],
+   "note": "Tested selectively, not routinely."
+  },
+  "lpa_mass": {
+   "change_check": {"rcv_99_9": "+64/−39%", "cvi_pct": "9.66", "cva_pct": "4.5", "sources": [{"pmid": "32353129", "year": 2020}, {"pmid": "35977427", "year": 2022}], "confidence": "Medium"},
+   "what": "Lipoprotein(a), reported in mg/dL or g/L.",
+   "units": ["mg/dL", "g/L"],
+   "role": "context",
+   "citations": [
+    {
+     "cite": "Kronenberg F et al. EAS consensus, Eur Heart J 2022;43:3925–46. PMID 36036785",
+     "year": 2022,
+     "pmid": "36036785",
+     "finding": "measure once; lifestyle has little effect; > 50 mg/dL (125 nmol/L) rules risk in"
+    },
+    {
+     "cite": "Grundy SM et al. 2018 AHA/ACC cholesterol guideline, Circulation 2019;139:e1082–e1143. PMID 30586774",
+     "year": 2019,
+     "pmid": "30586774",
+     "finding": "≥ 50 mg/dL / ≥ 125 nmol/L a risk enhancer"
+    }
+   ],
+   "note": "Above the lab's range: push harder on LDL-C and ApoB; not a progress measure."
+  },
+  "lpa_molar": {
+   "change_check": {"rcv_99_9": "+64/−39%", "cvi_pct": "9.66", "cva_pct": "4.5", "sources": [{"pmid": "32353129", "year": 2020}, {"pmid": "35977427", "year": 2022}], "confidence": "Medium"},
+   "what": "Lipoprotein(a), reported in nmol/L; never converted to mg/dL.",
+   "units": ["nmol/L"],
+   "role": "context",
+   "citations": [
+    {
+     "cite": "Kronenberg F et al. EAS consensus, Eur Heart J 2022;43:3925–46. PMID 36036785",
+     "year": 2022,
+     "pmid": "36036785",
+     "finding": "measure once; lifestyle has little effect; > 50 mg/dL (125 nmol/L) rules risk in"
+    },
+    {
+     "cite": "Grundy SM et al. 2018 AHA/ACC cholesterol guideline, Circulation 2019;139:e1082–e1143. PMID 30586774",
+     "year": 2019,
+     "pmid": "30586774",
+     "finding": "≥ 50 mg/dL / ≥ 125 nmol/L a risk enhancer"
+    }
+   ],
+   "note": "Above the lab's range: push harder on LDL-C and ApoB; not a progress measure."
+  },
+  "hs_crp": {
+   "change_check": {"rcv_99_9": "+388/−80%", "cvi_pct": "34.7", "cva_pct": "5.2", "sources": [{"pmid": "31171528", "year": 2019}, {"pmid": "32355725", "year": 2020}, {"pmid": "27756543", "year": 2016}], "confidence": "Low (% fits poorly)"},
+   "what": "C-reactive protein, from a high-sensitivity test.",
+   "units": ["mg/L", "mg/dL"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Selvin E et al. Arch Intern Med 2007;167:31–9. PMID 17210875",
+     "year": 2007,
+     "pmid": "17210875",
+     "finding": "−0.13 mg/L per kg lost"
+    },
+    {
+     "cite": "Fedewa MV et al. Br J Sports Med 2017;51:670–6. PMID 27445361",
+     "year": 2017,
+     "pmid": "27445361",
+     "finding": "exercise lowers CRP (83 trials), even without weight loss"
+    }
+   ],
+   "note": "Read repeat tests, not single values; being unwell or a hard session can raise it."
+  },
+  "glucose_fasting": {
+   "change_check": {"rcv_99_9": "+27/−21%", "cvi_pct": "4.89", "cva_pct": "1.65", "sources": [{"pmid": "29941472", "year": 2018}, {"pmid": "21631391", "year": 2011}], "confidence": "High"},
+   "what": "Blood sugar after a fast, when the report says the test was fasting.",
+   "units": ["mg/dL", "mmol/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Jelleyman C et al. Obes Rev 2015;16:942–61. PMID 26481101",
+     "year": 2015,
+     "pmid": "26481101",
+     "finding": "HIIT −0.92 mmol/L in at-risk people"
+    },
+    {
+     "cite": "Knowler WC et al. DPP, N Engl J Med 2002;346:393–403. PMID 11832527",
+     "year": 2002,
+     "pmid": "11832527",
+     "finding": "lifestyle cut diabetes incidence 58%"
+    },
+    {
+     "cite": "Zhao T et al. Br J Sports Med 2024;58:1452–60. DOI 10.1136/bjsports-2024-108127. PMID 39242178",
+     "year": 2024,
+     "pmid": "39242178",
+     "finding": "410 RCTs; in prediabetes, exercise −0.26 mmol/L, about the same as metformin (−0.33)"
+    }
+   ],
+   "note": "Small effect when already within the lab's range."
+  },
+  "hba1c": {
+   "change_check": {"rcv_99_9": "+7.6/−7.1%", "cvi_pct": "1.17", "cva_pct": "1.05", "sources": [{"pmid": "25248570", "year": 2014}, {"pmid": "30461058", "year": 2019}, {"pmid": "21631391", "year": 2011}], "confidence": "Medium"},
+   "what": "Average blood sugar over about three months.",
+   "units": ["%", "mmol/mol"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Umpierre D et al. JAMA 2011;305:1790–9. PMID 21540423",
+     "year": 2011,
+     "pmid": "21540423",
+     "finding": "structured exercise −0.67% (−0.89% at > 150 min/week)"
+    },
+    {
+     "cite": "Boulé NG et al. JAMA 2001;286:1218–27. PMID 11559268",
+     "year": 2001,
+     "pmid": "11559268",
+     "finding": "−0.66%"
+    },
+    {
+     "cite": "Liang Z et al. Sports Med 2024;54:2557–70. DOI 10.1007/s40279-024-02057-6. PMID 38916824",
+     "year": 2024,
+     "pmid": "38916824",
+     "finding": "T2D, 85 RCTs; HIIT −0.78%, combined −0.54%, aerobic −0.42%"
+    },
+    {
+     "cite": "Zhao T et al. Br J Sports Med 2024;58:1452–60. DOI 10.1136/bjsports-2024-108127. PMID 39242178",
+     "year": 2024,
+     "pmid": "39242178",
+     "finding": "prediabetes, exercise −0.16%"
+    }
+   ],
+   "note": "The effect is smaller when HbA1c is already within the lab's range."
+  },
+  "vitamin_d_25oh": {
+   "change_check": {"rcv_99_9": "+43/−30%", "cvi_pct": "6.76", "cva_pct": "3.67", "sources": [{"pmid": "33525653", "year": 2021}, {"pmid": "37961767", "year": 2023}, {"pmid": "34542961", "year": 2021}], "confidence": "Medium"},
+   "what": "Vitamin D in the blood (25-hydroxy).",
+   "units": ["ng/mL", "nmol/L"],
+   "role": "gate",
+   "citations": [
+    {
+     "cite": "Lappe J et al. J Bone Miner Res 2008;23:741–9. PMID 18433305",
+     "year": 2008,
+     "pmid": "18433305",
+     "finding": "calcium and vitamin D cut stress fractures 20% (5,201 female Navy recruits)"
+    },
+    {
+     "cite": "Moraes BF et al. Am J Sports Med 2026;54:2854–63. PMID 42226402",
+     "year": 2026,
+     "pmid": "42226402",
+     "finding": "lower vitamin D (25-OH) in stress fractures, especially in men"
+    }
+   ],
+   "note": "Matters for bone stress only as impact volume rises; never for muscle or strength (Bislev, JBMR 2021, 54 RCTs; no benefit)."
+  },
+  "tsh": {
+   "what": "Thyroid-stimulating hormone.",
+   "units": ["mIU/L", "µIU/mL"],
+   "role": "gate",
+   "fallback_range": {"low": 0.45, "high": 4.5, "text": "0.45–4.5 mIU/L", "sources": ["Surks MI et al. JAMA 2004;291:228–38. PMID 14722150: subclinical disease is TSH 0.1–0.45 or 4.5–10.0 mIU/L", "Segna D et al. J Intern Med 2018;283:56–72. PMID 29034571: euthyroidism TSH 0.45–4.49 mIU/L", "Biondi B, Cappola AR, Cooper DS. JAMA 2019;322:153–60. PMID 31287527: the traditional upper limit is 4 to 5 mU/L"]},
+   "citations": [
+    {
+     "cite": "Pasquali R et al. ESE obesity work-up, Eur J Endocrinol 2020;182:G1–G32. PMID 31855556",
+     "year": 2020,
+     "pmid": "31855556",
+     "finding": "test thyroid in all patients with obesity"
+    },
+    {
+     "cite": "Garber JR et al. AACE/ATA, Thyroid 2012;22:1200–35. PMID 22954017",
+     "year": 2012,
+     "pmid": "22954017",
+     "finding": "TSH the best single screen"
+    }
+   ],
+   "note": "Outside the lab's range: refer to a doctor before blaming diet or training; not a target."
+  },
+  "ferritin": {
+   "change_check": {"rcv_99_9": "+96/−49%", "cvi_pct": "12.9", "cva_pct": "6.75", "sources": [{"pmid": "37961767", "year": 2023}, {"pmid": "27756543", "year": 2016}], "confidence": "Medium-low"},
+   "what": "The body's iron store.",
+   "units": ["ng/mL", "µg/L"],
+   "role": "gate",
+   "citations": [
+    {
+     "cite": "Burden RJ et al. Br J Sports Med 2015;49:1389–97. PMID 25361786",
+     "year": 2015,
+     "pmid": "25361786",
+     "finding": "iron in iron-deficient, non-anemic athletes raised ferritin and VO₂ max"
+    },
+    {
+     "cite": "Šmid AN et al. Sports Med 2024;54:1231–47. PMID 38407751",
+     "year": 2024,
+     "pmid": "38407751",
+     "finding": "oral iron raises ferritin, mainly when ≤ 12 µg/L"
+    }
+   ],
+   "note": "Never suggest iron unless ferritin is under the lab's range (overload risk); performance gain is modest (Houston, BMJ Open 2018; fatigue yes, VO₂ max no)."
+  },
+  "testosterone_total": {
+   "change_check": {"rcv_99_9": "+101/−50%", "cvi_pct": "14.35 (men 13.5–15.0)", "cva_pct": "4.5", "sources": [{"pmid": "36373220", "year": 2023}, {"pmid": "30922617", "year": 2019}], "confidence": "Medium"},
+   "what": "All the testosterone in your blood, bound and free.",
+   "units": ["ng/dL", "nmol/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Corona G et al. Eur J Endocrinol 2013;168:829–43. PMID 23482592",
+     "year": 2013,
+     "pmid": "23482592",
+     "finding": "weight loss raises total testosterone; the more lost, the larger the rise"
+    },
+    {
+     "cite": "Camacho EM et al. EMAS, Eur J Endocrinol 2013;168:445–55. PMID 23425925",
+     "year": 2013,
+     "pmid": "23425925",
+     "finding": "rises with weight lost, falls with weight gained"
+    },
+    {
+     "cite": "Ken-Dror G et al. Andrology 2024;12:297–315. DOI 10.1111/andr.13484. PMID 37345263",
+     "year": 2024,
+     "pmid": "37345263",
+     "finding": "44 studies (n=1,774); +2.5 nmol/L after diet weight loss, +7.2 after bariatric surgery; larger with higher BMI or lower baseline"
+    }
+   ],
+   "note": "Recorded only when a document has it (ESE 2020 advises against routine testing); morning, fasted; never \"treat\" one value. Weight loss raises it in men with excess fat; exercise alone does not (Potter NJ et al. J Strength Cond Res 2021;35:3521–8. PMID 35134000). Never promise training will raise it."
+  },
+  "egfr": {
+   "change_check": {"rcv_99_9": "+33/−25% (creatinine); +29/−23% (cystatin C)", "cvi_pct": "4.39 (creatinine); 3.30 (cystatin C)", "cva_pct": "2.6; 2.5", "sources": [{"pmid": "28720681", "year": 2017}, {"pmid": "36275823", "year": 2022}, {"pmid": "34554658", "year": 2021}, {"pmid": "31171528", "year": 2019}, {"pmid": "34506692", "year": 2022}, {"pmid": "22762315", "year": 2012}], "confidence": "Medium (creatinine); Medium-low (cystatin C)"},
+   "what": "Estimated kidney filtration, worked out by the lab from creatinine, cystatin C or both.",
+   "units": ["mL/min/1.73 m²"],
+   "role": "gate",
+   "citations": [
+    {
+     "cite": "KDIGO 2024 CKD guideline, Kidney Int 2024;105(4S):S117–S314. PMID 38490803",
+     "year": 2024,
+     "pmid": "38490803",
+     "finding": "0.8 g/kg/day in CKD G3–G5; avoid > 1.3 g/kg/day at risk"
+    },
+    {
+     "cite": "Devries MC et al. J Nutr 2018;148:1760–75. PMID 30383278",
+     "year": 2018,
+     "pmid": "30383278",
+     "finding": "high protein does not change GFR in healthy kidneys (28 RCTs)"
+    },
+    {
+     "cite": "Kamper AL, Strandgaard S. Annu Rev Nutr 2017;37:347–69. PMID 28637384",
+     "year": 2017,
+     "pmid": "28637384",
+     "finding": "screen before long-term high protein"
+    }
+   ],
+   "note": "Creatinine-based eGFR reads under the true value with large muscle mass, a high-protein diet or creatine (KDIGO 2024 Table 8); prefer eGFR-cystatin C when present."
+  },
+  "alt": {
+   "change_check": {"rcv_99_9": "+90/−47%", "cvi_pct": "12.4", "cva_pct": "6.1", "sources": [{"pmid": "28428356", "year": 2017}, {"pmid": "37525518", "year": 2023}], "confidence": "Medium"},
+   "what": "A liver enzyme.",
+   "units": ["U/L"],
+   "role": "outcome",
+   "citations": [
+    {
+     "cite": "Koutoukidis DA et al. JAMA Intern Med 2019;179:1262–71. PMID 31260026",
+     "year": 2019,
+     "pmid": "31260026",
+     "finding": "weight loss −9.8 U/L (22 RCTs)"
+    },
+    {
+     "cite": "Rinella ME et al. AASLD guidance, Hepatology 2023;77:1797–1835. PMID 36727674",
+     "year": 2023,
+     "pmid": "36727674",
+     "finding": "ALT upper limit 29–33 U/L in men; 3–5% weight loss improves steatosis"
+    }
+   ],
+   "note": "Tracks weight and diet, not training volume (exercise alone lowers liver fat but not ALT; Keating 2012); alcohol and hard training raise it."
+  },
+  "hemoglobin": {
+   "change_check": {"rcv_99_9": "+14/−12%", "cvi_pct": "2.70", "cva_pct": "0.73", "sources": [{"pmid": "29605821", "year": 2018}, {"pmid": "29303771", "year": 2018}], "confidence": "High"},
+   "what": "The oxygen carrier in red cells, from a complete blood count.",
+   "units": ["g/dL", "g/L"],
+   "role": "gate",
+   "fallback_range": {"low": 13.0, "text": "≥ 13.0 g/dL", "sources": ["WHO 2024 guideline on haemoglobin cutoffs: under 130 g/L in men aged 15–65 is anaemia", "Braat S et al. Lancet Haematol 2024;11:e253–64. PMID 38432242: fifth centile 134.9 g/L in men aged 18–65", "Beutler E, Waalen J. Blood 2006;107:1747–50. PMID 16189263: men's fifth percentiles 12.7–13.7 g/dL by age and ancestry"]},
+   "citations": [
+    {
+     "cite": "Otto JM et al. Extrem Physiol Med 2013;2:33. PMID 24280034",
+     "year": 2013,
+     "pmid": "24280034",
+     "finding": "VO₂ max ~1% per 3 g/L hemoglobin"
+    },
+    {
+     "cite": "Mairbäurl H. Front Physiol 2013;4:332. PMID 24273518",
+     "year": 2013,
+     "pmid": "24273518",
+     "finding": "training dilutes hemoglobin (\"sports anemia\")"
+    },
+    {
+     "cite": "Webb KL et al. PLoS One 2023;18:e0292835. DOI 10.1371/journal.pone.0292835. PMID 37824583",
+     "year": 2023,
+     "pmid": "37824583",
+     "finding": "384 studies; VO₂ max tracks hemoglobin concentration and mass (P < 0.001); a screen, not a target"
+    }
+   ],
+   "note": "Under the lab's range: pause intensity increases, check ferritin, see a doctor; small drops in trained people are often dilution. Weakest evidence of the set (narrative reviews)."
+  }
+ }
+}

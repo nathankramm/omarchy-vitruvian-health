@@ -1,0 +1,152 @@
+"""Shared test harness: the temp-folder guard, the engine runner, entry makers.
+
+Every test and engine run uses VITRUVIAN_HOME inside a temporary folder and
+PYTHONDONTWRITEBYTECODE=1. Importing this module fails the suite otherwise."""
+
+import itertools
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIXTURES = os.path.join(REPO, "tests", "fixtures")
+# tools/mutants.py points this at a mutated copy of the engine
+ENGINE_ROOT = os.environ.get("VITRUVIAN_ENGINE_ROOT", REPO)
+REAL_DATA = os.path.join(os.path.expanduser("~"), ".local", "share", "vitruvian")
+TEMP_ROOTS = ("/tmp", "/var/tmp", "/dev/shm")
+# the public repo is this one less what tools/release-leave-out.txt names (D203): a test that reads one
+# of those files runs here only
+DEV_REPO = os.path.exists(os.path.join(REPO, "tools", "release-leave-out.txt"))
+
+
+def guard_problem(env):
+    """None when env is safe for a test run, else why not."""
+    home = env.get("VITRUVIAN_HOME")
+    if not home:
+        return "VITRUVIAN_HOME is unset (run tests through tools/check.sh or set it to a temp folder)"
+    real = os.path.realpath(home)
+    if real == os.path.realpath(REAL_DATA) or real.startswith(os.path.realpath(REAL_DATA) + os.sep):
+        return "VITRUVIAN_HOME is the real data folder"
+    roots = {os.path.realpath(r) for r in TEMP_ROOTS}
+    roots.add(os.path.realpath(tempfile.gettempdir()))
+    if not any(real.startswith(r + os.sep) for r in roots):
+        return f"VITRUVIAN_HOME is not inside a temporary folder: {home}"
+    if env.get("PYTHONDONTWRITEBYTECODE") != "1":
+        return "PYTHONDONTWRITEBYTECODE is not 1"
+    return None
+
+
+_problem = guard_problem(os.environ)
+if _problem:
+    raise RuntimeError("test guard: " + _problem)
+
+sys.dont_write_bytecode = True
+# the suite's own temp root; each test makes its folders inside it
+os.makedirs(os.environ["VITRUVIAN_HOME"], mode=0o700, exist_ok=True)
+sys.path.insert(0, os.path.join(ENGINE_ROOT, "python"))
+
+
+def new_home():
+    """A fresh folder inside the suite's VITRUVIAN_HOME (not created as the data folder)."""
+    os.makedirs(os.environ["VITRUVIAN_HOME"], mode=0o700, exist_ok=True)
+    parent = tempfile.mkdtemp(prefix="case-", dir=os.environ["VITRUVIAN_HOME"])
+    return os.path.join(parent, "vitruvian")
+
+
+def answers(values, sites, day="2026-10-30"):
+    """The person's answers to a check-in's questions, each for exactly the reading it confirms: its site, readings as
+    typed, unit and day (round 42, B1). The day is run's own by default."""
+    return [{"site": s, "reading": values[s], "day": day} for s in sites]
+
+
+def run(home, *args, today="2026-10-30", env=None, check=True, raw=False):
+    """Runs bin/vitruvian; returns (json, returncode). The suites compare words, so a non-breaking
+    space reads as a space and a word joiner as nothing, unless `raw` (D183, D185: tests/test_keep_units.py)."""
+    full = dict(os.environ)
+    full.update(
+        {
+            "VITRUVIAN_HOME": home,
+            "VITRUVIAN_TODAY": today,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "TZ": "America/Chicago",
+            "LANG": "en_US.UTF-8",
+            "VITRUVIAN_AGENT_FILE": os.path.join(FIXTURES, "agent-claude"),
+            "VITRUVIAN_THEME_DIR": os.path.join(FIXTURES, "theme-dark"),
+            "VITRUVIAN_DOWNLOADS": os.path.join(FIXTURES, "downloads"),
+            "VITRUVIAN_DRY_LAUNCH": "1",
+        }
+    )
+    full.pop("LC_ALL", None)
+    full.pop("LC_MEASUREMENT", None)
+    full.pop("VITRUVIAN_NOW", None)
+    if env:
+        full.update(env)
+    proc = subprocess.run(
+        [os.path.join(ENGINE_ROOT, "bin", "vitruvian"), *args],
+        capture_output=True,
+        text=True,
+        env=full,
+        timeout=120,
+    )
+    try:
+        out = json.loads(proc.stdout if raw else proc.stdout.replace("\u00a0", " ").replace("\u2060", ""))
+    except ValueError:
+        raise AssertionError(f"not JSON: {proc.stdout!r} {proc.stderr!r}") from None
+    if check and proc.returncode not in (0, 1):
+        raise AssertionError(f"exit {proc.returncode}: {proc.stderr}")
+    return out, proc.returncode
+
+
+_ids = itertools.count(1)
+
+
+def after_plan(home, entries):
+    """The entries as recorded a minute after the newest accepted plan, as anything added after it is: the tab holds a
+    plan to the brief its record had then (plan_recheck)."""
+    import datetime as dt
+    import glob
+
+    stamps = []
+    for path in glob.glob(os.path.join(home, "plans", "*.json")):
+        with open(path, encoding="utf-8") as f:
+            stamps.append(json.load(f).get("accepted_at") or "")
+    if not stamps:
+        return list(entries)
+    later = (dt.datetime.fromisoformat(max(stamps)) + dt.timedelta(minutes=1)).isoformat(timespec="seconds")
+    return [{**e, "recorded": later} for e in entries]
+
+
+def entry(metric, value, date, source="checkin", unit=None, **kw):
+    units = {"height": "cm", "weight": "kg", "body_fat_pct": "%", "lean_mass": "kg"}
+    e = {
+        "id": f"01TEST{next(_ids):020d}",
+        "recorded": f"{str(date)[:10]}T08:00:00-05:00",
+        "metric": metric,
+        "value": value,
+        "unit": unit or units.get(metric, "cm"),
+        "date": str(date),
+        "source": source,
+        "doc": None,
+        "lab_range": None,
+        "supersedes": None,
+    }
+    e.update(kw)
+    return e
+
+
+def write_index(home, entries):
+    os.makedirs(home, mode=0o700, exist_ok=True)
+    os.chmod(home, 0o700)
+    path = os.path.join(home, "index.jsonl")
+    with open(path, "w", encoding="utf-8") as f:
+        for e in entries:
+            f.write(json.dumps(e, sort_keys=True) + "\n")
+    os.chmod(path, 0o600)
+
+
+def request_name(home):
+    """The name the record keeps for the last Add, beside request.json, which never holds it (round 37, R24-D2)."""
+    with open(os.path.join(home, "request-name.json"), encoding="utf-8") as f:
+        return json.load(f)["name"]

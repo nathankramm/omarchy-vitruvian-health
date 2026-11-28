@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# A stand-in for wl-copy 2.3.0 (round 30, M22): it reads the text, forks a child that keeps serving the clipboard with
+# its stdout and stderr still open, and exits 0 at once.
+cat > "$VITRUVIAN_CLIP_FILE"
+(sleep 20) &
+exit 0
