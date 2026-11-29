@@ -1,4 +1,11 @@
-# The card contract (schema 99)
+# The card contract (schema 100)
+
+Schema 100 (2026-11-29, round 50, D452; asked on r/whoop: a night is dated by the morning it ended in that night's own
+time zone, and after a trip nothing said which): `health.daily[].date` for a night's value, sleep from any export and
+WHOOP's resting heart rate and HRV, which WHOOP dates by the night's wake, ends with that night's zone when it isn't the
+computer's own on that day, "Oct 28 (UTC+9)" (UTC, UTC+9, UTC−5, UTC+5:30). A night in the computer's own zone, summer
+time or winter, and one imported before 0.1.2, show the date as before. The record's export, which copies the row,
+says it too. Each night's entry keeps the UTC offset of its wake as `zone` ("+09:00").
 
 Schema 99 (2026-11-27, round 46b: Records' "Your data" line broke the folder's path across two lines,
 "/home/u/.local/share/" then "vitruvian"): `records.folder` is the data folder as a person reads it, from "~" under the

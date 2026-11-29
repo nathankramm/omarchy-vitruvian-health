@@ -43,7 +43,7 @@ class LeftTest(unittest.TestCase):
 
         base = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
         old = folder(base, "vitruvian-export-old67890", verbs_export.LEFT_SECONDS + 60)
-        with mock.patch.object(tempfile, "tempdir", base), mock.patch.object(verbs_export, "LONG_TMP", 4096):
+        with mock.patch.object(tempfile, "tempdir", base), mock.patch.object(verbs_export, "BROWSER_TMP_MAX", 4096):
             made = verbs_export._scratch()
         self.assertFalse(os.path.exists(old))
         self.assertTrue(os.path.isdir(made) and made.startswith(base), made)

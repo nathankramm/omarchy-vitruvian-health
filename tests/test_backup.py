@@ -16,7 +16,7 @@ import zipfile
 from unittest import mock
 
 import helpers
-from vitruvian import backup
+from vitruvian import backup, store
 from vitruvian.store import Store
 
 SAMPLE = os.path.join(helpers.FIXTURES, "sample")
@@ -123,6 +123,28 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(os.path.dirname(done["before"]), os.path.dirname(path))
         helpers.run(home, "restore-backup", done["before"], "--confirm", "restore")
         self.assertEqual(files_of(home)["index.jsonl"], changed["index.jsonl"])
+
+    def test_the_window_is_given_the_sentence_and_the_path_apart(self):
+        """Round 50 (R49b-6): the window keeps the path whole on a line, so the answer gives it apart from its
+        sentence; together they are the text, word for word."""
+        home = a_record()
+        path = backed_up(home)
+        # the data folder under HOME, as a real one is: the path is said from "~"
+        under = {"HOME": os.path.dirname(home)}
+        done, _ = helpers.run(home, "restore-backup", path, "--confirm", "restore", env=under)
+        whole = done.get("whole") or {}
+        self.assertEqual(f"{whole.get('lead')} {whole.get('path')}", done["text"])
+        self.assertTrue(whole["lead"].endswith(". Your record before it is saved as"), whole)
+        # helpers.run reads a word joiner as nothing
+        shown = store.shown_path(helpers.engine_env(home, env=under), done["before"]).replace("\u2060", "")
+        self.assertEqual(whole["path"], shown + ".")
+        self.assertTrue(whole["path"].startswith("~/vitruvian/exports/Vitruvian backup before restore "), whole)
+
+    def test_with_no_record_before_there_is_no_path(self):
+        home = helpers.new_home()
+        path = backed_up(a_record())
+        done, _ = helpers.run(home, "restore-backup", path, "--confirm", "restore")
+        self.assertEqual((done["before"], done.get("whole", "absent")), ("", None), done)
 
     def test_nothing_to_back_up(self):
         got, code = helpers.run(helpers.new_home(), "backup")

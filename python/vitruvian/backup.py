@@ -547,9 +547,13 @@ def restore(ctx, path):
         text += " " + LEFT_OUT
     if dropped and before:
         text += " " + _not_restored(dropped)
+    whole = None
     if before:
-        text += f" Your record before it is saved as {store_mod.shown_path(ctx.env, before)}."
-    return {"ok": True, "text": text, "before": before}, ""
+        # the sentence and the path apart, so the window keeps the path whole on a line (round 50, R49b-6)
+        lead = text + " Your record before it is saved as"
+        whole = {"lead": lead, "path": store_mod.shown_path(ctx.env, before) + "."}
+        text = f"{whole['lead']} {whole['path']}"
+    return {"ok": True, "text": text, "before": before, "whole": whole}, ""
 
 
 def found(ctx):

@@ -3,6 +3,7 @@ suite: mutants never start a browser (tests/test_export.py uses a fake one). The
 pages; this checks the browser prints them as laid out: page 1 the whole summary on one Letter
 page under the plan's header, no page numbers (D195), a continued table at the top of its page."""
 
+import atexit
 import os
 import re
 import shutil
@@ -18,15 +19,29 @@ from scenarios import d
 from vitruvian import pdf_type, verbs_export
 
 
+def browser_env(**more):
+    """The environment of a browser a test runs itself: its TMPDIR a folder made where the engine makes its own scratch
+    folder, so Chromium's socket fits however long the suite's TMPDIR is (D451); under one past 62 characters every
+    real print test skipped, the browser judged unable to start. The folder goes when the test process ends."""
+    made = verbs_export._scratch()
+    os.rmdir(made)
+    folder = tempfile.mkdtemp(prefix="vt-", dir=os.path.dirname(made))
+    atexit.register(shutil.rmtree, folder, True)
+    return {**os.environ, "TMPDIR": folder, **more}
+
+
 def usable(found):
     """The browser, when it can start here. A CI runner whose kernel refuses Chromium its sandbox kills it before
     it reads a page, so these tests would have nothing to check; a dying pass runs again, as the engine runs it."""
     if not found:
         return None
+    env = browser_env()
     for _ in range(verbs_export.TRIES):
         with tempfile.TemporaryDirectory(dir=os.environ["VITRUVIAN_HOME"]) as work:
             argv = [found, *verbs_export.BROWSER_FLAGS, f"--user-data-dir={work}/profile", *verbs_export.MEASURE_FLAGS]
-            run = subprocess.run([*argv, "about:blank"], capture_output=True, timeout=90, stdin=subprocess.DEVNULL)
+            run = subprocess.run(
+                [*argv, "about:blank"], capture_output=True, timeout=90, stdin=subprocess.DEVNULL, env=env
+            )
         if run.returncode == 0:
             return found
     return None

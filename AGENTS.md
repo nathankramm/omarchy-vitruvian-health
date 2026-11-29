@@ -71,6 +71,7 @@ differs from the blueprint, they win.
 │                          # intake.py = the ready rows save themselves; the "Added n values" banner (D168)
 │                          # import_runs.py = each import run in Records, its Remove and Restore (D237)
 │                          # whoop.py = WHOOP's export, read natively: resting heart rate, HRV (RMSSD), sleep (D238)
+│                          # night_zone.py = a night's date says its time zone when it isn't the computer's (D452)
 │                          # unzip.py = any other zip, opened safely into a scratch folder, sorted for its job (D239)
 │                          # activity.py = the one status line for whatever runs, and its result (D241)
 │                          # failure.py = a failure's kind, its words and engine.log; a failed import's cause (D242)
@@ -143,6 +144,7 @@ differs from the blueprint, they win.
 ```bash
 tools/check.sh             # all of the below, in order (MUTANTS=0 skips the slow step; MUTANTS_SINCE=<commit> runs the changed files' mutants)
                            # with uv, the suite again on 3.12, the engine too, in C.UTF-8 and UTC, as CI runs it (D450)
+                           # with the shell, every layout module again at a short and a long data folder (D454)
 uvx ruff@0.16.6 check python/ tests/ tools/ && uvx ruff@0.16.6 format --check python/ tests/ tools/
 (cd tests && VITRUVIAN_HOME=$(mktemp -d)/home PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s . -t .)
 python3 -B tools/mutants.py [--since COMMIT] [NAME …]   # all, or only the mutants whose target file changed

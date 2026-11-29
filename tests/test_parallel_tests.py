@@ -118,7 +118,8 @@ class EnginePythonTest(unittest.TestCase):
 class WorkflowTest(unittest.TestCase):
     def test_ci_runs_it_with_room_and_a_short_tmpdir(self):
         """D446: one process outran CI's 20 minutes; the runner took 10 on 4 cores, so the limit leaves three times
-        that. Under $RUNNER_TEMP (24 characters) every PDF print's socket path was too long, so TMPDIR is /tmp."""
+        that. Under $RUNNER_TEMP (24 characters) every PDF print's socket path was too long until D451; TMPDIR is
+        /tmp."""
         with open(os.path.join(helpers.REPO, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             ci = f.read()
         job = ci.split("\n  python:\n", 1)[1].split("\n  mutants:\n", 1)[0]

@@ -211,7 +211,8 @@ VScroll {
                 return;
             }
             root.backups = null;
-            root.host.report("records", "backup", result.text, true);
+            // where the record before it went, its path whole on one line (round 50, R49b-6)
+            root.host.report("records", "backup", result.text, true, "", "", false, result.whole);
         });
     }
 

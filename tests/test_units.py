@@ -117,8 +117,14 @@ class ParseDateTest(unittest.TestCase):
         self.assertEqual(parse.date("14/10/2026", "metric", TODAY), (dt.date(2026, 10, 14), None))
         self.assertIsNone(parse.date("03/04/2026", "metric", TODAY)[0])
 
+    def test_one_real_day_reads_as_it_in_either_units(self):
+        """Round 50 (R49b-5): 14 is no month, so either way round the date is Oct 14, never held."""
+        for system in ("us", "metric"):
+            for text in ("10/14/2026", "14/10/2026"):
+                self.assertEqual(parse.date(text, system, TODAY), (dt.date(2026, 10, 14), None), (text, system))
+
     def test_held(self):
-        self.assertIn("read both ways", parse.date("14/10/2026", "us", TODAY)[1])
+        self.assertIn("read both ways", parse.date("03/04/2026", "us", TODAY)[1])
         self.assertIn("Two-digit year", parse.date("10/14/26", "us", TODAY)[1])
         self.assertIn("future", parse.date(LATER, "us", TODAY)[1])
         self.assertIn("Date unclear", parse.date("Oct 14", "us", TODAY)[1])

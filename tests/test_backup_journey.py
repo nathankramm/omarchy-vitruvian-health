@@ -3,6 +3,9 @@ zip went in one line beside it and opens nothing; Restore from a backup lists wh
 asks in place, Esc and No take the question back, Yes restores and says where the record before it went. The view
 keeps the layout rules (D194). Offscreen, through tools/journey-bench.sh, on the standard sample."""
 
+import os
+import shutil
+import tempfile
 import unittest
 
 from test_layout import RULES
@@ -77,6 +80,66 @@ class BackupJourneyTest(unittest.TestCase):
             for rule in RULES:
                 with self.subTest(tag=tag, rule=rule):
                     self.assertEqual(self.m.get(f"layout_{tag}_{rule}"), "0")
+
+
+# where the record before it went, painted whole: its own text and how many lines it takes
+SAID_PATH = """
+    function () {
+        var p = rig.byName("result-path");
+        rig.say("path_text", p ? p.text : "none");
+        rig.say("path_lines", p ? p.lineCount : "none");
+        rig.say("path_cut", p ? p.truncated : "none");
+        if (!p) return;
+        var tm = Qt.createQmlObject("import QtQuick; TextMetrics {}", rig);
+        tm.font = p.font;
+        tm.text = p.text;
+        rig.say("path_fits", tm.advanceWidth <= rig.byName("backup-result").textRoom);
+        tm.destroy();
+    },
+"""
+
+
+@unittest.skipUnless(HAS_SHELL, NEEDS)
+class ShortAndLongFolderTest(unittest.TestCase):
+    """Round 50 (R49b-6): with a short data folder, as a real ~/.local/share/vitruvian is, "Restored … saved as <path>"
+    split a path that fits a line; the suite's long TMPDIRs hid it. The journey runs here at both lengths, whatever
+    TMPDIR the suite has. Short: the backups in a folder as short as a real ~/Documents ("Your record before it is
+    saved as ~/Documents/Vitruvian backup before restore 2026-11-29.zip."), the bench's own folder under /tmp, as
+    round 49b found it. Long: the bench's folder, and the data folder and its backups in it, under a long TMPDIR of
+    ordinary names."""
+
+    @classmethod
+    def setUpClass(cls):
+        backups = tempfile.mkdtemp(prefix="v", dir="/tmp")
+        cls.addClassCleanup(shutil.rmtree, backups, True)
+        long = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), *["a-long-folder"] * 8)
+        os.makedirs(long)
+        cls.runs = {
+            name: journey(sample(), "records", STEPS + SAID_PATH, env=env)
+            for name, env in (
+                ("short", {"TMPDIR": "/tmp", "VITRUVIAN_BACKUP_DIR": backups}),
+                ("long", {"TMPDIR": long}),
+            )
+        }
+
+    def test_the_path_is_whole_on_one_line(self):
+        for name, m in self.runs.items():
+            with self.subTest(folder=name):
+                self.assertRegex(m["path_text"], r"/Vitruvian backup before restore \d{4}-\d{2}-\d{2}\.zip\.$")
+                self.assertEqual(m.get("path_lines"), "1", m)
+                self.assertTrue(m["restored"].endswith(" " + m["path_text"]), m)
+
+    def test_a_path_that_fits_is_never_cut_and_one_that_doesnt_is_cut_in_its_middle(self):
+        """Each folder as it was meant: the short path fits the line, the long one doesn't."""
+        self.assertEqual([self.runs[n].get("path_fits") for n in ("short", "long")], ["true", "false"], self.runs)
+        self.assertEqual([self.runs[n].get("path_cut") for n in ("short", "long")], ["false", "true"], self.runs)
+
+    def test_the_layout_rules_hold(self):
+        for name, m in self.runs.items():
+            for tag in ("records_found", "records_restored"):
+                for rule in RULES:
+                    with self.subTest(folder=name, tag=tag, rule=rule):
+                        self.assertEqual(m.get(f"layout_{tag}_{rule}"), "0", m.get("layout_issue"))
 
 
 if __name__ == "__main__":

@@ -494,14 +494,17 @@ class ProposalCheckTest(unittest.TestCase):
             home,
             rid,
             [
-                row(1, "ldl_c", "LDL", "104", "mg/dL", date="14/10/2026"),
+                row(1, "ldl_c", "LDL", "104", "mg/dL", date="03/04/2026"),
                 row(2, "ldl_c", "LDL", "104", "mg/dL", date="2026-10-14"),
+                row(3, "hdl_c", "HDL", "52", "mg/dL", date="14/10/2026"),
             ],
         )
         rows = by_row(check(home)[0])
         self.assertEqual(rows[1]["status"], "held")
         self.assertIn("read both ways", rows[1]["reason"])
         self.assertEqual(rows[2]["status"], "ok")
+        # round 50 (R49b-5): 14 is no month, so the date reads one way only, whatever Units says
+        self.assertEqual((rows[3]["status"], rows[3]["date"]), ("ok", "2026-10-14"))
 
     def test_agent_file_is_rechmodded(self):
         home, rid = start_add()

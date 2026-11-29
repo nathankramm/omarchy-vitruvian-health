@@ -85,24 +85,27 @@ def _named_month(s):
 
 def either_way(text, today=None):
     """((month, day), (day, month)) readings of a slash date that is a real day both ways and two different days, or
-    None: what the person is asked once for a document (round 35, G-1). By `today` a reading in the future is no
-    reading at all: a document can't be dated after the day it is read, and "Dec 1, 2026" was offered on Nov 20 (round
-    40, M2)."""
+    None: what the person is asked once for a document (round 35, G-1), and exactly the dates `date` holds as both ways.
+    By `today` a reading in the future is no reading at all: a document can't be dated after the day it is read, and
+    "Dec 1, 2026" was offered on Nov 20 (round 40, M2); two days still to come are no question either (round 50)."""
     m = SLASH_DATE.match(str(text or "").strip())
     if not m or len(m.group(3)) != 4:
         return None
     a, b, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
     mdy, dmy = _valid(y, a, b), _valid(y, b, a)
-    if today is not None and mdy and dmy and (mdy > today) != (dmy > today):
+    if not (mdy and dmy) or mdy == dmy:
         return None
-    return (mdy, dmy) if mdy and dmy and mdy != dmy else None
+    if today is not None and (mdy > today or dmy > today):
+        return None
+    return mdy, dmy
 
 
 def date(text, sysname, today, order=None):
-    """(date, None) or (None, reason). ISO first, then a month by name; else M/D/Y for US units, D/M/Y otherwise
-    (D12), or the order the person said the document writes (`order`, "mdy" or "dmy", round 35, G-1). Held: a
-    two-digit year, a reading that only works the other way round, one that works both ways as two different days
-    and no order said (round 25: never guessed from Units), a future date, anything else."""
+    """(date, None) or (None, reason). ISO first, then a month by name; else a slash date as the one real day it can be
+    by today, whatever Units says (14 is no month, so 10/14/2026 is Oct 14: round 50, R49b-5), or the order the person
+    said the document writes (`order`, "mdy" or "dmy", round 35, G-1). Held: a two-digit year, a date that is a real
+    day both ways as two different days and no order said, which Review asks about (`either_way`; round 25: never
+    guessed from Units), a future date, anything else."""
     if text is None or str(text).strip() == "":
         return None, "No date: add it with Fix."
     s = str(text).strip()
@@ -125,20 +128,14 @@ def date(text, sysname, today, order=None):
     if order in ORDERS:
         said = _valid(y, a, b) if order == "mdy" else _valid(y, b, a)
         return (None, DATE_UNCLEAR) if said is None else _not_future(said, today)
-    first, other = (a, b), (b, a)
-    if sysname != "us":
-        first, other = (b, a), (a, b)
-    d, flipped = _valid(y, *first), _valid(y, *other)
-    if d is None:
-        if flipped is not None:
-            return None, DAY_MONTH_UNCLEAR
+    real = [d for d in dict.fromkeys((_valid(y, a, b), _valid(y, b, a))) if d is not None]
+    if not real:
         return None, DATE_UNCLEAR
-    if flipped is not None and flipped != d:
-        # one way round is a day still to come, which no document is dated on: the other is the only reading (M2)
-        if (d > today) != (flipped > today):
-            return min(d, flipped), None
+    # no document is dated on a day still to come, so a reading after today is none (M2)
+    past = [d for d in real if d <= today]
+    if len(past) == 2:
         return None, DAY_MONTH_UNCLEAR
-    return _not_future(d, today)
+    return _not_future(past[0] if past else real[0], today)
 
 
 def _not_future(d, today):

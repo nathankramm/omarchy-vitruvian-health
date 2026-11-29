@@ -3,7 +3,7 @@
 import datetime as dt
 import math
 
-from . import dictionary, units
+from . import dictionary, night_zone, units
 from .clock import iso
 from .store import new_id
 
@@ -77,7 +77,8 @@ class Collector:
         self.resting = {}  # (day, source) → [values]
         self.hrv = {}  # (metric, day, source) → [values]
         self.steps = {}  # (day, source) → total
-        self.sleep = {}  # (day, source) → {"staged": minutes, "session": minutes}
+        self.sleep = {}  # (day, source) → {"staged": minutes, "session": minutes, "zone": {kind: offset}}
+        self.woke = {}  # (metric, day, source) → the offset of the wake that dated a night's value (WHOOP's cycles)
         self.sleep_records = {}  # source → [(start, end, kind)]: Apple's records, until close_sleep
         self.sleep_count = 0
         self.too_many = 0
@@ -123,17 +124,23 @@ class Collector:
         if self._room(self.steps, key):
             self.steps[key] = self.steps.get(key, 0) + count
 
-    def add_sleep(self, day, source, minutes, staged=True):
+    def add_sleep(self, day, source, minutes, staged=True, zone=None):
         """`staged`: asleep-stage minutes; otherwise a whole session (Apple's in bed), which
         counts only for a night with no stages (D140). A day's sleep is its longest session: a nap ending the same
-        day no longer joins the night, as WHOOP's naps are left out (round 33, A-5)."""
+        day no longer joins the night, as WHOOP's naps are left out (round 33, A-5). `zone`: the offset its wake was
+        dated in, kept for the session that counts (D452)."""
         if not self._room(self.sleep, (day, source)):
             return
-        night = self.sleep.setdefault((day, source), {"staged": None, "session": 0})
-        if staged:
-            night["staged"] = max(night["staged"] or 0, minutes)
-        else:
-            night["session"] = max(night["session"], minutes)
+        night = self.sleep.setdefault((day, source), {"staged": None, "session": 0, "zone": {}})
+        kind = "staged" if staged else "session"
+        if night[kind] is None or minutes > night[kind] or kind not in night["zone"]:
+            night["zone"][kind] = zone
+        night[kind] = max(night[kind] or 0, minutes)
+
+    def add_woke(self, metric, day, source, zone):
+        """The offset of the wake a night's value is dated by (WHOOP dates a cycle's values by its sleep's wake)."""
+        if zone is not None:
+            self.woke[(metric, day, source)] = zone
 
     def add_sleep_record(self, source, start, end, kind):
         """One sleep record: kind "asleep" (a stage), "in_bed" or "awake"; dated later, by its
@@ -162,7 +169,7 @@ class Collector:
                 staged = any(k == "asleep" for _s, _e, k in session)
                 kind = "asleep" if staged else "in_bed"
                 minutes = covered([(s, e) for s, e, k in session if k == kind]).total_seconds() / 60
-                self.add_sleep(end.date(), source, minutes, staged)
+                self.add_sleep(end.date(), source, minutes, staged, night_zone.kept(end))
 
 
 def covered(spans):
@@ -320,6 +327,16 @@ def night_sources(nights):
     return {day: max(rows, key=lambda r: (r[2], count[r[0]], r[1]))[0] for day, rows in by_day.items()}
 
 
+def night_zones(col):
+    """{(metric, day, source): offset}: the zone each night's value was dated in, for the night that counts (D452)."""
+    out = {(m, day.isoformat(), source): zone for (m, day, source), zone in col.woke.items()}
+    for (day, source), (_minutes, staged) in night_minutes(col.sleep).items():
+        zone = col.sleep[(day, source)]["zone"].get("staged" if staged else "session")
+        if zone is not None:
+            out[("sleep_total", day.isoformat(), source)] = zone
+    return out
+
+
 def _sleep(sleep, stats, unit_map, prefix):
     """Per night (by end date), from that night's own source (night_sources)."""
     nights = night_minutes(sleep)
@@ -372,10 +389,11 @@ def instant_key(key):
     return "|".join(parts)
 
 
-def to_entries(cands, existing_keys, now, stats, source, height_cm=None):
+def to_entries(cands, existing_keys, now, stats, source, height_cm=None, zones=None):
     """New entries for unseen keys; a changed value supersedes the old entry. An export's height never
     rewrites every ideal: one that differs is skipped and counted (M-10, Q18). A key is matched as written, then
-    by its instant; the key kept is the one the export wrote."""
+    by its instant; the key kept is the one the export wrote. `zones` (night_zones): a night's value keeps the offset
+    it was dated in (D452)."""
     by_instant = {instant_key(k): e for k, e in existing_keys.items()}
     out = []
     for key, metric, date, canonical, orig_value, orig_unit, source_name in cands:
@@ -413,6 +431,9 @@ def to_entries(cands, existing_keys, now, stats, source, height_cm=None):
                 "supersedes": old["id"] if old is not None else None,
             }
         )
+        zone = (zones or {}).get((metric, date, source_name))
+        if zone is not None:
+            out[-1]["zone"] = zone
         if old is None:
             stats.added += 1
         else:

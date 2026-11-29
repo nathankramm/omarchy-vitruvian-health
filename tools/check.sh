@@ -7,7 +7,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # Every test and engine run uses a temporary data folder and writes no bytecode
 # (tests/helpers.py refuses to run otherwise).
 scratch=$(mktemp -d -t vitruvian-check-XXXXXX)
-trap 'rm -rf "$scratch"' EXIT
+short=""
+trap 'rm -rf "$scratch" ${short:+"$short"}' EXIT
 export VITRUVIAN_HOME=$scratch/home PYTHONDONTWRITEBYTECODE=1
 
 step() { printf '\n== %s\n' "$*"; }
@@ -27,6 +28,22 @@ fi
 "${ruff[@]}" format --check python/ tests/ tools/
 step python tests
 (cd tests && /usr/bin/python3 -B -m unittest discover -s . -t .)
+if [[ -d qml ]] && command -v quickshell >/dev/null 2>&1; then
+  step layout at a short and a long data folder
+  # a path's length decides where it breaks, and the layout rules read paths as painted: the suite's own TMPDIR hid
+  # a short path split across two lines (round 49b, R49b-6), and CI has no shell to run these. So every module that
+  # measures the layout rules runs again with the bench's folder, and the data folder in it, under /tmp and under a
+  # long TMPDIR of ordinary names (round 50)
+  mapfile -t layout < <(grep -l 'rig.layout(' tests/test_*.py | xargs -n1 basename | sed 's/\.py$//')
+  short=$(mktemp -d /tmp/vitruvian-layout-XXXXXX)
+  long=$scratch/$(printf 'a-long-folder/%.0s' {1..8})
+  mkdir -p "$long"
+  for where in /tmp "$long"; do
+    echo "layout under $where"
+    home=$([[ $where == /tmp ]] && echo "$short" || echo "$long")/home
+    TMPDIR=$where VITRUVIAN_HOME=$home /usr/bin/python3 -B tools/parallel_tests.py --jobs 4 --timeout 3000 "${layout[@]}"
+  done
+fi
 if command -v uv >/dev/null 2>&1; then
   step python 3.12 tests
   # the oldest Python the engine runs on, the engine too, a process per module in GitHub's C.UTF-8 and UTC, as CI runs

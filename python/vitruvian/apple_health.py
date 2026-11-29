@@ -303,7 +303,7 @@ def entries(col, stats, existing_keys, now, height_cm=None):
     watch_days = {day for (_m, day, source) in col.hrv if source not in col.not_watch}
     col.hrv = {k: v for k, v in col.hrv.items() if k[2] not in col.not_watch or k[1] not in watch_days}
     cands = imports.candidates(col, stats, APPLE_UNITS)
-    return imports.to_entries(cands, existing_keys, now, stats, SOURCE, height_cm)
+    return imports.to_entries(cands, existing_keys, now, stats, SOURCE, height_cm, imports.night_zones(col))
 
 
 def held(col, new):

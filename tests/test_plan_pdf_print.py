@@ -19,7 +19,7 @@ import helpers
 import pdf_read
 import test_export
 import test_plan_pdf
-from test_export_pdf import BROWSER, squash
+from test_export_pdf import BROWSER, browser_env, squash
 from test_plan_pdf import card_plan, keep, sample_home, with_a_note
 from vitruvian import pdf_pages, pdf_type, plan_export, verbs_export
 
@@ -122,7 +122,7 @@ def measured_page(home):
     helpers.run(home, "plan-pdf", env=test_export.env(FAKE_BROWSER_DUMPS=measure))
     flags = [*verbs_export.BROWSER_FLAGS, f"--user-data-dir={os.path.join(folder, 'profile')}"]
     argv = [BROWSER, *flags, *verbs_export.MEASURE_FLAGS, "file://" + measure]
-    env = {**os.environ, **isolated()}
+    env = browser_env(**isolated())
     dom = subprocess.run(argv, capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL, env=env).stdout
     content = pdf_pages.read(dom)
     assert content, "the browser measured nothing"
@@ -139,7 +139,7 @@ def print_directly(page):
         f.write(page)
     flags = [*verbs_export.BROWSER_FLAGS, f"--user-data-dir={os.path.join(folder, 'profile')}"]
     argv = [BROWSER, *flags, f"--print-to-pdf={pdf}", "file://" + html_page]
-    env = {**os.environ, **isolated()}
+    env = browser_env(**isolated())
     subprocess.run(argv, capture_output=True, timeout=90, stdin=subprocess.DEVNULL, env=env, check=True)
     return pdf
 
@@ -285,7 +285,7 @@ class MeasureUnderLoadTest(unittest.TestCase):
         conf = os.path.join(folder, "fonts.conf")
         with open(conf, "w", encoding="utf-8") as f:
             f.write(verbs_export.NO_SYSTEM_FONTS)
-        env = {**os.environ, "FONTCONFIG_FILE": conf}
+        env = browser_env(FONTCONFIG_FILE=conf)
 
         def one(n):
             profile = f"--user-data-dir={os.path.join(folder, f'profile{n}')}"

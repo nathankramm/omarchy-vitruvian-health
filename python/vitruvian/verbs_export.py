@@ -98,10 +98,16 @@ def free_name(folder, day, ext, title=export.TITLE):
     return os.path.join(folder, name)
 
 
-# Chromium's singleton socket goes in its TMPDIR, and a socket's path holds at most 107 bytes: under a long TMPDIR every
-# print failed (round 29, review F5), so the browser's scratch folder, its TMPDIR too, sits under a short one
+# Chromium binds its singleton socket at <its TMPDIR>/org.chromium.Chromium.XXXXXX/SingletonSocket and refuses a path
+# of 108 bytes or more, sun_path's size (Chromium 158 prints with a TMPDIR of 62 characters and aborts at 63; Chrome's
+# com.google.Chrome.XXXXXX is shorter). The print's scratch folder is the browser's TMPDIR, so it is made where that
+# fits: under a TMPDIR too long for it every print failed (round 29, review F5; from 24 to 40 characters, D451)
+SOCKET_PATH_MAX = 107
+CHROMIUM_SOCKET = "/org.chromium.Chromium.XXXXXX/SingletonSocket"
+BROWSER_TMP_MAX = SOCKET_PATH_MAX - len(CHROMIUM_SOCKET)
 SHORT_BASES = ("/tmp", "/var/tmp")
-LONG_TMP = 40
+# the name tempfile.mkdtemp adds after a prefix
+MKDTEMP_NAME = 8
 
 
 SCRATCH_PREFIX = "vitruvian-export-"
@@ -110,11 +116,19 @@ LEFT_SECONDS = 4 * TRIES * PRINT_SECONDS
 
 
 def _scratch(store_path=""):
-    base = tempfile.gettempdir()
-    if len(base) > LONG_TMP:
-        base = next((b for b in SHORT_BASES if os.path.isdir(b) and os.access(b, os.W_OK)), base)
+    """The print's scratch folder: in TMPDIR when the browser's socket fits under it, else in the first short base
+    where it does; where none does, in TMPDIR, and the browser's refusal goes to engine.log."""
+    prefix = SCRATCH_PREFIX + folder_tag(store_path)
+    own = tempfile.gettempdir()
+    shorts = (b for b in SHORT_BASES if os.path.isdir(b) and os.access(b, os.W_OK))
+    base = next((b for b in (own, *shorts) if socket_fits(os.path.join(b, prefix))), own)
     sweep_left(base)
-    return tempfile.mkdtemp(prefix=SCRATCH_PREFIX + folder_tag(store_path), dir=base)
+    return tempfile.mkdtemp(prefix=prefix, dir=base)
+
+
+def socket_fits(prefix):
+    """Whether a scratch folder made with this path prefix leaves Chromium's socket path its bytes."""
+    return len(os.fsencode(prefix)) + MKDTEMP_NAME <= BROWSER_TMP_MAX
 
 
 def folder_tag(store_path):

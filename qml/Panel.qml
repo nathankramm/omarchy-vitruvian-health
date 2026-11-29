@@ -340,7 +340,8 @@ Item {
     }
 
     // what a control did, painted beside it (round 18); `view` and `slot` name the place
-    function report(view, slot, text, good, file, link, pick) {
+    // `whole`: the engine's {"lead", "path"} for a result that ends on a path, painted whole (VResult, round 50)
+    function report(view, slot, text, good, file, link, pick, whole) {
         root.result = {
             "view": view,
             "slot": slot,
@@ -348,7 +349,9 @@ Item {
             "good": good === true,
             "file": file || "",
             "link": link || (file ? "Open folder ›" : ""),
-            "pick": pick === true
+            "pick": pick === true,
+            "lead": whole && whole.lead ? whole.lead : "",
+            "path": whole && whole.path ? whole.path : ""
         };
     }
 

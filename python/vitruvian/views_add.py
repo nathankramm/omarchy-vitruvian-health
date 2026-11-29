@@ -12,6 +12,7 @@ from . import (
     ideal,
     intake,
     jobs,
+    night_zone,
     notes,
     proposal,
     retest,
@@ -70,9 +71,10 @@ ROW_METRICS = {"bp": ("bp_systolic", "bp_diastolic")}
 
 
 def newest_date(v, mids):
-    """The day of the row's newest reading, as Fitness and Labs date theirs (D166)."""
-    days = [day_of(e["date"]) for e in (v.record.current(m) for m in mids) if e]
-    return v.date(max(days))
+    """The day of the row's newest reading, as Fitness and Labs date theirs (D166); a night's says its time zone
+    when that isn't the computer's own on that day (D452)."""
+    newest = max((e for e in (v.record.current(m) for m in mids) if e), key=lambda e: day_of(e["date"]))
+    return night_zone.dated(v.date(day_of(newest["date"])), newest)
 
 
 def latest_text(v, row_id):

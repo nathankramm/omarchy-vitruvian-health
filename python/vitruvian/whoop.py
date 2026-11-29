@@ -14,7 +14,7 @@ import re
 import zipfile
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import imports, unzip
+from . import imports, night_zone, unzip
 
 NAME = "WHOOP"
 EXPORT = "a WHOOP export"
@@ -211,8 +211,9 @@ def _number(text):
         return None
 
 
-def _day(col, stats, row):
-    """The row's day: its sleep's wake, in its cycle's own zone; None (counted) without one or on the export day."""
+def _wake(col, stats, row):
+    """The row's sleep's wake, in its cycle's own zone: its day is the row's; None (counted) without one or on the
+    export day."""
     tz = zone(row.get(ZONE))
     if tz is None:
         stats.skip("no time zone")
@@ -224,20 +225,23 @@ def _day(col, stats, row):
     if col.on_export_day(wake.date()):
         stats.skip("export day")
         return None
-    return wake.date()
+    return wake
 
 
 def _cycle(col, stats, row):
     rhr, hrv = _number(row.get(RHR)), _number(row.get(HRV))
     if rhr is None and hrv is None:
         return
-    day = _day(col, stats, row)
-    if day is None:
+    wake = _wake(col, stats, row)
+    if wake is None:
         return
+    day, offset = wake.date(), night_zone.kept(wake)
     if rhr is not None:
         col.add_resting(day, DEVICE, rhr, "bpm")
+        col.add_woke("resting_hr", day, DEVICE, offset)
     if hrv is not None:
         col.add_hrv("hrv_rmssd", day, DEVICE, hrv, "ms")
+        col.add_woke("hrv_rmssd", day, DEVICE, offset)
 
 
 def _sleep(col, stats, row):
@@ -247,9 +251,9 @@ def _sleep(col, stats, row):
     minutes = _number(row.get(ASLEEP))
     if minutes is None:
         return
-    day = _day(col, stats, row)
-    if day is not None:
-        col.add_sleep(day, DEVICE, minutes, staged=True)
+    wake = _wake(col, stats, row)
+    if wake is not None:
+        col.add_sleep(wake.date(), DEVICE, minutes, True, night_zone.kept(wake))
 
 
 def export_day(found):
@@ -285,4 +289,4 @@ def parse(path, on_progress=None, store=None):
 def entries(col, stats, existing_keys, now, height_cm=None):
     """The index entries this export adds or supersedes."""
     cands = imports.candidates(col, stats, {}, PREFIX)
-    return imports.to_entries(cands, existing_keys, now, stats, SOURCE, height_cm)
+    return imports.to_entries(cands, existing_keys, now, stats, SOURCE, height_cm, imports.night_zones(col))

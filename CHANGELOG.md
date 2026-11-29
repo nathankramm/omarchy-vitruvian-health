@@ -2,6 +2,17 @@
 
 What changes for you, newest first.
 
+## 0.1.2 (2026-11-29)
+
+- Save PDF and Save plan as PDF work whatever your TMPDIR is. Before, a TMPDIR of 24 to 40 characters made every
+  print fail.
+- When a night you import ended in another time zone than this computer's, Health says which beside its date:
+  "Oct 28 (UTC+9)". WHOOP's resting heart rate and HRV say it too. Nights at home look as before.
+- A lab date that can be only one day, like 10/14/2026, is read as that day whatever your Units. Before, under metric
+  units it waited in Review with nothing to answer. A date that can be two days, like 03/04/2026, still asks once
+  which the document means.
+- After Restore from a backup, the line that says where your record before it went keeps the file's path on one line.
+
 ## 0.1.1 (2026-11-28)
 
 - "Your weight is down more than 5% in 6 months. Consider checking with your doctor." no longer shows over a cut your

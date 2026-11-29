@@ -6,8 +6,8 @@
 
 The modules are the ones `python3 -B -m unittest discover -s . -t .` finds in tests/ (test*.py; the folder has no
 packages). Each runs as `python3 -B -m unittest MODULE` in tests/, with a TMPDIR of its own right under this run's and
-its VITRUVIAN_HOME inside it, so no two share a data folder. Keep TMPDIR short (CI uses /tmp): a print puts Chromium's
-scratch folder in a TMPDIR of up to 40 characters, and its socket path, 85 characters more, must fit in 107 bytes.
+its VITRUVIAN_HOME inside it, so no two share a data folder. Any TMPDIR works: a print makes the browser's folder
+where Chromium's socket path fits in its 107 bytes (D451); CI uses /tmp.
 A failing module's output is printed whole; one still running after --timeout seconds is stopped, with every process
 it started, and fails. tests/durations.json orders the slowest first (--record rewrites it from this run). Exit 1 on
 any failure. Needs VITRUVIAN_HOME in a temp folder and PYTHONDONTWRITEBYTECODE=1, as the tests do.
@@ -160,9 +160,6 @@ def main(argv):
         sys.exit("parallel_tests: set VITRUVIAN_HOME to a temp folder and PYTHONDONTWRITEBYTECODE=1")
     os.makedirs(home, mode=0o700, exist_ok=True)
     names = args.names or modules()
-    # what each module's TMPDIR will be: from 23 to 40 characters, every PDF print's socket path is too long (D446)
-    if 22 < len(os.path.join(tempfile.gettempdir(), "v" + "x" * 8)) <= 40:
-        print(f"parallel_tests: TMPDIR {tempfile.gettempdir()} is too long for a PDF print: the PDF tests will fail")
     copy = None
     if args.engine_python:
         copy = tempfile.mkdtemp(prefix="v")

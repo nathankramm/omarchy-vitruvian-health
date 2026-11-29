@@ -59,7 +59,7 @@ class CardShapeTest(unittest.TestCase):
         card, _ = helpers.run(home, "card")
         for key in ("schema", "bar", "quick", "body", "checkin", "onboarding", "theme", "start_view", "units"):
             self.assertIn(key, card)
-        self.assertEqual(card["schema"], 99)
+        self.assertEqual(card["schema"], 100)
         self.assertEqual(card["start_view"], "body")
 
     def test_onboarding_without_height(self):

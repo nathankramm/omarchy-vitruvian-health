@@ -20,6 +20,12 @@ Row {
     property color attention: root.host ? root.host.attention : Commons.Color.urgent
     // the room the line leaves it
     property real room: Zoom.px(parent, Style.space(400))
+    // a result that ends on a path ("…saved as ~/Documents/Vitruvian/….zip."): the engine's sentence, then the path
+    // whole on one line after it or on the next, cut in its middle only where it alone is wider than the line, as
+    // Records' folder is (round 46b; round 50, R49b-6: a short path split across two lines)
+    readonly property string lead: root.mine ? root.mine.lead || "" : ""
+    readonly property string path: root.mine ? root.mine.path || "" : ""
+    readonly property real textRoom: root.room - (wayOn.visible ? dot.implicitWidth + wayOn.implicitWidth + 2 * root.spacing : 0)
 
     visible: root.text !== ""
     // one space either side of the dot, as every " · " (D173)
@@ -33,9 +39,31 @@ Row {
 
     VText {
         id: said
-        width: Math.min(implicitWidth, root.room - (link.visible ? dot.implicitWidth + link.implicitWidth + 2 * root.spacing : 0))
+        visible: root.path === ""
+        width: Math.min(implicitWidth, root.textRoom)
         text: root.text
         color: root.good ? Commons.Color.foreground : root.attention
+    }
+    Flow {
+        id: pathed
+        visible: root.path !== ""
+        width: Math.min(lead.implicitWidth + pathed.spacing + whole.implicitWidth, root.textRoom)
+        spacing: root.spacing
+        VText {
+            id: lead
+            width: Math.min(implicitWidth, pathed.width)
+            text: root.lead
+            color: said.color
+        }
+        VText {
+            id: whole
+            objectName: "result-path"
+            width: Math.min(implicitWidth, pathed.width)
+            text: root.path
+            color: said.color
+            wrapMode: Text.NoWrap
+            elide: Text.ElideMiddle
+        }
     }
     VText {
         id: dot
@@ -45,7 +73,8 @@ Row {
         Accessible.ignored: true
     }
     VLink {
-        id: link
+        id: wayOn
+        objectName: "result-link"
         visible: root.link !== ""
         text: root.link
         onClicked: root.host.followResult()

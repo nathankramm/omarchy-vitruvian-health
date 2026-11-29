@@ -333,7 +333,7 @@
   },
   "sleep_total": {
    "what": "Time asleep each night.",
-   "measure": "From a watch or ring worn overnight.",
+   "measure": "From a watch or ring worn overnight. A night counts on the morning you wake up, in the time zone you slept in; when that isn't this computer's, Health says which beside the date: \"Oct 28 (UTC+9)\". WHOOP dates its resting heart rate and HRV by that morning too.",
    "units": ["h", "min"],
    "citations": [
     {

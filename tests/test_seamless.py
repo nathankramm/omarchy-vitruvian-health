@@ -492,7 +492,7 @@ RESULT = """
             rig.say("notice", panel.notice);
             rig.say("result", rig.plainOf(r.children[0].text) + (r.link !== "" ? " · " + r.link : ""));
             rig.say("attention", String(r.children[0].color) === String(panel.attention));
-            if (r.link !== "") rig.clickItem(r.children[2]);
+            if (r.link !== "") rig.clickItem(rig.within(r, "result-link")[0]);
         }, 800,
 """
 

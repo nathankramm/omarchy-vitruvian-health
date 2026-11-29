@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 import helpers  # noqa: F401  (puts the engine on the path)
-from test_export_pdf import usable
+from test_export_pdf import browser_env, usable
 from vitruvian import verbs_export
 
 # a browser that can start here: as root Chromium refuses to run without its sandbox, which a print never turns off
@@ -29,7 +29,7 @@ def sent(flags):
     log = os.path.join(work, "net.json")
     argv = [BROWSER, *flags, f"--user-data-dir={work}/profile", f"--log-net-log={log}"]
     argv += ["--net-log-capture-mode=Everything", f"--print-to-pdf={work}/out.pdf", "file://" + page]
-    subprocess.run(argv, capture_output=True, timeout=90, stdin=subprocess.DEVNULL)
+    subprocess.run(argv, capture_output=True, timeout=90, stdin=subprocess.DEVNULL, env=browser_env())
     with open(log, encoding="utf-8") as f:
         raw = json.load(f)
     kinds = {v: k for k, v in raw["constants"]["logEventTypes"].items()}

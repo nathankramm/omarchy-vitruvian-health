@@ -14,7 +14,7 @@ import sqlite3
 import tempfile
 import zipfile
 
-from . import imports, unzip
+from . import imports, night_zone, unzip
 
 # On since D198: an export Health Connect made itself imported cleanly, which closed the D140 gate.
 # Add reaches the importer through it, and tools/release.sh reads this line.
@@ -373,10 +373,10 @@ def _sleep(tables, col, stats, apps):
             asleep_ms = imports.covered(spans) if spans else 0
         else:
             asleep_ms = end_ms - start_ms
-        col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, staged)
+        col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, staged, night_zone.kept(end))
 
 
 def entries(col, stats, existing_keys, now, height_cm=None):
     """The index entries this export adds or supersedes."""
     cands = imports.candidates(col, stats, {}, PREFIX)
-    return imports.to_entries(cands, existing_keys, now, stats, SOURCE, height_cm)
+    return imports.to_entries(cands, existing_keys, now, stats, SOURCE, height_cm, imports.night_zones(col))

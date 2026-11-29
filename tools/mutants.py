@@ -33,6 +33,10 @@ TESTS = os.path.join(ROOT, "tests")
 # the suites that compare the engine with tests/oracle_vitruvian.py (and the CSV), cheapest first:
 # a run stops at its first failed assertion, so the order is where the time goes
 ORACLE_SUITES = [
+    # round 50
+    "test_print_tmpdir",
+    "test_one_way_dates",
+    "test_night_zone",
     # round 46b
     "test_records_folder",
     # round 45
@@ -1975,8 +1979,8 @@ MUTANTS = [
     (
         "dates: both ways reads by Units",
         "python/vitruvian/parse.py",
-        "        return None, DAY_MONTH_UNCLEAR\n    return _not_future(d, today)",
-        "    return _not_future(d, today)",
+        "    if len(past) == 2:\n        return None, DAY_MONTH_UNCLEAR\n",
+        "",
     ),
     (
         "copy: the clipboard isn't told it's sensitive",
@@ -4474,8 +4478,8 @@ MUTANTS = [
     (
         "health connect: a session without stages counts as staged",
         "python/vitruvian/health_connect.py",
-        'col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, staged)',
-        'col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, True)',
+        'col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, staged, night_zone.kept(end))',
+        'col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, True, night_zone.kept(end))',
     ),
     # D143 a night counts on its wake day, as one session
     (
@@ -6335,8 +6339,8 @@ MUTANTS = [
     (
         "health: a daily row dates by its oldest reading",
         "python/vitruvian/views_add.py",
-        "    return v.date(max(days))",
-        "    return v.date(min(days))",
+        '    newest = max((e for e in (v.record.current(m) for m in mids) if e), key=lambda e: day_of(e["date"]))',
+        '    newest = min((e for e in (v.record.current(m) for m in mids) if e), key=lambda e: day_of(e["date"]))',
     ),
     (
         "health: blood pressure dates by systolic only",
@@ -9692,7 +9696,203 @@ MUTANTS = [
         "        if needle in _command_line(pid):\n            return True",
         "        if False:\n            return True",
     ),
-    ("print: a long TMPDIR kept", "python/vitruvian/verbs_export.py", "    if len(base) > LONG_TMP:", "    if False:"),
+    # round 50 (R49b-6): the restore's path apart from its sentence, for the window to keep it whole on a line
+    (
+        "restore: the window gets no path apart",
+        "python/vitruvian/backup.py",
+        '    return {"ok": True, "text": text, "before": before, "whole": whole}, ""',
+        '    return {"ok": True, "text": text, "before": before, "whole": None}, ""',
+    ),
+    (
+        "restore: the path loses its period",
+        "python/vitruvian/backup.py",
+        '        whole = {"lead": lead, "path": store_mod.shown_path(ctx.env, before) + "."}',
+        '        whole = {"lead": lead, "path": store_mod.shown_path(ctx.env, before)}',
+    ),
+    (
+        "restore: the path apart is not the one said",
+        "python/vitruvian/backup.py",
+        '        whole = {"lead": lead, "path": store_mod.shown_path(ctx.env, before) + "."}',
+        '        whole = {"lead": lead, "path": before + "."}',
+    ),
+    # round 50 (D452): a night's date says its time zone when that isn't the computer's
+    (
+        "zone: every night says its zone",
+        "python/vitruvian/night_zone.py",
+        '    return "" if offset in home_offsets(day) else said(offset)',
+        "    return said(offset)",
+    ),
+    (
+        "zone: the computer's offset read at noon only",
+        "python/vitruvian/night_zone.py",
+        "DAY_TIMES = (dt.time(0, 0), dt.time(12, 0), dt.time(23, 59))",
+        "DAY_TIMES = (dt.time(12, 0),)",
+    ),
+    ("zone: a hyphen for minus", "python/vitruvian/night_zone.py", 'MINUS = "\u2212"', 'MINUS = "-"'),
+    (
+        "zone: half hours dropped",
+        "python/vitruvian/night_zone.py",
+        '    return f"UTC{sign}{hours}" + (f":{rest:02d}" if rest else "")',
+        '    return f"UTC{sign}{hours}"',
+    ),
+    (
+        "zone: UTC said as UTC+0",
+        "python/vitruvian/night_zone.py",
+        '    if not offset:\n        return "UTC"\n',
+        "",
+    ),
+    (
+        "zone: a zone behind UTC kept ahead",
+        "python/vitruvian/night_zone.py",
+        '    sign = "-" if offset < dt.timedelta(0) else "+"',
+        '    sign = "+"',
+    ),
+    (
+        "zone: a kept offset behind UTC read ahead",
+        "python/vitruvian/night_zone.py",
+        '    return -offset if m.group(1) == "-" else offset',
+        "    return offset",
+    ),
+    (
+        "zone: an offset past UTC+14 read",
+        "python/vitruvian/night_zone.py",
+        "    if offset > WIDEST:\n        return None\n    return -offset",
+        "    return -offset",
+    ),
+    (
+        "zone: the last session's zone, not the night's",
+        "python/vitruvian/imports.py",
+        '        if night[kind] is None or minutes > night[kind] or kind not in night["zone"]:',
+        "        if True:",
+    ),
+    (
+        "zone: a staged night's zone read from its time in bed",
+        "python/vitruvian/imports.py",
+        '        zone = col.sleep[(day, source)]["zone"].get("staged" if staged else "session")',
+        '        zone = col.sleep[(day, source)]["zone"].get("session")',
+    ),
+    (
+        "zone: an entry keeps no zone",
+        "python/vitruvian/imports.py",
+        '        if zone is not None:\n            out[-1]["zone"] = zone\n',
+        "",
+    ),
+    (
+        "zone: Apple's night keeps no zone",
+        "python/vitruvian/imports.py",
+        "                self.add_sleep(end.date(), source, minutes, staged, night_zone.kept(end))",
+        "                self.add_sleep(end.date(), source, minutes, staged, None)",
+    ),
+    (
+        "zone: Health Connect's night keeps no zone",
+        "python/vitruvian/health_connect.py",
+        'col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, staged, night_zone.kept(end))',
+        'col.add_sleep(end.date(), apps.get(app, ""), asleep_ms / 60000, staged, None)',
+    ),
+    (
+        "zone: WHOOP's resting heart rate keeps no zone",
+        "python/vitruvian/whoop.py",
+        '        col.add_woke("resting_hr", day, DEVICE, offset)\n',
+        "",
+    ),
+    (
+        "zone: WHOOP's HRV keeps no zone",
+        "python/vitruvian/whoop.py",
+        '        col.add_woke("hrv_rmssd", day, DEVICE, offset)\n',
+        "",
+    ),
+    (
+        "zone: WHOOP's night keeps no zone",
+        "python/vitruvian/whoop.py",
+        "        col.add_sleep(wake.date(), DEVICE, minutes, True, night_zone.kept(wake))",
+        "        col.add_sleep(wake.date(), DEVICE, minutes, True, None)",
+    ),
+    (
+        "zone: Health never says it",
+        "python/vitruvian/views_add.py",
+        '    return night_zone.dated(v.date(day_of(newest["date"])), newest)',
+        '    return v.date(day_of(newest["date"]))',
+    ),
+    # round 50 (R49b-5): a slash date is the one real day it can be, and held only where Review asks which
+    (
+        "dates: a day-first date held under US units",
+        "python/vitruvian/parse.py",
+        "    if len(past) == 2:\n",
+        '    if len(past) == 2 or (sysname == "us" and _valid(y, a, b) is None):\n',
+    ),
+    (
+        "dates: a month-first date held under metric units",
+        "python/vitruvian/parse.py",
+        "    if len(past) == 2:\n",
+        '    if len(past) == 2 or (sysname != "us" and _valid(y, b, a) is None):\n',
+    ),
+    (
+        "dates: the same day both ways is two readings",
+        "python/vitruvian/parse.py",
+        "    real = [d for d in dict.fromkeys((_valid(y, a, b), _valid(y, b, a))) if d is not None]",
+        "    real = [d for d in (_valid(y, a, b), _valid(y, b, a)) if d is not None]",
+    ),
+    (
+        "dates: the same day both ways is asked",
+        "python/vitruvian/parse.py",
+        "    if not (mdy and dmy) or mdy == dmy:\n",
+        "    if not (mdy and dmy):\n",
+    ),
+    (
+        "dates: two days still to come are asked",
+        "python/vitruvian/parse.py",
+        "    if today is not None and (mdy > today or dmy > today):",
+        "    if today is not None and (mdy > today) != (dmy > today):",
+    ),
+    (
+        "dates: a date one way round only is a question",
+        "python/vitruvian/parse.py",
+        "    if not (mdy and dmy) or mdy == dmy:\n        return None\n",
+        "    if mdy == dmy:\n        return None\n",
+    ),
+    # round 50 (D451): the browser's folder leaves Chromium's socket its bytes at every TMPDIR length
+    (
+        "print: a TMPDIR too long for the socket kept",
+        "python/vitruvian/verbs_export.py",
+        "    base = next((b for b in (own, *shorts) if socket_fits(os.path.join(b, prefix))), own)",
+        "    base = own",
+    ),
+    (
+        "print: a short base before the person's own TMPDIR",
+        "python/vitruvian/verbs_export.py",
+        "for b in (own, *shorts) if socket_fits",
+        "for b in (*shorts, own) if socket_fits",
+    ),
+    (
+        "print: the socket's room counted in characters",
+        "python/vitruvian/verbs_export.py",
+        "    return len(os.fsencode(prefix)) + MKDTEMP_NAME <= BROWSER_TMP_MAX",
+        "    return len(prefix) + MKDTEMP_NAME <= BROWSER_TMP_MAX",
+    ),
+    (
+        "print: mkdtemp's own name not counted",
+        "python/vitruvian/verbs_export.py",
+        "    return len(os.fsencode(prefix)) + MKDTEMP_NAME <= BROWSER_TMP_MAX",
+        "    return len(os.fsencode(prefix)) <= BROWSER_TMP_MAX",
+    ),
+    (
+        "print: the longest folder that fits sent elsewhere",
+        "python/vitruvian/verbs_export.py",
+        "    return len(os.fsencode(prefix)) + MKDTEMP_NAME <= BROWSER_TMP_MAX",
+        "    return len(os.fsencode(prefix)) + MKDTEMP_NAME < BROWSER_TMP_MAX",
+    ),
+    (
+        "print: a socket path of 108 bytes",
+        "python/vitruvian/verbs_export.py",
+        "SOCKET_PATH_MAX = 107",
+        "SOCKET_PATH_MAX = 108",
+    ),
+    (
+        "print: room for Chrome's socket only",
+        "python/vitruvian/verbs_export.py",
+        'CHROMIUM_SOCKET = "/org.chromium.Chromium.XXXXXX/SingletonSocket"',
+        'CHROMIUM_SOCKET = "/com.google.Chrome.XXXXXX/SingletonSocket"',
+    ),
     ("print: the browser's TMPDIR inherited", "python/vitruvian/verbs_export.py", '        env["TMPDIR"] = work\n', ""),
     (
         "count: 8.500 is 8.5",
@@ -10884,8 +11084,8 @@ MUTANTS = [
     (
         "sleep: a nap joins the night",
         "python/vitruvian/imports.py",
-        '            night["staged"] = max(night["staged"] or 0, minutes)',
-        '            night["staged"] = (night["staged"] or 0) + minutes',
+        "        night[kind] = max(night[kind] or 0, minutes)",
+        "        night[kind] = (night[kind] or 0) + minutes",
     ),
     (
         "import: a cut zip is not an export",
@@ -12349,14 +12549,14 @@ MUTANTS = [
     (
         "m2: a day still to come is offered",
         "python/vitruvian/parse.py",
-        "    if today is not None and mdy and dmy and (mdy > today) != (dmy > today):\n        return None\n",
+        "    if today is not None and (mdy > today or dmy > today):\n        return None\n",
         "",
     ),
     (
         "m2: a date one way in the future is held",
         "python/vitruvian/parse.py",
-        "        if (d > today) != (flipped > today):\n            return min(d, flipped), None\n",
-        "",
+        "    past = [d for d in real if d <= today]",
+        "    past = real",
     ),
     (
         "m2: the chosen way round is forgotten",

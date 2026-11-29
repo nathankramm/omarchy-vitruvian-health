@@ -220,7 +220,9 @@ Vitruvian imports weight, height, waist, resting heart rate, HRV, blood pressure
 and sleep. A re-import adds only what is new. Apple Health keeps HRV as SDNN (an Apple Watch's); WHOOP's
 own export brings its HRV as RMSSD, and the two are never mixed. Apple Health files any app's HRV as SDNN, so a day
 another app wrote (WHOOP, Oura, Garmin, Polar…) waits in Review for one click, Confirm or Discard; a day the watch
-wrote keeps the watch's. An HRV more than 60 days old shows its date in the attention color. It never imports body fat or lean mass: a bathroom scale's bioimpedance reading
+wrote keeps the watch's. An HRV more than 60 days old shows its date in the attention color. A night counts on the
+morning you wake up, in the time zone you slept in; when that zone isn't this computer's, Health says which beside
+the night's date, as "Oct 28 (UTC+9)". It never imports body fat or lean mass: a bathroom scale's bioimpedance reading
 swings with hydration, too much for the gap to the ideal (see Body fat under Measuring guide).
 
 ### Health Connect export
@@ -259,7 +261,8 @@ Watch both report resting heart rate, WHOOP's counts.").
 
 The zip holds CSV files. It reads resting heart rate, HRV
 (RMSSD) and time asleep from `physiological_cycles.csv` and `sleeps.csv`, each day by the morning you wake up
-in that night's own time zone, and leaves out naps, workouts and journal answers.
+in that night's own time zone, and leaves out naps, workouts and journal answers. When a night's zone isn't this
+computer's, Health says which beside its date, as "Oct 28 (UTC+9)", on Sleep, Resting heart rate and HRV alike.
 
 ### Any other zip
 
@@ -269,7 +272,8 @@ it is refused. An export inside goes to its importer, and the documents beside i
 them on their own. Otherwise documents and data files go to your agent together; it reads data with code, sends
 only what Vitruvian tracks from the last 90 days, and marks what it is unsure of, which waits in Review. A date
 written as 11/05/2026 is a real day both ways round, so Review asks once which the document means; the rows it then
-reads right wait for you to confirm them, and nothing is saved until you do. A month by name ("Nov 5 2026") reads as
+reads right wait for you to confirm them, and nothing is saved until you do. A date that can be only one day
+(10/14/2026: 14 is no month) reads as that day, whatever Units says. A month by name ("Nov 5 2026") reads as
 itself. A file
 Vitruvian can't read (a HEIC photo, say) is named as not added, and a zip with nothing Vitruvian tracks says so. An
 iPhone's HEIC photos are named in the Downloads list too, with the way on: take the photo with Settings › Camera ›

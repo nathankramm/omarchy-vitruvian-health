@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **361** | **358** | **1** | **2** | **103** |
+| **363** | **362** | **1** | **0** | **103** |
 
 By round of first sighting:
 
@@ -32,7 +32,8 @@ By round of first sighting:
 | R42 | 6 | 6 | 0 | 0 |
 | R44 | 3 | 3 | 0 | 0 |
 | R49 (the owner, launch day) | 1 | 1 | 0 | 0 |
-| R49b own runs | 6 | 4 | 0 | 2 |
+| R49b own runs | 6 | 6 | 0 | 0 |
+| R50 (launch-day items) | 2 | 2 | 0 | 0 |
 
 ## How to read it
 
@@ -617,8 +618,17 @@ two more were found on the way and left open.
 | R49b-2 | A 3 MB tag imported on Python 3.12, refused on 3.14 | R49b (CI on 3.12) | class of R27-D7 | low | other | FIXED 008413e (test_any_python.py::LongTagTest): a finished tag's length is read from expat's own positions, whatever pieces 3.12's readline returns. | D448 |
 | R49b-3 | A test's engine ran in the runner's locale, C.UTF-8 on CI | R49b (CI on 3.12 and 3.13) | — | low | other | FIXED 282c9ed (test_lows29.py::test_the_window_confirms_whatever_the_runners_locale): `helpers.engine_env` is the one environment of every engine run. | D449 |
 | R49b-4 | Tests of a file the engine can't open fail as root | R49b (CI as root) | — | low | other | FIXED 61f870c (test_any_python.py::RootTest): each of the six skips as root, saying why; the print test asks whether Chromium can start, as the other print tests do. | D449 |
-| R49b-5 | A held date says "say which above"; nothing is asked | R49b (found on the way) | class of R30-M20 | low | other | OPEN: under metric units a date that reads only month first (10/14/2026) is held with "Day and month read both ways: say which above." and no question; Fix saves it. New words, outside this round's list: a v0.1.2 candidate. | D12, D230 |
-| R49b-6 | Records' "Restored" line splits a path that fits a line | R49b (found on the way) | class of R46b's path rule | low | other | OPEN: `test_backup_journey`'s layout rule `path` fails whenever the data folder's path is short (TMPDIR /tmp, as a real `~/.local/share/vitruvian` is), at 0eb658e too; the suite's long TMPDIRs hid it, and CI has no shell to run it. A window change, outside this round's list: a v0.1.2 candidate. | D194 |
+| R49b-5 | A held date says "say which above"; nothing is asked | R49b (found on the way) | class of R30-M20 | low | other | FIXED 0727394 (test_one_way_dates.py): a slash date that is one real day by today reads as it in either Units, and a date is held as both ways exactly when Review asks which; 10/14/2026 under metric and 14/10/2026 under US save. | D12, D230, D453 |
+| R49b-6 | Records' "Restored" line splits a path that fits a line | R49b (found on the way) | class of R46b's path rule | low | other | FIXED 09008ab and 82f0207 (test_backup_journey.py::ShortAndLongFolderTest, test_backup.py, tools/check.sh): restore-backup gives its sentence and path apart and the window keeps the path whole on a line, cut in its middle only past a line's width; tools/check.sh runs every layout module at a short and a long data folder. | D194, D454 |
+
+## Round 50: v0.1.2 (2026-11-29)
+
+Two items from launch day that no review raised: a print limit round 49 named and left, and a request from r/whoop.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R50-1 | Every PDF print fails under a TMPDIR of 24 to 40 characters | R49 (CI's timed runs, named in its report) | class of R27-F5 | low | other | FIXED c425902 and 01908ff (test_print_tmpdir.py, test_print_tmpdir_browser.py): the browser's folder is made where Chromium's socket fits, at every TMPDIR from 1 to 200 characters and unset; v0.1.1 failed at exactly 24 to 40. | D446, D451 |
+| R50-2 | A night's date never says the time zone it was read in | R50 (asked on r/whoop) | — | low | other | FIXED 3a0254e (test_night_zone.py): a night's entry keeps its wake's offset, and Health's date says the zone when it isn't the computer's that day, "Oct 28 (UTC+9)"; nights at home change nothing. | D452 |
 
 ## Unsure
 
