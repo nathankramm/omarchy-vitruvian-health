@@ -22,6 +22,7 @@ class FileTest(unittest.TestCase):
         self.assertTrue(card["failure"])
 
 
+@unittest.skipIf(helpers.AS_ROOT, helpers.PAST_MODES)
 class UnreadableTest(unittest.TestCase):
     """Round 38, F-5: a folder Vitruvian can't open opened first-run setup, as if the record were gone."""
 

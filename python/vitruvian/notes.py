@@ -137,11 +137,11 @@ def _weight_on(days, day):
     return days[max(before)] if before else None
 
 
-def weight_loss_note(record, today, excused=None):
-    """Weight down more than 5% in 6 months (§6.9; round 28, review #10). `excused`, (the day the current plan that puts
-    the waist first began, its deficit in kcal a day): of the loss since that day, only what the deficit explains is the
-    plan's (round 40, M17: any waist-first plan within six months silenced the line, under a later hold plan too, and
-    over a 30% loss in 80 days)."""
+def weight_loss_note(record, today, cuts=()):
+    """Weight down more than 5% in 6 months (§6.9; round 28, review #10). `cuts`, each (the first day of a plan that put
+    the waist first, the day it ended or today, its deficit in kcal a day): of the loss in its own days, only what its
+    deficit explains is the plan's (round 40, M17: any waist-first plan within six months silenced the line, under a
+    later hold plan too, and over a 30% loss in 80 days; round 49: every plan in force while the weight came off)."""
     shown = trends.weight_shown(record, today)
     days = trends.daily_weights(record)
     if shown is None or not days:
@@ -161,10 +161,22 @@ def weight_loss_note(record, today, excused=None):
     ref = max((w for w in shown_then if w), default=None)
     if not ref or ref <= 0:
         return False
-    loss = ref - shown["kg"]
-    if excused is not None:
-        since, kcal = excused
-        start = _weight_on(days, since)
-        planned = max(0.0, (start if start is not None else ref) - shown["kg"])
-        loss -= min(planned, explained_kg((today - since).days, kcal))
+    first = max(older) if older else min(within)
+    loss = ref - shown["kg"] - _planned_kg(days, cuts, first, today, shown["kg"], ref)
     return loss / ref > LOSS_SHARE
+
+
+def _planned_kg(days, cuts, first, today, now_kg, ref):
+    """What the plans in force explain of the loss since `first`, the window's first weight: over each plan's own days
+    in the window, what was lost then, never more than its deficit can take off in those days (round 49: a deficit's
+    days before the window explain nothing in it)."""
+    total = 0.0
+    for since, until, kcal in cuts:
+        start = max(since, first)
+        end = now_kg if until >= today else _weight_on(days, until)
+        if until <= start or end is None:
+            continue
+        begin = _weight_on(days, start)
+        lost = max(0.0, (begin if begin is not None else ref) - end)
+        total += min(lost, explained_kg((until - start).days, kcal))
+    return total

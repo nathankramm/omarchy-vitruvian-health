@@ -2,6 +2,21 @@
 
 What changes for you, newest first.
 
+## 0.1.1 (2026-11-28)
+
+- "Your weight is down more than 5% in 6 months. Consider checking with your doctor." no longer shows over a cut your
+  plan asked for. Each plan that put your waist first counts for the weight you lost while it was your plan, as far as
+  its calorie deficit explains it, even after a newer plan replaced it or a newer check stopped passing it. Weight
+  your plans don't explain still shows the line.
+- An Apple Health export zipped with an XML file locked with a password is now found and imported. Before, Add a
+  document said the whole zip was locked.
+- The README's new Sample data steps make a folder of made-up values, so you can try Vitruvian, or show a bug, without
+  your own record. The command refuses a folder that holds anything but a sample.
+- A GitHub issue now starts from a form, which says first that issues are public and asks you never to paste your own
+  data.
+- Omarchy's plugin menus describe Vitruvian as the repo does: "The perfect male body for your height, your
+  measurements against it, and a training plan your own AI agent writes from your record."
+
 ## 0.1.0 "Eloise" (2026-11-28)
 
 The first release.

@@ -96,37 +96,36 @@ def daily_doctor_lines(v):
     return [line] if line else []
 
 
-def _cutting(v):
-    """(the day the plan that puts the waist first began, its most deficit a day) while it is the plan in force, else
-    None. The 5% line is for weight lost unintentionally (Gaddey and Holder 2021; McMinn et al. 2011): a cut the plan
-    asked for is no such loss (round 35, M15), but only the current plan's, and only as far as its own deficit explains
-    (round 40, M17); a waist priority with no plan is no plan (round 38, M12)."""
-    from . import brief as brief_mod  # brief reads these lines, so it and the plan are imported here, not at the top
-    from . import plan, plan_recheck
-
-    plans = plan.accepted_plans(v.store)
-    if not plans or _RECHECKING:
-        return None
-    p = plans[-1]
-    if (p.get("focus") or [None])[0] != "waist" or plan_recheck.older(p):
-        return None
+def _first_day(p):
     try:
-        since = dt.date.fromisoformat(str(p.get("start_date")))
+        return dt.date.fromisoformat(str(p.get("start_date")))
     except ValueError:
         return None
-    memo = v.__dict__.setdefault("_planned_cuts", {})
-    key = (len(plans), p.get("start_date"), p.get("accepted_at"))
-    if key not in memo:
-        _RECHECKING.append(key)
-        try:
-            memo[key] = plan_recheck.verdict(v, p, plans[:-1])[0] != plan_recheck.FAIL
-        finally:
-            _RECHECKING.pop()
-    return (since, brief_mod.INTAKE_UNDER_KCAL) if memo[key] and since <= v.today else None
 
 
-# a re-check builds a brief, which reads these lines: inside it, no plan excuses the loss
-_RECHECKING = []
+def _cuts(v):
+    """Each stretch a plan that put the waist first was in force, as (its first day, the day the next plan began or
+    today, its most deficit a day). The 5% line is for weight lost unintentionally (Gaddey and Holder 2021; McMinn et
+    al. 2011): a cut a plan asked for is no such loss (round 35, M15), only over that plan's own days and only as far as
+    its own deficit explains (round 40, M17); a waist priority with no plan is no plan (round 38, M12). A plan counts
+    when its file carries plan-check's acceptance, never by passing today's check: a loss made under a plan a later
+    rule refuses, or under one a newer plan replaced, was still that plan's (round 49)."""
+    from . import brief as brief_mod  # brief reads these lines, so it and the plan are imported here, not at the top
+    from . import plan
+
+    plans = plan.accepted_plans(v.store)
+    out = []
+    for i, p in enumerate(plans):
+        after = plans[i + 1] if i + 1 < len(plans) else None
+        since = _first_day(p)
+        if since is None or since > v.today:
+            continue
+        if (p.get("focus") or [None])[0] != "waist" or not plan.carries_acceptance(p):
+            continue
+        # a later file with no readable day still ends the cut: its own day excuses nothing
+        until = v.today if after is None else (_first_day(after) or since)
+        out.append((since, min(until, v.today), brief_mod.INTAKE_UNDER_KCAL))
+    return out
 
 
 def health_lines(v, iso=False):
@@ -137,7 +136,7 @@ def health_lines(v, iso=False):
     out = [{"id": "high_blood_pressure", "text": high}] if high else []
     if notes.bp_note(v.record, v.today):
         out.append({"id": "blood_pressure", "text": notes.BP_NOTE})
-    if notes.weight_loss_note(v.record, v.today, _cutting(v)):
+    if notes.weight_loss_note(v.record, v.today, _cuts(v)):
         out.append({"id": "weight_loss", "text": notes.WEIGHT_NOTE})
     kidney = kidney_line(v, iso)
     if kidney and not _stopped(v, "egfr", iso):

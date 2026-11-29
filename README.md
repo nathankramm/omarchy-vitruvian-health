@@ -631,6 +631,18 @@ In the window, **Ctrl +** (or **Ctrl =**) and **Ctrl −** zoom it in steps of 1
 sets it back to 100%. The zoom is kept in Vitruvian's own settings (`preferences.json` in the data folder), so the
 window opens at it next time; the bar, its dropdown, the hover card and the PDFs keep their size.
 
+### Sample data
+
+To try Vitruvian, or to show a bug in an issue, without your own record, make a folder of made-up values:
+
+```bash
+python3 -B ~/.config/omarchy/plugins/io.github.nathankramm.vitruvian/tools/sample_fixture.py ~/vitruvian-sample
+```
+
+Then set **Data folder** to `~/vitruvian-sample` in the bar widget's settings. The window says SAMPLE DATA. Clear
+**Data folder** to go back to your own record, which the sample never touches, and delete the sample folder when you're
+done. The command refuses a folder that holds anything but a sample.
+
 ## Your data
 
 **Records** lists what was added under Lab reports, Imports, Typed notes and Other documents. Each

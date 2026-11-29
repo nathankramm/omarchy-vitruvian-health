@@ -6,6 +6,7 @@ import stat
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import helpers
 import scenarios
@@ -59,7 +60,7 @@ class OnlyTheWindowConfirmsTest(unittest.TestCase):
         write_proposal(self.home, self.rid, LIPIDS)
 
     def approve_under(self, marker):
-        env = dict(os.environ, VITRUVIAN_HOME=self.home, VITRUVIAN_TODAY="2026-10-30", PYTHONDONTWRITEBYTECODE="1")
+        env = helpers.engine_env(self.home)
         # bash stays the parent (the line goes on after it), carrying the marker as an argument as an agent's prompt is
         script = '"$0" approve "$1" 1 --via window; rc=$?; : done; exit $rc'
         proc = subprocess.run(["bash", "-c", script, BIN, self.rid, marker], capture_output=True, text=True, env=env)
@@ -73,7 +74,7 @@ class OnlyTheWindowConfirmsTest(unittest.TestCase):
     def test_no_way_round_it_from_the_agents_shell(self):
         """Round 35, D2-5: fix-row, then approve without --via, from the agent's own run, confirmed a held value."""
         marker = "Vitruvian request 01TESTREQUEST. Read the brief."
-        env = dict(os.environ, VITRUVIAN_HOME=self.home, VITRUVIAN_TODAY="2026-10-30", PYTHONDONTWRITEBYTECODE="1")
+        env = helpers.engine_env(self.home)
         for verb in (["approve", self.rid, "1"], ["fix-row", self.rid, "1", "104", "mg/dL"]):
             script = '"$0" "$@"; rc=$?; : done; exit $rc'
             proc = subprocess.run(["bash", "-c", script, BIN, *verb, marker], capture_output=True, text=True, env=env)
@@ -82,6 +83,12 @@ class OnlyTheWindowConfirmsTest(unittest.TestCase):
 
     def test_the_window_confirms(self):
         out, code = self.approve_under("quickshell")
+        self.assertEqual((code, out["ok"]), (0, True), out)
+
+    def test_the_window_confirms_whatever_the_runners_locale(self):
+        """Round 49b (D449): on GitHub's runner, C.UTF-8, the engine read 10/14/2026 day first and held the row."""
+        with mock.patch.dict(os.environ, {"LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TZ": "UTC"}):
+            out, code = self.approve_under("quickshell")
         self.assertEqual((code, out["ok"]), (0, True), out)
 
 

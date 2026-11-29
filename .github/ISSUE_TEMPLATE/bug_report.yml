@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Vitruvian doesn't work the way it should. Issues are public, so leave out your own data.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Anyone can read it, and it stays online. Never paste your health values, an export, a lab report or other document, anything from your record, or a screenshot of your own data.
+
+        Where you can, show the bug with sample data instead. The README's [Sample data](https://github.com/nathankramm/omarchy-vitruvian-health#sample-data) steps make a folder of made-up values and point Vitruvian at it.
+  - type: input
+    id: omarchy
+    attributes:
+      label: Omarchy version
+      description: "Run `omarchy version` in a terminal."
+    validations:
+      required: true
+  - type: input
+    id: vitruvian
+    attributes:
+      label: Vitruvian version
+      description: "Run `grep '\"version\"' ~/.config/omarchy/plugins/io.github.nathankramm.vitruvian/manifest.json` in a terminal."
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      description: Name the agent Vitruvian runs for you, such as Claude Code, and its version if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Say which tab or button, and what you saw. Leave out your values. Write "my waist," not the number.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: List each click and key in order, from opening Vitruvian. Say whether it also happens with sample data.
+      placeholder: |
+        1. Set Data folder to the sample folder.
+        2. Open Vitruvian and click …
+    validations:
+      required: true

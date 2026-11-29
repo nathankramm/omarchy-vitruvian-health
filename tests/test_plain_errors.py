@@ -22,6 +22,7 @@ class EngineFailureTest(unittest.TestCase):
         self.home = helpers.new_home()
         helpers.write_index(self.home, scenarios.mockup())
 
+    @unittest.skipIf(helpers.AS_ROOT, helpers.PAST_MODES)
     def test_a_record_it_cant_read(self):
         index = os.path.join(self.home, "index.jsonl")
         os.chmod(index, 0)
@@ -44,6 +45,7 @@ class EngineFailureTest(unittest.TestCase):
             self.assertIn("PermissionError", f.read())
         self.assertEqual(os.stat(log).st_mode & 0o777, 0o600)
 
+    @unittest.skipIf(helpers.AS_ROOT, helpers.PAST_MODES)
     def test_a_file_elsewhere_is_named_not_the_data_folder(self):
         """Round 28, review #28: an unreadable file in Downloads blamed the data folder."""
         locked = os.path.join(os.path.dirname(self.home), "locked.txt")

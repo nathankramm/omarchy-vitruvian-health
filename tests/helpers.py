@@ -16,6 +16,10 @@ FIXTURES = os.path.join(REPO, "tests", "fixtures")
 ENGINE_ROOT = os.environ.get("VITRUVIAN_ENGINE_ROOT", REPO)
 REAL_DATA = os.path.join(os.path.expanduser("~"), ".local", "share", "vitruvian")
 TEMP_ROOTS = ("/tmp", "/var/tmp", "/dev/shm")
+# root reads and writes past any file's mode, so a test of a file or folder the engine can't open has nothing to test
+# as root, as a container may run the suite; GitHub's runner is no root (round 49b, D449)
+AS_ROOT = os.geteuid() == 0
+PAST_MODES = "run as root, which reads and writes past any file's mode"
 # the public repo is this one less what tools/release-leave-out.txt names (D203): a test that reads one
 # of those files runs here only
 DEV_REPO = os.path.exists(os.path.join(REPO, "tools", "release-leave-out.txt"))
@@ -61,9 +65,10 @@ def answers(values, sites, day="2026-10-30"):
     return [{"site": s, "reading": values[s], "day": day} for s in sites]
 
 
-def run(home, *args, today="2026-10-30", env=None, check=True, raw=False):
-    """Runs bin/vitruvian; returns (json, returncode). The suites compare words, so a non-breaking
-    space reads as a space and a word joiner as nothing, unless `raw` (D183, D185: tests/test_keep_units.py)."""
+def engine_env(home, today="2026-10-30", env=None):
+    """What every engine run in the suite is given, whatever the machine running it has: a fixed day and zone, a US
+    locale (GitHub's runner is C.UTF-8, whose metric units read 10/14/2026 day first and hold it, D12), the fixtures'
+    agent, theme and Downloads, and a launch that only prints (round 49b, D449)."""
     full = dict(os.environ)
     full.update(
         {
@@ -83,11 +88,17 @@ def run(home, *args, today="2026-10-30", env=None, check=True, raw=False):
     full.pop("VITRUVIAN_NOW", None)
     if env:
         full.update(env)
+    return full
+
+
+def run(home, *args, today="2026-10-30", env=None, check=True, raw=False):
+    """Runs bin/vitruvian; returns (json, returncode). The suites compare words, so a non-breaking
+    space reads as a space and a word joiner as nothing, unless `raw` (D183, D185: tests/test_keep_units.py)."""
     proc = subprocess.run(
         [os.path.join(ENGINE_ROOT, "bin", "vitruvian"), *args],
         capture_output=True,
         text=True,
-        env=full,
+        env=engine_env(home, today, env),
         timeout=120,
     )
     try:

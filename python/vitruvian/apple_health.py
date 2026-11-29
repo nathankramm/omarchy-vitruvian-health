@@ -90,9 +90,10 @@ def _repaired(data):
 
 
 def fixed_lines(raw):
-    """(text, bytes read) a line at a time, each line at most PIECE bytes; a tag with two startDate attributes loses
-    the second (iOS 16). The repair stays inside one tag, and a tag cut at a piece's end waits for its rest, so a file
-    with no line breaks loses nothing (round 35, D1-9: every second record went)."""
+    """(text, bytes read) a line at a time, each line at most PIECE bytes (CPython 3.12's readline reads a few hundred
+    more); a tag with two startDate attributes loses the second (iOS 16). The repair stays inside one tag, and a tag cut
+    at a piece's end waits for its rest, so a file with no line breaks loses nothing (round 35, D1-9: every second
+    record went)."""
     carry = b""
     for line in iter(lambda: raw.readline(PIECE), b""):
         data, carry = carry + line, b""
@@ -114,10 +115,20 @@ def export_member(z):
     xmls = [n for n in dict.fromkeys(names) if n.lower().endswith(".xml") and not n.endswith("/")]
     # a few, read once each: a table naming one file 200,000 times held the drop question 36 s (round 40, D1-7)
     for name in sorted(xmls, key=lambda n: (posixpath.dirname(n) != FOLDER, n.count("/"), n))[:PROBED]:
-        with z.open(name) as f:
-            if OPENS in f.read(HEAD):
-                return name
+        if _opens_health_data(z, name):
+            return name
     return None
+
+
+def _opens_health_data(z, name):
+    """True when the file's first bytes open <HealthData. A file zipfile refuses is not the export, and the next name is
+    still read: an encrypted one is refused on every Python, and one name listed twice at one place ("Overlapped
+    entries") on CPython 3.12.3, Ubuntu 24.04's, where a later Python only warns (D448)."""
+    try:
+        with z.open(name) as f:
+            return OPENS in f.read(HEAD)
+    except unzip.ZIP_ERRORS:
+        return False
 
 
 def is_export(path):
@@ -238,19 +249,28 @@ def _parser(col, stats, read_to):
     parser = expat.ParserCreate()
     depth = [0]
 
-    def start(name, attrs):
+    def finished():
         read_to["seen"] = read_to["fed"]
+        opened = read_to.pop("opened", None)
+        # a tag ends where expat's next event begins (a tag that closes itself, at its own end), so how long it was is
+        # exact: how far the file was fed says it only to a piece, and a piece's size is the Python's own (D448)
+        if opened is not None and parser.CurrentByteIndex - opened > 2 * PIECE:
+            raise expat.ExpatError("a tag longer than two megabytes")
+
+    def start(name, attrs):
+        finished()
+        read_to["opened"] = parser.CurrentByteIndex
         read_to["tags"] += 1
         depth[0] += 1
         if depth[0] == 2:
             _child(name, attrs, col, stats)
 
     def end(_name):
-        read_to["seen"] = read_to["fed"]
+        finished()
         depth[0] -= 1
 
     def text(_data):
-        read_to["seen"] = read_to["fed"]
+        finished()
 
     def entity(*_declared):
         # Apple's own DTD declares elements and attributes only: an entity is a crafted file's way to grow a short

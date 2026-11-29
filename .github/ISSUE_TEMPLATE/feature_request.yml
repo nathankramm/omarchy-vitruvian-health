@@ -1,0 +1,24 @@
+name: Feature request
+description: Ask for something you'd like Vitruvian to do. Issues are public, so leave out your own data.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Anyone can read it, and it stays online. Never paste your health values, an export, a lab report or other document, anything from your record, or a screenshot of your own data.
+
+        If a picture helps, take it with sample data. The README's [Sample data](https://github.com/nathankramm/omarchy-vitruvian-health#sample-data) steps make a folder of made-up values and point Vitruvian at it.
+  - type: textarea
+    id: want
+    attributes:
+      label: What you'd like
+      description: Say what Vitruvian would do, and where in the window.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Say what it would help you do. Leave out your values.
+    validations:
+      required: true

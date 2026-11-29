@@ -130,7 +130,7 @@ class AskedOnceTest(unittest.TestCase):
         self.assertEqual((out["row"]["status"], out["row"]["date"]), ("ok", "2026-05-10"), out)
 
     def test_an_agent_cannot_answer_it(self):
-        env = dict(os.environ, VITRUVIAN_HOME=self.home, PYTHONDONTWRITEBYTECODE="1")
+        env = helpers.engine_env(self.home)
         script = '"$0" date-order "$1" mdy; rc=$?; : done; exit $rc'
         marker = "Vitruvian request 01TESTREQUEST. Read the document."
         proc = subprocess.run(["bash", "-c", script, BIN, self.rid, marker], capture_output=True, text=True, env=env)

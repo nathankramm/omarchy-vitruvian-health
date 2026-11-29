@@ -196,6 +196,7 @@ class IconOnlyBarTest(unittest.TestCase):
 class ThemeVerbTest(unittest.TestCase):
     """D68: the window's attention color does not depend on the card."""
 
+    @unittest.skipIf(helpers.AS_ROOT, helpers.PAST_MODES)
     def test_theme_answers_when_the_card_fails(self):
         import os
 

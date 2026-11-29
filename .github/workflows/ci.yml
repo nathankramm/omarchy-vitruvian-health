@@ -14,22 +14,33 @@ jobs:
   python:
     name: Python lint + format + tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # in one process the suite outran the old 20-minute limit; a process per module, one per core, took 10 minutes on
+    # 4 cores (D446), and the limit leaves more than three times that
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # the oldest Python the engine runs on and the newest: a suite only on 3.14 passed what 3.12 failed (D450)
+        python: ["3.12", "3.x"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Install ruff
         run: pip install "ruff==0.16.6"
       - name: Lint
         run: ruff check python/ tests/ tools/
       - name: Format check
         run: ruff format --check python/ tests/ tools/
-      - name: Unit tests (engine, oracle); the data folder is a temp folder
+      # TMPDIR is /tmp: under $RUNNER_TEMP a PDF print's Chromium socket path is past its 107 bytes (D446)
+      # bin/vitruvian runs the engine on /usr/bin/python3, Ubuntu's own 3.12; on the newest, the engine runs on it too
+      - name: Unit tests (engine, oracle), a process per module; every data folder is a temp folder
         run: |
-          export TMPDIR="$RUNNER_TEMP" VITRUVIAN_HOME="$RUNNER_TEMP/vitruvian-home" PYTHONDONTWRITEBYTECODE=1
-          cd tests && python3 -B -m unittest discover -s . -t .
+          export TMPDIR=/tmp VITRUVIAN_HOME=/tmp/vitruvian-home PYTHONDONTWRITEBYTECODE=1
+          engine=()
+          [[ "${{ matrix.python }}" == 3.12 ]] || engine=(--engine-python "$(command -v python3)")
+          python3 -B tools/parallel_tests.py --jobs "$(nproc)" "${engine[@]}"
 
   # Every engine mutant must fail the oracle. Only by hand: a full run takes about 2 hours on 16 cores, past
   # this job's limit, so tools/check.sh runs it before a release instead.

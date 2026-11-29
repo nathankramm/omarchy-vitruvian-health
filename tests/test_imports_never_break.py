@@ -66,7 +66,7 @@ class NoNewlinesTest(unittest.TestCase):
             "print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)\n"
         )
         bin_path = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
-        env = {**os.environ, "VITRUVIAN_HOME": home, "VITRUVIAN_TODAY": "2026-10-30"}
+        env = helpers.engine_env(home)
         run = subprocess.run(
             [sys.executable, "-c", probe, bin_path, "import-apple-health", path],
             capture_output=True,

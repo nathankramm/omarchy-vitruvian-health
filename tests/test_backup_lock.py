@@ -20,7 +20,7 @@ class LockTest(unittest.TestCase):
         home = a_record()
         fd = os.open(os.path.join(home, ".lock"), os.O_RDWR | os.O_CREAT, 0o600)
         fcntl.flock(fd, fcntl.LOCK_EX)
-        env = dict(os.environ, VITRUVIAN_HOME=home, VITRUVIAN_TODAY="2026-10-30")
+        env = helpers.engine_env(home)
         engine = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
         proc = subprocess.Popen([engine, "backup"], env=env, stdout=subprocess.PIPE, text=True)
         time.sleep(1.0)

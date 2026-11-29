@@ -108,9 +108,11 @@ differs from the blueprint, they win.
 ├── tests/                 # unittest + oracle + scenarios + fixtures
 ├── tools/check.sh         # every suite and linter, in order
 ├── tools/mutants.py       # every engine-math mutant must fail the oracle; tools/first_failure.py stops each at its first failed assertion
-├── tools/release.sh       # stages the runtime files; commits and tags locally, never pushes
-├── tools/release-snapshot.sh  # the public repo: one clean commit of a dev commit, less tools/release-leave-out.txt,
-│                          # refused on any hit of the privacy sweep in tools/release-sweep.txt (D203); none of it ships
+├── tools/release.sh       # every release: the public tree on the public history, trailers, tags; never pushes (D445)
+├── tools/release-snapshot.sh  # the public tree: a dev commit less tools/release-leave-out.txt, refused on any hit
+│                          # of the privacy sweep in tools/release-sweep.txt (D203); --tree for release.sh; none of it ships
+├── tools/release-history.txt  # the public releases made before the trailers (v0.1.0), by commit and tree (D445)
+├── tools/parallel_tests.py  # the unit suite, each module in its own process, as CI runs it (D446); the engine on any Python (D450)
 ├── tools/lint-imports.sh  # qmllint's import folder
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
@@ -140,14 +142,17 @@ differs from the blueprint, they win.
 
 ```bash
 tools/check.sh             # all of the below, in order (MUTANTS=0 skips the slow step; MUTANTS_SINCE=<commit> runs the changed files' mutants)
+                           # with uv, the suite again on 3.12, the engine too, in C.UTF-8 and UTC, as CI runs it (D450)
 uvx ruff@0.16.6 check python/ tests/ tools/ && uvx ruff@0.16.6 format --check python/ tests/ tools/
 (cd tests && VITRUVIAN_HOME=$(mktemp -d)/home PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s . -t .)
 python3 -B tools/mutants.py [--since COMMIT] [NAME …]   # all, or only the mutants whose target file changed
 /usr/lib/qt6/bin/qmllint -I "$(tools/lint-imports.sh)" qml/*.qml qml/views/*.qml   # MaxWarnings=0
 for f in qml/*.qml qml/views/*.qml; do /usr/lib/qt6/bin/qmlformat "$f" | cmp -s - "$f" || echo "needs formatting: $f"; done
 omarchy plugin validate .
+python3 -B tools/parallel_tests.py [--jobs N] [--engine-python PY]  # the suite as CI runs it: a process per module, N at a time (D446); the engine on PY, not /usr/bin/python3 (D450)
 tools/release.sh --dry-run # lists exactly the runtime files
-tools/release-snapshot.sh COMMIT OUTDIR [--on PUBLIC]  # the public repo as one commit, after the privacy sweep (D203); --on: a later release on the last (D317)
+tools/release.sh [--stage] PUBLIC                  # a release on PUBLIC, a clone of the public repo; local only (D445)
+tools/release-snapshot.sh COMMIT OUTDIR | --tree TREEISH OUTDIR  # the public tree, after the privacy sweep (D203)
 python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit] [--cut]   # a synthetic sample folder dated today (D54, D194)
 tools/render.sh VIEW DATA OUT.png [units]          # one window view, offscreen, nothing installed (D26)
 tools/scroll-bench.sh VIEW DATA                     # px per notch and swipe, frame time, offscreen (D148)
@@ -232,15 +237,17 @@ new rule.
 
 Two repos, forward only (§2, §13): this dev tree (`omarchy-vitruvian-health-dev`,
 private, with its full history) and the public repo (`omarchy-vitruvian-health`).
-The public repo starts as `tools/release-snapshot.sh COMMIT OUTDIR`: one commit of
-this tree with no history, less what `tools/release-leave-out.txt` names (each line
+The public tree is this tree less what `tools/release-leave-out.txt` names (each line
 with its reason), made only when the privacy sweep in `tools/release-sweep.txt` finds
-nothing (D203). Every later release is made `--on` a clone of the public repo, so its one new
-commit sits on the last and `omarchy plugin update`, a fast-forward, takes it (D317). The leave-out
-list, the sweep, `docs/decisions.md` and the release tools stay here, so a `D<n>` tag in the public
-repo names a decision recorded here.
-`tools/release.sh --dry-run` lists the runtime files, which a fresh install needs and
-nothing else. Nothing here pushes.
+nothing (D203). v0.1.0 began the public repo as one commit of it (`tools/release-snapshot.sh
+COMMIT OUTDIR`). Every later release is `tools/release.sh PUBLIC` on a clone of the public repo:
+it refuses unless that clone holds exactly what the last release left (the Public-Tree trailer of
+its HEAD, or for v0.1.0 the commit and tree `tools/release-history.txt` records), puts the new public
+tree in its place, commits it on the last with Dev-Commit, Dev-Tree and Public-Tree trailers, so
+`omarchy plugin update`, a fast-forward, takes it (D317), and tags v<version> in both repos (D445).
+The leave-out list, the sweep, the history, `docs/decisions.md` and the release tools stay here, so a
+`D<n>` tag in the public repo names a decision recorded here.
+`tools/release.sh --dry-run` lists the runtime files, which every install loads. Nothing here pushes.
 
 ## Definition of done
 

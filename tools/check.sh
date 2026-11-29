@@ -27,6 +27,16 @@ fi
 "${ruff[@]}" format --check python/ tests/ tools/
 step python tests
 (cd tests && /usr/bin/python3 -B -m unittest discover -s . -t .)
+if command -v uv >/dev/null 2>&1; then
+  step python 3.12 tests
+  # the oldest Python the engine runs on, the engine too, a process per module in GitHub's C.UTF-8 and UTC, as CI runs
+  # it: a check only on this machine's 3.14 and locale passed what CI failed (round 49b, D450). uv keeps the 3.12 it
+  # fetches the first time in its own folder; nothing is installed. Here the shell's own tests run too, a layout module
+  # 15 minutes, so a module has 50, never CI's 15
+  py312=$(cd "$scratch" && uv run --python 3.12 --no-project python3 -c 'import sys; print(sys.executable)')
+  env -u LC_ALL -u LC_MEASUREMENT LANG=C.UTF-8 TZ=UTC \
+    "$py312" -B tools/parallel_tests.py --jobs 4 --slowest 5 --timeout 3000 --engine-python "$py312"
+fi
 if [[ ${MUTANTS:-1} != 0 && -f tools/mutants.py ]]; then
   step mutants
   /usr/bin/python3 -B tools/mutants.py ${MUTANTS_SINCE:+--since "$MUTANTS_SINCE"}

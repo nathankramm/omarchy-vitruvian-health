@@ -656,6 +656,9 @@ def dump(path, obj):
 def write(out, today, review, estimate=False, many=False, audit=False, cut=False):
     if os.path.realpath(out) == os.path.realpath(REAL_DATA):
         raise SystemExit("sample_fixture: refusing to write the real data folder")
+    # the README's Sample data steps run this from an install: a record moved elsewhere is refused too (round 49)
+    if os.path.isdir(out) and os.listdir(out) and not os.path.exists(os.path.join(out, "SAMPLE")):
+        raise SystemExit(f"sample_fixture: {out} is not empty and is not a sample: name a new folder")
     w = Writer(today, made_at(today))
     if audit:
         return write_audit(out, w)

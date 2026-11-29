@@ -209,6 +209,24 @@ class SampleTest(unittest.TestCase):
             sample_fixture.REAL_DATA = old
         self.assertFalse(os.path.exists(target))
 
+    def test_refuses_a_record_that_is_no_sample(self):
+        """Round 49: the README's Sample data steps run this from an install, so a folder holding a record moved out
+        of the default place is refused whole, as the real folder is; a sample folder is made again over itself."""
+        moved = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "moved-record")
+        os.makedirs(moved)
+        with open(os.path.join(moved, "index.jsonl"), "w", encoding="utf-8") as f:
+            f.write('{"id": "kept"}\n')
+        run = subprocess.run([sys.executable, "-B", TOOL, moved], capture_output=True, text=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("not a sample", run.stderr)
+        self.assertEqual(os.listdir(moved), ["index.jsonl"])
+        with open(os.path.join(moved, "index.jsonl"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), '{"id": "kept"}\n')
+        again = regenerate("sample")
+        run = subprocess.run([sys.executable, "-B", TOOL, again, "--today", "2026-10-30"], capture_output=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue(os.path.isfile(os.path.join(again, "SAMPLE")))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1418,8 +1418,8 @@ MUTANTS = [
     (
         "5% line: a waist priority with no plan hides it",
         "python/vitruvian/views_add.py",
-        "    plans = plan.accepted_plans(v.store)\n    if not plans or _RECHECKING:\n        return None\n",
-        "    plans = plan.accepted_plans(v.store)\n    if not plans or _RECHECKING:\n        return (v.today, 10**9)\n",
+        "    plans = plan.accepted_plans(v.store)\n    out = []\n",
+        "    plans = plan.accepted_plans(v.store)\n    out = [(v.today - dt.timedelta(days=400), v.today, 10**9)]\n",
     ),
     # round 39: the plan file's own lines, every plan checked again, a backup's waiting Add whole
     (
@@ -2695,8 +2695,8 @@ MUTANTS = [
     (
         "notes: loss note in a cut too",
         "python/vitruvian/notes.py",
-        "    if excused is not None:\n        since, kcal = excused",
-        "    if False:\n        since, kcal = excused",
+        '    loss = ref - shown["kg"] - _planned_kg(days, cuts, first, today, shown["kg"], ref)',
+        '    loss = ref - shown["kg"]',
     ),
     # D121 the plan brief
     (
@@ -5182,8 +5182,8 @@ MUTANTS = [
     (
         "daily: the doctor line is hidden",
         "python/vitruvian/views_add.py",
-        "    return [line] if line else []\n\n\ndef _cutting",
-        "    return []\n\n\ndef _cutting",
+        "    return [line] if line else []\n\n\ndef _first_day",
+        "    return []\n\n\ndef _first_day",
     ),
     (
         "daily: plan-check lets steps through",
@@ -6166,14 +6166,21 @@ MUTANTS = [
     (
         "apple: an export only by its English name",
         "python/vitruvian/apple_health.py",
-        "            if OPENS in f.read(HEAD):",
-        "            if False:",
+        "            return OPENS in f.read(HEAD)",
+        "            return False",
     ),
     (
         "apple: any XML there is an export",
         "python/vitruvian/apple_health.py",
-        "            if OPENS in f.read(HEAD):",
-        "            if True:",
+        "            return OPENS in f.read(HEAD)",
+        "            return True",
+    ),
+    # round 49b (D448): a file zipfile refuses at open is passed over
+    (
+        "apple: a file zipfile refuses stops the search",
+        "python/vitruvian/apple_health.py",
+        "            return OPENS in f.read(HEAD)\n    except unzip.ZIP_ERRORS:\n        return False",
+        "            return OPENS in f.read(HEAD)\n    except ():\n        return False",
     ),
     (
         "apple: a line of any length",
@@ -9169,8 +9176,8 @@ MUTANTS = [
     (
         "weight loss: a hold hides the line",
         "python/vitruvian/views_add.py",
-        '    if (p.get("focus") or [None])[0] != "waist" or plan_recheck.older(p):\n        return None\n',
-        "    if plan_recheck.older(p):\n        return None\n",
+        '        if (p.get("focus") or [None])[0] != "waist" or not plan.carries_acceptance(p):\n',
+        "        if not plan.carries_acceptance(p):\n",
     ),
     (
         "apple: an export at the root goes to the agent",
@@ -11225,8 +11232,8 @@ MUTANTS = [
     (
         "notes: a finished cut raises the line",
         "python/vitruvian/views_add.py",
-        "    return (since, brief_mod.INTAKE_UNDER_KCAL) if memo[key] and since <= v.today else None",
-        "    return None",
+        "        out.append((since, min(until, v.today), brief_mod.INTAKE_UNDER_KCAL))",
+        "        out.append((since, since, brief_mod.INTAKE_UNDER_KCAL))",
     ),
     # round 36: a plate in the food line
     (
@@ -11438,6 +11445,19 @@ MUTANTS = [
         "python/vitruvian/apple_health.py",
         '                if read_to["fed"] - read_to["seen"] > 2 * PIECE:',
         "                if False:",
+    ),
+    # round 49b (D448): a finished tag's length, exact whatever pieces the Python reads
+    (
+        "apple: a finished tag's length unread",
+        "python/vitruvian/apple_health.py",
+        "        if opened is not None and parser.CurrentByteIndex - opened > 2 * PIECE:",
+        "        if False:",
+    ),
+    (
+        "apple: a tag's length runs on past its end",
+        "python/vitruvian/apple_health.py",
+        '        opened = read_to.pop("opened", None)',
+        '        opened = read_to.get("opened")',
     ),
     (
         "zip: an entry named dot stops add",
@@ -12124,8 +12144,33 @@ MUTANTS = [
     (
         "planned cut: a file in plans/ counts as a plan he was given",
         "python/vitruvian/views_add.py",
-        "            memo[key] = plan_recheck.verdict(v, p, plans[:-1])[0] != plan_recheck.FAIL",
-        "            memo[key] = True",
+        '        if (p.get("focus") or [None])[0] != "waist" or not plan.carries_acceptance(p):',
+        '        if (p.get("focus") or [None])[0] != "waist":',
+    ),
+    # round 49: every plan in force while the weight came off, by its acceptance, never today's check
+    (
+        "planned cut: an agent's plan.json with a day added counts",
+        "python/vitruvian/plan.py",
+        '    if accepted_instant(p) is None or not isinstance(p.get("brief_id"), str) or not p["brief_id"]:',
+        '    if not isinstance(p.get("brief_id"), str) or not p["brief_id"]:',
+    ),
+    (
+        "planned cut: only the current plan excuses",
+        "python/vitruvian/views_add.py",
+        "    for i, p in enumerate(plans):\n",
+        "    for i, p in list(enumerate(plans))[-1:]:\n",
+    ),
+    (
+        "planned cut: a later plan doesn't end the cut",
+        "python/vitruvian/views_add.py",
+        "        until = v.today if after is None else (_first_day(after) or since)",
+        "        until = v.today",
+    ),
+    (
+        "planned cut: a deficit's days before the window explain loss in it",
+        "python/vitruvian/notes.py",
+        "        start = max(since, first)",
+        "        start = since",
     ),
     (
         "h1: a leave that saved nothing names nothing",
@@ -12348,8 +12393,8 @@ MUTANTS = [
     (
         "m17: a plan excuses any loss",
         "python/vitruvian/notes.py",
-        "        loss -= min(planned, explained_kg((today - since).days, kcal))",
-        "        loss -= planned",
+        "        total += min(lost, explained_kg((until - start).days, kcal))",
+        "        total += lost",
     ),
     (
         "a-3: one weigh-in is the reference",

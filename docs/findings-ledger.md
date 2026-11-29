@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **354** | **353** | **1** | **0** | **103** |
+| **361** | **358** | **1** | **2** | **103** |
 
 By round of first sighting:
 
@@ -31,6 +31,8 @@ By round of first sighting:
 | R40 | 21 | 21 | 0 | 0 |
 | R42 | 6 | 6 | 0 | 0 |
 | R44 | 3 | 3 | 0 | 0 |
+| R49 (the owner, launch day) | 1 | 1 | 0 | 0 |
+| R49b own runs | 6 | 4 | 0 | 2 |
 
 ## How to read it
 
@@ -594,6 +596,29 @@ New rows from round 44's second focused release check (one fresh reviewer and th
 | R44-F5 | A correction after a partial check-in save is dropped on leave | R44 | class of R40-B-5 (its fix, 3c5cc5d) | medium | record | FIXED cf77db1 (test_partial_save_correction.py, test_checkin_property.py): a site counts as saved only for its exact reading (round 45). | D437 |
 | R44-F6 | Add saves a row whose own label contradicts its metric | R44 | — | medium | record | FIXED ce1399c (test_label_names_round44.py): a label naming another metric, an untracked test or a goal waits in Review (round 45). | D436 |
 | R44-F7 | A waiting reading fixed on a later day takes the later day | R44 | class of R38-B-2 | low | record | FIXED 356ed09 (test_fixed_later_round44.py, test_kept_draft_day.py): a fixed reading keeps its day, and the window says it (schema 98, round 45). | D438 |
+
+## Round 49: the owner's report on launch day (2026-11-28)
+
+The owner's own record showed a false 5% line the day v0.1.0 went public; round 49 fixed it (D444) for v0.1.1.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R49-1 | The 5% line over a cut the plan in force asked for | R49 (owner, live) | class of R35-M15, R40-M17 (D372's re-check) | medium | other | FIXED 82c44a3 (test_planned_cut.py::NewerCheckTest): each accepted plan that put the waist first excuses the loss over its own days, up to its deficit, whatever a newer check says of it. | D444 |
+
+## Round 49b: v0.1.1 on Python 3.12 before it was pushed (2026-11-28)
+
+The public tree's CI command, run on Python 3.12 in a container, failed what round 49's run on 3.14 passed; round 49b
+reproduced each here (uv's 3.12.3 and 3.12.16, C.UTF-8, a user namespace as root) and fixed it before v0.1.1 went out;
+two more were found on the way and left open.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R49b-1 | A file zipfile refuses at open hides the Apple Health export | R49b (CI on 3.12) | — | low | other | FIXED 240cdc3 (test_any_python.py::RefusedMemberTest): each name is read on its own and one zipfile refuses is passed over; Add said "locked with a password" before. | D448 |
+| R49b-2 | A 3 MB tag imported on Python 3.12, refused on 3.14 | R49b (CI on 3.12) | class of R27-D7 | low | other | FIXED 008413e (test_any_python.py::LongTagTest): a finished tag's length is read from expat's own positions, whatever pieces 3.12's readline returns. | D448 |
+| R49b-3 | A test's engine ran in the runner's locale, C.UTF-8 on CI | R49b (CI on 3.12 and 3.13) | — | low | other | FIXED 282c9ed (test_lows29.py::test_the_window_confirms_whatever_the_runners_locale): `helpers.engine_env` is the one environment of every engine run. | D449 |
+| R49b-4 | Tests of a file the engine can't open fail as root | R49b (CI as root) | — | low | other | FIXED 61f870c (test_any_python.py::RootTest): each of the six skips as root, saying why; the print test asks whether Chromium can start, as the other print tests do. | D449 |
+| R49b-5 | A held date says "say which above"; nothing is asked | R49b (found on the way) | class of R30-M20 | low | other | OPEN: under metric units a date that reads only month first (10/14/2026) is held with "Day and month read both ways: say which above." and no question; Fix saves it. New words, outside this round's list: a v0.1.2 candidate. | D12, D230 |
+| R49b-6 | Records' "Restored" line splits a path that fits a line | R49b (found on the way) | class of R46b's path rule | low | other | OPEN: `test_backup_journey`'s layout rule `path` fails whenever the data folder's path is short (TMPDIR /tmp, as a real `~/.local/share/vitruvian` is), at 0eb658e too; the suite's long TMPDIRs hid it, and CI has no shell to run it. A window change, outside this round's list: a v0.1.2 candidate. | D194 |
 
 ## Unsure
 
