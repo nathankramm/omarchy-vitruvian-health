@@ -161,3 +161,43 @@ def request_name(home):
     """The name the record keeps for the last Add, beside request.json, which never holds it (round 37, R24-D2)."""
     with open(os.path.join(home, "request-name.json"), encoding="utf-8") as f:
         return json.load(f)["name"]
+
+
+def wait_for(test, timeout=120):
+    """True once `test()` is, False after `timeout` seconds of asking: a wait on what the test needs, never a count of
+    polls, which a busy machine's slower start outruns (round 52)."""
+    import time
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if test():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def carries(pid, marker):
+    """Whether process `pid`'s command line holds `marker` (bytes) yet: until its exec, a child's is its parent's."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return marker in f.read()
+    except OSError:
+        return False
+
+
+def waiting_on_lock(path, timeout=120):
+    """True once some process waits for the flock on `path` (a "->" line of /proc/locks naming its inode), False
+    after `timeout` seconds: a test proves a run waits for the lock by seeing it wait, never by a guess at how long
+    it takes to get there on a busy machine (round 52)."""
+    import time
+
+    inode = os.stat(path).st_ino
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with open("/proc/locks", encoding="ascii") as f:
+            for line in f:
+                fields = line.split()
+                if "->" in fields and fields[fields.index("->") + 1] == "FLOCK" and fields[-3].endswith(f":{inode}"):
+                    return True
+        time.sleep(0.01)
+    return False

@@ -190,9 +190,10 @@ class ExportTest(unittest.TestCase):
     def test_the_pdf_colors_the_old_dates_and_only_those(self):
         text = self.page()
         self.assertEqual(len(re.findall(r'<td class="dim old">', text)), 2)
-        self.assertIn('<td class="dim old">Sep 25, 2025</td>', text)
-        self.assertIn('<td class="dim old">Apr 13</td>', text)
-        self.assertIn('<td class="dim">Oct 20</td>', text)
+        # a month keeps its day on a line (D459)
+        self.assertIn('<td class="dim old"><span class="whole">Sep 25,</span> 2025</td>', text)
+        self.assertIn('<td class="dim old"><span class="whole">Apr 13</span></td>', text)
+        self.assertIn('<td class="dim"><span class="whole">Oct 20</span></td>', text)
 
     def test_the_pdfs_palette_holds_the_color(self):
         self.assertRegex(self.page(), r"\.old \{[^}]*color:")

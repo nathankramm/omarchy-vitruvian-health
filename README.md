@@ -1,6 +1,7 @@
-# Vitruvian
-
-<img src="preview.png" width="320" alt="Vitruvian: the ideal man in the circle and the square">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.png">
+<img src="docs/readme/hero-light.png" width="840" alt="Vitruvian. Da Vinci drew the ideal man in 1490. Vitruvian measures you against yours. An Omarchy plugin, free and open source.">
+</picture>
 
 Vitruvian puts the numbers from your wearable exports, your lab reports and your DEXA scan beside your own tape
 measurements, in one index on your own computer, and measures you against the perfect male body for your height.
@@ -643,9 +644,10 @@ To try Vitruvian, or to show a bug in an issue, without your own record, make a 
 python3 -B ~/.config/omarchy/plugins/io.github.nathankramm.vitruvian/tools/sample_fixture.py ~/vitruvian-sample
 ```
 
-Then set **Data folder** to `~/vitruvian-sample` in the bar widget's settings. The window says SAMPLE DATA. Clear
-**Data folder** to go back to your own record, which the sample never touches, and delete the sample folder when you're
-done. The command refuses a folder that holds anything but a sample.
+Then set **Data folder** to `~/vitruvian-sample` in the bar widget's settings. The window says SAMPLE DATA, and **Add a
+document** lists the sample's own made-up `export.zip` and two documents in place of your Downloads, so you can try an
+import too. Clear **Data folder** to go back to your own record, which the sample never touches, and delete the sample
+folder when you're done. The command refuses a folder that holds anything but a sample.
 
 ## Your data
 

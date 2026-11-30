@@ -122,10 +122,11 @@ def measured_page(home):
     helpers.run(home, "plan-pdf", env=test_export.env(FAKE_BROWSER_DUMPS=measure))
     flags = [*verbs_export.BROWSER_FLAGS, f"--user-data-dir={os.path.join(folder, 'profile')}"]
     argv = [BROWSER, *flags, *verbs_export.MEASURE_FLAGS, "file://" + measure]
-    env = browser_env(**isolated())
-    dom = subprocess.run(argv, capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL, env=env).stdout
-    content = pdf_pages.read(dom)
-    assert content, "the browser measured nothing"
+    # a pass the browser itself dies in runs again, as the engine runs it (verbs_export._run): on a busy machine the
+    # first pass came back empty (round 52, CI's shard on 4 CPUs)
+    done = verbs_export._run(argv, browser_env(**isolated()))
+    content = pdf_pages.read(done.stdout)
+    assert content, f"the browser measured nothing: exit {done.returncode}, {done.stderr[-600:]}"
     out = helpers.run(home, "plan-pdf", env=test_export.env(FAKE_BROWSER_HEIGHT=str(content)))[0]
     with open(out["pdf"], encoding="utf-8") as f:
         return f.read(), content
@@ -139,8 +140,8 @@ def print_directly(page):
         f.write(page)
     flags = [*verbs_export.BROWSER_FLAGS, f"--user-data-dir={os.path.join(folder, 'profile')}"]
     argv = [BROWSER, *flags, f"--print-to-pdf={pdf}", "file://" + html_page]
-    env = browser_env(**isolated())
-    subprocess.run(argv, capture_output=True, timeout=90, stdin=subprocess.DEVNULL, env=env, check=True)
+    done = verbs_export._run(argv, browser_env(**isolated()))
+    assert done.returncode == 0, f"the browser printed nothing: exit {done.returncode}, {done.stderr[-600:]}"
     return pdf
 
 

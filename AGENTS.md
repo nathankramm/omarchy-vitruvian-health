@@ -82,6 +82,7 @@ differs from the blueprint, they win.
 │                          # plan_export.py = Save plan as PDF: the plan that passed on one narrow page, as a business hands it (D182, D195, D199)
 │                          # pdf_pages.py = the plan PDF's first pass: the content's height, so the plan prints on one page (D188, D199)
 │                          # pdf_type.py = the type system both PDFs share: bundled faces, fixed palette, the mark, the rule (D185, D188, D195)
+│                          # face_widths.py = the print face's widths, made by tools/print_widths.py: where a piece of a line fits (D459)
 │                          # retest.py = when a value reads as old: every limit, for the display (D185)
 │                          # jobs.py = what an import, an Add and a plan are doing: no overlap, a way out, no silence (D180)
 │                          # runs.py = whether a run is still going: its request's id on a command line, an import's pid (D207)
@@ -103,7 +104,7 @@ differs from the blueprint, they win.
 ├── assets/vitruvian-large.png  # large option 6, the onboarding welcome (D79)
 ├── assets/fonts/          # the PDFs' typeface, cut to Latin, with its OFL license (D185)
 ├── assets/Apache-2.0.txt  # the license of md-human, the plan PDF's mark (D188)
-├── preview.png            # the marketplace preview and the README image (D79)
+├── preview.png            # the marketplace preview (D79); the README opens with docs/readme/hero-*.png (D463)
 ├── bin/vitruvian          # the CLI entry point (bash → python3 -I -B)
 ├── agents/skills/         # vitruvian-intake, vitruvian-coach (Make a plan: plan.json from the brief), vitruvian-rules.md
 ├── tests/                 # unittest + oracle + scenarios + fixtures
@@ -112,8 +113,10 @@ differs from the blueprint, they win.
 ├── tools/release.sh       # every release: the public tree on the public history, trailers, tags; never pushes (D445)
 ├── tools/release-snapshot.sh  # the public tree: a dev commit less tools/release-leave-out.txt, refused on any hit
 │                          # of the privacy sweep in tools/release-sweep.txt (D203); --tree for release.sh; none of it ships
-├── tools/release-history.txt  # the public releases made before the trailers (v0.1.0), by commit and tree (D445)
-├── tools/parallel_tests.py  # the unit suite, each module in its own process, as CI runs it (D446); the engine on any Python (D450)
+├── tools/release-history.txt  # every public release by version, commit and tree; release.sh records each (D445, D455)
+├── tools/parallel_tests.py  # the unit suite, each module in its own process, as CI runs it (D446); the engine on any Python (D450);
+│                          # CI's shards (--shard K/N) and their time projected onto GitHub (--ci-budget, D456);
+│                          # check.sh's run with the shell ordered by tests/durations-shell.json (--durations, D462)
 ├── tools/lint-imports.sh  # qmllint's import folder
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
@@ -127,12 +130,15 @@ differs from the blueprint, they win.
 ├── tools/plan-pdf-bench.sh # offscreen Plan: Save plan as PDF with a real click, the toast and the file (D182)
 ├── tools/plan_pdf_check.py # a real print's lines read back by place: ranges, lone words, every day and exercise in order (D185, D199)
 ├── tools/font_subset.sh    # rebuilds assets/fonts from the adwaita-fonts package; not shipped (D185)
+├── tools/print_widths.py  # the bundled faces' widths, measured by the printing browser, into face_widths.py; not shipped (D459)
 ├── tools/mark_from_font.py # md-human's outline read from the installed Nerd Font, for pdf_type.MARK_PATH; not shipped (D188)
 ├── tools/wrap-bench.sh     # offscreen, 760 px: no line ends on a number whose unit starts the next (D183)
 ├── tools/journey-bench.sh  # offscreen: one journey through the real window with real clicks and keys (D187);
-│                          # rig.run() starts tests/standin_agent.py where a click would open the agent (D206)
+│                          # rig.spawn() starts tests/standin_agent.py where a click would open the agent (D206);
+│                          # a number waits, then until the window settles, never a fixed time alone (D461)
 ├── tools/journey-layout.js # rig.layout(): the layout rules measured on what is painted; tests/test_layout.py (D194)
 ├── tools/figure_from_ideal.py  # the engine figure as SVG, for a later "you vs ideal" (D80)
+├── tools/readme_hero.py   # the README's hero, light and dark: the figure in each ink, every line on its baseline (D463)
 ├── tools/plan-bench/      # not shipped: people, headless runs, scorer, judge, cause labels, adversarial set; work stays under ~/.local/state (D177)
 ├── lint/                  # hand-written qmllint stubs
 └── docs/                  # decisions, card contract, preflight, build report; readme/ = the README's
@@ -143,20 +149,23 @@ differs from the blueprint, they win.
 
 ```bash
 tools/check.sh             # all of the below, in order (MUTANTS=0 skips the slow step; MUTANTS_SINCE=<commit> runs the changed files' mutants)
-                           # with uv, the suite again on 3.12, the engine too, in C.UTF-8 and UTC, as CI runs it (D450)
-                           # with the shell, every layout module again at a short and a long data folder (D454)
+                           # the suite a process per module, JOBS (8) at a time, with the shell, at a short data folder (D462)
+                           # with the shell, every layout module again at a long data folder (D454, D462)
+                           # CI's command on 4 CPUs, both Pythons side by side: 3.12 from uv, its engine on 3.12.3 (D450);
+                           # fails when a shard, projected onto GitHub, passes half its timeout (D456)
 uvx ruff@0.16.6 check python/ tests/ tools/ && uvx ruff@0.16.6 format --check python/ tests/ tools/
 (cd tests && VITRUVIAN_HOME=$(mktemp -d)/home PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s . -t .)
 python3 -B tools/mutants.py [--since COMMIT] [NAME …]   # all, or only the mutants whose target file changed
 /usr/lib/qt6/bin/qmllint -I "$(tools/lint-imports.sh)" qml/*.qml qml/views/*.qml   # MaxWarnings=0
 for f in qml/*.qml qml/views/*.qml; do /usr/lib/qt6/bin/qmlformat "$f" | cmp -s - "$f" || echo "needs formatting: $f"; done
 omarchy plugin validate .
-python3 -B tools/parallel_tests.py [--jobs N] [--engine-python PY]  # the suite as CI runs it: a process per module, N at a time (D446); the engine on PY, not /usr/bin/python3 (D450)
+python3 -B tools/parallel_tests.py [--jobs N] [--durations FILE] [--engine-python PY] [--shard K/N | --ci-budget] [--list]  # the suite as CI runs it: a process per module, N at a time (D446); the engine on PY, not /usr/bin/python3 (D450); one of CI's shards, or every shard projected onto GitHub (D456)
 tools/release.sh --dry-run # lists exactly the runtime files
 tools/release.sh [--stage] PUBLIC                  # a release on PUBLIC, a clone of the public repo; local only (D445)
 tools/release-snapshot.sh COMMIT OUTDIR | --tree TREEISH OUTDIR  # the public tree, after the privacy sweep (D203)
 python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit] [--cut]   # a synthetic sample folder dated today (D54, D194)
 tools/render.sh VIEW DATA OUT.png [units]          # one window view, offscreen, nothing installed (D26)
+python3 -B tools/readme_hero.py [--any-font] OUT | --check | --strip IN OUT   # the README's hero: needs Inter; --check compares pixels (D463)
 tools/scroll-bench.sh VIEW DATA                     # px per notch and swipe, frame time, offscreen (D148)
 tools/reference-bench.sh DATA [WIDTH]               # Definitions: collapsed height, a name's click, Back, columns (D149, D152)
 tools/checkin-bench.sh DATA [fix|fitness|start|layout|buttons|failed]   # the check-in with real keys: reopen, Previous, Fitness tests ›, Start check-in, arrow keys (D152, D155–D157)
@@ -167,6 +176,7 @@ tools/add-bench.sh DATA [SHOT]                      # Add a document's links: bo
 tools/plan-pdf-bench.sh DATA                        # Save plan as PDF with a real click, then a real print's lines (D182, D185)
 tools/wrap-bench.sh VIEW DATA [WIDTH]               # a number and its unit, or a range's ends, never split across a line, 760 px by default (D183, D185)
 tools/journey-bench.sh DATA VIEW JOURNEY.js [WIDTH] # any journey through the window, real clicks and keys; tests/test_seamless.py (D187)
+                                                    # a number step settles: no engine run in flight, no card due (D461)
                                                     # a step calling rig.layout("tag") measures the view's layout rules (D194)
 tools/sample-mode.sh on|review|estimate|overflow|off   # point the installed bar at a fresh sample, or back (D87, D136)
 tools/audit-shots.sh [OUT]                         # live shots of only the plugin into docs/audit/<date>/ (D87)
@@ -247,6 +257,8 @@ it refuses unless that clone holds exactly what the last release left (the Publi
 its HEAD, or for v0.1.0 the commit and tree `tools/release-history.txt` records), puts the new public
 tree in its place, commits it on the last with Dev-Commit, Dev-Tree and Public-Tree trailers, so
 `omarchy plugin update`, a fast-forward, takes it (D317), and tags v<version> in both repos (D445).
+Then it records the release, its public commit and tree, in `tools/release-history.txt`, committed on
+the tagged dev commit; a version recorded already is refused (D455).
 The leave-out list, the sweep, the history, `docs/decisions.md` and the release tools stay here, so a
 `D<n>` tag in the public repo names a decision recorded here.
 `tools/release.sh --dry-run` lists the runtime files, which every install loads. Nothing here pushes.

@@ -38,13 +38,8 @@ class StandIn:
         self.proc = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(600)", *marker])
         test.addCleanup(self.stop)
         # until its exec, a child's command line is its parent's
-        path = f"/proc/{self.proc.pid}/cmdline"
-        for _ in range(500):
-            with open(path, "rb") as f:
-                if marker[-1].encode() in f.read():
-                    return
-            time.sleep(0.01)
-        raise AssertionError("the stand-in never started")
+        if not helpers.wait_for(lambda: helpers.carries(self.proc.pid, marker[-1].encode())):
+            raise AssertionError("the stand-in never started")
 
     def stop(self):
         if self.proc.poll() is None:

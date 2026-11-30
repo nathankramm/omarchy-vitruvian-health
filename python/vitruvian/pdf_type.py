@@ -10,6 +10,7 @@ import math
 import os
 import re
 
+from . import face_widths
 from .dictionary import PLUGIN_ROOT
 
 FONT_FOLDER = os.path.join(PLUGIN_ROOT, "assets", "fonts")
@@ -42,6 +43,23 @@ BUNDLED = (
     (0x2260, 0x2260),
     (0x2264, 0x2265),
 )
+EM = 1000
+# a character the faces' table doesn't measure counts an em and a half, wider than any it does
+UNMEASURED = 1500
+UNSEEN = "\u2060"
+_MEASURED_AT = {c: i for i, c in enumerate(face_widths.MEASURED)}
+
+
+def width(text, look, size):
+    """`text`'s width in points at `size` in a record cell's `look` (D459): its characters' advances and every pair's
+    kerning that widens it, never less than the print's; a word joiner has none."""
+    shown = text.replace(UNSEEN, "")
+    advance, kern = face_widths.ADVANCE[look], face_widths.KERN[look]
+    units = sum(advance[_MEASURED_AT[c]] if c in _MEASURED_AT else UNMEASURED for c in shown)
+    units += sum(kern.get(pair, 0) for pair in zip(shown, shown[1:], strict=False))
+    return units * size / EM
+
+
 # what a page's text is: the style sheet and the mark hold no words
 NOT_TEXT = re.compile(r"<style>.*?</style>|<svg.*?</svg>|<[^>]+>", re.S)
 # fixed, never the user's theme: black and grays, and one accent that still reads dark in grayscale

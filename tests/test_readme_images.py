@@ -1,6 +1,7 @@
 """The README shows the window from the sample (round 23): Body, Health, Plan and Records, and the plan PDF on a phone,
 each crisp at the size GitHub shows it, with no metadata, and each reviewed by its sha256 before it ships (D203). Its
-demo (round 46) is a GIF at the top: 8 to 12 seconds, under 4 MB, looping, with no block but its frames' own."""
+demo (round 46) is a GIF at the top: 8 to 12 seconds, under 4 MB, looping, with no block but its frames' own. The hero
+above it (round 53) shows no data: tests/test_readme_hero.py holds it."""
 
 import os
 import re
@@ -11,6 +12,7 @@ import helpers
 
 SHOTS = ("body", "health", "plan", "records", "plan-pdf-phone")
 DEMO = "docs/readme/demo.gif"
+HERO = ("docs/readme/hero-dark.png", "docs/readme/hero-light.png")
 IMG = re.compile(r'<img src="([^"]+)" width="(\d+)" alt="([^"]+)">')
 
 
@@ -66,7 +68,7 @@ class ReadmeImagesTest(unittest.TestCase):
 
     def test_each_reads_at_its_size_and_carries_no_metadata(self):
         for src, width, alt in IMG.findall(readme()):
-            if not src.startswith("docs/readme/") or not src.endswith(".png"):
+            if not src.startswith("docs/readme/") or not src.endswith(".png") or src in HERO:
                 continue
             with self.subTest(src=src):
                 w, _, chunks = png_size_and_chunks(os.path.join(helpers.REPO, src))
@@ -101,7 +103,7 @@ class ReadmeImagesTest(unittest.TestCase):
 
         with open(os.path.join(helpers.REPO, "tools", "release-sweep.txt"), encoding="utf-8") as f:
             reviewed = {tuple(line.split("\t")[1:3]) for line in f if line.startswith("binary\t")}
-        for path in [f"docs/readme/{name}.png" for name in SHOTS] + [DEMO]:
+        for path in [f"docs/readme/{name}.png" for name in SHOTS] + [DEMO, *HERO]:
             with self.subTest(path=path), open(os.path.join(helpers.REPO, path), "rb") as f:
                 self.assertIn((hashlib.sha256(f.read()).hexdigest(), path), reviewed)
 

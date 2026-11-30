@@ -4,6 +4,9 @@ YAML reader."""
 
 import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 
 import helpers
@@ -62,6 +65,29 @@ class IssueFormsTest(unittest.TestCase):
         # the form's `grep '"version"' …/manifest.json` finds the version's own line
         with open(os.path.join(helpers.REPO, "manifest.json"), encoding="utf-8") as f:
             self.assertEqual(len([line for line in f if '"version"' in line]), 1)
+
+
+class SampleDataTest(unittest.TestCase):
+    def test_the_readme_says_what_add_a_document_lists_in_a_sample(self):
+        """Round 51, a stranger's first install: the steps made a sample record and said nothing of the export and
+        documents its Add a document lists in place of Downloads, the one way to try an import without your own."""
+        with open(os.path.join(helpers.REPO, "README.md"), encoding="utf-8") as f:
+            section = " ".join(f.read().split("\n### Sample data\n", 1)[1].split("\n## ", 1)[0].split())
+        self.assertIn(
+            "lists the sample's own made-up `export.zip` and two documents in place of your Downloads", section
+        )
+        sample = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "sample")
+        subprocess.run(
+            [sys.executable, "-B", os.path.join(helpers.REPO, "tools", "sample_fixture.py"), sample],
+            check=True,
+            capture_output=True,
+            env={**os.environ, "VITRUVIAN_TODAY": "2026-10-30"},
+        )
+        out, _ = helpers.run(sample, "recent-docs", today="2026-10-30")
+        self.assertEqual(out["folder"], os.path.join(sample, "downloads"))
+        names = sorted(d["name"] for d in out["docs"])
+        self.assertEqual(len(names), 3, names)
+        self.assertIn("export.zip", names)
 
 
 if __name__ == "__main__":

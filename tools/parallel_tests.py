@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The unit suite with each test module in its own process, JOBS at a time, the slowest first (CI, D446).
 
-    python3 -B tools/parallel_tests.py [--jobs N] [--timeout S] [--slowest N] [--record] [--engine-python PY]
-                                       [MODULE ...]
+    python3 -B tools/parallel_tests.py [--jobs N] [--timeout S] [--slowest N] [--record] [--durations FILE]
+                                       [--engine-python PY] [--shard K/N | --ci-budget] [--list] [MODULE ...]
 
 The modules are the ones `python3 -B -m unittest discover -s . -t .` finds in tests/ (test*.py; the folder has no
 packages). Each runs as `python3 -B -m unittest MODULE` in tests/, with a TMPDIR of its own right under this run's and
@@ -10,11 +10,20 @@ its VITRUVIAN_HOME inside it, so no two share a data folder. Any TMPDIR works: a
 where Chromium's socket path fits in its 107 bytes (D451); CI uses /tmp.
 A failing module's output is printed whole; one still running after --timeout seconds is stopped, with every process
 it started, and fails. tests/durations.json orders the slowest first (--record rewrites it from this run). Exit 1 on
-any failure. Needs VITRUVIAN_HOME in a temp folder and PYTHONDONTWRITEBYTECODE=1, as the tests do.
+any failure. --durations FILE orders the run by FILE instead, and --record rewrites FILE: CI's record has a journey
+through the window at the second it takes to skip with no shell, so tools/check.sh's run with the shell orders by
+tests/durations-shell.json, or its slowest journeys would start last (round 52, D462). Needs VITRUVIAN_HOME in a temp
+folder and PYTHONDONTWRITEBYTECODE=1, as the tests do.
 
 bin/vitruvian runs the engine on /usr/bin/python3, whatever runs the tests. --engine-python PY runs it on PY instead: a
 copy of the engine (what tools/mutants.py copies) whose bin/vitruvian names PY, given to every module as
 VITRUVIAN_ENGINE_ROOT. CI's newest Python and check.sh's 3.12 run use it (D450).
+
+--shard K/N runs the Kth of N shards: every module in exactly one, each shard's recorded seconds as even as the
+slowest-first rule makes them, so CI's jobs split the suite between runners (D456). --ci-budget, after a run of every
+module, projects each of ci.yml's shards onto GitHub's runner from this run's own times (4 at a time, then
+GITHUB_SLOWDOWN) and fails when one would pass half its job's timeout-minutes: tools/check.sh runs it on 4 CPUs.
+--list prints the modules a run would start, in order, and runs none.
 """
 
 import argparse
@@ -33,6 +42,11 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, "tests")
 DURATIONS = os.path.join(TESTS, "durations.json")
+CI = os.path.join(ROOT, ".github", "workflows", "ci.yml")
+# GitHub's 4-vCPU runner ran CI's test step in up to 2.3 times this machine's 4-CPU rehearsal of the same tree (runs
+# #3 to #6 against round 51's rehearsal of 146a0dc, D456): a projection of a 4-CPU run onto GitHub multiplies by it
+GITHUB_SLOWDOWN = 2.3
+GITHUB_CPUS = 4
 RAN = re.compile(r"^Ran (\d+) tests? in ", re.M)
 # the engine as tools/mutants.py copies it, and bin/vitruvian's line naming the Python it runs on
 ENGINE_PARTS = ("python", "data", "bin", "assets")
@@ -49,16 +63,76 @@ def modules():
     return names
 
 
-def slowest_first(names):
-    """The recorded slowest first; a module with no record counts as the median, so it neither leads nor trails."""
+def recorded():
+    """tests/durations.json's seconds by module, and the median a module with no record counts as."""
     try:
         with open(DURATIONS, encoding="utf-8") as f:
             known = json.load(f)
     except (OSError, ValueError):
         known = {}
     seconds = sorted(known.values()) or [0]
-    typical = seconds[len(seconds) // 2]
+    return known, seconds[len(seconds) // 2]
+
+
+def slowest_first(names):
+    """The recorded slowest first; a module with no record counts as the median, so it neither leads nor trails."""
+    known, typical = recorded()
     return sorted(names, key=lambda n: (-known.get(n, typical), n))
+
+
+def shards(names, count):
+    """`count` lists of modules, every name in exactly one: each in turn, the recorded slowest first, joins the shard
+    with the fewest recorded seconds so far (the first such). The same names and record give the same shards."""
+    known, typical = recorded()
+    loads = [0.0] * count
+    split = [[] for _ in range(count)]
+    for name in slowest_first(names):
+        lightest = loads.index(min(loads))
+        loads[lightest] += known.get(name, typical)
+        split[lightest].append(name)
+    return split
+
+
+def makespan(seconds, jobs):
+    """The wall time of modules taking these seconds, `jobs` at a time, the slowest first, each starting as a slot
+    frees, as main() runs them."""
+    slots = [0.0] * jobs
+    for s in sorted(seconds, reverse=True):
+        slots[slots.index(min(slots))] += s
+    return max(slots)
+
+
+def ci_job():
+    """(timeout-minutes, shard count) of ci.yml's python job: the count its --shard names, 1 when it names none."""
+    with open(CI, encoding="utf-8") as f:
+        job = f.read().split("\n  python:\n", 1)[1].split("\n  mutants:\n", 1)[0]
+    timeout = re.search(r"^    timeout-minutes: (\d+)", job, re.M)
+    if not timeout:
+        sys.exit("parallel_tests: ci.yml's python job names no timeout-minutes")
+    shard = re.search(r'--shard "\$\{\{ matrix\.shard \}\}/(\d+)"', job)
+    return int(timeout.group(1)), int(shard.group(1)) if shard else 1
+
+
+def ci_budget(results):
+    """Each of CI's shards projected onto GitHub from this run's seconds; True when each ends in half its timeout."""
+    timeout, count = ci_job()
+    budget = timeout * 60 / 2
+    took = {name: seconds for name, seconds, _, _ in results}
+    ok = True
+    print(f"\nCI on GitHub, projected from this run ({GITHUB_CPUS} at a time, x{GITHUB_SLOWDOWN}):")
+    for k, names in enumerate(shards(modules(), count), 1):
+        missing = [n for n in names if n not in took]
+        if missing:
+            print(f"shard {k}/{count}: this run has no time for {' '.join(missing)}: --ci-budget needs every module")
+            ok = False
+            continue
+        projected = makespan([took[n] for n in names], GITHUB_CPUS) * GITHUB_SLOWDOWN
+        fits = projected <= budget
+        ok &= fits
+        past = "" if fits else " PAST HALF THE TIMEOUT"
+        print(f"shard {k}/{count}: {projected:.0f} s of a {budget:.0f} s budget{past}")
+    print(f"CI budget: {'OK' if ok else 'FAILED'} (half of timeout-minutes: {timeout})")
+    return ok
 
 
 def counts(output):
@@ -141,9 +215,21 @@ def report(results, jobs, wall, slowest):
 
 
 def record(results):
+    """tests/durations.json with this run's seconds, and the recorded ones of modules it did not run (a shard's run)."""
+    known, _ = recorded()
+    known |= {name: round(seconds, 1) for name, seconds, _, _ in results}
+    names = set(modules())
     with open(DURATIONS, "w", encoding="utf-8") as f:
-        json.dump({name: round(seconds, 1) for name, seconds, _, _ in sorted(results)}, f, indent=0, sort_keys=True)
+        json.dump({name: known[name] for name in sorted(known) if name in names}, f, indent=0, sort_keys=True)
         f.write("\n")
+
+
+def shard_of(text, parser):
+    """K and N of K/N, 1 <= K <= N."""
+    match = re.fullmatch(r"(\d+)/(\d+)", text)
+    if not match or not 1 <= int(match.group(1)) <= int(match.group(2)):
+        parser.error(f"--shard {text}: K/N with 1 <= K <= N")
+    return int(match.group(1)), int(match.group(2))
 
 
 def main(argv):
@@ -152,14 +238,32 @@ def main(argv):
     parser.add_argument("--timeout", type=int, default=900, help="seconds one module may run")
     parser.add_argument("--slowest", type=int, default=15)
     parser.add_argument("--record", action="store_true", help="rewrite tests/durations.json from this run")
+    parser.add_argument("--durations", help="order by this record, not tests/durations.json (and --record it)")
     parser.add_argument("--engine-python", help="run the engine on this Python, not /usr/bin/python3")
+    parser.add_argument("--shard", help="K/N: only the Kth of N shards (CI's jobs)")
+    parser.add_argument("--ci-budget", action="store_true", help="fail when CI's shards would pass half the timeout")
+    parser.add_argument("--list", action="store_true", help="print the modules in the order a run starts them")
     parser.add_argument("names", nargs="*", help="only these modules")
     args = parser.parse_args(argv)
+    if args.shard and (args.names or args.ci_budget):
+        parser.error("--shard takes no MODULE and no --ci-budget")
+    if args.durations and (args.shard or args.ci_budget):
+        parser.error("--durations orders a run of its own: CI's shards and budget read tests/durations.json")
+    if args.durations:
+        global DURATIONS
+        DURATIONS = os.path.abspath(args.durations)
     home = os.environ.get("VITRUVIAN_HOME")
     if not home or os.environ.get("PYTHONDONTWRITEBYTECODE") != "1":
         sys.exit("parallel_tests: set VITRUVIAN_HOME to a temp folder and PYTHONDONTWRITEBYTECODE=1")
     os.makedirs(home, mode=0o700, exist_ok=True)
     names = args.names or modules()
+    if args.shard:
+        k, n = shard_of(args.shard, parser)
+        names = shards(names, n)[k - 1]
+        print(f"parallel_tests: shard {k}/{n}, {len(names)} modules", flush=True)
+    if args.list:
+        print("\n".join(slowest_first(names)))
+        return 0
     copy = None
     if args.engine_python:
         copy = tempfile.mkdtemp(prefix="v")
@@ -175,6 +279,8 @@ def main(argv):
             name, seconds, code, _ = results[-1]
             print(f"{len(results)}/{len(names)} {name} {seconds:.0f} s{'' if code == 0 else ' FAILED'}", flush=True)
     passed = report(results, args.jobs, time.monotonic() - start, args.slowest)
+    if args.ci_budget:
+        passed = ci_budget(results) and passed
     if copy:
         shutil.rmtree(copy, ignore_errors=True)
     if args.record:

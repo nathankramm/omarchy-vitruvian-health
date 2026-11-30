@@ -31,7 +31,7 @@ def measured(text_size, width=760, height=560):
     path = os.path.join(work, "journey.js")
     with open(path, "w", encoding="utf-8") as f:
         f.write(STEPS)
-    env = dict(os.environ, TEXT_SIZE=str(text_size), JOURNEY_TIMEOUT="240")
+    env = dict(os.environ, TEXT_SIZE=str(text_size))
     out = subprocess.run(
         [BENCH, sample(), "body", path, str(width), str(height)], capture_output=True, text=True, env=env
     )

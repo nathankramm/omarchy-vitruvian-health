@@ -3,8 +3,9 @@ plans of 1 to 7 days with today's text and about twice it, at 760, 1100, 1280 an
 each in the real window offscreen (tools/journey-bench.sh). For each case: the columns and what decides them (the widest
 row on one line, measured on what is painted, beside the gutter and 50 characters), where the days and the reading
 column sit, the layout rules, the reading column's place with the window scrolled to the middle and the end by the
-wheel's own path, the window dragged across the width where the columns change, the longest stall of the UI thread
-through all of it, and any binding loop. SAMPLE is a sample folder (tools/sample_fixture.py). Not shipped."""
+wheel's own path, the window dragged across the width where the columns change, the longest time the UI thread held
+itself through all of it (D460), and any binding loop. SAMPLE is a sample folder (tools/sample_fixture.py). Not
+shipped."""
 
 import concurrent.futures
 import json
@@ -23,19 +24,73 @@ WORDS = ("short", "long")
 WINDOWS = [(760, 620), (1100, 760), (1280, 774), (1920, 1080)]
 ZOOMS = (80, 100, 150)
 OWNERS = ((3, 4), (1280, 774), 100)
-# the longest the UI thread may be held: three frames, well under Hyprland's "not responding" (round 34b)
+# the longest the UI thread may hold itself, at this machine's full speed: three frames, well under Hyprland's "not
+# responding" (round 34b)
 STALL_MS = 50
+# the CPU time of HELD's fixed piece of work at this machine's full speed, on AC power and idle (round 52, D460): a
+# slower CPU, throttled on battery or shared with a busy machine's other work, takes longer over the plan's work by as
+# much as over this, so the limit grows with it, and never shrinks under STALL_MS
+WORK_MS = 0.97
 
-# the longest stall of the UI thread: a 4 ms timer's longest gap, from the plan's first measure to the journey's end
-PROBE = """
-function () {
-    rig.memo.stall = 0; rig.memo.last = Date.now(); rig.memo.timers = [];
+# how long the UI thread held itself (D460): a 4 ms timer's longest gap less the time the thread waited for a CPU, from
+# the kernel's schedstat for it (/proc/self/schedstat, the thread group leader's, Quickshell's UI thread), so a busy
+# machine's other work never counts as the plan's; the gap as the clock saw it; and the CPU time of a fixed piece of
+# JavaScript, timed five times at the start and every 2 s, never inside a gap the probe reads: how fast the thread runs
+# now. rig.memo.restart() counts afresh from there
+HELD = """
+    var file = 'import Quickshell.Io; FileView { blockLoading: true; path: "/proc/self/schedstat" }';
+    var sched = Qt.createQmlObject(file, rig);
+    rig.memo.sched = function () {
+        sched.reload(); sched.waitForJob();
+        var f = sched.text().split(" ");
+        return { ran: Number(f[0]) / 1e6, waited: Number(f[1]) / 1e6 };
+    };
+    rig.memo.work = function () {
+        var before = rig.memo.sched().ran, x = 0;
+        for (var i = 0; i < 200000; i++) x = (x + i * 7) % 1000003;
+        rig.memo.works.push(rig.memo.sched().ran - before);
+        return x;
+    };
+    rig.memo.works = [];
+    for (var k = 0; k < 5; k++) rig.memo.work();
+    rig.memo.restart = function () {
+        rig.memo.stall = 0; rig.memo.held = 0; rig.memo.last = Date.now(); rig.memo.waited = rig.memo.sched().waited;
+    };
+    rig.memo.restart();
     var probe = Qt.createQmlObject("import QtQuick; Timer { interval: 4; repeat: true; running: true }", rig);
     probe.triggered.connect(function () {
-        var n = Date.now();
-        rig.memo.stall = Math.max(rig.memo.stall, n - rig.memo.last);
-        rig.memo.last = n;
+        var n = Date.now(), now = rig.memo.sched();
+        var gap = n - rig.memo.last;
+        rig.memo.stall = Math.max(rig.memo.stall, gap);
+        rig.memo.held = Math.max(rig.memo.held, gap - (now.waited - rig.memo.waited));
+        rig.memo.last = n; rig.memo.waited = now.waited;
     });
+    var timing = Qt.createQmlObject("import QtQuick; Timer { interval: 2000; repeat: true; running: true }", rig);
+    timing.triggered.connect(function () {
+        rig.memo.work();
+        rig.memo.last = Date.now(); rig.memo.waited = rig.memo.sched().waited;
+    });
+"""
+# what it read: held_ms, stall_ms and work_ms, the middle of the times the work ran
+HELD_SAID = """
+    rig.say("held_ms", rig.memo.held.toFixed(1)); rig.say("stall_ms", rig.memo.stall);
+    var w = rig.memo.works.slice().sort(function (a, b) { return a - b; });
+    rig.say("work_ms", w[Math.floor(w.length / 2)].toFixed(3));
+"""
+
+
+def limit(m):
+    """STALL_MS at this machine's full speed, longer as the UI thread runs slower now (WORK_MS)."""
+    return STALL_MS * max(1.0, float(m["work_ms"]) / WORK_MS)
+
+
+# from the plan's first measure to the journey's end
+PROBE = (
+    """
+function () {
+    rig.memo.timers = [];"""
+    + HELD
+    + """
     rig.memo.every = function (ms, fn) {
         var t = Qt.createQmlObject("import QtQuick; Timer { repeat: true; running: true }", rig);
         t.interval = ms; t.triggered.connect(fn); rig.memo.timers.push(t); return t;
@@ -45,6 +100,7 @@ function () {
     rig.memo.left = function (it) { return it.mapToItem(rig.win.contentItem, 0, 0).x; };
 },
 """
+)
 
 # where the plan sits as it opens: its columns, the widest painted row, the days' and the sections' places, the setup
 # block's focus line and rule
@@ -93,7 +149,7 @@ function () {
     rig.say("body_w", Math.round(rig.byName("plan-body").width));
     rig.layout("plan");
     // the rule's own measuring held the thread, not the tab: the stall is counted from here
-    rig.memo.stall = 0; rig.memo.last = Date.now();
+    rig.memo.restart();
 },
 """
 
@@ -137,9 +193,13 @@ function () { var v = rig.view(), w = 700, own = v.parent.width; rig.memo.own = 
 function () { var v = rig.view(); rig.say("drag_flips", rig.memo.flips); rig.say("two_after", v.twoColumns); },
 """
 
-REPORT = """
-function () { rig.memo.stop(); rig.say("stall_ms", rig.memo.stall); },
+REPORT = (
+    """
+function () { rig.memo.stop();"""
+    + HELD_SAID
+    + """},
 """
+)
 
 
 def journey(width):
@@ -162,7 +222,7 @@ def measure(folder, width, height, scale="1"):
     with open(path, "w", encoding="utf-8") as f:
         f.write(journey(width))
     # the shapes are hand-made plans: read as saved, never held to plan-check again (plan_recheck.AS_SAVED, D371)
-    env = dict(os.environ, JOURNEY_TIMEOUT="300", QT_SCALE_FACTOR=scale, VITRUVIAN_PLANS_AS_SAVED="1")
+    env = dict(os.environ, QT_SCALE_FACTOR=scale, VITRUVIAN_PLANS_AS_SAVED="1")
     argv = [BENCH, folder, "plan", path, str(width), str(height)]
     out = subprocess.run(argv, capture_output=True, text=True, env=env)
     # one launch in a hundred under load doesn't finish: once more before it counts
@@ -205,13 +265,13 @@ def matrix(sample, root, jobs=4):
 
 
 def alone(case, m, folders):
-    """A stall over the limit, measured with the matrix's own journeys running beside it, is measured again alone: the
-    load of four windows at once is the bench's, not the tab's. The first measure is kept as stall_beside."""
-    if int(m.get("stall_ms", "0")) <= STALL_MS:
+    """A hold over the limit, measured with the matrix's own journeys running beside it, is measured again alone. The
+    first measure is kept as held_beside."""
+    if "work_ms" not in m or float(m.get("held_ms", "0")) <= limit(m):
         return case, m
     p, w, win, z = case
     again = measure(folders[(p, w, z)], *win)
-    again["stall_beside"] = m.get("stall_ms")
+    again["held_beside"] = m.get("held_ms")
     return case, again
 
 
@@ -228,7 +288,9 @@ def rows(results):
         "mid_right_y",
         "end_right_y",
         "drag_flips",
+        "held_ms",
         "stall_ms",
+        "work_ms",
     )
     out = ["plan\tword\twindow\tzoom\t" + "\t".join(keys) + "\tissues\tloops"]
     for (p, w, win, z), m in results:

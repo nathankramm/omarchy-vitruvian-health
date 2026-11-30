@@ -40,10 +40,13 @@ def changed_setup(day, made):
 
 
 def agent(*argv):
-    """A journey step that starts the stand-in on the window's own record."""
+    """Journey steps that start the stand-in on the window's own record once the window has settled: an agent starts
+    only once Make a plan's verb has launched it, after it cleared the last plan-check.json. Started as soon as "is
+    writing your plan" showed, on a busy machine the verb cleared the stand-in's own check (round 52)."""
     args = ", ".join(json.dumps(a) for a in argv)
-    run = f'rig.run(["python3", "-I", "-B", rig.repo + "/{STANDIN}", rig.data(), {args}]);'
-    return f"function () {{ rig.memo.t0 = Date.now(); {run} }},"
+    run = f'rig.spawn(["python3", "-I", "-B", rig.repo + "/{STANDIN}", rig.data(), {args}]);'
+    settled = "{ until: function () { return rig.settled(); }, quiet: 2 },"
+    return f"{settled} function () {{ rig.memo.t0 = Date.now(); {run} }},"
 
 
 def shown(name, text, tries=150):
@@ -92,7 +95,7 @@ class MorningTest(unittest.TestCase):
             + shown("third", HABITS[2])
         )
         try:
-            cls.m = journey(data, "plan", steps, env={"VITRUVIAN_TODAY": cls.day, "JOURNEY_TIMEOUT": "150"})
+            cls.m = journey(data, "plan", steps, env={"VITRUVIAN_TODAY": cls.day})
         finally:
             stop_standins(data)
         cls.data = data
@@ -172,7 +175,7 @@ class ClosedLateTest(unittest.TestCase):
         function () { rig.say("late_ms", Date.now() - rig.memo.t0); },"""
         )
         try:
-            m = journey(data, "plan", steps, env={"VITRUVIAN_TODAY": day, "JOURNEY_TIMEOUT": "200"})
+            m = journey(data, "plan", steps, env={"VITRUVIAN_TODAY": day})
         finally:
             stop_standins(data)
         self.assertNotIn("miss", m, m.get("miss"))
@@ -208,7 +211,7 @@ class ClosedTerminalTest(unittest.TestCase):
         },"""
         )
         try:
-            m = journey(data, "plan", steps, env={"VITRUVIAN_TODAY": day, "JOURNEY_TIMEOUT": "150"})
+            m = journey(data, "plan", steps, env={"VITRUVIAN_TODAY": day})
         finally:
             stop_standins(data)
         self.assertNotIn("miss", m, m.get("miss"))

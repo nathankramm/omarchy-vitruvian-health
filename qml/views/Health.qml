@@ -99,7 +99,8 @@ VScroll {
             VText {
                 width: root.measure
                 visible: root.health !== null && root.health.daily.length === 0
-                text: "No daily data yet. An Apple Health or Health Connect export adds resting heart rate, HRV, sleep, steps and blood pressure."
+                // every export that fills Daily, WHOOP's too: with WHOOP alone, the line read as if it never would (round 51)
+                text: "No daily data yet. An Apple Health or Health Connect export adds resting heart rate, HRV, sleep, steps and blood pressure; a WHOOP export adds resting heart rate, HRV and sleep."
             }
             TableHead {
                 visible: root.health !== null && root.health.daily.length > 0

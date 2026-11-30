@@ -286,19 +286,43 @@ BODY_PT = PAGE_PT
 # lines it needs, reckoned from its characters at more than the face's average width, so a page never overflows
 CHAR_EM = 0.58
 CELL_PT, HEAD_FONT_PT, PAD_PT = 11, 9.5, 6
-# Daily beside Fitness, where both are this short (the owner, 2026-11-15)
-PAIR_GAP_PT = 18
+# Daily beside Fitness, where both are this short (the owner, 2026-11-15), each half's cells 5 pt apart and its
+# last column at its edge: at 18 pt and 6 pt, Fitness's "Sit-to-stand", "44 mL/kg/min", "Oct 10" and "55 mL/kg/min"
+# were 0.3 pt too wide for a half to hold each on one line (round 52, D459)
+PAIR_GAP_PT = 12
+PAIR_PAD_PT = 5
 PAIR_MOST_ROWS = 6
-LABEL_SHARE = {"app": 0.30, "plain": 0.22, "pair": 0.32}
-# side by side, a value takes more room than its date: "44 mL/kg/min" on one line, "Oct 10" in less
+LABEL_SHARE = {"app": 0.30, "plain": 0.22}
+# the owner's shares of a half, kept wherever each column's widest piece fits its share (D459)
 PAIR_SHARES = (0.32, 0.25, 0.18, 0.25)
+# a comparator keeps its number, as a number keeps its unit: "<" at a line's end and "120/80 mmHg" on the next
+COMPARATOR = re.compile(r"(?<!\S)([<>≤≥]) (?=\d)")
+# and a date its day, and a sleep's hours its minutes: "Oct" over "10" and "7 h" over "10 min" read as two
+MONTH_DAY = re.compile(rf"(?<!\S)({'|'.join(units.MONTHS)}) (?=\d)")
+HOURS_MINUTES = re.compile(r"(?<=\d\u00a0h) (?=\d+\u00a0min\b)")
+# a line can break inside a piece at a hyphen, a dash or a slash, and a joined one never does (D183, D195)
+BREAKS_INSIDE = re.compile(r"\S[-–—/\u00a0\u2060]+\S")
+PLAIN_SPACE = re.compile(r"[^\S\u00a0]+")
+
+
+def held(text):
+    """`text` with each number joined to its unit and each range's ends, as the card and the plan's page join them
+    (D183, D185), and each comparator to its number, a month to its day and hours to their minutes."""
+    joined = units.keep_together(COMPARATOR.sub("\\1" + units.NBSP, str(text)))
+    return HOURS_MINUTES.sub(units.NBSP, MONTH_DAY.sub("\\1" + units.NBSP, joined))
+
+
+def pieces(text):
+    """What a line may break between: `text`'s held pieces, at every space but a joining one."""
+    return PLAIN_SPACE.split(held(text).strip())
 
 
 def _lines(text, width, font=CELL_PT):
-    """How many lines `text` wraps to in a column `width` wide, by word."""
+    """How many lines `text` wraps to in a column `width` wide, by its held pieces."""
     room = max(1, int((width - PAD_PT) // (font * CHAR_EM)))
     lines, used = 1, 0
-    for word in str(text).split():
+    for word in pieces(text):
+        word = word.replace(units.WORD_JOINER, "")
         while len(word) > room:
             lines, used, word = lines + (1 if used else 0), 0, word[room:]
         if used and used + 1 + len(word) > room:
@@ -309,19 +333,96 @@ def _lines(text, width, font=CELL_PT):
 
 
 def _columns(s, width):
-    """Each column's width: the label's share, the rest split evenly, as table-layout: fixed sets them."""
+    """Each column's width: the label's share, the rest split evenly, as table-layout: fixed sets them; a half's,
+    fitted to its pieces."""
+    if s.get("kind") == "pair":
+        return pair_columns(s)
     n = 1 + max((len(r) - 1 for r in s["rows"] if r), default=len(s["head"]))
     n = max(n, 1 + len(s["head"]))
-    if s.get("kind") == "pair" and n == len(PAIR_SHARES):
-        return [width * share for share in PAIR_SHARES]
-    label = width * LABEL_SHARE[s.get("kind") or ("plain" if s["plain"] else "app")]
+    label = width * LABEL_SHARE["plain" if s["plain"] else "app"]
     return [label] + [(width - label) / max(1, n - 1)] * (n - 1)
+
+
+def _look(s, i, cell):
+    """A cell's look (pdf_type.ADVANCE): the label's, the bold value's and an old date's, or the plain one's."""
+    if i == 0:
+        return "label"
+    style = "" if s["plain"] else (s["cells"][i - 1] if i - 1 < len(s["cells"]) else "")
+    return "bold" if style == "value" or isinstance(cell, OldDate) else "regular"
+
+
+def _widest(text, look, size):
+    return max(pdf_type.width(p, look, size) for p in pieces(text))
+
+
+def _needs(s, measure):
+    """Each column of a half: the widest of `measure(text, look, size)` over its cells and its head, and the room
+    after it."""
+    need = [0.0] * len(PAIR_SHARES)
+    for row in s["rows"]:
+        for i, cell in enumerate(row):
+            need[i] = max(need[i], measure(cell, _look(s, i, cell), CELL_PT))
+    for i, h in enumerate(s["head"], 1):
+        need[i] = max(need[i], measure(h, "regular", HEAD_FONT_PT))
+    return [n + (PAIR_PAD_PT if i < len(need) - 1 else 0) for i, n in enumerate(need)]
+
+
+def _one_line(text, look, size):
+    return pdf_type.width(held(text), look, size)
+
+
+def _give(widths, floors, short):
+    """`widths` less up to `short` points, each column giving in proportion to its room above its floor; and what is
+    left of `short` when they hold too little."""
+    spare = [max(0.0, w - f) for w, f in zip(widths, floors, strict=True)]
+    given = min(short, sum(spare))
+    return [w - given * room / sum(spare) if given else w for w, room in zip(widths, spare, strict=True)], short - given
+
+
+def pair_columns(s):
+    """A half's columns (D459): the owner's shares, except where a column's widest piece doesn't fit its share. That
+    column gets the room it needs, from the room the other columns' cells leave unused, then from their room past their
+    widest piece, each column in proportion to its own. None when a section isn't four columns or its pieces don't
+    fit the half, so it takes the full width."""
+    if any(len(r) != len(PAIR_SHARES) for r in s["rows"]) or len(s["head"]) != len(PAIR_SHARES) - 1:
+        return None
+    half = (WIDTH_PT - PAIR_GAP_PT) / 2
+    need = _needs(s, _widest)
+    if sum(need) > half:
+        return None
+    widths = [max(half * share, n) for share, n in zip(PAIR_SHARES, need, strict=True)]
+    lines = [max(n, line) for n, line in zip(need, _needs(s, _one_line), strict=True)]
+    short = sum(widths) - half
+    # first the room no cell of the column uses, so no cell takes a line more; then the room past its widest piece
+    for floors in (lines, need):
+        widths, short = _give(widths, floors, short)
+    return widths
+
+
+def _fitted_lines(text, look, room, size=CELL_PT):
+    """How many lines `text` wraps to in `room` points, by the face's own widths: a half holds each piece whole."""
+    space = pdf_type.width(" ", look, size)
+    lines, used = 1, 0.0
+    for piece in pieces(text):
+        wide = pdf_type.width(piece, look, size)
+        if used and used + space + wide > room:
+            lines, used = lines + 1, wide
+        else:
+            used += (space if used else 0) + wide
+    return lines
+
+
+def _room(cols, i):
+    """A half's column `i` less the room after it: its last has none."""
+    return cols[i] - (PAIR_PAD_PT if i < len(cols) - 1 else 0)
 
 
 def _row_pt(s, row, width):
     if row is None or s["inline"]:
         return ROW_PT
     cols = _columns(s, width)
+    if s.get("kind") == "pair":
+        return ROW_PT * max(_fitted_lines(cell, _look(s, i, cell), _room(cols, i)) for i, cell in enumerate(row))
     return ROW_PT * max(_lines(cell, cols[min(i, len(cols) - 1)]) for i, cell in enumerate(row))
 
 
@@ -329,6 +430,9 @@ def _head_pt(s, width):
     if not (s["head"] and s["rows"]) or s["inline"]:
         return 0
     cols = _columns(s, width)
+    if s.get("kind") == "pair":
+        fitted = (_fitted_lines(h, "regular", _room(cols, i + 1), HEAD_FONT_PT) for i, h in enumerate(s["head"]))
+        return HEAD_PT * max(fitted)
     return HEAD_PT * max(_lines(h, cols[i + 1], HEAD_FONT_PT) for i, h in enumerate(s["head"]))
 
 
@@ -402,7 +506,9 @@ class _Pages:
 
 
 def _pairs(sections):
-    """Daily beside Fitness where both are short; every other section alone, in order."""
+    """Daily beside Fitness where both are short and every piece of theirs fits its half whole: a cell wraps between
+    pieces there, never inside one, so a number never leaves its unit ("45" over "mL/kg/min", round 51) and a night's
+    zone never its ")" (D458, D459); every other section alone, in order."""
     out, skip = [], set()
     titles = [s["title"] for s in sections]
     for n, s in enumerate(sections):
@@ -411,7 +517,9 @@ def _pairs(sections):
         if s["title"] == "Daily" and "Fitness" in titles:
             m = titles.index("Fitness")
             other = sections[m]
-            if m == n + 1 and 0 < len(s["rows"]) <= PAIR_MOST_ROWS and 0 < len(other["rows"]) <= PAIR_MOST_ROWS:
+            short = 0 < len(s["rows"]) <= PAIR_MOST_ROWS and 0 < len(other["rows"]) <= PAIR_MOST_ROWS
+            whole = pair_columns({**s, "kind": "pair"}) and pair_columns({**other, "kind": "pair"})
+            if m == n + 1 and short and whole:
                 out.append((s, other))
                 skip.add(m)
                 continue
@@ -462,7 +570,9 @@ tr.row {{ box-shadow: inset 0 0.5pt 0 {pdf_type.FAINT}; }}
 table.plain .label {{ width: 22%; }}
 div.pair {{ display: flex; gap: {PAIR_GAP_PT}pt; align-items: flex-start; }}
 div.pair > div {{ flex: 1; min-width: 0; }}
-div.pair .label {{ width: 32%; }}
+div.pair th, div.pair td {{ box-sizing: border-box; padding-right: {PAIR_PAD_PT}pt; }}
+div.pair th:last-child, div.pair td:last-child {{ padding-right: 0; }}
+span.whole {{ white-space: nowrap; }}
 td.value {{ font-weight: 600; }}
 td.dim {{ color: {pdf_type.SOFT}; }}
 .old {{ color: {pdf_type.ACCENT}; font-weight: 600; }}
@@ -475,9 +585,33 @@ def _old_class(cell):
     return ' class="old"' if isinstance(cell, OldDate) else ""
 
 
-def _html_cell(cell, style):
+def _th(head, sized, room):
+    """A column's head; side by side, with its width as the page reckoned it."""
+    width = f' style="width: {sized:.2f}pt"' if sized else ""
+    return f"<th{_old_class(head)}{width}>{_html_text(head, 'regular', room, HEAD_FONT_PT)}</th>"
+
+
+def _html_text(text, look, room, size=CELL_PT):
+    """`text` escaped, each held piece that fits `room` points in a span no line breaks inside (D459)."""
+    out = []
+    for piece in pieces(text):
+        plain = html.escape(piece.replace(units.NBSP, " ").replace(units.WORD_JOINER, ""))
+        whole = BREAKS_INSIDE.search(piece) and pdf_type.width(piece, look, size) <= room
+        out.append(f'<span class="whole">{plain}</span>' if whole else plain)
+    return " ".join(out)
+
+
+def _html_cell(cell, style, look, room):
     style = f"{style} old".strip() if isinstance(cell, OldDate) else style
-    return f'<td class="{style}">{html.escape(str(cell))}</td>'
+    return f'<td class="{style}">{_html_text(cell, look, room)}</td>'
+
+
+def _rooms(s, width):
+    """Each column's room for its text, the label's first: a half's as fitted, a full table's less its padding."""
+    cols = _columns(s, width)
+    if s.get("kind") == "pair":
+        return [_room(cols, i) for i in range(len(cols))]
+    return [w - PAD_PT for w in cols]
 
 
 def _html_piece(s):
@@ -492,21 +626,23 @@ def _html_piece(s):
         line = " · ".join(f"{r[0]} {r[1]}" for r in s["rows"][0])
         return out + [f'<p class="line">{e(line)}</p>', '<div class="gap"></div>']
     out.append(f'<table class="{"plain" if s["plain"] else "app"}">')
-    if s["head"]:
-        # the first row sets the columns (table-layout: fixed), so it carries the label's width
-        # side by side, each column's width as the page reckoned it
-        shares = PAIR_SHARES[1:] if s.get("kind") == "pair" and len(s["head"]) == len(PAIR_SHARES) - 1 else None
-        heads = "".join(
-            f"<th{_old_class(h)}{f' style="width: {shares[i] * 100:g}%"' if shares else ''}>{e(h)}</th>"
-            for i, h in enumerate(s["head"])
-        )
-        out.append(f'<tr><th class="label"></th>{heads}</tr>')
     width = (WIDTH_PT - PAIR_GAP_PT) / 2 if s.get("kind") == "pair" else WIDTH_PT
+    rooms = _rooms(s, width)
+    if s["head"]:
+        # the first row sets the columns (table-layout: fixed), so it carries the label's width;
+        # side by side, each column's width as the page reckoned it
+        sized = _columns(s, width) if s.get("kind") == "pair" else None
+        heads = [_th(h, sized and sized[i + 1], rooms[min(i + 1, len(rooms) - 1)]) for i, h in enumerate(s["head"])]
+        label = f' style="width: {sized[0]:.2f}pt"' if sized else ""
+        out.append(f'<tr><th class="label"{label}></th>{"".join(heads)}</tr>')
     for r in s["rows"]:
-        cells = [f'<td class="label">{e(str(r[0]))}</td>']
+        cells = [f'<td class="label">{_html_text(r[0], "label", rooms[0])}</td>']
         # the bold value, its dim context, the comparison: the app's three columns (D165)
         classes = [""] * len(r) if s["plain"] else s["cells"]
-        cells += [_html_cell(c, classes[i] if i < len(classes) else "") for i, c in enumerate(r[1:])]
+        cells += [
+            _html_cell(c, classes[i] if i < len(classes) else "", _look(s, i + 1, c), rooms[min(i + 1, len(rooms) - 1)])
+            for i, c in enumerate(r[1:])
+        ]
         # the height the page reckoned for it, so the page holds what it planned
         out.append(f'<tr class="row" style="height: {_row_pt(s, r, width):g}pt">' + "".join(cells) + "</tr>")
     out.append("</table>")

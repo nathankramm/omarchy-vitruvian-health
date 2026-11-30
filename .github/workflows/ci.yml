@@ -12,16 +12,19 @@ permissions:
 
 jobs:
   python:
-    name: Python lint + format + tests
+    name: Python lint + format + tests (${{ matrix.python }}, shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
-    # in one process the suite outran the old 20-minute limit; a process per module, one per core, took 10 minutes on
-    # 4 cores (D446), and the limit leaves more than three times that
+    # a process per module, one per core (D446). On GitHub's 4 vCPUs the whole suite took up to 32 of these 45 minutes
+    # (runs #3 to #6), 2.3 times a 4-CPU rehearsal, so each Python's suite is split in three runners' shards: each is
+    # projected to end in under half the limit, and tools/check.sh fails when one would not (D456)
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         # the oldest Python the engine runs on and the newest: a suite only on 3.14 passed what 3.12 failed (D450)
         python: ["3.12", "3.x"]
+        # every module in exactly one shard, by tests/durations.json (tools/parallel_tests.py --shard)
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -40,7 +43,7 @@ jobs:
           export TMPDIR=/tmp VITRUVIAN_HOME=/tmp/vitruvian-home PYTHONDONTWRITEBYTECODE=1
           engine=()
           [[ "${{ matrix.python }}" == 3.12 ]] || engine=(--engine-python "$(command -v python3)")
-          python3 -B tools/parallel_tests.py --jobs "$(nproc)" "${engine[@]}"
+          python3 -B tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/3" "${engine[@]}"
 
   # Every engine mutant must fail the oracle. Only by hand: a full run takes about 2 hours on 16 cores, past
   # this job's limit, so tools/check.sh runs it before a release instead.

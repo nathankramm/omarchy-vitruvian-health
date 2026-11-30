@@ -5,19 +5,24 @@
 # Like tools/render.sh: nothing installed, nothing on screen, a COPY of DATA ("-" for an empty record). The
 # window opens at VIEW ("" for the card's own start) and WIDTH × HEIGHT (1100 × 760 by default; QT_SCALE_FACTOR
 # passes through, as a system scale), then runs JOURNEY.js: the body
-# of a JavaScript array of steps, as round 12's rig took them. A number waits that many ms; a function runs;
-# {wait: "text"} and {gone: "text"} wait for painted text; {until: fn} waits for a test. rig.layout() measures the
+# of a JavaScript array of steps, as round 12's rig took them. A number waits that many ms, then until the window is
+# settled: no engine run of its own in flight, the card's or a verb's, a save that outlives the window included, and no
+# card due on a timer (round 52: a fixed wait passed on a quiet machine and failed on a busy one); {ms: n} waits n ms
+# and no more, for a journey that acts while a run goes on. A function runs; {wait: "text"} and {gone: "text"} wait for
+# painted text; {until: fn} waits for a test; each wait gives up after {timeout: ms}, 2 minutes by default (and says
+# miss=), and the whole journey after JOURNEY_TIMEOUT seconds, 10 minutes by default. rig.layout() measures the
 # loaded view against the layout rules (tools/journey-layout.js, round 18). The rig's helpers:
 # click(text), clickItem(item), byText(text), byName(objectName), allNamed(objectName), key(k, mods), type(s),
 # enter(), tab(), esc(), say(key, value), view() (the loaded view), ci() (the check-in), hide() and show() (the
 # window closed and opened again), tabs() (the tab buttons painted), shot(path) (the window as a PNG), data() (the
-# record's folder, the copy), run(argv) (a process: a stand-in for the agent a click opened, tests/standin_agent.py,
-# since the bench never launches one), rig.repo (this repo) and rig.memo (an object a journey keeps values in).
+# record's folder, the copy), run(argv) (a short process, waited for as an engine run is), spawn(argv) (a process that
+# stays: a stand-in for the agent a click opened, tests/standin_agent.py, since the bench never launches one), rig.repo
+# (this repo) and rig.memo (an object a journey keeps values in).
 #
 # xdg-open, wl-copy, omarchy-agent, omarchy-menu and omarchy-shell are stand-ins that only log their arguments: the bench prints them as
 # opened=<args>. VITRUVIAN_TODAY passes through, and so does VITRUVIAN_AGENT_FILE, Claude by default
-# (tests/fixtures/agent-claude). Prints key=value lines, then saved_count and one
-# saved_<metric>=<value> per entry the journey added to the record.
+# (tests/fixtures/agent-claude). Prints key=value lines, then, once every engine run the journey started has ended,
+# saved_count and one saved_<metric>=<value> per entry the journey added to the record.
 set -euo pipefail
 [[ $# -ge 3 && $# -le 5 ]] || { echo "usage: tools/journey-bench.sh DATA VIEW JOURNEY.js [WIDTH [HEIGHT]]" >&2; exit 2; }
 data=$1 view=$2 journey=$(realpath -- "$3") width=${4:-1100} height=${5:-760}
@@ -40,6 +45,13 @@ cp tests/fixtures/theme-dark/colors.toml "$work/home/.local/state/omarchy/curren
 [[ -n ${TEXT_SIZE:-} ]] && { mkdir -p "$work/home/.config/omarchy"; printf "[font]\nbase-size = %s\n" "$TEXT_SIZE" >"$work/home/.config/omarchy/shell.toml"; }
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
 cp -r qml bin python data assets "$work/cfg/plugin/"
+# every engine run the window starts, a card, a verb or a save that outlives the window, goes through the copy's
+# bin/vitruvian: it notes its own process id in runs.log, so the rig and the bench can tell which are still running
+mv "$work/cfg/plugin/bin/vitruvian" "$work/cfg/plugin/bin/vitruvian-engine"
+printf '#!/usr/bin/env bash\necho "$$" >>%q\nexec /usr/bin/bash "$(dirname "${BASH_SOURCE[0]}")/vitruvian-engine" "$@"\n' \
+  "$work/runs.log" >"$work/cfg/plugin/bin/vitruvian"
+chmod +x "$work/cfg/plugin/bin/vitruvian"
+: >"$work/runs.log"
 sed -i "s/^        implicitWidth: 1100$/        implicitWidth: $width/; s/^        readonly property int askedHeight: 760$/        readonly property int askedHeight: $height/" "$work/cfg/plugin/qml/Panel.qml"
 grep -q "askedHeight: $height$" "$work/cfg/plugin/qml/Panel.qml" || { echo "journey-bench: Panel.qml has no askedHeight: 760" >&2; exit 1; }
 # -a keeps the files' times: a job's age is its file's mtime
@@ -51,7 +63,7 @@ for stub in xdg-open wl-copy omarchy-agent omarchy-menu omarchy-shell; do
   chmod +x "$work/bin/$stub"
 done
 {
-  sed "s|@VIEW@|$view|; s|@REPO@|$PWD|" <<'QML'
+  sed "s|@VIEW@|$view|; s|@REPO@|$PWD|; s|@WORK@|$work|" <<'QML'
 import QtQuick
 import QtTest
 import Quickshell
@@ -64,7 +76,9 @@ ShellRoot {
     id: rig
     property var win: null
     property string repo: "@REPO@"
+    property string work: "@WORK@"
     property var memo: ({})
+    property var procs: []
     TestEvent { id: ev }
     // the panel as Omarchy's shell.qml mounts a panel plugin (round 36, H1): in a Loader active only while it is open.
     // hide() asks the shell, which calls the panel's close() and unloads it; show() loads it again and opens it. A rig
@@ -145,7 +159,29 @@ ShellRoot {
     }
     function data() { return panel && panel.card ? panel.card.folder : rig.folder; }
     property string folder: ""
-    function run(argv) { var p = Qt.createQmlObject("import Quickshell.Io; Process {}", rig); p.command = argv; p.running = true; }
+    function spawn(argv) { var p = Qt.createQmlObject("import Quickshell.Io; Process {}", rig); p.command = argv; p.running = true; return p; }
+    function run(argv) { rig.procs.push(rig.spawn(argv)); }
+    // the engine runs still going: each run notes its process id in runs.log, and the bench's watcher writes how many
+    // of the lines it has read are runs still alive (live: "<lines read> <alive>"); a run newer than its last look
+    // counts as alive
+    function reader(path) { return Qt.createQmlObject('import Quickshell.Io; FileView { blockLoading: true; path: "' + path + '" }', rig); }
+    function liveRuns() {
+        if (!rig.memo.runsLog) { rig.memo.runsLog = rig.reader(rig.work + "/runs.log"); rig.memo.live = rig.reader(rig.work + "/live"); }
+        rig.memo.runsLog.reload(); rig.memo.runsLog.waitForJob();
+        rig.memo.live.reload(); rig.memo.live.waitForJob();
+        var lines = rig.memo.runsLog.text().split("\n").filter(function (l) { return /^[0-9]+$/.test(l); }).length;
+        var seen = rig.memo.live.text().split(" ");
+        var read = Number(seen[0]), alive = Number(seen[1]);
+        return isNaN(read) || isNaN(alive) ? 1 : alive + Math.max(0, lines - read);
+    }
+    function engines() { var o = []; if (panel) for (var i = 0; i < panel.data.length; i++) { var d = panel.data[i]; if (d && d.busy !== undefined && d.refresh !== undefined) o.push(d); } return o; }
+    // nothing in flight: the window loaded, no engine run, no card due, no process a journey started
+    function settled() {
+        if (loader.status === Loader.Loading) return false;
+        if (rig.engines().some(function (e) { return e.busy; })) return false;
+        if (rig.procs.some(function (p) { return p.running; })) return false;
+        return rig.liveRuns() === 0;
+    }
     function hide() { panel.requestClose(); }
     // as a summon does: the Loader is active again, and the fresh panel opens
     function show() { if (rig.panelOpen && panel) panel.open(JSON.stringify({"units": "us"})); else rig.panelOpen = true; }
@@ -162,22 +198,32 @@ ShellRoot {
     function steps(list) {
         if (list.length === 0) { console.log("BENCH done"); Qt.quit(); return; }
         var s = list[0]; var rest = list.slice(1);
-        if (typeof s === "number") { rig.later(s, function () { rig.steps(rest); }); return; }
+        if (typeof s === "number") { rig.later(s, function () { rig.steps([{ until: rig.settled, quiet: 2 }].concat(rest)); }); return; }
         if (typeof s === "function") { try { s(); } catch (e) { rig.say("miss", "step threw " + e); } rig.later(400, function () { rig.steps(rest); }); return; }
+        if (s.ms !== undefined) { rig.later(s.ms, function () { rig.steps(rest); }); return; }
         var test = s.until ? s.until : (s.wait ? function () { return rig.byText(s.wait) !== null; } : function () { return rig.byText(s.gone) === null; });
-        var tries = 0;
+        // a deadline on the clock, never a count of polls, which a busy machine stretches; `quiet` polls in a row, so a
+        // file a save just wrote has its card started before the window counts as settled
+        var deadline = Date.now() + (s.timeout || 120000), held = 0;
         function poll() {
-            if (test()) { rig.later(200, function () { rig.steps(rest); }); return; }
-            tries += 1;
-            if (tries > (s.tries || 60)) { rig.say("miss", "wait " + (s.wait || s.gone || "until")); rig.steps(rest); return; }
+            held = test() ? held + 1 : 0;
+            if (held >= (s.quiet || 1)) { rig.later(200, function () { rig.steps(rest); }); return; }
+            if (Date.now() > deadline) { rig.say("miss", "wait " + (s.wait || s.gone || (s.until === rig.settled ? "settled" : "until"))); rig.steps(rest); return; }
             rig.later(100, poll);
         }
         poll();
     }
+    // the journey starts once the window is up and the engine has read its first card, however long a busy machine
+    // takes: 2.5 s at the least, as before round 52, 2 minutes at the most
     function start() {
-        rig.findWindow();
-        if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
-        rig.steps(rig.journey());
+        var deadline = Date.now() + 120000;
+        function ready() {
+            rig.findWindow();
+            if (rig.win && rig.settled()) { rig.steps(rig.journey()); return; }
+            if (Date.now() > deadline) { rig.say("error", "no window"); Qt.quit(); return; }
+            rig.later(100, ready);
+        }
+        ready();
     }
     Timer { interval: 2500; running: true; onTriggered: rig.start() }
 QML
@@ -186,16 +232,47 @@ QML
   cat "$journey"
   printf '    ]; }\n}\n'
 } >"$work/cfg/shell.qml"
+# the watcher: every 50 ms, how many of runs.log's lines it read and how many of those runs are alive (in /proc and no
+# zombie), for the rig's settled(); it ends with the journey
+printf '0 0\n' >"$work/live"
+(
+  while [[ -f $work/live ]]; do
+    mapfile -t pids <"$work/runs.log"
+    alive=0
+    for pid in "${pids[@]}"; do
+      [[ -e /proc/$pid && $(cut -d' ' -f3 "/proc/$pid/stat" 2>/dev/null) != Z ]] && alive=$((alive + 1))
+    done
+    printf '%s %s\n' "${#pids[@]}" "$alive" >"$work/live.next" && mv -f "$work/live.next" "$work/live"
+    sleep 0.05
+  done
+) &
+watcher=$!
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE PATH="$work/bin:$PATH" HOME="$work/home" QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
   VITRUVIAN_AGENT_FILE="${VITRUVIAN_AGENT_FILE:-$PWD/tests/fixtures/agent-claude}" \
-  timeout "${JOURNEY_TIMEOUT:-90}" quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout "${JOURNEY_TIMEOUT:-600}" quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+kill "$watcher" 2>/dev/null || true
+wait "$watcher" 2>/dev/null || true
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 [[ -f $work/opened ]] && sed 's/^/opened=/' "$work/opened"
 grep -E 'qml:.*(Error|TypeError|ReferenceError)|ERROR|is not a type' "$work/log" | grep -v 'HYPRLAND\|window masks' | sed 's/^/qml_error=/' | head -5 || true
 # a binding that feeds itself, or a polish that asks for another: the live window froze on one (round 34b)
 grep -E 'Binding loop detected|polish\(\) loop' "$work/log" | sed 's/^.*plugin\/qml\///; s/^/qml_loop=/' | head -5 || true
-grep -q 'BENCH done' "$work/log" || { echo "journey-bench: did not finish" >&2; grep -E 'WARN|ERROR' "$work/log" | head >&2; exit 1; }
+# a journey that did not finish says how far it got and what the log warned of
+grep -q 'BENCH done' "$work/log" || {
+  echo "journey-bench: did not finish" >&2
+  grep -E 'WARN|ERROR|restart|Killed|core dumped' "$work/log" | grep -v 'BENCH' | head -8 >&2
+  echo "journey-bench: the last it said:" >&2
+  grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | tail -4 >&2
+  exit 1
+}
+# a save that outlives the window may still be writing: the record is read once every run the journey started has ended
+for pid in $(sort -u "$work/runs.log"); do
+  for _ in $(seq 1200); do
+    [[ -e /proc/$pid && $(cut -d' ' -f3 "/proc/$pid/stat" 2>/dev/null) != Z ]] || break
+    sleep 0.1
+  done
+done
 [[ -f $work/data/index.jsonl ]] || { echo "saved_count=0"; exit 0; }
 tail -n +"$((before + 1))" "$work/data/index.jsonl" | /usr/bin/python3 -I -c '
 import json, sys

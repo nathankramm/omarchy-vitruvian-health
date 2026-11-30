@@ -425,7 +425,10 @@ class Export(unittest.TestCase):
     def test_rows_style_their_cells_as_the_window_does(self):
         tape = export.section("Tape", ["You"], [["Neck", "16 in", "15 in", "+1 in", "107%"]], cells=export.BODY_CELLS)
         row = next(line for line in export._html_piece(tape) if "Neck" in line)
-        self.assertIn('<td class="value">16 in</td><td class="">15 in</td>', row)
+        self.assertIn(
+            '<td class="value"><span class="whole">16 in</span></td><td class=""><span class="whole">15 in</span></td>',
+            row,
+        )
         self.assertIn('<td class="dim">107%</td>', row)
 
 

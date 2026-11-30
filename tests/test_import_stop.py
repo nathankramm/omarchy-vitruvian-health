@@ -28,11 +28,7 @@ def _write_status(home, status):
 def _stand_in(marker):
     """A process of the test's own: bash stays the process, with `marker` on its command line."""
     proc = subprocess.Popen(["bash", "-c", "sleep 60; true", marker])
-    for _ in range(100):
-        with open(f"/proc/{proc.pid}/cmdline", "rb") as f:
-            if marker.encode() in f.read():
-                break
-        time.sleep(0.02)
+    helpers.wait_for(lambda: helpers.carries(proc.pid, marker.encode()))
     return proc
 
 

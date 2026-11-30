@@ -34,7 +34,7 @@ IDLE = """
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class IdleEngineTest(unittest.TestCase):
     def test_an_idle_window_and_bar_read_no_card_for_a_minute(self):
-        m = journey(every_state_file(), "body", IDLE, env={"JOURNEY_TIMEOUT": "150"})
+        m = journey(every_state_file(), "body", IDLE)
         self.assertEqual(m.get("bar_made"), "true", m)
         self.assertEqual((m.get("window_runs"), m.get("bar_runs")), ("0", "0"), m)
 

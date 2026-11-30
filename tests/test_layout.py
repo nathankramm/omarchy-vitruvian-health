@@ -116,7 +116,7 @@ def measured(data, steps, width, height=760, scale="1"):
     path = os.path.join(folder, "journey.js")
     with open(path, "w", encoding="utf-8") as f:
         f.write(steps)
-    env = dict(os.environ, JOURNEY_TIMEOUT="240", QT_SCALE_FACTOR=scale)
+    env = dict(os.environ, QT_SCALE_FACTOR=scale)
     argv = [BENCH, data, "body", path, str(width), str(height)]
     out = subprocess.run(argv, check=True, capture_output=True, text=True, env=env)
     m = {"issues": [], "loops": []}
@@ -515,7 +515,7 @@ def measured_env(data, view, steps, env):
     path = os.path.join(folder, "journey.js")
     with open(path, "w", encoding="utf-8") as f:
         f.write(steps)
-    full = dict(os.environ, JOURNEY_TIMEOUT="120", **env)
+    full = dict(os.environ, **env)
     out = subprocess.run([BENCH, data, view, path, "760"], check=True, capture_output=True, text=True, env=full)
     m = {}
     for line in out.stdout.splitlines():

@@ -6,7 +6,6 @@ synthetic."""
 import fcntl
 import os
 import subprocess
-import time
 import unittest
 from unittest import mock
 
@@ -23,12 +22,13 @@ class LockTest(unittest.TestCase):
         env = helpers.engine_env(home)
         engine = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
         proc = subprocess.Popen([engine, "backup"], env=env, stdout=subprocess.PIPE, text=True)
-        time.sleep(1.0)
+        # it is seen waiting for the lock, however long a busy machine takes to start it (round 52)
+        waits = helpers.waiting_on_lock(os.path.join(home, ".lock"))
         still = proc.poll() is None
         fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
-        out, _ = proc.communicate(timeout=60)
-        self.assertTrue(still, "Back up wrote while the record was being written")
+        out, _ = proc.communicate(timeout=120)
+        self.assertTrue(waits and still, "Back up wrote while the record was being written")
         self.assertIn("Saved as", out)
 
 

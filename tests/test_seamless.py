@@ -47,13 +47,16 @@ def journey(data, view, steps, width=1100, env=None, height=None):
         f.write(steps)
     full = dict(os.environ)
     full.update(env or {})
-    out = subprocess.run(
+    done = subprocess.run(
         [BENCH, data, view, path, str(width), *([str(height)] if height else [])],
-        check=True,
         capture_output=True,
         text=True,
         env=full,
-    ).stdout
+    )
+    # what the bench said goes with its failure: "did not finish" alone named no cause (round 52)
+    if done.returncode != 0:
+        raise AssertionError(f"journey-bench exited {done.returncode}: {done.stderr.strip()[-1500:]}")
+    out = done.stdout
     m = {"opened": []}
     for line in out.splitlines():
         if "=" not in line:

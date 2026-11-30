@@ -34,6 +34,9 @@
 # the second test stays there with its box filled; Enter on the last test stays on it, its box
 # filled, and Enter again saves all three. Prints esc_view, esc_notice, esc_site, esc_text,
 # last_view, last_notice, last_site, last_text, retry_view, retry_notice, then the saved entries.
+#
+# Each step reads the window once it settles, no engine run alive and no card due, and the record once every run has
+# ended, however long a busy machine takes (D461; round 53, R53-1).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [[ $# == 1 || $# == 2 ]] || { echo "usage: tools/checkin-bench.sh DATA [fix|fitness|start|layout|failed]" >&2; exit 2; }
@@ -70,6 +73,13 @@ exec "$here/vitruvian-real" "$@"
 SH
   chmod +x "$work/cfg/plugin/bin/vitruvian"
 fi
+# every engine run the window starts, a check or a save that outlives the window, goes through the copy's bin/vitruvian:
+# it notes its own process id in runs.log, so the rig and the bench can tell which are still running (D461, R53-1)
+mv "$work/cfg/plugin/bin/vitruvian" "$work/cfg/plugin/bin/vitruvian-engine"
+printf '#!/usr/bin/env bash\necho "$$" >>%q\nexec /usr/bin/bash "$(dirname "${BASH_SOURCE[0]}")/vitruvian-engine" "$@"\n' \
+  "$work/runs.log" >"$work/cfg/plugin/bin/vitruvian"
+chmod +x "$work/cfg/plugin/bin/vitruvian"
+: >"$work/runs.log"
 cat >"$work/cfg/shell.qml" <<'QML'
 import QtQuick
 import QtTest
@@ -80,6 +90,8 @@ ShellRoot {
     id: rig
     property var win: null
     property string scenario: "fix"
+    property string work: "@WORK@"
+    property var memo: ({})
     TestEvent { id: ev }
     V.Panel {
         id: panel
@@ -180,11 +192,32 @@ ShellRoot {
         ev.mouseClick(link, link.width / 2, link.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
         rig.until(function () { return panel.view === "checkin"; }, rig.fitnessSteps);
     }
-    // polls every 100 ms, at most 5 s, then runs then()
-    function until(test, then, tries) {
-        tries = tries || 0;
-        if (test() || tries > 50) { then(); return; }
-        rig.later(100, function () { rig.until(test, then, tries + 1); });
+    // polls every 100 ms until test() holds, 2 minutes at the most on the clock, never a count of polls, which a busy
+    // machine stretches (D461), then runs then()
+    function until(test, then, deadline) {
+        deadline = deadline || Date.now() + 120000;
+        if (test() || Date.now() > deadline) { then(); return; }
+        rig.later(100, function () { rig.until(test, then, deadline); });
+    }
+    // the engine runs still going: each run notes its process id in runs.log, and the bench's watcher writes how many
+    // of the lines it has read are runs still alive (live: "<lines read> <alive>"); a run newer than its last look
+    // counts as alive
+    function reader(path) { return Qt.createQmlObject('import Quickshell.Io; FileView { blockLoading: true; path: "' + path + '" }', rig); }
+    function liveRuns() {
+        if (!rig.memo.runsLog) { rig.memo.runsLog = rig.reader(rig.work + "/runs.log"); rig.memo.live = rig.reader(rig.work + "/live"); }
+        rig.memo.runsLog.reload(); rig.memo.runsLog.waitForJob();
+        rig.memo.live.reload(); rig.memo.live.waitForJob();
+        var lines = rig.memo.runsLog.text().split("\n").filter(function (l) { return /^[0-9]+$/.test(l); }).length;
+        var seen = rig.memo.live.text().split(" ");
+        var read = Number(seen[0]), alive = Number(seen[1]);
+        return isNaN(read) || isNaN(alive) ? 1 : alive + Math.max(0, lines - read);
+    }
+    function engines() { var o = []; for (var i = 0; i < panel.data.length; i++) { var d = panel.data[i]; if (d && d.busy !== undefined && d.refresh !== undefined) o.push(d); } return o; }
+    // nothing in flight: no engine run and no card due, twice in a row, so a file a save just wrote has its card started
+    function settled() { return !rig.engines().some(function (e) { return e.busy; }) && rig.liveRuns() === 0; }
+    function whenSettled(then) {
+        var held = 0;
+        rig.until(function () { held = rig.settled() ? held + 1 : 0; return held >= 2; }, then);
     }
     function fitnessSteps() {
         rig.steps([
@@ -199,61 +232,93 @@ ShellRoot {
             function () { rig.say("end_view", panel.view); console.log("BENCH done"); Qt.quit(); }
         ]);
     }
+    // each step, then 600 ms, then until the window settles: a key's check or save ends before the next step reads
+    // what it did, however long a busy machine takes (round 53, R53-1; D461)
     function steps(list) {
         if (list.length === 0) return;
         list[0]();
-        rig.later(600, function () { rig.steps(list.slice(1)); });
+        rig.later(600, function () { rig.whenSettled(function () { rig.steps(list.slice(1)); }); });
     }
+    function findWindow() {
+        for (var i = 0; i < panel.data.length; i++)
+            if (panel.data[i] && panel.data[i].title === "Vitruvian") rig.win = panel.data[i];
+        return rig.win !== null;
+    }
+    // the bench starts once the window is up and the engine has read its first card: 3.5 s at the least, as before
+    // round 53, 2 minutes at the most
     Timer {
         interval: 3500; running: true
-        onTriggered: {
-            for (var i = 0; i < panel.data.length; i++)
-                if (panel.data[i] && panel.data[i].title === "Vitruvian") rig.win = panel.data[i];
-            if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
-            if (rig.scenario === "fitness") { rig.fitness(); return; }
-            if (rig.scenario === "start") { rig.start(); return; }
-            if (rig.scenario === "layout") { rig.layout(); return; }
-            if (rig.scenario === "failed") { rig.failed(); return; }
-            rig.say("first_site", rig.site());
-            rig.steps([
-                function () { rig.key(Qt.Key_Tab); },
-                function () { rig.type("40"); rig.key(Qt.Key_Return); },
-                function () { rig.say("first_check", rig.view().message.indexOf("Last reading was") === 0); rig.key(Qt.Key_Return); },
-                function () { rig.say("after_keep", rig.site()); rig.key(Qt.Key_Backtab, Qt.ShiftModifier); },
-                function () { rig.say("prev_site", rig.site()); rig.say("prev_text", rig.first()); rig.key(Qt.Key_Tab); },
-                function () {
-                    rig.say("tab_back", rig.site());
-                    var w = rig.find(rig.view(), function (it) { return it.objectName === "site-waist"; });
-                    ev.mouseClick(w, w.width / 2, w.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
-                },
-                // round 25: looked at, a site keeps its confirmation; entered again, the rules run again
-                function () {
-                    rig.say("click_site", rig.site());
-                    rig.say("click_text", rig.first());
-                    rig.key(Qt.Key_A, Qt.ControlModifier);
-                    rig.type("41");
-                    rig.key(Qt.Key_Return);
-                },
-                function () {
-                    rig.say("recheck", rig.view().message.indexOf("Last reading was") === 0);
-                    rig.key(Qt.Key_A, Qt.ControlModifier);
-                    rig.type("36.0");
-                    rig.key(Qt.Key_Return);
-                },
-                function () { rig.say("returned", rig.site()); rig.say("returned_text", "[" + rig.first() + "]"); rig.key(Qt.Key_Escape); },
-                function () { console.log("BENCH done"); Qt.quit(); }
-            ]);
-        }
+        onTriggered: rig.until(function () { return rig.findWindow() && rig.settled(); }, rig.begin)
+    }
+    function begin() {
+        if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
+        if (rig.scenario === "fitness") { rig.fitness(); return; }
+        if (rig.scenario === "start") { rig.start(); return; }
+        if (rig.scenario === "layout") { rig.layout(); return; }
+        if (rig.scenario === "failed") { rig.failed(); return; }
+        rig.say("first_site", rig.site());
+        rig.steps([
+            function () { rig.key(Qt.Key_Tab); },
+            function () { rig.type("40"); rig.key(Qt.Key_Return); },
+            function () { rig.say("first_check", rig.view().message.indexOf("Last reading was") === 0); rig.key(Qt.Key_Return); },
+            function () { rig.say("after_keep", rig.site()); rig.key(Qt.Key_Backtab, Qt.ShiftModifier); },
+            function () { rig.say("prev_site", rig.site()); rig.say("prev_text", rig.first()); rig.key(Qt.Key_Tab); },
+            function () {
+                rig.say("tab_back", rig.site());
+                var w = rig.find(rig.view(), function (it) { return it.objectName === "site-waist"; });
+                ev.mouseClick(w, w.width / 2, w.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
+            },
+            // round 25: looked at, a site keeps its confirmation; entered again, the rules run again
+            function () {
+                rig.say("click_site", rig.site());
+                rig.say("click_text", rig.first());
+                rig.key(Qt.Key_A, Qt.ControlModifier);
+                rig.type("41");
+                rig.key(Qt.Key_Return);
+            },
+            function () {
+                rig.say("recheck", rig.view().message.indexOf("Last reading was") === 0);
+                rig.key(Qt.Key_A, Qt.ControlModifier);
+                rig.type("36.0");
+                rig.key(Qt.Key_Return);
+            },
+            function () { rig.say("returned", rig.site()); rig.say("returned_text", "[" + rig.first() + "]"); rig.key(Qt.Key_Escape); },
+            function () { console.log("BENCH done"); Qt.quit(); }
+        ]);
     }
 }
 QML
-sed -i "s/^    property string scenario: \"fix\"$/    property string scenario: \"$scenario\"/" "$work/cfg/shell.qml"
+sed -i "s/^    property string scenario: \"fix\"$/    property string scenario: \"$scenario\"/; s|@WORK@|$work|" "$work/cfg/shell.qml"
 grep -q "property string scenario: \"$scenario\"" "$work/cfg/shell.qml" || { echo "checkin-bench: scenario not set" >&2; exit 1; }
+# the watcher: every 50 ms, how many of runs.log's lines it read and how many of those runs are alive (in /proc and no
+# zombie), for the rig's settled(); it ends with the bench
+printf '0 0\n' >"$work/live"
+(
+  while [[ -f $work/live ]]; do
+    mapfile -t pids <"$work/runs.log"
+    alive=0
+    for pid in "${pids[@]}"; do
+      [[ -e /proc/$pid && $(cut -d' ' -f3 "/proc/$pid/stat" 2>/dev/null) != Z ]] && alive=$((alive + 1))
+    done
+    printf '%s %s\n' "${#pids[@]}" "$alive" >"$work/live.next" && mv -f "$work/live.next" "$work/live"
+    sleep 0.05
+  done
+) &
+watcher=$!
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
-  timeout 60 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+kill "$watcher" 2>/dev/null || true
+wait "$watcher" 2>/dev/null || true
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 grep -q 'BENCH done' "$work/log" || { echo "checkin-bench: did not finish" >&2; grep -E 'WARN|ERROR' "$work/log" | head >&2; exit 1; }
+# a save that outlives the window may still be writing: the record is read once every run the bench started has ended
+for pid in $(sort -u "$work/runs.log"); do
+  for _ in $(seq 1200); do
+    [[ -e /proc/$pid && $(cut -d' ' -f3 "/proc/$pid/stat" 2>/dev/null) != Z ]] || break
+    sleep 0.1
+  done
+done
 tail -n +"$((before + 1))" "$work/data/index.jsonl" | /usr/bin/python3 -I -c '
 import json, sys
 added = [json.loads(line) for line in sys.stdin if line.strip()]

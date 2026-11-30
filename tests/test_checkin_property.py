@@ -181,7 +181,7 @@ def run_bench(data, steps_js, keep):
     path = os.path.join(folder, "journey.js")
     with open(path, "w", encoding="utf-8") as f:
         f.write(steps_js)
-    env = dict(os.environ, VITRUVIAN_TODAY=TODAY, KEEP_WORK=keep, JOURNEY_TIMEOUT="150")
+    env = dict(os.environ, VITRUVIAN_TODAY=TODAY, KEEP_WORK=keep)
     out = subprocess.run([BENCH, data, "checkin", path], check=True, capture_output=True, text=True, env=env).stdout
     m = {}
     for line in out.splitlines():

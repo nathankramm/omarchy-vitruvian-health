@@ -44,7 +44,6 @@ class DeleteEverythingTest(unittest.TestCase):
         """Round 33, E-6: once its plan passes, a plan's agent stays in its terminal, and a reply there writes into
         the folder: Delete everything waits for that terminal too, and runs once it is closed."""
         import json
-        import time
 
         from test_run_gone import StandIn
         from vitruvian import runs
@@ -61,10 +60,7 @@ class DeleteEverythingTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(h, "index.jsonl")))
         agent.stop()
         # a killed process can stand in the process table a moment longer
-        for _ in range(200):
-            if not runs.carried("R34E6STANDIN0000000000000"):
-                break
-            time.sleep(0.01)
+        helpers.wait_for(lambda: not runs.carried("R34E6STANDIN0000000000000"))
         out, code = helpers.run(h, "delete-all", "--confirm", "delete")
         self.assertEqual(code, 0, out)
 

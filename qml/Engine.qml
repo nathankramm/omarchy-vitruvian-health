@@ -40,6 +40,11 @@ Item {
     property int cardStarted: 0
     property int cardFrom: 0
     property int jobSince: 0
+    // verbs in flight, and whether a card or a verb is running or a card is due on a timer: tools/journey-bench.sh
+    // waits until it is false before a journey reads the window, so a busy machine never fails a journey a quiet one
+    // passes (round 52)
+    property int verbsRunning: 0
+    readonly property bool busy: cardProc.running || root.again || root.verbsRunning > 0 || settle.running || debounce.running || latest.running || themeSettle.running
 
     readonly property string binPath: root.localPath("../bin/vitruvian")
     readonly property string folder: root.card ? root.card.folder : ""
@@ -148,6 +153,7 @@ Item {
             "environment": root.environment(verbArgs),
             "done": done
         });
+        root.verbsRunning += 1;
         job.running = true;
     }
 
@@ -245,6 +251,7 @@ Item {
                 id: jobOut
             }
             onExited: (exitCode, exitStatus) => {
+                root.verbsRunning -= 1;
                 var result = null;
                 try {
                     result = JSON.parse(jobOut.text);

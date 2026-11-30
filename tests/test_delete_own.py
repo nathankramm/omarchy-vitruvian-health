@@ -8,7 +8,6 @@ import json
 import os
 import subprocess
 import tempfile
-import time
 import unittest
 
 import helpers
@@ -100,11 +99,7 @@ class NotWhileImportingTest(unittest.TestCase):
         # two commands, so bash stays the process and keeps the import's name on its command line
         proc = subprocess.Popen(["bash", "-c", "sleep 30; true", "import-apple-health"])
         try:
-            for _ in range(100):
-                with open(f"/proc/{proc.pid}/cmdline", "rb") as f:
-                    if b"import-apple-health" in f.read():
-                        break
-                time.sleep(0.02)
+            helpers.wait_for(lambda: helpers.carries(proc.pid, b"import-apple-health"))
             with open(os.path.join(home, "status.json"), "w", encoding="utf-8") as f:
                 json.dump({"state": "running", "pid": proc.pid, "verb": "import-apple-health"}, f)
             out, code = delete(home)

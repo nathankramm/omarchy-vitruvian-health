@@ -33,6 +33,11 @@ TESTS = os.path.join(ROOT, "tests")
 # the suites that compare the engine with tests/oracle_vitruvian.py (and the CSV), cheapest first:
 # a run stops at its first failed assertion, so the order is where the time goes
 ORACLE_SUITES = [
+    # round 52
+    "test_face_widths",
+    "test_record_pdf_units",
+    # round 51
+    "test_record_pdf",
     # round 50
     "test_print_tmpdir",
     "test_one_way_dates",
@@ -13181,6 +13186,87 @@ MUTANTS = [
         "python/vitruvian/profile.py",
         "    r\"|St(?!\\.?\\s+(?-i:[A-Z])\\w*'s\\b)|Ave",
         '    r"|St|Ave',
+    ),
+    # round 52 (D459): a number keeps its unit on every line of the record PDF, and Daily sits beside Fitness wherever
+    # each half holds every piece whole, on the owner's shares where they fit
+    (
+        "pdf: Daily beside Fitness whatever its pieces",
+        "python/vitruvian/export.py",
+        '            whole = pair_columns({**s, "kind": "pair"}) and pair_columns({**other, "kind": "pair"})',
+        "            whole = True",
+    ),
+    (
+        "pdf: a half too narrow for its pieces",
+        "python/vitruvian/export.py",
+        "    if sum(need) > half:\n        return None\n    widths",
+        "    if False:\n        return None\n    widths",
+    ),
+    (
+        "pdf: a number leaves its unit",
+        "python/vitruvian/export.py",
+        r'    joined = units.keep_together(COMPARATOR.sub("\\1" + units.NBSP, str(text)))',
+        r'    joined = COMPARATOR.sub("\\1" + units.NBSP, str(text))',
+    ),
+    (
+        "pdf: a comparator leaves its number",
+        "python/vitruvian/export.py",
+        r'COMPARATOR = re.compile(r"(?<!\S)([<>≤≥]) (?=\d)")',
+        r'COMPARATOR = re.compile(r"(?!)")',
+    ),
+    (
+        "pdf: a month leaves its day",
+        "python/vitruvian/export.py",
+        r"""MONTH_DAY = re.compile(rf"(?<!\S)({'|'.join(units.MONTHS)}) (?=\d)")""",
+        r'MONTH_DAY = re.compile(r"(?!)")',
+    ),
+    (
+        "pdf: hours leave their minutes",
+        "python/vitruvian/export.py",
+        r'HOURS_MINUTES = re.compile(r"(?<=\d\u00a0h) (?=\d+\u00a0min\b)")',
+        r'HOURS_MINUTES = re.compile(r"(?!)")',
+    ),
+    (
+        "pdf: the owner's shares whatever a column needs",
+        "python/vitruvian/export.py",
+        "    widths = [max(half * share, n) for share, n in zip(PAIR_SHARES, need, strict=True)]",
+        "    widths = [half * share for share in PAIR_SHARES]",
+    ),
+    (
+        "pdf: a column gives past its widest piece",
+        "python/vitruvian/export.py",
+        "    for floors in (lines, need):",
+        "    for floors in (lines, [0.0] * len(need)):",
+    ),
+    (
+        "pdf: a half's last column keeps its padding",
+        "python/vitruvian/export.py",
+        "    return [n + (PAIR_PAD_PT if i < len(need) - 1 else 0) for i, n in enumerate(need)]",
+        "    return [n + PAIR_PAD_PT for n in need]",
+    ),
+    ("pdf: the halves 18 pt apart", "python/vitruvian/export.py", "PAIR_GAP_PT = 12", "PAIR_GAP_PT = 18"),
+    (
+        "pdf: a half's rows by characters",
+        "python/vitruvian/export.py",
+        '    if s.get("kind") == "pair":\n        return ROW_PT * max(_fitted_lines(',
+        "    if False:\n        return ROW_PT * max(_fitted_lines(",
+    ),
+    (
+        "pdf: a held piece breaks",
+        "python/vitruvian/export.py",
+        "span.whole {{ white-space: nowrap; }}\n",
+        "",
+    ),
+    (
+        "pdf: a held piece wider than its column",
+        "python/vitruvian/export.py",
+        "        whole = BREAKS_INSIDE.search(piece) and pdf_type.width(piece, look, size) <= room",
+        "        whole = BREAKS_INSIDE.search(piece)",
+    ),
+    (
+        "pdf: kerning that widens left out",
+        "python/vitruvian/pdf_type.py",
+        "    units += sum(kern.get(pair, 0) for pair in zip(shown, shown[1:], strict=False))\n",
+        "",
     ),
 ]
 VERDICT = re.compile(r"^(OK|FAILED)\b", re.M)

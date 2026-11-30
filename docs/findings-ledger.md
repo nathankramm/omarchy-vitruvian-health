@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **363** | **362** | **1** | **0** | **103** |
+| **385** | **381** | **1** | **3** | **103** |
 
 By round of first sighting:
 
@@ -34,6 +34,9 @@ By round of first sighting:
 | R49 (the owner, launch day) | 1 | 1 | 0 | 0 |
 | R49b own runs | 6 | 6 | 0 | 0 |
 | R50 (launch-day items) | 2 | 2 | 0 | 0 |
+| R51 own runs | 9 | 9 | 0 | 0 |
+| R52 own runs (three first seen in round 51) | 9 | 9 | 0 | 0 |
+| R53 own runs | 4 | 1 | 0 | 3 |
 
 ## How to read it
 
@@ -629,6 +632,53 @@ Two items from launch day that no review raised: a print limit round 49 named an
 |---|---|---|---|---|---|---|---|
 | R50-1 | Every PDF print fails under a TMPDIR of 24 to 40 characters | R49 (CI's timed runs, named in its report) | class of R27-F5 | low | other | FIXED c425902 and 01908ff (test_print_tmpdir.py, test_print_tmpdir_browser.py): the browser's folder is made where Chromium's socket fits, at every TMPDIR from 1 to 200 characters and unset; v0.1.1 failed at exactly 24 to 40. | D446, D451 |
 | R50-2 | A night's date never says the time zone it was read in | R50 (asked on r/whoop) | — | low | other | FIXED 3a0254e (test_night_zone.py): a night's entry keeps its wake's offset, and Health's date says the zone when it isn't the computer's that day, "Oct 28 (UTC+9)"; nights at home change nothing. | D452 |
+
+## Round 51: hardening after v0.1.2 (2026-11-29)
+
+No review: three checks of what v0.1.2 left. GitHub's own CI times, the next release made twice on scratch clones,
+and a stranger's first install from the public README in an empty home. Each finding has a test that failed first,
+except R51-3, a line outside the repo.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R51-1 | The dev repo keeps no record of what each release made public | R51 (the release dry run) | — | low | other | FIXED d531e2e (test_release.py::LaterReleaseTest, HistoryTest): release.sh records each release's version, public commit and tree in tools/release-history.txt and commits it on the tagged commit; a version recorded twice and a contradicted trailer refuse; v0.1.1 and v0.1.2 recorded from their trailers and snapshots. | D445, D455 |
+| R51-2 | CI on GitHub took up to 32 of its 45 minutes | R51 (runs #3 to #6, GitHub's API) | class of R49's CI timeouts (D446) | low | other | FIXED 7483f35 and 8ea7f68 (test_parallel_tests.py::ShardsTest, BudgetTest; tools/check.sh): three shards a Python, about 332 s each on 4 CPUs here and up to 764 s projected on GitHub, against a 1,350 s budget; check.sh and the suite fail when a shard would pass half the timeout. GitHub confirms it at the next push. | D446, D450, D456 |
+| R51-3 | The release steps promised CI in 14 to 16 minutes | R51 (runs #3 to #6) | — | low | other | FIXED outside the repo: 49-release-steps.md (the template) and 50-release-steps.md give GitHub's 16 to 32 minutes, the 4-CPU 986 s and the shards' 6 to 13 minutes. No test: the files are the owner's notes. | D456 |
+| R51-4 | Onboarding's notice names Start check-in on a step without it | R51 (a stranger's install) | — | low | other | FIXED 438688b (test_first_checkin_waits.py): with a reading waiting, onboarding returns to the first check-in's own step, where Start check-in reopens it; with none it goes on to the agent. | D187, D457 |
+| R51-5 | The record PDF splits a night's zone, "(UTC−5" over ")" | R51 (a stranger's install) | class of R50-2 (D452) | low | other | FIXED 3910a39 (test_record_pdf.py::ZoneDateTest): Daily sits beside Fitness only when every word of every cell fits its column; a zone takes the full width, on one line. | D452, D458 |
+| R51-6 | Health's empty Daily line never names a WHOOP export | R51 (a stranger's install) | — | low | other | FIXED 582ce28 (test_health_empty.py): the line says what a WHOOP export adds beside Apple Health's and Health Connect's. | D457 |
+| R51-7 | The README's Sample data hides the sample's own export to import | R51 (a stranger's install) | — | low | other | FIXED 8f9ff5d (test_issue_forms.py::SampleDataTest): the section says Add a document lists the sample's made-up export.zip and two documents in place of Downloads, held to what recent-docs lists. | D447, D457 |
+| R51-8 | Side by side, the record PDF wraps a number from its unit | R51 (a stranger's install) | — | low | other | FIXED 8764cfa and 1ecaeb2 (test_record_pdf_units.py, test_face_widths.py): every cell holds a number with its unit, a comparator with its number, a month with its day and hours with their minutes; each half keeps the owner's shares where its widest piece fits, by the print face's own widths, and a column that needs more takes the room the others leave; a half that can't hold every piece whole takes the full width. The real print holds every piece on one line. The owner said yes to new shares on 2026-11-29. | D458, D459 |
+| R51-9 | release.sh says the top entry "says nothing" over Unreleased | R51 (round 51's own Unreleased entry) | — | low | other | FIXED 04247db (test_release.py::ReleaseTest::test_an_unreleased_top_entry_is_refused_by_name): a release refuses "## Unreleased" by name and says what to call it. | D455 |
+
+## Round 52: test reliability and check.sh's time (2026-11-29/30)
+
+No review: round 51's flaky timing tests (items 10 and 11 of the owner's list), the grep for every fixed wait in
+tests/, and check.sh's time. Each finding has a test or a run that failed first: the old measure on a loaded machine,
+the old code in a scratch copy, or round 51's check.sh timed on this round's tree.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R52-1 | The Plan tab's freeze guard failed on a throttled or loaded machine | R51 (round 51's check: 55 and 58 ms of 50) | round 50 under load | low | other | FIXED bc01a32 (test_plan_freeze.py): the time the UI thread held itself, less its wait for a CPU (schedstat), against 50 ms scaled by how fast it runs now; passes quiet, on the slow cores and under 16 busy loops, and fails on R34b's bug and on a 150 ms hold put in a scratch copy. | D320, D460 |
+| R52-2 | Journeys read the window after a fixed wait | R51 (test_checkin_typed, test_seamless, throttled) | — | low | other | FIXED ad09e7a and 699cc00 (tools/journey-bench.sh; every journey module, 644 tests, passes 4 at a time under 16 busy loops): a number step waits, then until the window settles (Engine.busy, no engine run alive, no short process); waits end on the clock; a journey starts once the window and its card are up. | D461 |
+| R52-3 | Two lock tests timed their wait instead of seeing it | R52 (item 11's grep) | — | low | other | FIXED 58bc526 (test_backup_lock.py, test_confirm_twice.py): each sees the run wait in /proc/locks, then lets go; each fails with the lock taken out of the engine. | D461 |
+| R52-4 | Polls capped by a count, and fixed journey timeouts and stalls | R52 (item 11's grep; test_plan_layouts under load) | — | low | other | FIXED fd58071, faeff6d and 20fac41 (helpers.wait_for; test_plan_layouts.py): five polls wait on the clock up to 2 minutes, eight journeys keep the bench's 10 minutes, and the layout matrix reads the held time of D460. | D460, D461 |
+| R52-5 | The first settling rig crashed Quickshell under load | R52 (its own load run: 34 SIGSEGVs) | — | low | other | FIXED 592c04e (every journey module under 16 busy loops, no crash): the bench's watcher counts the live engine runs, not a FileView made and destroyed on each poll, whose late warning crashed Quickshell and restarted the journey. | D461 |
+| R52-6 | check.sh took about three hours | R51 (round 51's check, 3 h) | — | low | other | FIXED 197559f and ede441b (test_parallel_tests.py; the final check): each condition once, a process per module: 11,412 s of tests before, 2,586 s after, on AC, the same tests under the same conditions; 2,838 s with this round's 62 mutants. | D450, D454, D456, D462 |
+| R52-7 | The shell record's test failed in the public tree | R52 (its own rehearsal of CI on the public snapshot) | — | low | other | FIXED 27138be (test_parallel_tests.py, CI's shards on the public snapshot): the public tree leaves four test modules out, which the record still names; the test asks only that the slowest journey start first. Never pushed. | D462 |
+| R52-8 | The plan print test ran its browser once, and measured nothing loaded | R52 (CI's 3.12 shard 1 on 4 CPUs) | — | low | other | FIXED e6ee5fa (test_plan_pdf_print.py): its first pass and direct print run through verbs_export._run, which runs a browser that died by a signal once more, as every print does. | D461 |
+| R52-9 | A stand-in agent started before Make a plan's verb ended | R52 (the final check, 8 at a time) | — | low | other | FIXED 3f2ed17 (test_plan_shows.py): the stand-in starts once the window settles, as an agent starts only after its launch; with a 3 s pause put in the verb, the old journey fails and this one passes. | D461 |
+
+## Round 53: the README hero and v0.1.3 (2026-11-30)
+
+No review: the final check of the release, run beside another project's mutation run on the same machine.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R53-1 | The check-in bench read the window after fixed waits | R53 (the final check, 8 at a time beside another project's mutation run) | — | low | other | FIXED 41f77b9 (test_checkin_fix.py, test_qml_d175.py; 3 runs each way under 16 busy loops): tools/checkin-bench.sh started 3.5 s after the shell, stepped every 600 ms and polled at most 5 s, so at a load of 9 to 16 a key's check, or the save that outlives the window, landed after its read. test_checkin_fix failed in all 6 runs under that load, 1 to 5 of its tests each time, on 50a348b's code as on this round's. Each step now waits until no engine run is alive and no card is due, as D461's journeys do, and the record is read once every run has ended: under 16 busy loops the old bench failed 3 runs of 3 and the new one passed 3 of 3. | D461 |
+| R53-2 | Eight offscreen benches still start, or step, on fixed times | R53 (a grep of tools/*-bench.sh after R53-1) | — | low | other | OPEN, waits for a round of its own: the add, gear, health, link, plan-pdf, records, reference and scroll benches start 3.5 s after the shell, and six step on fixed waits of 60 ms to 2.5 s (records also polls at most 5 s). None failed in this round's checks. The fix is D461's settling, which journey-bench.sh and now checkin-bench.sh have. | D461 |
+| R53-3 | check.sh's CI step fails two tests when TMPDIR is /tmp | R53 (a check started with no TMPDIR) | — | low | other | OPEN, waits for the owner (this round runs check.sh as round 52 left it): the CI step's HOME is a folder in check.sh's scratch, which mktemp puts under TMPDIR. With TMPDIR unset or /tmp, that HOME is inside a temporary folder, so a path under ~ reads as scratch: test_guard's home-folder test and test_round38_files' test-window test failed, on both Pythons. GitHub's HOME is the runner's own home folder, and round 52's checks ran with TMPDIR on the home disk, as this round's final check did, so neither failed there. The fix: the CI step's HOME outside every temporary root. | D462 |
+| R53-4 | check.sh's CI step fails when the power daemon parks the CPUs it pins | R53 (a final check, at the switch from the layout step) | round 51 (a lesson, not a row) | low | other | OPEN, waits for the owner (this round runs check.sh as round 52 left it): idle, intel_lpmd confines the session to CPUs 12 to 15. check.sh tries `taskset -c 4-11 true` and then pins 3.12's run to those CPUs; between the two, the daemon parked them, and the run died at once ("failed to set pid's affinity: Invalid argument"), so the step failed with no test run. The fix: a run its pinning refuses starts unpinned. | D456, D462 |
 
 ## Unsure
 

@@ -2,6 +2,19 @@
 
 What changes for you, newest first.
 
+## 0.1.3 (2026-11-30)
+
+- Save PDF keeps each number with its unit on one line, "45 mL/kg/min" and "126/79 mmHg" where Daily sits beside
+  Fitness too, and keeps "< 120/80 mmHg" and a date's month and day whole. Before, a number could end one line and its
+  unit start the next.
+- Save PDF keeps a night's date and its time zone, "Nov 28 (UTC−5)", together. Before, the zone broke over three
+  lines in the Daily table.
+- If a reading in your first check-in waits for you (out of range, say), setup goes back to the first check-in, where
+  Start check-in reopens it. Before, setup went on to Your agent, which has no Start check-in.
+- Health with no daily data says a WHOOP export fills it too.
+- The README's Sample data says the sample's own `export.zip` and documents are in Add a document, to try an import.
+- A new picture at the top of the README, light and dark.
+
 ## 0.1.2 (2026-11-29)
 
 - Save PDF and Save plan as PDF work whatever your TMPDIR is. Before, a TMPDIR of 24 to 40 characters made every

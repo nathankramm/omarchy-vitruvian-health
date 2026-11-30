@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Every suite and linter in AGENTS.md "Commands", in order; stops at the first
 # failure. MUTANTS=0 skips the mutation run (the slow step); MUTANTS_SINCE=<commit>
-# runs only the mutants whose target file changed since that commit.
+# runs only the mutants whose target file changed since that commit; JOBS (8) is how
+# many test modules run at a time.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # Every test and engine run uses a temporary data folder and writes no bytecode
 # (tests/helpers.py refuses to run otherwise).
 scratch=$(mktemp -d -t vitruvian-check-XXXXXX)
-short=""
-trap 'rm -rf "$scratch" ${short:+"$short"}' EXIT
+trap 'rm -rf "$scratch"' EXIT
 export VITRUVIAN_HOME=$scratch/home PYTHONDONTWRITEBYTECODE=1
 
 step() { printf '\n== %s\n' "$*"; }
@@ -26,33 +26,63 @@ if ! "${ruff[@]}" --version >/dev/null 2>&1; then
 fi
 "${ruff[@]}" check python/ tests/ tools/
 "${ruff[@]}" format --check python/ tests/ tools/
-step python tests
-(cd tests && /usr/bin/python3 -B -m unittest discover -s . -t .)
+step python tests, a process per module, with the shell
+# every module on Omarchy's own Python, the shell, the agent and uv on PATH, JOBS at a time, each in a TMPDIR and data
+# folder of its own under /tmp: the shell's journeys and their layout rules run here at a short data folder's path, as
+# a real ~/.local/share/vitruvian is (round 49b, R49b-6). One process ran them all in 7,200 s (round 51); no module needs
+# one alone since the timing tests read what the machine's load can't move (round 52, D460 to D462)
+jobs=${JOBS:-8}
+# ordered by the record of a run with the shell: CI's has each journey at the second it takes to skip with none
+order=(--durations tests/durations-shell.json)
+TMPDIR=/tmp /usr/bin/python3 -B tools/parallel_tests.py --jobs "$jobs" --slowest 5 --timeout 3000 "${order[@]}"
 if [[ -d qml ]] && command -v quickshell >/dev/null 2>&1; then
-  step layout at a short and a long data folder
-  # a path's length decides where it breaks, and the layout rules read paths as painted: the suite's own TMPDIR hid
-  # a short path split across two lines (round 49b, R49b-6), and CI has no shell to run these. So every module that
-  # measures the layout rules runs again with the bench's folder, and the data folder in it, under /tmp and under a
-  # long TMPDIR of ordinary names (round 50)
+  step layout at a long data folder
+  # a path's length decides where it breaks, and the layout rules read paths as painted: the step above runs every
+  # module that measures them at a short data folder, and this one again under a long TMPDIR of ordinary names (round 50)
   mapfile -t layout < <(grep -l 'rig.layout(' tests/test_*.py | xargs -n1 basename | sed 's/\.py$//')
-  short=$(mktemp -d /tmp/vitruvian-layout-XXXXXX)
   long=$scratch/$(printf 'a-long-folder/%.0s' {1..8})
   mkdir -p "$long"
-  for where in /tmp "$long"; do
-    echo "layout under $where"
-    home=$([[ $where == /tmp ]] && echo "$short" || echo "$long")/home
-    TMPDIR=$where VITRUVIAN_HOME=$home /usr/bin/python3 -B tools/parallel_tests.py --jobs 4 --timeout 3000 "${layout[@]}"
-  done
+  TMPDIR=$long VITRUVIAN_HOME=$long/home /usr/bin/python3 -B tools/parallel_tests.py --jobs "$jobs" --timeout 3000 \
+    "${order[@]}" "${layout[@]}"
 fi
-if command -v uv >/dev/null 2>&1; then
-  step python 3.12 tests
-  # the oldest Python the engine runs on, the engine too, a process per module in GitHub's C.UTF-8 and UTC, as CI runs
-  # it: a check only on this machine's 3.14 and locale passed what CI failed (round 49b, D450). uv keeps the 3.12 it
-  # fetches the first time in its own folder; nothing is installed. Here the shell's own tests run too, a layout module
-  # 15 minutes, so a module has 50, never CI's 15
-  py312=$(cd "$scratch" && uv run --python 3.12 --no-project python3 -c 'import sys; print(sys.executable)')
-  env -u LC_ALL -u LC_MEASUREMENT LANG=C.UTF-8 TZ=UTC \
-    "$py312" -B tools/parallel_tests.py --jobs 4 --slowest 5 --timeout 3000 --engine-python "$py312"
+if [[ -f .github/workflows/ci.yml ]]; then
+  step CI on 4 CPUs, both Pythons, projected onto GitHub
+  # GitHub's 4 vCPUs ran CI's test step in up to 2.3 times this machine's 4-CPU rehearsal, and in up to 32 of its 45
+  # minutes (round 51, D456). So CI's command runs here as GitHub runs it: no shell, agent or uv on PATH, an empty HOME,
+  # TMPDIR=/tmp, C.UTF-8, UTC, 4 at a time, a module 15 minutes. Both of its Pythons, side by side as GitHub runs them
+  # (round 52, D462): the newest with its engine on it, on the 4 fast cores where a run can be pinned, and each of
+  # ci.yml's shards, projected onto GitHub from its times, must end in half its job's timeout; and the oldest the engine
+  # runs on, 3.12, uv's, with its engine on 3.12.3, Ubuntu's own (D450), on 8 of the slower cores, off the fast ones'
+  # measure. uv keeps the Pythons it fetched once in its own folder
+  mkdir -p "$scratch/ci-bin" "$scratch/ci-user"
+  for tool in /usr/bin/*; do
+    case ${tool##*/} in claude | hyprctl | omarchy | omarchy-* | python | qs | quickshell | uv | uvx) continue ;; esac
+    ln -s "$tool" "$scratch/ci-bin/"
+  done
+  ci() {
+    env -i HOME="$scratch/ci-user" USER="$USER" LOGNAME="$USER" PATH="$scratch/ci-bin" LANG=C.UTF-8 TZ=UTC \
+      TMPDIR=/tmp VITRUVIAN_HOME="$scratch/ci-home-$1" PYTHONDONTWRITEBYTECODE=1 "${@:2}"
+  }
+  newest=() oldest=()
+  taskset -c 0-3 true 2>/dev/null && newest=(taskset -c 0-3)
+  taskset -c 4-11 true 2>/dev/null && oldest=(taskset -c 4-11)
+  ci 3x "${newest[@]}" /usr/bin/python3 -B tools/parallel_tests.py --jobs 4 --slowest 5 --engine-python /usr/bin/python3 \
+    --ci-budget >"$scratch/ci-3x.log" 2>&1 &
+  newest_pid=$!
+  oldest_ok=1
+  if command -v uv >/dev/null 2>&1; then
+    py312=$(cd "$scratch" && uv run --python 3.12 --no-project python3 -c 'import sys; print(sys.executable)')
+    engine312=$(cd "$scratch" && uv python find 3.12.3 2>/dev/null || echo "$py312")
+    ci 312 "${oldest[@]}" "$py312" -B tools/parallel_tests.py --jobs 4 --slowest 5 --engine-python "$engine312" \
+      >"$scratch/ci-312.log" 2>&1 || oldest_ok=0
+    printf '\n-- 3.12, its engine on %s\n' "$engine312"
+    cat "$scratch/ci-312.log"
+  fi
+  newest_ok=1
+  wait "$newest_pid" || newest_ok=0
+  printf '\n-- the newest Python, its engine on it\n'
+  cat "$scratch/ci-3x.log"
+  ((oldest_ok && newest_ok))
 fi
 if [[ ${MUTANTS:-1} != 0 && -f tools/mutants.py ]]; then
   step mutants

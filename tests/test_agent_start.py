@@ -5,7 +5,6 @@ now, and the rule is the prompt's first sentence after its request mark. Every f
 
 import os
 import tempfile
-import time
 import unittest
 
 import helpers
@@ -41,10 +40,7 @@ class FolderTest(unittest.TestCase):
         folder = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
         out = os.path.join(folder, "where")
         launch.start({}, ["/bin/sh", "-c", f"pwd > {out}.tmp && mv {out}.tmp {out}"], cwd=folder)
-        for _ in range(100):
-            if os.path.exists(out):
-                break
-            time.sleep(0.05)
+        helpers.wait_for(lambda: os.path.exists(out))
         with open(out, encoding="utf-8") as f:
             self.assertEqual(f.read().strip(), os.path.realpath(folder))
 

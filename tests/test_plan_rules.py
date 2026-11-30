@@ -49,7 +49,7 @@ def measured(data, width, height):
     path = os.path.join(work, "journey.js")
     with open(path, "w", encoding="utf-8") as f:
         f.write(STEPS)
-    env = dict(os.environ, VITRUVIAN_PLANS_AS_SAVED="1", JOURNEY_TIMEOUT="240")
+    env = dict(os.environ, VITRUVIAN_PLANS_AS_SAVED="1")
     out = subprocess.run([BENCH, data, "plan", path, str(width), str(height)], capture_output=True, text=True, env=env)
     return dict(line.split("=", 1) for line in out.stdout.splitlines() if "=" in line)
 

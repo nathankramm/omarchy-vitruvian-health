@@ -7,6 +7,7 @@ Daily sits beside Fitness where both are short, a long table breaks between rows
 no cell is ever cut: it wraps. A record with labs and a long history may take more pages; no value is dropped. Every
 value is synthetic."""
 
+import json
 import os
 import re
 import shutil
@@ -19,7 +20,7 @@ import test_export
 from scenarios import d
 from test_daily_ideals import days
 from test_export_pdf import BROWSER, real_print, squash
-from vitruvian import export
+from vitruvian import export, pdf_type
 
 
 def owners_shape():
@@ -120,6 +121,56 @@ class FullRecordTest(unittest.TestCase):
             for cell in row:
                 self.assertIn(squash(cell), everything)
         self.assertNotIn("…", everything)
+
+
+def zone_home():
+    """The owner's shape with each night slept in Tokyo (round 51): Health's Daily dates its sleep "Oct 29 (UTC+9)"
+    wherever the suite runs, since no computer zone here is UTC+9."""
+    home = owners_shape()
+    path = os.path.join(home, "index.jsonl")
+    with open(path, encoding="utf-8") as f:
+        rows = [json.loads(line) for line in f if line.strip()]
+    for e in rows:
+        if e["metric"] == "sleep_total":
+            e["zone"] = "+09:00"
+    helpers.write_index(home, rows)
+    return home
+
+
+class ZoneDateTest(unittest.TestCase):
+    """Round 51, a stranger's first Save PDF: side by side with Fitness, Daily's Date column held "Nov 28" and no more,
+    so a night's date with its zone printed as "Nov 28", "(UTC−5" and ")" on three lines. A half holds every piece of
+    its cells whole, its date column widened for a zone where the other columns leave the room (D459, after D458), and
+    otherwise Daily and Fitness each take the full width."""
+
+    def test_a_date_with_its_zone_stays_whole_beside_fitness(self):
+        doc = doc_of(zone_home())
+        dates = [r[2] for s in doc["summary"] if s["title"] == "Daily" for r in s["rows"]]
+        self.assertIn("(UTC+9)", " ".join(dates))
+        halves = next(p["pair"] for page in export.paginate(doc) for p in page if "pair" in p)
+        daily = next(h for h in halves if h["title"] == "Daily")
+        room = export._rooms(daily, (export.WIDTH_PT - export.PAIR_GAP_PT) / 2)[2]
+        for date in dates:
+            for piece in export.pieces(date):
+                self.assertLessEqual(pdf_type.width(piece, "regular", export.CELL_PT), room, piece)
+
+    def test_a_half_that_cannot_hold_a_piece_takes_the_page(self):
+        fits = export.section(
+            "Daily", ["30-day average", "Date", "Ideal"], [["Sleep", "7 h 25 min", "Oct 28", "7–9 h"]]
+        )
+        wide = [["Blood pressure", "158/101 mmHg", "Oct 28 (UTC+5:30)", "< 120/80 mmHg"]]
+        zone = export.section("Daily", ["30-day average", "Date", "Ideal"], wide)
+        self.assertIsNotNone(export.pair_columns(fits))
+        self.assertIsNone(export.pair_columns(zone))
+
+    @unittest.skipUnless(BROWSER and shutil.which("pdftotext"), "needs Chromium or Chrome")
+    def test_the_real_print_keeps_each_zone_on_one_line(self):
+        import subprocess
+
+        out, _, _ = real_print(zone_home())
+        text = subprocess.run(["pdftotext", "-raw", out["pdf"], "-"], capture_output=True, text=True).stdout
+        self.assertIn("(UTC+9)", text)
+        self.assertNotRegex(text, r"\(UTC\+9\s*\n")
 
 
 class WrapTest(unittest.TestCase):

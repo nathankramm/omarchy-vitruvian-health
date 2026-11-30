@@ -600,10 +600,12 @@ VScroll {
         });
     }
 
-    // the window after the check-in: the first one during onboarding goes on to the step after it (D187)
-    function backTo() {
+    // the window after the check-in: the first one during onboarding goes on to the step after it (D187), or, with a
+    // reading waiting, back to its own step, where the notice's Start check-in is (round 51: on the agent step it named
+    // a button no step showed)
+    function backTo(waiting) {
         if (root.host.onboarding)
-            root.host.onboardingStep = "agent";
+            root.host.onboardingStep = waiting ? "checkin" : "agent";
         return root.host.checkinFitness ? "health" : (root.host.onboarding ? "onboarding" : "body");
     }
 
@@ -611,7 +613,7 @@ VScroll {
     // saves what is confirmed, keeps that reading waiting for Start check-in, and its notice says which and why. Saved
     // here, the reading was dropped with a line beside the button (round 42, B1)
     function leaveWaiting() {
-        root.host.go(root.backTo());
+        root.host.go(root.backTo(true));
     }
 
     function finishNow() {

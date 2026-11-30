@@ -3,6 +3,8 @@ click, or the window and a terminal together, saved the same row twice. The reco
 the folder's one lock. Every value is synthetic."""
 
 import concurrent.futures
+import os
+import subprocess
 import unittest
 
 import helpers
@@ -21,29 +23,27 @@ class TwiceTest(unittest.TestCase):
                 self.assertEqual(ldl, [104, 140])
 
     def test_confirm_waits_for_the_folders_lock(self):
-        """The read and the save are one step under the lock: a Confirm started while the lock is held waits for it."""
-        import threading
-        import time
+        """The read and the save are one step under the lock: a Confirm started while the lock is held waits for it,
+        seen waiting, then saves once the lock is let go (round 52: a wait timed against 1.2 s failed on a busy
+        machine, where the Confirm started late)."""
+        import fcntl
 
         from vitruvian.store import Store
 
         home, rid, _ = saved_then(REWRITTEN)
-        held = threading.Event()
-
-        def hold():
-            with Store(home).locked():
-                held.set()
-                time.sleep(1.5)
-
-        holder = threading.Thread(target=hold)
-        holder.start()
-        held.wait()
-        started = time.monotonic()
-        out, code = helpers.run(home, "approve", rid, "1")
-        waited = time.monotonic() - started
-        holder.join()
-        self.assertEqual(code, 0, out)
-        self.assertGreater(waited, 1.2)
+        lock = Store(home).p(".lock")
+        fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o600)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        engine = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
+        argv = [engine, "approve", rid, "1"]
+        proc = subprocess.Popen(argv, env=helpers.engine_env(home), stdout=subprocess.PIPE, text=True)
+        waits = helpers.waiting_on_lock(lock)
+        still = proc.poll() is None
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+        out, _ = proc.communicate(timeout=120)
+        self.assertTrue(waits and still, "Confirm saved while the lock was held")
+        self.assertEqual(proc.returncode, 0, out)
 
 
 if __name__ == "__main__":

@@ -255,7 +255,8 @@ class PdfTest(unittest.TestCase):
         text = markdown(home)
         out = printed(home)
         with open(out["pdf"], encoding="utf-8") as f:
-            page = html.unescape(re.sub(r"<[^>]+>", " ", f.read()))
+            # a span holds a piece of a line whole (D459) and adds no space
+            page = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"</?span[^>]*>", "", f.read())))
         for row in md_rows(text):
             for cell in row:
                 self.assertIn(cell, page)
