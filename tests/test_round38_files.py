@@ -1,11 +1,13 @@
 """Round 38's mediums on files, privacy and the record: M13, M15–M19, M21, M22 (38-review.md), as reproduced there.
 Every value is synthetic."""
 
+import hashlib
 import json
 import os
 import time
 import unittest
 import zipfile
+from unittest import mock
 
 import helpers
 import scenarios
@@ -44,6 +46,23 @@ class BackupListTest(unittest.TestCase):
             manifest["files"] = {f"docs/{'a' * 64}.txt": "0" * 64}
             dst.writestr(backup.MANIFEST, json.dumps(manifest))
         self.assertEqual(backup.listed(bomb)[1], backup.TOO_BIG)
+
+    def test_m13_an_index_past_its_bound_is_refused_however_it_packs(self):
+        """An index stored as it is packs at its own size, so no ratio catches it, as a long real one wouldn't be; only
+        the index's own bound does. The one above deflates its index far past the ratio, so nothing tried the bound
+        alone (R54-3). The bound is made small here, and the file with it."""
+        home = a_record()
+        made = backed_up(home)
+        big = os.path.join(os.path.dirname(made), "Vitruvian backup 2026-11-03.zip")
+        with mock.patch.object(backup, "INDEX_MOST", 1 << 16):
+            index = b"\n" * (backup.INDEX_MOST + 1)
+            with zipfile.ZipFile(made) as src, zipfile.ZipFile(big, "w", zipfile.ZIP_STORED) as dst:
+                manifest = json.loads(src.read(backup.MANIFEST))
+                dst.writestr("index.jsonl", index)
+                manifest["files"] = {"index.jsonl": hashlib.sha256(index).hexdigest()}
+                dst.writestr(backup.MANIFEST, json.dumps(manifest))
+            self.assertEqual(backup.check(big)[1], backup.TOO_BIG)
+            self.assertEqual(backup.listed(big)[1], backup.TOO_BIG)
 
     def test_m13_a_real_backup_lists_what_it_holds(self):
         home = a_record()

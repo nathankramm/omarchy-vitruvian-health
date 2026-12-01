@@ -2,6 +2,15 @@
 
 What changes for you, newest first.
 
+## 0.1.5 (2026-12-01)
+
+- Save PDF and Save plan as PDF remove the copy of your record they make for the browser as soon as the print ends,
+  whether it printed, failed, timed out or was stopped. If Vitruvian is killed outright, its next run removes it.
+  Before, a print that timed out or was stopped could leave that copy in a temporary folder, readable only by you,
+  for 12 minutes or more.
+- After a check-in of one reading, the shell no longer says "Your check-in so far is saved." a second time when it
+  restarts.
+
 ## 0.1.4 (2026-12-01)
 
 - Save PDF and Save plan as PDF work again on Omarchy after its update of November 30, 2026. That update sets

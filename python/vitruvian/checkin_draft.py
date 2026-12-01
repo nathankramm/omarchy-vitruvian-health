@@ -302,13 +302,15 @@ def leave(ctx, draft_id, draft=None):
 
 
 def saved(st, draft_id):
-    """A check-in saved whole in the window: its draft on disk goes; the caller holds the lock."""
-    obj = read(st)
-    if not obj or obj.get("id") != draft_id or obj.get("state") not in ("open", "kept"):
-        return
-    obj.update(
-        state="left", draft=None, left=([i for i in obj.get("left", []) if i != draft_id] + [draft_id])[-LEFT_KEPT:]
-    )
+    """A check-in saved whole in the window: its draft on disk goes, and its id is let go for good, whether or not its
+    keep has written yet. The window starts the last reading's keep and the save in one turn, and either may take the
+    lock first: saved first, a check-in of one reading had no draft to let go, its keep then opened one, and the next
+    shell said "Your check-in so far is saved." again (round 56, item 18). Both orders now leave the same record; a
+    draft of another id stays. The caller holds the lock."""
+    obj = read(st) or {}
+    if obj.get("id") == draft_id or obj.get("state") not in ("open", "kept"):
+        obj.update(id=draft_id, state="left", draft=None)
+    obj["left"] = ([i for i in obj.get("left", []) if i != draft_id] + [draft_id])[-LEFT_KEPT:]
     st.write_json(DRAFT, obj)
 
 

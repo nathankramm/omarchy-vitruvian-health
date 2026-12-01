@@ -557,7 +557,7 @@ def downloads_folder(env, store):
     sample's own synthetic downloads/, never the user's (D66)."""
     if store.has("SAMPLE"):
         return store.p("downloads")
-    return env.get("VITRUVIAN_DOWNLOADS") or xdg.user_dir(env, "DOWNLOAD")
+    return xdg.downloads(env)
 
 
 def recent_docs(env, store, sysname, today, limit=10):

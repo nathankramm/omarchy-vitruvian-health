@@ -94,7 +94,7 @@ def where_found(ctx):
     first = folder(ctx)
     if ctx.env.get("VITRUVIAN_HOME") or ctx.store.has("SAMPLE") or ctx.env.get("VITRUVIAN_BACKUP_DIR"):
         return [first]
-    downloads = ctx.env.get("VITRUVIAN_DOWNLOADS") or xdg.user_dir(ctx.env, "DOWNLOAD")
+    downloads = xdg.downloads(ctx.env)
     return [first] + ([downloads] if os.path.normpath(downloads) != os.path.normpath(first) else [])
 
 

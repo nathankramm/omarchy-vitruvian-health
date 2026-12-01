@@ -70,6 +70,15 @@ class CiHomeTest(unittest.TestCase):
         self.assertIn("""trap 'rm -rf "$scratch" ${ci_user:+"$ci_user"}' EXIT""", text)
         self.assertNotRegex(text, r'(?<![A-Z_])HOME="\$scratch')
 
+    def test_the_ci_step_s_session_folder_is_its_own_and_empty(self):
+        """GitHub's runner has a runtime folder in which no Quickshell ever ran. The rehearsal's was the desktop
+        session's, where the live shell's folders are, so a cleanup that needed them passed here and failed on GitHub
+        (round 56)."""
+        text = check_text()
+        self.assertIn('  mkdir -m 700 "$ci_user/run"\n', text)
+        self.assertIn('env -i HOME="$ci_user" XDG_RUNTIME_DIR="$ci_user/run" ', text)
+        self.assertLess(text.index('mkdir -m 700 "$ci_user/run"'), text.index("  ci() {\n"))
+
     def test_a_home_in_a_temporary_folder_is_what_the_two_tests_took_for_scratch(self):
         """The guard on the fix: the engine's own rule reads a record under a HOME in /tmp as scratch, and one under
         a HOME in the state folder as real."""
@@ -175,16 +184,56 @@ class QuickshellLeftTest(unittest.TestCase):
         time.sleep(0.2)
         return proc.poll() is None
 
-    def test_a_bench_s_cleanup_ends_one_on_its_own_config_and_no_other(self):
+    def runtime(self, quickshell):
+        """A session's runtime folder of the test's own: with no Quickshell folder in it, as on GitHub's runner, where
+        none ever ran (round 56: the cleanup ended nothing there), or with Quickshell's instance folders, as on a
+        desktop: one a run on this bench's config left, and another bench's."""
+        folder = scratch()
+        made = {}
+        if not quickshell:
+            return folder, made
+        q = os.path.join(folder, "quickshell")
+        os.makedirs(os.path.join(q, "by-pid"))
+        for name, config in (("ours", self.work), ("theirs", scratch())):
+            instance = os.path.join(q, "by-id", name)
+            os.makedirs(instance)
+            # Quickshell writes the config's path into the lock as Qt does a string: UTF-16, big-endian
+            with open(os.path.join(instance, "instance.lock"), "wb") as f:
+                f.write(b"\0\0" + os.path.join(config, "cfg", "shell.qml").encode("utf-16-be") + b"\0\0")
+            os.symlink(instance, os.path.join(q, "by-pid", name))
+            made[name] = instance
+        return folder, made
+
+    def cleanup_ends_ours_and_no_other(self, runtime):
         ours = self.stand_in(os.path.join(self.work, "cfg", "shell.qml"), QT_QPA_PLATFORM="offscreen")
         other = self.stand_in(os.path.join(scratch(), "cfg", "shell.qml"), QT_QPA_PLATFORM="offscreen")
         live = self.stand_in(os.path.join(self.work, "cfg", "shell.qml"))
-        done = subprocess.run([os.path.join(TOOLS, "qs-cleanup.sh"), self.work], capture_output=True, text=True)
+        done = subprocess.run(
+            [os.path.join(TOOLS, "qs-cleanup.sh"), self.work],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "XDG_RUNTIME_DIR": runtime},
+        )
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertTrue(self.gone(ours))
+        self.assertTrue(self.gone(ours), "the bench's own is ended")
         self.assertEqual(ours.returncode, -signal.SIGKILL)
         self.assertTrue(self.alive(other), "another bench's")
         self.assertTrue(self.alive(live), "one that is on screen is no bench's")
+
+    def test_a_bench_s_cleanup_ends_one_on_its_own_config_and_no_other(self):
+        runtime, made = self.runtime(quickshell=True)
+        self.cleanup_ends_ours_and_no_other(runtime)
+        q = os.path.join(runtime, "quickshell")
+        self.assertFalse(os.path.exists(made["ours"]), "the bench's instance folder goes")
+        self.assertFalse(os.path.lexists(os.path.join(q, "by-pid", "ours")))
+        self.assertTrue(os.path.isdir(made["theirs"]), "another bench's stays")
+        self.assertTrue(os.path.islink(os.path.join(q, "by-pid", "theirs")))
+
+    def test_where_no_quickshell_ever_ran_it_ends_one_all_the_same(self):
+        """GitHub's runner: no Quickshell is installed, so the session's runtime folder holds no folder of its."""
+        runtime, _ = self.runtime(quickshell=False)
+        self.cleanup_ends_ours_and_no_other(runtime)
+        self.assertEqual(os.listdir(runtime), [], "it makes no folder")
 
     def test_the_check_finds_one_that_carries_its_mark_and_ends_it(self):
         mark = "VITRUVIAN_CHECK=" + self.work

@@ -96,7 +96,7 @@ def _folder_problem(ctx):
 
 
 def verb_card(ctx, args):
-    from . import extras, intake, verbs_add, verbs_export
+    from . import extras, intake, verbs_add
 
     problem = _folder_problem(ctx)
     if problem:
@@ -105,7 +105,6 @@ def verb_card(ctx, args):
     jobs.sweep(ctx.store)
     verbs_add.sweep_copies(ctx.store)
     intake.put_back_review(ctx.store)
-    verbs_export.sweep_every_base()
 
     extra = extras.gather(ctx)
     built, view = card.build(ctx.store, ctx.env, ctx.sys, ctx.today, ctx.now, extra)
@@ -389,6 +388,11 @@ def main(argv):
         print(json.dumps({"ok": False, "error": "unknown verb", "verbs": sorted(table)}))
         return EXIT_USAGE
     ctx = Ctx(os.environ, opts["data"], opts["units"])
+    # a print's scratch folder holds the record as a page: one whose run was killed goes at the next run, whatever its
+    # verb (round 56, item 21)
+    from . import verbs_export
+
+    verbs_export.sweep_every_base()
     try:
         # a restore a stop interrupted is finished, or dropped, before anything reads the record
         from . import backup

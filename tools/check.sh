@@ -66,13 +66,16 @@ if [[ -f .github/workflows/ci.yml ]]; then
   # measure. uv keeps the Pythons it fetched once in its own folder
   mkdir -p "$scratch/ci-bin"
   ci_user=$(ci_home)
+  # the runner's session folder, in which no Quickshell ever ran: never the desktop's, where the live shell's are, and
+  # where a cleanup that needed them passed while it failed on GitHub (round 56)
+  mkdir -m 700 "$ci_user/run"
   for tool in /usr/bin/*; do
     case ${tool##*/} in claude | hyprctl | omarchy | omarchy-* | python | qs | quickshell | uv | uvx) continue ;; esac
     ln -s "$tool" "$scratch/ci-bin/"
   done
   ci() {
-    env -i HOME="$ci_user" USER="$USER" LOGNAME="$USER" PATH="$scratch/ci-bin" LANG=C.UTF-8 TZ=UTC \
-      TMPDIR=/tmp VITRUVIAN_HOME="$scratch/ci-home-$1" PYTHONDONTWRITEBYTECODE=1 "${@:2}"
+    env -i HOME="$ci_user" XDG_RUNTIME_DIR="$ci_user/run" USER="$USER" LOGNAME="$USER" PATH="$scratch/ci-bin" \
+      LANG=C.UTF-8 TZ=UTC TMPDIR=/tmp VITRUVIAN_HOME="$scratch/ci-home-$1" PYTHONDONTWRITEBYTECODE=1 "${@:2}"
   }
   # each run asks for its CPUs as it starts and runs unpinned where the kernel refuses them: the power daemon parked
   # the eight between a try and the run, and the run died before a test (round 53, R53-4)

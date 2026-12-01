@@ -3,11 +3,11 @@
 # session's runtime folder (by-id, and the by-pid links to them). Each run leaves one, and nine thousand of them filled
 # /run/user (round 36). Only a folder whose instance.lock names a path under WORKDIR goes: never the live shell's.
 # First it ends an offscreen Quickshell still running on a config under WORKDIR: one that crashed starts itself again
-# outside its bench's timeout and runs until someone ends it (round 52 left 32 for half a day, R52-5).
+# outside its bench's timeout and runs until someone ends it (round 52 left 32 for half a day, R52-5). It ends it where
+# the session has no Quickshell folder too: on GitHub's runner none ever ran, and the cleanup ended nothing (round 56).
 set -euo pipefail
 [[ $# -eq 1 && -n $1 ]] || exit 0
 q=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell
-[[ -d $q/by-id ]] || exit 0
 /usr/bin/python3 -I -B - "$q" "$1" <<'PY'
 import os, shutil, signal, sys
 q, work = sys.argv[1], sys.argv[2].rstrip("/") + "/"
@@ -30,6 +30,8 @@ for name in os.listdir("/proc"):
             os.kill(int(name), signal.SIGKILL)
         except OSError:
             pass
+if not os.path.isdir(os.path.join(q, "by-id")):
+    sys.exit(0)
 needle = work.encode("utf-16-be")
 gone = set()
 for name in os.listdir(os.path.join(q, "by-id")):

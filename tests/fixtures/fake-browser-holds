@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# A stand-in for a headless browser that holds its print's scratch folder (round 56, item 21), as Chromium does: its own
+# processes name the folder on their command line, and their environment can't be read (Chromium makes itself
+# non-dumpable), so the stand-in drops its TMPDIR; its crash handler carries the folder only as its TMPDIR. The helper
+# stands for that one, and for the network service that wrote in the profile after v0.1.3's timeout: it writes there
+# every 50 ms, putting the folder back if it went, as long as it runs. One line goes to FAKE_BROWSER_SEEN: the stand-in's
+# pid, the helper's, the folder, the folder's mode and the page's. Then, by FAKE_BROWSER_DOES: "print" copies the page
+# to the PDF (asked to --dump-dom, the measure's pass, prints it) and exits 0, "fail" exits 1 having printed nothing,
+# "crash" dies by a signal, as a crash ends a browser (SIGKILL: no core dump), "hang" waits until it is killed. The
+# helper outlives it every way.
+set -euo pipefail
+if [[ -z ${FAKE_BROWSER_FOLDER:-} ]]; then
+  FAKE_BROWSER_FOLDER=$TMPDIR exec /usr/bin/env -u TMPDIR "$0" "$@"
+fi
+folder=$FAKE_BROWSER_FOLDER
+out="" src="" profile="" dump=0
+for a in "$@"; do
+  case $a in
+    --print-to-pdf=*) out=${a#--print-to-pdf=} ;;
+    --dump-dom) dump=1 ;;
+    --user-data-dir=*) profile=${a#--user-data-dir=} ;;
+    file://*) src=${a#file://} ;;
+  esac
+done
+TMPDIR=$folder HELPER_PROFILE=$profile /usr/bin/bash -c \
+  'while :; do mkdir -p "$HELPER_PROFILE/Default" && : >"$HELPER_PROFILE/Default/state.tmp"; sleep 0.05; done' \
+  </dev/null >/dev/null 2>&1 &
+printf '%s %s %s %s %s\n' "$$" "$!" "$folder" "$(stat -c %a "$folder")" "$(stat -c %a "$src")" >>"$FAKE_BROWSER_SEEN"
+case ${FAKE_BROWSER_DOES:-print} in
+  print) if ((dump)); then cat "$src"; else cp "$src" "$out"; fi ;;
+  fail) exit 1 ;;
+  crash) kill -KILL $$ ;;
+  hang) while :; do sleep 1; done ;;
+esac

@@ -46,6 +46,63 @@ _problem = guard_problem(os.environ)
 if _problem:
     raise RuntimeError("test guard: " + _problem)
 
+
+def _account_home():
+    import pwd
+
+    try:
+        return pwd.getpwuid(os.getuid()).pw_dir
+    except KeyError:
+        return os.path.expanduser("~")
+
+
+# the person's own Downloads and Documents, by the account's home whatever HOME says: no test reads or writes in them.
+# Rounds 54 and 55 listed names from the real ~/Downloads (round 56, item 20); this process now stops such a read before
+# it happens, and the test that tried errors
+ACCOUNT_HOME = _account_home()
+PERSONS_FOLDERS = tuple(os.path.realpath(os.path.join(ACCOUNT_HOME, name)) for name in ("Downloads", "Documents"))
+# every audited event that reads or writes at a path; a link made to one reads nothing, and a read through it is caught
+PATH_EVENTS = frozenset(
+    (
+        "open",
+        "os.listdir",
+        "os.scandir",
+        "glob.glob",
+        "os.mkdir",
+        "os.rename",
+        "os.remove",
+        "os.rmdir",
+        "os.truncate",
+        "os.chmod",
+        "os.utime",
+        "shutil.copyfile",
+        "shutil.copytree",
+        "shutil.rmtree",
+        "shutil.move",
+    )
+)
+
+
+class PersonsFolderReached(BaseException):
+    """A test reached the person's own Downloads or Documents: a BaseException, so the engine's excepts let it by."""
+
+
+def persons_folder(path):
+    """True when `path` is, or is in, the person's own Downloads or Documents, by its name or through a link."""
+    try:
+        text = os.path.abspath(os.fsdecode(os.fspath(path)))
+    except TypeError:
+        return False
+    return any(p == f or p.startswith(f + os.sep) for p in {text, os.path.realpath(text)} for f in PERSONS_FOLDERS)
+
+
+def _no_persons_folders(event, args):
+    if event in PATH_EVENTS and any(persons_folder(a) for a in args if isinstance(a, (str, bytes, os.PathLike))):
+        raise PersonsFolderReached(f"test guard: {event} reached the person's own Downloads or Documents")
+
+
+sys.addaudithook(_no_persons_folders)
+
 sys.dont_write_bytecode = True
 # the suite's own temp root; each test makes its folders inside it
 os.makedirs(os.environ["VITRUVIAN_HOME"], mode=0o700, exist_ok=True)

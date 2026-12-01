@@ -21,6 +21,12 @@ differs from the blueprint, they win.
   named exception: `tools/plan-bench/` (`benchpaths.real_state`,
   `headless-recipe.py verify-real`) stats that folder's own mtime to stop a run
   if it moved. It never lists its names or reads its contents.
+- **Never list or read the person's own Downloads or Documents.** With
+  `VITRUVIAN_HOME` set, the engine never takes the account's own (D474), and
+  every test process stops a read there before it happens (`tests/helpers.py`).
+  A check by hand goes through a wrapper that points HOME, every `XDG_*` folder,
+  `VITRUVIAN_DOWNLOADS` and TMPDIR at scratch; never `find`, `ls` or a glob in
+  `~`, `~/Downloads` or `~/Documents`.
 - **No real health data in this repo, ever.** Fixtures are synthetic and built
   in code (`tests/scenarios.py`, `tests/fixtures/`).
 - **Never launch a real agent from a test.** With `VITRUVIAN_HOME` or

@@ -43,6 +43,12 @@ TESTS = os.path.join(ROOT, "tests")
 ORACLE_SUITES = [
     # round 54
     "test_print_restore_policy",
+    # round 56, item 21: a print's scratch folder goes on every way out
+    "test_print_scratch_gone",
+    # round 56, item 20: a scratch run never takes the person's own Downloads or Documents
+    "test_real_downloads",
+    # round 56, item 18: the last reading's keep and the save leave one record in either order
+    "test_keep_save_order",
     # round 54 (R54-3): a test for each mutant no test killed, found once a kill had to be a true one (D467)
     "test_import_stop_heard",
     "test_import_forget_runs",
@@ -5565,6 +5571,86 @@ MUTANTS = [
         "    if not os.path.exists(settings):\n        os.makedirs(os.path.dirname(settings), exist_ok=True)\n",
         "    if True:\n        os.makedirs(os.path.dirname(settings), exist_ok=True)\n",
     ),
+    # round 56, item 21: the print's scratch folder, the record as a page, goes on every way out (D472)
+    (
+        "scratch: a process still in the folder is left to write there",
+        "python/vitruvian/verbs_export.py",
+        "    runs.end(runs.in_folder(work))\n",
+        "",
+    ),
+    (
+        "scratch: a crash handler's TMPDIR is not read",
+        "python/vitruvian/runs.py",
+        '        if mark + b"/" in line or mark in line.split(b"\\0") or tmpdir in _environment(name):\n',
+        '        if mark + b"/" in line or mark in line.split(b"\\0"):\n',
+    ),
+    (
+        "scratch: a browser's command line is not read",
+        "python/vitruvian/runs.py",
+        '        if mark + b"/" in line or mark in line.split(b"\\0") or tmpdir in _environment(name):\n',
+        "        if tmpdir in _environment(name):\n",
+    ),
+    (
+        "scratch: told to end, the engine leaves the page",
+        "python/vitruvian/verbs_export.py",
+        "        before = _on_end(dict.fromkeys(ENDING, _ended))\n",
+        "        before = {}\n",
+    ),
+    (
+        "scratch: a hangup is no end",
+        "python/vitruvian/verbs_export.py",
+        "ENDING = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)",
+        "ENDING = (signal.SIGTERM, signal.SIGINT)",
+    ),
+    (
+        "scratch: a signal the engine ignores ends the print",
+        "python/vitruvian/verbs_export.py",
+        "        if signal.getsignal(sig) != signal.SIG_IGN:\n",
+        "        if True:\n",
+    ),
+    (
+        "scratch: told to end, the engine prints on",
+        "python/vitruvian/verbs_export.py",
+        "    if ended is not None:\n        _end_as_told(ended)\n",
+        "",
+    ),
+    ("scratch: the folder names no run", "python/vitruvian/verbs_export.py", "        _own(work)\n", ""),
+    (
+        "scratch: a run that has ended still owns its folder",
+        "python/vitruvian/verbs_export.py",
+        "    return str(runs.started(pid)) != start\n",
+        "    return False\n",
+    ),
+    (
+        "scratch: a later run given the same number owns the folder",
+        "python/vitruvian/verbs_export.py",
+        "    return str(runs.started(pid)) != start\n",
+        "    return runs.started(pid) is None\n",
+    ),
+    (
+        "scratch: a running print's folder goes by its age",
+        "python/vitruvian/verbs_export.py",
+        "    if ended is not None:\n        return ended\n",
+        "",
+    ),
+    (
+        "scratch: delete everything waits for a running print",
+        "python/vitruvian/verbs_export.py",
+        "    if older_than <= 0:\n        return True\n",
+        "",
+    ),
+    (
+        "scratch: only the next print sweeps",
+        "python/vitruvian/cli.py",
+        "    verbs_export.sweep_every_base()\n    try:\n",
+        "    try:\n",
+    ),
+    (
+        "runs: a run ended and not yet reaped still runs",
+        "python/vitruvian/runs.py",
+        '        return None if fields[0] in ("Z", "X") else int(fields[19])\n',
+        "        return int(fields[19])\n",
+    ),
     # D182 Save plan as PDF
     (
         "plan pdf: no plan prints anyway",
@@ -9980,6 +10066,65 @@ MUTANTS = [
         "        return out, EXIT_OK",
     ),
     # round 29: the lows
+    # round 56, item 18: a save lets its draft's id go whichever of it and its keep came first (D473)
+    (
+        "draft: a save with no draft of its own lets nothing go",
+        "python/vitruvian/checkin_draft.py",
+        '    draft of another id stays. The caller holds the lock."""\n    obj = read(st) or {}\n',
+        '    draft of another id stays. The caller holds the lock."""\n    obj = read(st) or {}\n'
+        '    if obj.get("id") != draft_id:\n        return\n',
+    ),
+    (
+        "draft: a save takes another check-in's draft",
+        "python/vitruvian/checkin_draft.py",
+        '    if obj.get("id") == draft_id or obj.get("state") not in ("open", "kept"):\n',
+        "    if True:\n",
+    ),
+    (
+        "draft: a saved check-in's id is not let go",
+        "python/vitruvian/checkin_draft.py",
+        '    obj["left"] = ([i for i in obj.get("left", []) if i != draft_id] + [draft_id])[-LEFT_KEPT:]\n',
+        "",
+    ),
+    # round 56, item 20: a run on a scratch record never takes the person's own Downloads or Documents (D474)
+    (
+        "xdg: a scratch run is read as an install's",
+        "python/vitruvian/xdg.py",
+        '    scratch = bool(env.get("VITRUVIAN_HOME"))\n',
+        "    scratch = False\n",
+    ),
+    (
+        "xdg: a scratch run reads the account's own user-dirs",
+        "python/vitruvian/xdg.py",
+        '    if scratch and not given and _same(env.get("HOME") or account_home(), account_home()):\n'
+        "        return _scratch_dir(env, kind)\n",
+        "",
+    ),
+    (
+        "xdg: a folder given in the person's Downloads is taken",
+        "python/vitruvian/xdg.py",
+        "    if scratch and _inside(folder, os.path.join(account_home(), USUAL[kind])):\n"
+        "        return _scratch_dir(env, kind)\n",
+        "",
+    ),
+    (
+        "xdg: a link is read by its name",
+        "python/vitruvian/xdg.py",
+        "    path, folder = os.path.realpath(path), os.path.realpath(folder)\n",
+        "    path, folder = os.path.abspath(path), os.path.abspath(folder)\n",
+    ),
+    (
+        "xdg: a folder beside the person's reads as in it",
+        "python/vitruvian/xdg.py",
+        "    return path == folder or path.startswith(folder + os.sep)\n",
+        "    return path.startswith(folder)\n",
+    ),
+    (
+        "downloads: VITRUVIAN_DOWNLOADS is never read",
+        "python/vitruvian/xdg.py",
+        '    return user_dir(env, "DOWNLOAD", env.get("VITRUVIAN_DOWNLOADS") or "")\n',
+        '    return user_dir(env, "DOWNLOAD")\n',
+    ),
     (
         "xdg: $HOME is never read",
         "python/vitruvian/xdg.py",

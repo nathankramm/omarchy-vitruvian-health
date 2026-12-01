@@ -60,7 +60,9 @@ class ImportRunTest(unittest.TestCase):
         self.assertIsNone(card(self.home)["review"])
         out, code = helpers.run(self.home, "restore", self.run_id)
         self.assertEqual((code, out["review"]), (0, True), out)
-        self.assertEqual(len(card(self.home)["review"]["rows"]), 3)
+        review = card(self.home)["review"]
+        self.assertIsNotNone(review, "the held days are back, and Review shows nothing")
+        self.assertEqual(len(review["rows"]), 3)
         self.assertEqual(len(hrv_values(self.home)), 25)
         log = store.Store(self.home).read_json(import_runs.log_name(self.run_id))
         self.assertNotIn(held_imports.PARKED, log)

@@ -210,7 +210,10 @@ class FileNameTest(unittest.TestCase):
             f.write(b"%PDF-1.4\n")
         fd = os.open(os.path.join(os.fsencode(downloads), b"caf\xe9.pdf"), os.O_WRONLY | os.O_CREAT, 0o600)
         os.close(fd)
-        out, code = helpers.run(helpers.new_home(), "recent-docs", env={"VITRUVIAN_DOWNLOADS": downloads})
+        try:
+            out, code = helpers.run(helpers.new_home(), "recent-docs", env={"VITRUVIAN_DOWNLOADS": downloads})
+        except UnicodeDecodeError:
+            self.fail("the name went out as it is, and the list with it")
         self.assertEqual(code, 0, out)
         self.assertEqual([d["name"] for d in out["docs"]], ["lab.pdf"])
         self.assertEqual(

@@ -1,11 +1,14 @@
 """The export verbs (D171, D182): export-copy (Markdown to the clipboard), export-pdf and plan-pdf (a PDF
 in ~/Documents/Vitruvian, printed by a headless Chromium or Google Chrome)."""
 
+import contextlib
 import hashlib
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
+import threading
 import time
 
 from . import (
@@ -18,6 +21,7 @@ from . import (
     pdf_type,
     plan,
     plan_export,
+    runs,
     store,
     verbs_coach,
     views_plan,
@@ -130,6 +134,92 @@ MKDTEMP_NAME = 8
 SCRATCH_PREFIX = "vitruvian-export-"
 # a print that ran past this was killed: every run ends long before (PRINT_SECONDS, TRIES, two passes)
 LEFT_SECONDS = 4 * TRIES * PRINT_SECONDS
+# the engine run a print's scratch folder is for, "<pid> <start>": once that run has ended, whatever ended it, the
+# next engine run takes the folder at once (round 56, item 21)
+OWNER = "owner"
+# told to end while it prints, the engine still ends its browser and takes the record's page away first
+ENDING = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
+
+
+class Ended(BaseException):
+    """A signal to end came while the record's page was out: a BaseException, so no except of the print's takes it."""
+
+    def __init__(self, signum):
+        super().__init__(signum)
+        self.signum = signum
+
+
+def _ended(signum, _frame):
+    raise Ended(signum)
+
+
+def _on_end(handlers):
+    """Each ending signal's handler set as `handlers` says, the ones before returned. One the engine was started
+    ignoring stays ignored, as SIGINT is in the window's runs, which start the engine in the background; none is set
+    off the main thread, where none can be."""
+    if threading.current_thread() is not threading.main_thread():
+        return {}
+    before = {}
+    for sig, handler in handlers.items():
+        if signal.getsignal(sig) != signal.SIG_IGN:
+            before[sig] = signal.signal(sig, handler) or signal.SIG_DFL
+    return before
+
+
+@contextlib.contextmanager
+def scratch_folder(store_path):
+    """The print's scratch folder, where the record's page waits for the browser: 0700, as mkdtemp makes it, and gone
+    on every way out of the print (printed, failed, timed out, the browser dead, the engine told to end), every
+    process still in it ended first. After a timeout, Chromium's network service wrote in the profile while the folder
+    went, and the folder stayed (round 56, item 21). One a SIGKILL left goes at the next engine run (sweep_left)."""
+    held = signal.pthread_sigmask(signal.SIG_BLOCK, ENDING)
+    work, before, ended = None, {}, None
+    try:
+        work = _scratch(store_path)
+        _own(work)
+        before = _on_end(dict.fromkeys(ENDING, _ended))
+        # a signal held until now arrives here, inside the try
+        signal.pthread_sigmask(signal.SIG_SETMASK, held)
+        yield work
+    except Ended as e:
+        ended = e.signum
+    finally:
+        signal.pthread_sigmask(signal.SIG_BLOCK, ENDING)
+        if work is not None:
+            remove(work)
+        _on_end(before)
+        signal.pthread_sigmask(signal.SIG_SETMASK, held)
+    if ended is not None:
+        _end_as_told(ended)
+
+
+def _end_as_told(signum):
+    """The engine ends by the signal it was sent, its own handler back, as it would have with no print under way."""
+    os.kill(os.getpid(), signum)
+
+
+def _own(work):
+    with open(os.path.join(work, OWNER), "w", encoding="utf-8") as f:
+        f.write(f"{os.getpid()} {runs.started(os.getpid())}\n")
+
+
+def _owner_ended(path):
+    """True once the engine run that made this scratch folder has ended, False while it runs, None when the folder names
+    no run: an older Vitruvian's, or one ended before it named its own."""
+    try:
+        with open(os.path.join(path, OWNER), encoding="utf-8") as f:
+            pid, start = f.read().split()
+        pid = int(pid)
+    except (OSError, ValueError):
+        return None
+    return str(runs.started(pid)) != start
+
+
+def remove(work):
+    """A print's scratch folder gone, every process still working in it ended first: one that writes there puts the
+    folder back while it goes."""
+    runs.end(runs.in_folder(work))
+    shutil.rmtree(work, ignore_errors=True)
 
 
 def _scratch(store_path=""):
@@ -157,7 +247,8 @@ def folder_tag(store_path):
 
 def sweep_left(base, older_than=LEFT_SECONDS, tag=""):
     """A killed export's scratch folder, its page holding the record, removed by the next export (round 33, E-5):
-    only this user's own, by its name, never a link, and only once no print could still be using it. How many."""
+    only this user's own, by its name, never a link, and only once no print is using it: its run has ended, or, one
+    that names no run, it is too old for any print to be (`older_than` 0: at once). How many."""
     try:
         names = os.listdir(base)
     except OSError:
@@ -167,11 +258,24 @@ def sweep_left(base, older_than=LEFT_SECONDS, tag=""):
         path = os.path.join(base, name)
         if not name.startswith(SCRATCH_PREFIX + tag) or os.path.islink(path) or not os.path.isdir(path):
             continue
-        info = os.lstat(path)
-        if info.st_uid == os.getuid() and time.time() - info.st_mtime >= older_than:
-            shutil.rmtree(path, ignore_errors=True)
+        try:
+            info = os.lstat(path)
+        except OSError:
+            continue
+        if info.st_uid == os.getuid() and _left(path, info, older_than):
+            remove(path)
             gone += 1
     return gone
+
+
+def _left(path, info, older_than):
+    """No print uses the folder: its run has ended, or, one that names no run, it is too old for any print to."""
+    if older_than <= 0:
+        return True
+    ended = _owner_ended(path)
+    if ended is not None:
+        return ended
+    return time.time() - info.st_mtime >= older_than
 
 
 def sweep_every_base(older_than=LEFT_SECONDS, store_path=""):
@@ -240,7 +344,22 @@ def _print(ctx, title, make_page, paged=None):
     if found is None:
         return _fallback(ctx, title, make_page, folder)
     target = free_name(folder, ctx.today, "pdf", title)
-    work = _scratch(ctx.store.path)
+    with scratch_folder(ctx.store.path) as work:
+        printed = _print_in(work, found, target, make_page, paged)
+    if not os.path.isfile(target):
+        # what the browser said goes to engine.log: a failed print was silent (round 28, review F5)
+        failure.write(ctx.store, title, RuntimeError(_why_not_printed(printed)))
+        return cli.refuse("The browser did not print the PDF.")
+    os.chmod(target, 0o600)
+    name = os.path.basename(target)
+    # the notice names the folder, and a click opens it (D187)
+    text = f"Saved {name} in {store.shown_path(ctx.env, folder)} \u203a"
+    return {"ok": True, "pdf": target, "name": name, "folder": folder, "text": text}, cli.EXIT_OK
+
+
+def _print_in(work, found, target, make_page, paged):
+    """The page written in the scratch folder and printed to `target`: the browser's run, or the error that stopped
+    it."""
     try:
         text = make_page(False)
         fonts = os.path.join(work, "fonts.conf")
@@ -254,20 +373,9 @@ def _print(ctx, title, make_page, paged=None):
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
         argv = [found, *BROWSER_FLAGS, profile_flag(work), f"--print-to-pdf={target}", "file://" + page]
-        printed = _run(argv, env)
+        return _run(argv, env)
     except (OSError, subprocess.TimeoutExpired) as e:
-        printed = e
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
-    if not os.path.isfile(target):
-        # what the browser said goes to engine.log: a failed print was silent (round 28, review F5)
-        failure.write(ctx.store, title, RuntimeError(_why_not_printed(printed)))
-        return cli.refuse("The browser did not print the PDF.")
-    os.chmod(target, 0o600)
-    name = os.path.basename(target)
-    # the notice names the folder, and a click opens it (D187)
-    text = f"Saved {name} in {store.shown_path(ctx.env, folder)} \u203a"
-    return {"ok": True, "pdf": target, "name": name, "folder": folder, "text": text}, cli.EXIT_OK
+        return e
 
 
 def _why_not_printed(printed):
