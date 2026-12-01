@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import helpers
 
@@ -160,6 +161,12 @@ class BudgetTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as said:
             self.assertIs(tool.ci_budget(results[1:]), False)
         self.assertIn("this run has no time for test_a", said.getvalue())
+        # a run the kernel kept off the four fast CPUs measured others: its projection is shown, never held to
+        with mock.patch.dict(os.environ, {"VITRUVIAN_UNPINNED": "0-3"}):
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertIs(tool.ci_budget(results), True)
+        self.assertIn("PAST HALF THE TIMEOUT", said.getvalue())
+        self.assertIn("CI budget: not judged, this run was refused CPUs 0-3", said.getvalue())
 
 
 class CountsTest(unittest.TestCase):

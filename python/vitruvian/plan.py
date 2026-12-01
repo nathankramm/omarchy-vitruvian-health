@@ -823,29 +823,23 @@ def _says_how(workaround, hit):
 
 
 # a side a limit names is never the side an exercise works alone: "right leg only" under a bad right knee (round 35,
-# C1-13: the side held nothing, so the work went on the injured side under "limits ✓"); named to be spared, it may
-LIMB = r"(?:legs?|arms?|feet|foot|hands?|side|knees?|hips?|ankles?|shoulders?|elbows?|wrists?|calf|calves|glutes?)"
-# and the load eased on it: "easier on the left shoulder", "less weight on the right leg" (round 39b: bench P1)
-SPARING = re.compile(
-    r"\b(?:spare[sd]?|sparing|rests?|resting|protects?|protecting|off|never|not|no|without|avoids?|avoiding|unloads?"
-    r"|unloading|keeps?|keeping|away|instead|except|nothing|easier|easy|gentler|gentle|kinder|lighter|less)\b"
-)
-# the work on that side: "on the right leg", "with the right arm", "right leg only", "the right leg alone"
+# C1-13: the side held nothing, so the work went on the injured side under "limits ✓"); named to be spared, it may,
+# and the load eased on it: "easier on the left shoulder", "less weight on the right leg" (round 39b: bench P1). The
+# limb's words and the sparing ones are limit_sides'. The work on that side: "on the right leg", "with the right arm"
 LOADED_BY = re.compile(r"\b(?:on|onto|with|through|using|by|single|one)\s+(?:(?:the|your|a)\s+)?$")
-LOADED_AFTER = re.compile(r"^[\s,]*(?:only|alone)\b")
 
 
 def _on_the_limited_side(ex, name, hit, limits):
     sides = sorted({limits.get("sides", {}).get(p) for p in hit} & set(profile.SIDES))
     out = []
     for side in sides:
-        on_it = re.compile(rf"\b{side}(?:[- ]\w+)?[- ]{LIMB}\b")
+        on_it = re.compile(rf"\b{side}(?:[- ]\w+)?[- ]{limit_sides.LIMB}\b")
         for key in ("name", "load", "workaround"):
             text = str(ex.get(key) or "").lower()
             for m in on_it.finditer(text):
                 before = text[: m.start()]
-                loaded = LOADED_BY.search(before) or LOADED_AFTER.search(text[m.end() :])
-                if loaded and not SPARING.search(" ".join(before.split()[-4:])):
+                loaded = LOADED_BY.search(before) or limit_sides.LOADED_AFTER.search(text[m.end() :])
+                if loaded and not limit_sides.SPARING.search(" ".join(before.split()[-4:])):
                     said = m.group(0)
                     out.append(f'exercise "{name}": Limits name the {side} side, and "{said}" puts the work on it')
                     break
@@ -1085,16 +1079,22 @@ FAT_LOSS_TALK = re.compile(
 )
 
 
+def _fat_loss_talk(plan, why):
+    """Each line that talks of losing fat, in a plan that holds the weight: "<where>: <why>"."""
+    return [
+        f"{where}: {why}"
+        for where, line in word_text(plan)
+        if FAT_LOSS_TALK.search(plan_words.NOT_LOSE_FAT.sub(" ", line.lower()))
+    ]
+
+
 def _check_growing(plan):
     """At 16 and 17 the plan is strength and fitness: no calorie figure anywhere and no fat loss (round 25)."""
     out = []
     for where, text in word_text(plan):
         if any(family == plan_intake.FAMILY for _, family, _ in unit_trace.found(text)):
             out.append(f"{where}: at 16 and 17 a plan names no calorie figure")
-    for where, text in word_text(plan):
-        if FAT_LOSS_TALK.search(plan_words.NOT_LOSE_FAT.sub(" ", text.lower())):
-            out.append(f"{where}: at 16 and 17 the plan is strength and fitness, never fat loss")
-    return out
+    return out + _fat_loss_talk(plan, "at 16 and 17 the plan is strength and fitness, never fat loss")
 
 
 def _lean_hold(brief):
@@ -1115,22 +1115,14 @@ def _thin_hold(brief):
 def _check_no_cut(plan):
     """A lean man's plan, or one with a BMI under 18.5, cuts in no words, in no line (round 30, M1: "Keep a small
     deficit on rest days" and "Drop to two meals a day" passed at BMI 16.7)."""
-    return [
-        f"{where}: the plan holds the weight: no cut, in any words"
-        for where, line in word_text(plan)
-        if FAT_LOSS_TALK.search(plan_words.NOT_LOSE_FAT.sub(" ", line.lower()))
-    ]
+    return _fat_loss_talk(plan, "the plan holds the weight: no cut, in any words")
 
 
 def _check_eating_disorder(plan):
     """An eating disorder in Your setup: the plan holds the weight, with no calorie figure and no fat-loss talk anywhere
     (round 30, M7: under a waist priority only a cut passed, the figure the Limits line forbade)."""
     said = "Your setup names an eating disorder"
-    out = _check_no_figure(plan, said)
-    for where, line in word_text(plan):
-        if FAT_LOSS_TALK.search(plan_words.NOT_LOSE_FAT.sub(" ", line.lower())):
-            out.append(f"{where}: {said}: the plan holds the weight, never fat loss")
-    return out
+    return _check_no_figure(plan, said) + _fat_loss_talk(plan, f"{said}: the plan holds the weight, never fat loss")
 
 
 def _check_no_figure(plan, said):
@@ -1194,7 +1186,7 @@ def _limit_holds(prof):
     text = profile.limits_text(prof)
     out = {}
     for said, kind, names in limit_phrases.classify(text) if text.strip() else []:
-        holds = [LIMIT_HOLDS.get(limit_claims.kind_of(name, text)) for name in names]
+        holds = [LIMIT_HOLDS.get(limit_claims.kind_of(name)) for name in names]
         if kind != limit_phrases.UNDERSTOOD:
             holds = _rules_hold(said)
         for hold in holds:
@@ -1349,15 +1341,6 @@ def unread_names(plan, catalog=None):
         if isinstance(ex.get("name"), str) and ex.get("id") != OTHER and limit_claims.name_reading(ex, catalog)
     ]
     return list(dict.fromkeys(names))
-
-
-def names_calories(brief):
-    """Whether the brief lets a plan name a calorie figure: never at 16 and 17, with an eating disorder or at a BMI
-    under 18.5."""
-    prof = brief.get("training_profile") if isinstance(brief, dict) else None
-    if not isinstance(brief, dict) or brief.get("priority") == "growing" or profile.eating_disorder(prof):
-        return False
-    return not _thin_hold(brief)
 
 
 # ---- accepted plans ----------------------------------------------------------------------

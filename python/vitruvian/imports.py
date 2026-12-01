@@ -3,7 +3,7 @@
 import datetime as dt
 import math
 
-from . import dictionary, night_zone, units
+from . import dictionary, ideal, night_zone, units
 from .clock import iso
 from .store import new_id
 
@@ -65,6 +65,15 @@ MAX_READINGS = 100_000
 MAX_A_DAY = 1_000
 MAX_SLEEP_RECORDS = 1_000_000
 TOO_MANY = "too many readings"
+
+
+def entry_day(info):
+    """A zip entry's time: the phone's local time when the export was made; None for one no clock set."""
+    try:
+        made = dt.date(*info.date_time[:3])
+    except ValueError:
+        return None
+    return made if made.year >= 2000 else None
 
 
 class Collector:
@@ -237,17 +246,14 @@ def candidates(col, stats, unit_map, prefix=""):
     stats.skip(TOO_MANY, col.too_many)
     stats.skip(DATE_OUT_OF_RANGE, col.out_of_range)
     out = []
-    for metric, start, value, unit, source in col.every.values():
+    rows = list(col.every.values())
+    if col.height:
+        rows.append(("height", *col.height))
+    for metric, start, value, unit, source in rows:
         c = _canonical(metric, value, unit, stats, unit_map)
         if c is not None:
             ts = start.isoformat()
             out.append((f"{prefix}{metric}|{ts}|{source}", metric, ts, c, value, unit, source))
-    if col.height:
-        start, value, unit, source = col.height
-        c = _canonical("height", value, unit, stats, unit_map)
-        if c is not None:
-            ts = start.isoformat()
-            out.append((f"{prefix}height|{ts}|{source}", "height", ts, c, value, unit, source))
     chosen = one_source_a_day(col.resting)
     for (day, source), values in sorted(col.resting.items()):
         if source == chosen[day]:
@@ -358,8 +364,6 @@ def _within_tape_bounds(metric, value, height_cm):
     the shortest's low to the tallest's high (round 33, D1-6: a 5,000 cm waist before any height showed "3,869%")."""
     if not isinstance(dictionary.get(metric)["bounds"], dict):
         return True
-    from . import ideal
-
     if height_cm is None:
         shortest, tallest = dictionary.get("height")["bounds"]
         lo = units.bounds(metric, ideal.ideal(shortest)["sites"][metric])[0]

@@ -121,14 +121,12 @@ VScroll {
             spacing: Zoom.px(parent, Style.spacing.xs)
 
             VText {
-                objectName: "reference-keys"
                 width: parent.width
                 text: root.ref ? root.ref.keys : ""
                 dim: true
             }
 
             VText {
-                objectName: "reference-rows"
                 width: parent.width
                 text: root.ref ? root.ref.rows : ""
                 dim: true

@@ -171,8 +171,6 @@ VScroll {
         opacity: 0.35
     }
 
-    // the plan's focus, and the line on a plan that uses fewer days than Your setup allows (D187): above the days, or
-
     // a habit's bullet and the space after it: the habit's lines hang from one x (round 36)
     TextMetrics {
         id: bulletText
@@ -207,15 +205,11 @@ VScroll {
         font.capitalization: Font.AllUppercase
         text: "Day 00"
     }
-    FontMetrics {
-        id: captionFont
-        font.family: Style.font.family
-        font.pixelSize: Zoom.px(root, Style.font.caption)
-    }
     // a TextMetrics, so the space is read again once the font is set
     TextMetrics {
         id: captionSpace
-        font: captionFont.font
+        font.family: Style.font.family
+        font.pixelSize: Zoom.px(root, Style.font.caption)
         text: " "
     }
 
@@ -239,9 +233,8 @@ VScroll {
     // the width the plan is laid out at: the view's in steps of 8 px, so a window being dragged lays it out again once
     // a step, not on every pixel (round 34b)
     readonly property real planWidth: Math.floor(root.width / 8) * 8
-    // where rest and reserve start on a row's line, and where the line ends: the number, the plan's widest name and
-    // dose and the gaps a row keeps, then its widest rest and reserve (D200)
-    readonly property real detailsX: root.numberWidth + root.nameMost + 3 * root.doseGap + root.doseMost
+    // where a row's line ends: the number, the plan's widest name and dose and the gaps a row keeps, then its widest
+    // rest and reserve (D200)
     readonly property real rowsNeed: root.rows.need
     // two columns where every row keeps its line beside the gutter and 50 characters; else one column, its rows on one
     // line where they fit it. Each from the one measure, never from a value another binding reckons a step late
@@ -326,7 +319,6 @@ VScroll {
                 readonly property real widestDose: day.shownDose
                 readonly property real widestDetails: day.shownDetails
                 readonly property real widestLink: day.shownLink
-                readonly property real oneLineNeed: day.shownNeed
                 // where rest and reserve start on the name's line, past the dose's column
                 readonly property real detailsX: day.numberWidth + day.widestName + day.doseGap + day.widestDose + day.doseGap
                 readonly property var modelData: root.content !== null && day.index < root.content.sessions.length ? root.content.sessions[day.index] : ({
@@ -719,7 +711,6 @@ VScroll {
         // the agent's summary, and the gym equipment it found that Your setup leaves out (D158): its words, so under
         // its label, never among Vitruvian's lines (round 40, H2)
         Column {
-            objectName: "plan-summary"
             visible: secs.source !== null && secs.source.stop === ""
             width: secs.width
             spacing: Zoom.px(parent, Style.spacing.sm)
@@ -1041,7 +1032,6 @@ VScroll {
                 }
                 // a line of pieces: "4 days a week" never splits (round 20)
                 VPieces {
-                    id: setupLine
                     objectName: "setup-line"
                     width: setupCol.room
                     text: root.plan ? root.plan.profile_line : ""
@@ -1144,7 +1134,6 @@ VScroll {
                     color: root.card ? root.card.theme.attention : Commons.Color.foreground
                 }
                 VText {
-                    objectName: "plan-protein-note"
                     visible: root.active && root.content !== null && root.content.protein_note !== ""
                     width: ownLines.room
                     text: root.content !== null ? root.content.protein_note : ""
@@ -1230,7 +1219,6 @@ VScroll {
             }
             DaysBlock {
                 id: days
-                objectName: "plan-left"
                 y: root.agentTop
                 colWidth: root.daysWidth
             }

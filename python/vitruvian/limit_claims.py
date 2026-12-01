@@ -4,23 +4,21 @@ converge. So a field is read here the other way round: every word of it must be 
 form or a word that can't carry what the limit is about. A word nobody listed is never trusted: a new wording can only
 send a limit to Not checked, never earn it a ✓. The refusals stay where they are; this decides only the claim."""
 
+import functools
 import re
 import unicodedata
 
-from . import limit_rules, profile
+from . import profile
 from .plan_text import exercises, progression_texts, sentences
 
-# the kinds of limit, by how limits_split names them
-PART, BAN, MOVE, CAP, PROTEIN, NO_LOSS = "part", "ban", "move", "cap", "protein", "no_loss"
+# the kinds of limit a hold reads, by the name the Limits lines give each; any other is a part's
+PART, CAP, PROTEIN, NO_LOSS = "part", "cap", "protein", "no_loss"
 # what a word can be about
 TRAINING, LOAD, LIGHT, WALKING, PROTEIN_FOOD, ENERGY, AMOUNT, UNKNOWN = (
     "training", "load", "light movement", "walking", "protein", "energy", "amount", "unknown",
 )  # fmt: skip
 # the words a limit of each kind could be broken in: a field that holds one isn't read whole for it
 BREAKS = {
-    PART: {TRAINING, LOAD, LIGHT, AMOUNT, UNKNOWN},
-    BAN: {TRAINING, LOAD, AMOUNT, UNKNOWN},
-    MOVE: {TRAINING, LOAD, AMOUNT, UNKNOWN},
     CAP: {TRAINING, LOAD, AMOUNT, UNKNOWN},
     PROTEIN: {PROTEIN_FOOD, AMOUNT, UNKNOWN},
     NO_LOSS: {ENERGY, AMOUNT, UNKNOWN},
@@ -111,7 +109,6 @@ fiber fibre water coffee tea salt cook cooked cooking home table breakfast lunch
 LIGHT_WORDS = _set("stretch stretches stretching mobility")
 # walking loads the legs and nothing else: a limit on a leg is the one it can break
 WALK_WORDS = _set("walk walks walking walked stroll strolls steps")
-LEG_PARTS = frozenset({"knee", "hip", "ankle", "foot", "lower_back"})
 # words that set an amount, or add to one (round 35, M4: "Hit that figure at breakfast, again at lunch")
 AMOUNT_WORDS = _set(
     """
@@ -162,7 +159,9 @@ def _words(text):
     return WORD.findall(str(text or "").lower().replace("’", "'"))
 
 
-def _catalog_words():
+@functools.cache
+def catalog_words():
+    """Every word of every catalog exercise's name, the gear's words and the body parts' habit words."""
     words = set()
     for e in profile.exercises().values():
         words |= set(_words(e.get("name") or ""))
@@ -173,16 +172,6 @@ def _catalog_words():
         for w in profile.habit_words(part):
             words |= set(_words(w))
     return frozenset(words)
-
-
-_CATALOG = []
-
-
-def catalog_words():
-    """Every word of every catalog exercise's name, the gear's words and the body parts' habit words."""
-    if not _CATALOG:
-        _CATALOG.append(_catalog_words())
-    return _CATALOG[0]
 
 
 # ---- what a word carries --------------------------------------------------------------------------------------------
@@ -457,41 +446,6 @@ moderate volume balance mobility and plus total split session a b c one two thre
 )
 
 
-def trusted(field, plan=None, ex=None, catalog=None):
-    """The words a field reads whole beyond the plain and record ones, each held by its own rule: a name its catalog
-    entry's (the id holds it), a load a weight's (the cap rules), a workaround how its own lift is done, a progression
-    line its steps (plan_progression holds the step and its top), a day's name the split's, a paragraph training said
-    generally and the plan's own exercises (each held by its id). A habit and the suggestion trust nothing more."""
-    catalog = catalog if catalog is not None else profile.exercises()
-    own = _own_names(plan, catalog) if plan is not None else frozenset()
-    mine = _entry_words(ex, catalog) if ex is not None else frozenset()
-    return {
-        "name": NAME_EXTRA | mine,
-        "load": LOAD_EXTRA,
-        "workaround": WORKAROUND_WORDS | mine,
-        "bad_weather": NAME_EXTRA,
-        "progression": PROGRESSION_WORDS | GENERIC_TRAINING | own,
-        "session": SESSION_WORDS | own,
-        "summary": GENERIC_TRAINING | own,
-        "food": GENERIC_TRAINING,
-        "habit": frozenset(),
-        "suggestion": frozenset(),
-    }[field]
-
-
-def own_words(ex, catalog):
-    """The words an exercise's own catalog entry says: its name's and its gear's."""
-    return _entry_words(ex, catalog)
-
-
-def own_word(word, own):
-    return _prefixed(word, own)
-
-
-def words_of(text):
-    return _words(text)
-
-
 def _entry_words(ex, catalog):
     entry = catalog.get(ex.get("id")) if isinstance(ex.get("id"), str) else None
     if entry is None:
@@ -506,6 +460,10 @@ def _entry_words(ex, catalog):
 def _prefixed(word, words):
     """ "rowing" is the rower's, "presses" the press's: a word one of `words` starts, or that starts it (check_name)."""
     return any(len(a) >= 3 and len(word) >= 3 and (a.startswith(word) or word.startswith(a)) for a in words)
+
+
+# as plan_gear reads a line: an exercise's own catalog words, a word that is one of them, a text's words
+own_words, own_word, words_of = _entry_words, _prefixed, _words
 
 
 def name_reading(ex, catalog):
@@ -600,16 +558,6 @@ def progression_words(plan, catalog, hold=None):
     return steps | _own_names(plan, catalog) | PLAIN | RECORD
 
 
-def progression_reading(line, plan, catalog, hold=None):
-    """A progression line is read whole when it is only steps, their conditions and the plan's own exercises: the
-    step and its top are held by plan_progression's rules (a weight past the top, past a cap, is refused there)."""
-    return free_reading(line, progression_words(plan, catalog, hold), STEPS, generic_ok=True, hold=hold)
-
-
-def habit_reading(text, hold=None):
-    return free_reading(text, frozenset(), HABIT_FORMS, hold=hold)
-
-
 # the food line's closed forms, the brief's own: its protein figure and its energy line, which the food rules hold
 PER_MEAL_ROW = r"\d+(?:\s*[–-]\s*\d+)?\s*g\s+a\s+meal\s+across\s+\d\s+meals"
 # the day's figure with a row of `per_meal`, or the row alone (at 16 and 17 the food line gives protein per meal)
@@ -650,21 +598,10 @@ FOOD_FORMS = (PROTEIN_FORM, ENERGY_FORM)
 FOOD_PLATE = re.compile(r"\bplates?\b", re.IGNORECASE)
 
 
-def food_reading(text, hold=None):
+def food_kinds(kinds):
     """Food may say when it is eaten ("carbs around training"): training said generally names nothing to do. An amount
     in the food line ("a little more rice") is an amount of food: it can raise protein or energy, never a lift."""
-    kinds = free_reading(FOOD_PLATE.sub("meal", text), frozenset(), FOOD_FORMS, generic_ok=True, hold=hold)
-    return food_kinds(kinds)
-
-
-def food_kinds(kinds):
     return (kinds - {AMOUNT}) | {PROTEIN_FOOD, ENERGY} if AMOUNT in kinds else kinds
-
-
-def prose_reading(text, plan, catalog, hold=None):
-    """The paragraph and the lines on what the plan covers: the record's words, training said generally, the plan's
-    own exercises by name, and a move named to be spared ("no pressing overhead")."""
-    return free_reading(text, _own_names(plan, catalog), PROSE_FORMS, generic_ok=True, hold=hold)
 
 
 # ---- the fields of a plan, as the Plan tab names them ---------------------------------------------------------------
@@ -688,60 +625,26 @@ def readings(plan, catalog=None, hold=None):
     for ex in exercises(plan):
         out += [(where, kinds) for where, _, kinds in _exercise_lines(ex, catalog)]
     for where, text, allowed, consume, generic_ok in _free_texts(plan, catalog, hold):
-        if allowed is None:
-            out.append((where, {UNKNOWN}))
-            continue
         kinds = free_reading(text, allowed, consume, generic_ok, _field_hold(where, hold))
         out.append((where, food_kinds(kinds) if where == "Food" else kinds))
     return out
 
 
-def kind_of(name, text):
-    """A limit's kind, by the name limits_split gives it."""
+def kind_of(name):
+    """A limit's kind, by the name the Limits lines give it."""
     if name == "no weight loss":
         return NO_LOSS
     if name.endswith("protein cap"):
         return PROTEIN
     if name.endswith(" cap") or " cap on " in name:
         return CAP
-    if name in limit_rules.bans(text):
-        return BAN
-    moves = {limit_rules.move_name(m) for m in limit_rules.move_bans(text) + list(profile.limit_moves(text))}
-    if name in moves:
-        return MOVE
     return PART
 
 
-def entry_breaks(entry, kind, name, text):
-    """A catalog exercise a bad-weather line names breaks this limit: it loads the part, is ruled out or does the move,
-    or takes a load under a cap."""
-    if entry is None:
-        return False
-    said = entry.get("name") or ""
-    if kind == PART:
-        return any(lim["body_part"] in entry.get("loads", ()) for lim in profile.limit_parts(name))
-    if kind == BAN:
-        return bool(limit_rules.banned(said, limit_rules.bans(text)))
-    if kind == MOVE:
-        moves = limit_rules.move_bans(text) + list(profile.limit_moves(text))
-        return bool(limit_rules.move_banned(said, moves)) or bool(profile.moves_in(said, profile.limit_moves(text)))
-    if kind == CAP:
-        return entry.get("kind") != "cardio" and not set(entry.get("equipment", ())) <= BODY_GEAR
-    return False
-
-
-# gear that adds no weight of its own: a lift on it alone moves the body (plan_progression's BODYWEIGHT_GEAR)
+# gear that adds no weight of its own: a lift on it alone moves the body (the cap rules and the progression's too)
 BODY_GEAR = frozenset(
     {"bodyweight", "pullup_bar", "dip_station", "suspension_trainer", "plyo_box", "bench_flat", "bench_incline"}
 )
-
-
-def _bad_weather_breaks(plan, kind, name, text, catalog):
-    for ex in exercises(plan):
-        line = ex.get("bad_weather")
-        if isinstance(line, str) and line.strip() and entry_breaks(bad_weather_entry(line, catalog), kind, name, text):
-            return True
-    return False
 
 
 # what can break each hold, read as a Limits phrase is (round 36): the kidney protein cap and a doctor's protein
@@ -814,7 +717,8 @@ def _bad_weather_breaks_hold(plan, hold, catalog):
         entry = bad_weather_entry(line, catalog) if isinstance(line, str) and line.strip() else None
         if entry is None:
             continue
-        if hold == CAP_HOLD and entry_breaks(entry, CAP, "", ""):
+        takes_load = entry.get("kind") != "cardio" and not set(entry.get("equipment", ())) <= BODY_GEAR
+        if hold == CAP_HOLD and takes_load:
             return True
         if hold == EFFORT and HARD_ENTRY.search(str(entry.get("name") or "") + " " + line):
             return True
@@ -874,9 +778,6 @@ def hold_words(plan, hold):
             if kinds & breaks:
                 found.setdefault(where, []).append(str(line or ""))
     for where, text, allowed, consume, generic_ok in _free_texts(plan, catalog, hold):
-        if allowed is None:
-            found.setdefault(where, []).append(text.strip())
-            continue
         said = [
             w for w, kinds in free_hits(text, allowed, consume, generic_ok, _field_hold(where, hold)) if kinds & breaks
         ]

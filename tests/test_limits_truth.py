@@ -13,6 +13,11 @@ PARTIAL = (plan.CHECKED_LINE, "", f"{read_yourself.LEAD}Left shoulder and a stif
 # this plan's exercises load no limit: no workaround's words to name
 
 
+def limits_read(prof):
+    """Both lines under the Limits box as one: "Limits read: left shoulder · Vitruvian can't read: stiff neck."."""
+    return " · ".join(t for t in profile.limits_lines(prof) if t)
+
+
 def planned(limits):
     home = coach_home()
     save_profile(home, limits=limits)
@@ -25,29 +30,29 @@ def planned(limits):
 
 class TheSetupLineTest(unittest.TestCase):
     def test_a_stiff_neck_is_not_checked(self):
-        text = profile.limits_read({"limits": "Stiff neck, can't look up", "limit_parts": []})
+        text = limits_read({"limits": "Stiff neck, can't look up", "limit_parts": []})
         self.assertEqual(text, "Vitruvian can't read: Stiff neck, can't look up.")
 
     def test_a_shoulder_and_a_neck(self):
         prof = {"limits": "Left shoulder and a stiff neck"}
         self.assertEqual(
-            profile.limits_read(prof),
+            limits_read(prof),
             "Limits read: left shoulder · Vitruvian can't read: stiff neck.",
         )
 
     def test_a_torn_rotator_cuff_is_the_shoulder(self):
-        self.assertEqual(profile.limits_read({"limits": "Torn left rotator cuff"}), "Limits read: left shoulder")
+        self.assertEqual(limits_read({"limits": "Torn left rotator cuff"}), "Limits read: left shoulder")
 
     def test_a_bulging_disk_is_the_lower_back(self):
         prof = {"limits": "Left shoulder and a bulging disk"}
-        self.assertEqual(profile.limits_read(prof), "Limits read: left shoulder, lower back")
+        self.assertEqual(limits_read(prof), "Limits read: left shoulder, lower back")
 
     def test_a_load_cap_is_checked(self):
-        got = profile.limits_read({"limits": "Doctor said no lifting over 20 lb"})
+        got = limits_read({"limits": "Doctor said no lifting over 20 lb"})
         self.assertEqual(got, "Limits read: 20 lb cap")
 
     def test_a_long_phrase_is_cut_at_a_word(self):
-        text = profile.limits_read({"limits": "Tired after long shifts at the warehouse on the weekends most months"})
+        text = limits_read({"limits": "Tired after long shifts at the warehouse on the weekends most months"})
         self.assertIn("Vitruvian can't read: Tired after long shifts at the warehouse on the…", text)
 
 

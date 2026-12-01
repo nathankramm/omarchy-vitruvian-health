@@ -101,37 +101,28 @@ COMMAND = re.compile(r"^[A-Za-z0-9._+-]+$")
 HOSTED_IN = {"local": "pi"}
 
 
+def _says_yes(argv, env):
+    """Whether a command asked of the system exits 0; False where it can't run or doesn't answer in 10 s."""
+    try:
+        done = subprocess.run(argv, capture_output=True, timeout=10, env=dict(env), stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
+
+
 def in_login_path(env, command):
     """The agent is on the login shell's PATH, which the launch uses (`bash -lc`), though not on the bar's (R27-F1: a
     command installed under ~/.local/bin read as "isn't installed"). Asked of bash as data, never as code."""
     if not COMMAND.match(command):
         return False
-    try:
-        done = subprocess.run(
-            # a program on the PATH only: `command -v` passed for a builtin ("local", "cd", "if"), round 40, F-4
-            ["/usr/bin/bash", "-lc", 'type -P -- "$1" >/dev/null', "_", command],
-            capture_output=True,
-            timeout=10,
-            env=dict(env),
-            stdin=subprocess.DEVNULL,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return done.returncode == 0
+    # a program on the PATH only: `command -v` passed for a builtin ("local", "cd", "if"), round 40, F-4
+    return _says_yes(["/usr/bin/bash", "-lc", 'type -P -- "$1" >/dev/null', "_", command], env)
 
 
 def package_present(env, package):
     """Omarchy's own answer, omarchy-pkg-present; False where it isn't there or doesn't answer."""
     found = shutil.which("omarchy-pkg-present", path=env.get("PATH"))
-    if not found:
-        return False
-    try:
-        done = subprocess.run(
-            [found, package], capture_output=True, timeout=10, env=dict(env), stdin=subprocess.DEVNULL
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return done.returncode == 0
+    return bool(found) and _says_yes([found, package], env)
 
 
 def skill(name):

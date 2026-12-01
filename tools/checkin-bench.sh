@@ -51,7 +51,7 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 cp -r "$data" "$work/data"
 before=$(wc -l <"$work/data/index.jsonl")
 # failed: a stand-in engine refuses the first two real saves; dry runs and the card go through

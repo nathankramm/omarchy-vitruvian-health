@@ -3,6 +3,7 @@ closed, or an import that was stopped, ends its wait within a minute. Where ther
 and every wait stays as long as it was."""
 
 import os
+import tempfile
 
 PROC = "/proc"
 # a terminal opens within seconds of the launch: a run with no process a minute on is gone
@@ -87,8 +88,6 @@ def from_window(env=None):
 
 def _scratch(home):
     """A record in a temporary folder, never the real one."""
-    import tempfile
-
     if not home:
         return False
     real = os.path.realpath(home)

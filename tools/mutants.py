@@ -4,20 +4,28 @@
     python3 -B tools/mutants.py                 every mutant (VITRUVIAN_MUTANT_JOBS at a time)
     python3 -B tools/mutants.py ideal           only mutants whose name contains "ideal"
     python3 -B tools/mutants.py --since COMMIT  only mutants whose target file changed since COMMIT
+    python3 -B tools/mutants.py --cover FILE    no mutant: which engine lines each suite runs, for --cover-map
+    python3 -B tools/mutants.py --cover-map FILE [--candidates-only] ...   the suites that run a mutant's lines first
 
 Each mutant is ONE defect: an exact-text replacement in one file of a copy of
 python/ or data/ under a temp folder. The oracle-backed suites run against the
 copy (VITRUVIAN_ENGINE_ROOT) and must report a failure: the mutant is killed.
 A run stops at its first failed assertion (tools/first_failure.py), cheapest
-suites first, so a killed mutant costs what its first killer costs.
+suites first, so a killed mutant costs what its first killer costs. The whole
+list runs 1.9 hours clean, so the order is everything: the suite that killed the
+mutant last time, then the suites that run its lines (--cover-map), then the
+ones whose text holds the words the mutant changes.
 A mutant whose text does not match exactly once is an ERROR, never a survivor,
 and so is a run that ends without unittest's verdict line or runs out of time:
-an instrument fault must not pass for a kill. Exit 1 on any survivor or error.
+an instrument fault must not pass for a kill. A kill counts only when its killing
+suite, run the same way, passes on the engine as it is: a suite that fails there
+kills nothing (round 54). Exit 1 on any survivor or error.
 
 Needs VITRUVIAN_HOME in a temp folder and PYTHONDONTWRITEBYTECODE=1, like the tests.
 """
 
 import argparse
+import ast
 import concurrent.futures
 import json
 import os
@@ -33,6 +41,44 @@ TESTS = os.path.join(ROOT, "tests")
 # the suites that compare the engine with tests/oracle_vitruvian.py (and the CSV), cheapest first:
 # a run stops at its first failed assertion, so the order is where the time goes
 ORACLE_SUITES = [
+    # round 54
+    "test_print_restore_policy",
+    # round 54 (R54-3): a test for each mutant no test killed, found once a kill had to be a true one (D467)
+    "test_import_stop_heard",
+    "test_import_forget_runs",
+    "test_zip_two_inside",
+    "test_kidney_daily_word",
+    "test_height_in_feet",
+    "test_leg_depth_kept_shallow",
+    "test_coach_reset_tidies",
+    "test_meal_of_one_food",
+    "test_fixed_twice_later",
+    "test_bad_weather_held",
+    "test_anothers_medicine",
+    "test_deadlift_other_words",
+    "test_pain_words_between",
+    "test_import_stop_unsure",
+    # round 54 (R54-3): engine suites this list never held, so a mutant only they kill read as a survivor
+    "test_add_words",
+    "test_any_python",
+    "test_audit_round1",
+    "test_bp_many",
+    "test_catalog_gaps",
+    "test_doctor_figures",
+    "test_figure_places",
+    "test_gym_longest",
+    "test_import_dates",
+    "test_loss_window",
+    "test_move_words",
+    "test_note_limits",
+    "test_print_offline",
+    "test_remove_entry",
+    "test_round33_words",
+    "test_symptom_words",
+    "test_units",
+    "test_unread_first",
+    "test_weight_confirm",
+    "test_whoop_anywhere",
     # round 52
     "test_face_widths",
     "test_record_pdf_units",
@@ -424,29 +470,292 @@ def killer_of(stderr):
     return found.group(1) if found else None
 
 
-def suites_for(rel, name=""):
-    """ORACLE_SUITES, the suites that name the mutant's own module first, each order kept: a run stops at its first
-    failed assertion, and with round 36's suites the whole list ran past the time limit on its own (old mutants caught
-    only near its end read as instrument faults). The same suites, so the verdict is the same."""
+def suite_text(suite):
+    if suite not in _TEXTS:
+        with open(os.path.join(TESTS, suite + ".py"), encoding="utf-8") as f:
+            _TEXTS[suite] = f.read()
+    return _TEXTS[suite]
+
+
+WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]{3,}")
+_HOLDERS = {}
+
+
+def said_score(suite, old, new):
+    """How much of what the mutant changes this suite's text holds: each word in the old text or the new and not in
+    both, counted less the more suites hold it. A rule's test names the rule's words: a word a list loses, a message
+    a line says, a function a line calls."""
+    if not isinstance(old, str) or not isinstance(new, str):
+        words = {str(k) for k in old} if isinstance(old, tuple) else set()
+    else:
+        # where only a figure or a sign differs, every word of the line
+        words = set(WORD.findall(old)) ^ set(WORD.findall(new)) or set(WORD.findall(old))
+    score = 0.0
+    for word in words:
+        if word not in _HOLDERS:
+            found = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(word)}(?![A-Za-z0-9_])")
+            _HOLDERS[word] = frozenset(s for s in ORACLE_SUITES if found.search(suite_text(s)))
+        if suite in _HOLDERS[word]:
+            score += 1.0 / len(_HOLDERS[word])
+    return score
+
+
+# the rows a round wrote together sit together, and one suite kills most of them
+NEAR = 4
+_PLACES = {}
+NAME_WORD = re.compile(r"[a-z]{3,}")
+COMMON = frozenset("the and for its not are any with has one all from".split())
+
+
+def nearby_killers(name):
+    """The suites that killed the mutants listed within NEAR rows of this one, this run or the last."""
+    if not _PLACES:
+        _PLACES.update({row[0]: i for i, row in enumerate(MUTANTS)})
+    at = _PLACES.get(name)
+    if at is None:
+        return set()
+    known = {**known_killers(), **KILLED_BY}
+    rows = MUTANTS[max(0, at - NEAR) : at + NEAR + 1]
+    return {known[row[0]] for row in rows if row[0] != name and known.get(row[0])}
+
+
+def name_score(name, suite):
+    """How many words of the mutant's name the suite's name holds: "line gear: …" is test_line_gear_round44's."""
+    return len((set(NAME_WORD.findall(name.lower())) - COMMON) & set(NAME_WORD.findall(suite[len("test_") :])))
+
+
+def suites_for(rel, name="", old=None, new=None):
+    """ORACLE_SUITES in the order a mutant runs them, each order kept: a run stops at its first failed assertion, and
+    with round 36's suites the whole list ran past the time limit on its own (old mutants caught only near its end
+    read as instrument faults). First the suite that killed it last time, then the ones that killed the rows beside
+    it; then, with a cover map, the suites that run its lines; then by the words of its name in a suite's name, by how
+    much of what it changes a suite's text holds, by the kills of this file's other mutants, and the suites that name
+    its module. Measured on the 692 mutants whose killer was known, hidden: 222 s to the killer by the old order, 77 s
+    by this one. The same suites, so the verdict is the same."""
     stem = os.path.splitext(os.path.basename(rel))[0]
 
     def names_it(suite):
-        if suite not in _TEXTS:
-            with open(os.path.join(TESTS, suite + ".py"), encoding="utf-8") as f:
-                _TEXTS[suite] = f.read()
         # in code, never in prose ("ideal" is a word in many tests): "plan_intake." or an import that names it
         used = rf"\b{re.escape(stem)}\.|^(?:from|import)\b[^\n]*\b{re.escape(stem)}\b"
-        return re.search(used, _TEXTS[suite], re.MULTILINE) is not None
+        return re.search(used, suite_text(suite), re.MULTILINE) is not None
 
     seconds = suite_seconds()
     killer = known_killers().get(name)
+    runs_it = candidates(rel, old)
+    near = nearby_killers(name)
     # the suites that killed this file's other mutants, this run's and the last's: the same rules' tests
     kills = FILE_KILLS.get(rel, {})
     rank = {
-        s: (s != killer, -kills.get(s, 0), not names_it(s), seconds.get(s, SLOW), i)
+        s: (
+            s != killer,
+            s not in near,
+            runs_it is not None and s not in runs_it,
+            -name_score(name, s),
+            -round(said_score(s, old, new), 4),
+            -kills.get(s, 0),
+            not names_it(s),
+            seconds.get(s, SLOW),
+            i,
+        )
         for i, s in enumerate(ORACLE_SUITES)
     }
     return sorted(ORACLE_SUITES, key=rank.get)
+
+
+# ---- which engine lines each suite runs (--cover), and so which suites can kill a mutant at all (--cover-map)
+
+# in the copy's python/ folder: notes each engine line the first time it runs, in the test's own process and in every
+# engine run it starts, and leaves them in VITRUVIAN_COVER_DIR when the process ends
+COVER_MODULE = """import atexit, os, sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vitruvian") + os.sep
+SEEN = set()
+mon = sys.monitoring
+
+
+def _line(code, number):
+    if code.co_filename.startswith(ROOT):
+        SEEN.add((code.co_filename[len(ROOT):], number))
+    return mon.DISABLE
+
+
+def _leave():
+    folder = os.environ.get("VITRUVIAN_COVER_DIR")
+    if folder and SEEN:
+        with open(os.path.join(folder, f"{os.getpid()}-{len(SEEN)}"), "w", encoding="utf-8") as f:
+            f.write("".join(f"{name}:{number}\\n" for name, number in sorted(SEEN)))
+
+
+mon.use_tool_id(mon.COVERAGE_ID, "vitruvian-mutants")
+mon.register_callback(mon.COVERAGE_ID, mon.events.LINE, _line)
+mon.set_events(mon.COVERAGE_ID, mon.events.LINE)
+atexit.register(_leave)
+"""
+COVER_RUNNER = """import os, sys, unittest
+
+sys.path.insert(0, os.path.join(os.environ["VITRUVIAN_ENGINE_ROOT"], "python"))
+import _vitruvian_cover  # noqa: E402,F401
+
+sys.path.insert(0, os.getcwd())
+unittest.main(module=None, argv=["cover", *sys.argv[1:]])
+"""
+ENGINE_MAIN = "import sys; sys.path.insert(0, sys.argv[1]); from vitruvian.cli import main"
+COVER = {}
+
+
+def cover(path, workdir, jobs):
+    """Runs every suite once on a copy of the engine that notes its lines, and writes {suite: {file: [lines]}}."""
+    root = tempfile.mkdtemp(prefix="cover-", dir=workdir)
+    for part in COPY:
+        shutil.copytree(os.path.join(ROOT, part), os.path.join(root, part))
+    with open(os.path.join(root, "python", "_vitruvian_cover.py"), "w", encoding="utf-8") as f:
+        f.write(COVER_MODULE)
+    runner = os.path.join(root, "cover_runner.py")
+    with open(runner, "w", encoding="utf-8") as f:
+        f.write(COVER_RUNNER)
+    cli = os.path.join(root, "bin", "vitruvian")
+    with open(cli, encoding="utf-8") as f:
+        text = f.read()
+    if text.count(ENGINE_MAIN) != 1:
+        print("mutants: bin/vitruvian no longer starts the engine as --cover expects")
+        return 2
+    with open(cli, "w", encoding="utf-8") as f:
+        f.write(text.replace(ENGINE_MAIN, ENGINE_MAIN.replace("; from", "; import _vitruvian_cover; from")))
+
+    def lines_of(suite):
+        seen = os.path.join(root, "seen-" + suite)
+        os.makedirs(seen)
+        env = dict(os.environ, VITRUVIAN_ENGINE_ROOT=root, VITRUVIAN_HOME=os.path.join(root, "home-" + suite))
+        env["VITRUVIAN_COVER_DIR"] = seen
+        try:
+            subprocess.run(
+                [sys.executable, "-B", runner, suite], cwd=TESTS, env=env, capture_output=True, timeout=RUN_SECONDS
+            )
+        except subprocess.TimeoutExpired:
+            pass
+        found = {}
+        for name in os.listdir(seen):
+            with open(os.path.join(seen, name), encoding="utf-8") as f:
+                for line in f.read().split():
+                    module, number = line.rsplit(":", 1)
+                    found.setdefault(module, set()).add(int(number))
+        shutil.rmtree(seen, ignore_errors=True)
+        return suite, {module: sorted(numbers) for module, numbers in sorted(found.items())}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        table = {}
+        for done, (suite, found) in enumerate(pool.map(lines_of, ORACLE_SUITES), 1):
+            table[suite] = found
+            print(f"{done}/{len(ORACLE_SUITES)} {suite}: {sum(len(v) for v in found.values())} lines", flush=True)
+    shutil.rmtree(root, ignore_errors=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(table, f, sort_keys=True)
+    return 0
+
+
+def load_cover(path):
+    with open(path, encoding="utf-8") as f:
+        table = json.load(f)
+    COVER.clear()
+    COVER.update({suite: {m: frozenset(lines) for m, lines in found.items()} for suite, found in table.items()})
+
+
+_SOURCES = {}
+
+
+def _source(module):
+    """(text, tree) of an engine module by its file's name."""
+    if module not in _SOURCES:
+        with open(os.path.join(ROOT, "python", "vitruvian", module), encoding="utf-8") as f:
+            text = f.read()
+        _SOURCES[module] = (text, ast.parse(text))
+    return _SOURCES[module]
+
+
+def _inside(tree, first, last):
+    """The innermost function holding lines first..last and the innermost statement in it that does, or (None, None)
+    for lines a module runs as it loads."""
+    function = statement = None
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.stmt) or not node.lineno <= first <= last <= node.end_lineno:
+            continue
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.body[0].lineno <= first and (function is None or node.lineno >= function.lineno):
+                function = node
+        elif statement is None or node.lineno >= statement.lineno:
+            statement = node
+    if function is None:
+        return None, None
+    inner = statement if statement is not None and statement.lineno >= function.body[0].lineno else function
+    return function, inner
+
+
+def _readers(module, first, last):
+    """{module: lines}: the functions, anywhere in the engine, that name what the module-level statements on lines
+    first..last set, or what another module-level statement makes from it; None when nothing is set there."""
+    tree = _source(module)[1]
+    names = set()
+    for node in tree.body:
+        if node.lineno <= last and node.end_lineno >= first and isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names |= {n.id for t in targets for n in ast.walk(t) if isinstance(n, ast.Name)}
+    if not names:
+        return None
+    grew = True
+    while grew:
+        grew = False
+        for node in tree.body:
+            if not isinstance(node, (ast.Assign, ast.AnnAssign)) or node.value is None:
+                continue
+            used = {n.id for n in ast.walk(node.value) if isinstance(n, ast.Name)}
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            made = {n.id for t in targets for n in ast.walk(t) if isinstance(n, ast.Name)}
+            if used & names and not made <= names:
+                names |= made
+                grew = True
+    lines = {}
+    folder = os.path.join(ROOT, "python", "vitruvian")
+    for other in sorted(n for n in os.listdir(folder) if n.endswith(".py")):
+        for node in ast.walk(_source(other)[1]):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            said = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+            said |= {n.attr for n in ast.walk(node) if isinstance(n, ast.Attribute)}
+            if said & names:
+                lines.setdefault(other, set()).update(range(node.body[0].lineno, node.end_lineno + 1))
+    return lines
+
+
+def mutant_lines(rel, old):
+    """{module: lines} a suite must run to meet this mutant: the statement its text changes, inside a function; for a
+    table or a constant a module sets as it loads, the functions that read it. None when that can't be told (a data
+    file, text that doesn't match once, a statement nothing names): every suite may then be the one."""
+    module = os.path.basename(rel)
+    if not rel.startswith("python/vitruvian/") or not isinstance(old, str):
+        return None
+    text, tree = _source(module)
+    if text.count(old) != 1:
+        return None
+    at = text.index(old)
+    body = old.rstrip("\n") or old
+    first = text.count("\n", 0, at) + 1
+    last = first + body.count("\n")
+    function, inner = _inside(tree, first, last)
+    if function is None:
+        return _readers(module, first, last)
+    return {module: set(range(inner.lineno, inner.end_lineno + 1))}
+
+
+def candidates(rel, old):
+    """The suites that run a line this mutant changes, by the cover map; None with no map or no line to go by."""
+    if not COVER:
+        return None
+    wanted = mutant_lines(rel, old)
+    if not wanted:
+        return None
+    return {
+        suite for suite, found in COVER.items() if any(found.get(m, frozenset()) & lines for m, lines in wanted.items())
+    }
 
 
 # each suite's clean run, measured (tools/mutant_suite_seconds.json): within each group the cheapest run first; a suite
@@ -712,12 +1021,6 @@ MUTANTS = [
         "    return text",
     ),
     # round 39b: the bench's false refusals, a load eased on the side and a pain kept away from
-    (
-        "sides: a load eased on the side is work on it",
-        "python/vitruvian/plan.py",
-        '|nothing|easier|easy|gentler|gentle|kinder|lighter|less)\\b"',
-        '|nothing)\\b"',
-    ),
     (
         "sides: a free line easing the side puts work on it",
         "python/vitruvian/limit_sides.py",
@@ -3045,8 +3348,8 @@ MUTANTS = [
     (
         "per meal: a kidney cap gets a split",
         "python/vitruvian/brief.py",
-        '"kidney": KIDNEY_LINE,\n            "per_meal": [],',
-        '"kidney": KIDNEY_LINE,\n            "per_meal": per_meal(cap, cap),',
+        'return _protein(cap, cap, f"{units.num(cap)} g a day", basis, KIDNEY_LINE)',
+        'return _protein(cap, cap, f"{units.num(cap)} g a day", basis, KIDNEY_LINE, per_meal(cap, cap))',
     ),
     (
         "per meal: the rule never runs",
@@ -5243,6 +5546,25 @@ MUTANTS = [
         '                "ideal": j["ideal"],',
         '                "ideal": j["ideal"] + (f" ({j[\'trend\']})" if j["trend"] else ""),',
     ),
+    # D466 a print under a policy that restores the last session
+    (
+        "print: the profile restores the last session",
+        "python/vitruvian/verbs_export.py",
+        """PROFILE_SETTINGS = '{"session":{"restore_on_startup":5}}\'""",
+        """PROFILE_SETTINGS = '{"session":{"restore_on_startup":1}}\'""",
+    ),
+    (
+        "print: the first pass has no profile setting",
+        "python/vitruvian/verbs_export.py",
+        '    argv = [found, *BROWSER_FLAGS, profile_flag(work), *MEASURE_FLAGS, "file://" + path]',
+        '    argv = [found, *BROWSER_FLAGS, "--user-data-dir=" + work, *MEASURE_FLAGS, "file://" + path]',
+    ),
+    (
+        "print: the profile's setting is written over the browser's own",
+        "python/vitruvian/verbs_export.py",
+        "    if not os.path.exists(settings):\n        os.makedirs(os.path.dirname(settings), exist_ok=True)\n",
+        "    if True:\n        os.makedirs(os.path.dirname(settings), exist_ok=True)\n",
+    ),
     # D182 Save plan as PDF
     (
         "plan pdf: no plan prints anyway",
@@ -6996,15 +7318,15 @@ MUTANTS = [
     ),
     (
         "progression: a pull-up is a lift with a load",
-        "python/vitruvian/plan_progression.py",
-        '    "pullup_bar",\n    "dip_station",',
-        '    "dip_station",',
+        "python/vitruvian/limit_claims.py",
+        '{"bodyweight", "pullup_bar", "dip_station",',
+        '{"bodyweight", "dip_station",',
     ),
     (
         "progression: an inverted row is a lift with a load",
-        "python/vitruvian/plan_progression.py",
-        'BODYWEIGHT_IDS = {"inverted_row"}',
-        "BODYWEIGHT_IDS = set()",
+        "python/vitruvian/plan_gear.py",
+        'NO_LOAD_IDS = {"inverted_row"}',
+        "NO_LOAD_IDS = set()",
     ),
     (
         "progression: a stated load stays bodyweight",
@@ -8068,14 +8390,14 @@ MUTANTS = [
     (
         "android: onboarding leaves it out",
         "python/vitruvian/card.py",
-        "    if health_connect.ENABLED:\n        rows.append(",
-        "    if False:\n        rows.append(",
+        "    if health_connect.ENABLED:\n        steps = [",
+        "    if False:\n        steps = [",
     ),
     (
         "android: the steps end as Add's in onboarding",
         "python/vitruvian/card.py",
-        "[*health_connect.STEPS, health_connect.LAST[view]]",
-        '[*health_connect.STEPS, health_connect.LAST["add"]]',
+        '[*health_connect.STEPS, last.format(zip="Health Connect.zip")]',
+        '[*health_connect.STEPS, LAST_STEP["add"].format(zip="Health Connect.zip")]',
     ),
     (
         "android: Definitions leaves it out",
@@ -9245,7 +9567,7 @@ MUTANTS = [
     (
         "whoop: no export steps",
         "python/vitruvian/card.py",
-        '    rows.append({"title": whoop.TITLE, "steps": [*whoop.STEPS, whoop.LAST[view]]})\n',
+        '    rows.append({"title": whoop.TITLE, "steps": [*whoop.STEPS, last.format(zip="the zip")]})\n',
         "",
     ),
     (
@@ -9920,8 +10242,8 @@ MUTANTS = [
     (
         "attention: 3:1 on words",
         "python/vitruvian/theme.py",
-        "        if contrast(out, background) >= want:",
-        "        if contrast(out, background) >= MIN_RATIO:",
+        "    out = _lift(yellow, target, want, background)",
+        "    out = _lift(yellow, target, MIN_RATIO, background)",
     ),
     (
         "words: time in words unread",
@@ -10111,8 +10433,8 @@ MUTANTS = [
     (
         "cap: a band is a load",
         "python/vitruvian/plan_gear.py",
-        '"plyo_box", "bench_flat", "bench_incline", "bands",',
-        '"plyo_box", "bench_flat", "bench_incline",',
+        'NO_LOAD_GEAR = limit_claims.BODY_GEAR | {"bands"}',
+        "NO_LOAD_GEAR = limit_claims.BODY_GEAR",
     ),
     (
         "cap: a load under the cap is traced",
@@ -11444,8 +11766,8 @@ MUTANTS = [
     (
         "claims: a plate of food is a weight plate",
         "python/vitruvian/limit_claims.py",
-        'free_reading(FOOD_PLATE.sub("meal", text), frozenset()',
-        "free_reading(text, frozenset()",
+        'out.append(("Food", FOOD_PLATE.sub("meal", plan["food"]), frozenset(), FOOD_FORMS, True))',
+        'out.append(("Food", plan["food"], frozenset(), FOOD_FORMS, True))',
     ),
     # round 36: round 35's G-1, a document's dates asked once
     ("dates: a said order is ignored", "python/vitruvian/parse.py", "    if order in ORDERS:\n", "    if False:\n"),
@@ -11478,7 +11800,7 @@ MUTANTS = [
     # round 36: round 35's F-2, Stop waiting for an agent Vitruvian can't watch
     (
         "stop waiting: an unwatched run reads as watched",
-        "python/vitruvian/activity.py",
+        "python/vitruvian/jobs.py",
         '    return isinstance(req, dict) and req.get("watch") is False',
         "    return False",
     ),
@@ -12650,8 +12972,8 @@ MUTANTS = [
     (
         "m6: an unread protein order keeps the floor",
         "python/vitruvian/brief.py",
-        "    if order:\n        return {",
-        "    if False:\n        return {",
+        "    if order:\n        basis = f'a protein order",
+        "    if False:\n        basis = f'a protein order",
     ),
     (
         "m6: a figure under an unread protein order passes",
@@ -12937,8 +13259,8 @@ MUTANTS = [
     (
         "f-4: a builtin passes as an agent",
         "python/vitruvian/launch.py",
-        '            ["/usr/bin/bash", "-lc", \'type -P -- "$1" >/dev/null\', "_", command],',
-        '            ["/usr/bin/bash", "-lc", \'command -v -- "$1" >/dev/null\', "_", command],',
+        '_says_yes(["/usr/bin/bash", "-lc", \'type -P -- "$1" >/dev/null\', "_", command], env)',
+        '_says_yes(["/usr/bin/bash", "-lc", \'command -v -- "$1" >/dev/null\', "_", command], env)',
     ),
     (
         "f-5: paper by units",
@@ -13301,6 +13623,8 @@ def mutate_json(path, keys, new):
     return None
 
 
+# --candidates-only: a mutant meets only the suites that run its lines; one they leave alive is then run by name
+CANDIDATES_ONLY = False
 KILLED_BY = {}
 # {target file: {suite: mutants of it killed}}: grows as the run goes, so a file's later mutants start where its earlier
 # ones died
@@ -13333,9 +13657,13 @@ def run_one(mutant, workdir):
     env = dict(os.environ)
     env["VITRUVIAN_ENGINE_ROOT"] = root
     env["VITRUVIAN_HOME"] = os.path.join(root, "home")
+    order = suites_for(rel, name, old, new)
+    runs_it = candidates(rel, old) if CANDIDATES_ONLY else None
+    if runs_it is not None:
+        order = [s for s in order if s in runs_it or s == known_killers().get(name)]
     try:
         proc = subprocess.run(
-            [sys.executable, "-B", RUNNER, *suites_for(rel, name)],
+            [sys.executable, "-B", RUNNER, *order],
             cwd=TESTS,
             env=env,
             capture_output=True,
@@ -13350,7 +13678,44 @@ def run_one(mutant, workdir):
     if verdict == "KILLED":
         KILLED_BY[name] = killer_of(proc.stderr)
         count_kill(rel, KILLED_BY[name])
+    elif verdict == "SURVIVED" and runs_it is not None:
+        why = f"none of the {len(order)} suites that run its lines kills it: run it by name with every suite"
     return verdict, name, why
+
+
+def clean_failures(suites, workdir, jobs, tests=TESTS):
+    """The suites among `suites` that do not pass on the engine as it is, each run alone the way a mutant's are: on a
+    copy, through the runner. A kill by one of them is no kill. test_import_remove named a word its own command line
+    carries under `python -m unittest` and not under this runner, failed on every run from round 26 on, and stood as
+    the killer of 982 mutants, whatever each did (round 54)."""
+    root = tempfile.mkdtemp(prefix="clean-", dir=workdir)
+    for part in COPY:
+        shutil.copytree(os.path.join(ROOT, part), os.path.join(root, part))
+
+    def fails(suite):
+        env = dict(os.environ, VITRUVIAN_ENGINE_ROOT=root, VITRUVIAN_HOME=os.path.join(root, "home-" + suite))
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-B", RUNNER, suite],
+                cwd=tests,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=RUN_SECONDS,
+            )
+        except subprocess.TimeoutExpired:
+            return True
+        return verdict_of(proc.stderr)[0] != "SURVIVED"
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        failed = {suite for suite, bad in zip(sorted(suites), pool.map(fails, sorted(suites)), strict=True) if bad}
+    shutil.rmtree(root, ignore_errors=True)
+    return failed
+
+
+def unkilled(killed_by, broken):
+    """The mutants whose one killer is a suite that fails on the engine as it is, in name order."""
+    return sorted(name for name, suite in killed_by.items() if suite in broken)
 
 
 def verdict_of(stderr):
@@ -13392,8 +13757,23 @@ def main(argv):
         return 2
     parser = argparse.ArgumentParser(prog="mutants.py")
     parser.add_argument("--since", help="only mutants whose target file changed since this commit")
+    parser.add_argument("--cover", metavar="FILE", help="run no mutant: write which engine lines each suite runs")
+    parser.add_argument(
+        "--cover-map", metavar="FILE", help="--cover's file: the suites that run a mutant's lines first"
+    )
+    parser.add_argument("--candidates-only", action="store_true", help="with --cover-map: only those suites")
     parser.add_argument("names", nargs="*", help="only mutants whose name contains one of these")
     args = parser.parse_args(argv)
+    jobs = int(os.environ.get("VITRUVIAN_MUTANT_JOBS", os.cpu_count() or 4))
+    if args.cover:
+        os.makedirs(home, exist_ok=True)
+        return cover(args.cover, home, jobs)
+    if args.candidates_only and not args.cover_map:
+        parser.error("--candidates-only needs --cover-map")
+    if args.cover_map:
+        load_cover(args.cover_map)
+    global CANDIDATES_ONLY
+    CANDIDATES_ONLY = args.candidates_only
     changed = None
     if args.since:
         changed = changed_files(args.since)
@@ -13405,7 +13785,6 @@ def main(argv):
         print(f"{len(wanted)} of {len(MUTANTS)} mutants target a file changed since {args.since}", flush=True)
     os.makedirs(home, exist_ok=True)
     workdir = tempfile.mkdtemp(prefix="mutants-", dir=home)
-    jobs = int(os.environ.get("VITRUVIAN_MUTANT_JOBS", os.cpu_count() or 4))
     # last run's killers, counted by file, before this run adds its own
     target = {m[0]: m[1] for m in MUTANTS}
     for mutant, suite in known_killers().items():
@@ -13413,8 +13792,10 @@ def main(argv):
             count_kill(target[mutant], suite)
     bad = 0
     start = time.time()
+    # every eighth row first, then between them: a row's neighbors have mostly met their killers when its turn comes
+    spread = sorted(range(len(wanted)), key=lambda i: (i % 8 != 0, i % 4 != 0, i % 2 != 0, i))
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = [pool.submit(run_one, m, workdir) for m in wanted]
+        futures = [pool.submit(run_one, wanted[i], workdir) for i in spread]
         for done, fut in enumerate(concurrent.futures.as_completed(futures), 1):
             verdict, name, why = fut.result()
             print(f"{verdict:8} {name}{'  (' + why + ')' if why else ''}", flush=True)
@@ -13422,6 +13803,13 @@ def main(argv):
             # kept as it goes: a run stopped midway still leaves what it learned
             if done % 25 == 0:
                 save_killers()
+    # a kill counts only when its suite passes on the engine as it is
+    broken = clean_failures({s for s in KILLED_BY.values() if s}, workdir, jobs)
+    for name in unkilled(KILLED_BY, broken):
+        print(
+            f"ERROR    {name}  (killed only by {KILLED_BY.pop(name)}, which fails on the engine as it is)", flush=True
+        )
+        bad += 1
     shutil.rmtree(workdir, ignore_errors=True)
     save_killers()
     print(f"{len(wanted) - bad}/{len(wanted)} mutants killed in {time.time() - start:.0f} s")

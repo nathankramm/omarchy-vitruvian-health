@@ -12,6 +12,7 @@
 #     tools/wrap-bench.sh plan "$tmp/sample"
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source tools/bench-rig.sh
 [[ $# == 2 || $# == 3 ]] || { echo "usage: tools/wrap-bench.sh VIEW DATA [WIDTH]" >&2; exit 2; }
 view=$1 data=$2 width=${3:-760}
 [[ $view =~ ^[a-z]+$ ]] || { echo "wrap-bench: VIEW is a window view" >&2; exit 2; }
@@ -25,8 +26,9 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 cp -r "$data" "$work/data"
+rig_engine "$work"
 cat >"$work/cfg/shell.qml" <<QML
 import QtQuick
 import Quickshell
@@ -49,6 +51,7 @@ ShellRoot {
         wrapMode: TextEdit.WordWrap
     }
     function say(key, value) { console.log("BENCH " + key + "=" + value); }
+    // @RIG@
     function each(item, fn) {
         if (!item) return;
         fn(item);
@@ -86,36 +89,34 @@ ShellRoot {
         }
         return out;
     }
-    Timer {
-        interval: 8000; running: true
-        onTriggered: {
-            for (var i = 0; i < panel.data.length; i++)
-                if (panel.data[i] && panel.data[i].title === "Vitruvian") rig.win = panel.data[i];
-            if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
-            rig.say("width", Math.round(rig.win.width));
-            var totals = {"texts": 0, "wrapped": 0, "pairs": 0, "ranges": 0, "split": 0};
-            rig.each(rig.win.contentItem, function (t) {
-                if (t.lineCount === undefined || t.text === undefined || t.text === "" || !rig.seen(t)) return;
-                totals.texts += 1;
-                if (t.lineCount < 2) return;
-                totals.wrapped += 1;
-                var got = rig.pairsIn(t);
-                totals.pairs += got.pairs;
-                totals.ranges += got.ranges;
-                totals.split += got.split;
-            });
-            for (var key in totals) rig.say(key, totals[key]);
-            console.log("BENCH done");
-            Qt.quit();
-        }
-    }
+    // once the window is up and its first card read, however long a busy machine takes (D468)
+    Component.onCompleted: rig.whenUp(function () {
+        rig.say("width", Math.round(rig.win.width));
+        var totals = {"texts": 0, "wrapped": 0, "pairs": 0, "ranges": 0, "split": 0};
+        rig.each(rig.win.contentItem, function (t) {
+            if (t.lineCount === undefined || t.text === undefined || t.text === "" || !rig.seen(t)) return;
+            totals.texts += 1;
+            if (t.lineCount < 2) return;
+            totals.wrapped += 1;
+            var got = rig.pairsIn(t);
+            totals.pairs += got.pairs;
+            totals.ranges += got.ranges;
+            totals.split += got.split;
+        });
+        for (var key in totals) rig.say(key, totals[key]);
+        console.log("BENCH done");
+        Qt.quit();
+    })
 }
 QML
 # the window starts at WIDTH: a shown offscreen window ignores a later resize
 sed -i "s/^        implicitWidth: 1100$/        implicitWidth: $width/" "$work/cfg/plugin/qml/Panel.qml"
 grep -q "implicitWidth: $width$" "$work/cfg/plugin/qml/Panel.qml" || { echo "wrap-bench: Panel.qml has no implicitWidth: 1100" >&2; exit 1; }
+rig_waits "$work/cfg/shell.qml" "$work"
+rig_watch "$work"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
-  timeout 60 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+rig_unwatch
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 grep -q 'BENCH done' "$work/log" || { echo "wrap-bench: did not finish" >&2; grep -E 'WARN|ERROR' "$work/log" | head >&2; exit 1; }

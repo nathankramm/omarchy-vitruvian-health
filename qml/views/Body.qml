@@ -88,7 +88,6 @@ VScroll {
             }
             // at 16 and 17 the ideal is a grown man's: the gaps are a direction (round 25)
             VText {
-                objectName: "age-line"
                 width: root.measure
                 visible: root.body !== null && root.body.age_line !== ""
                 text: root.body ? root.body.age_line : ""
@@ -250,13 +249,7 @@ VScroll {
             // (round 18)
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: statusSpace.advanceWidth
-                TextMetrics {
-                    id: statusSpace
-                    font.family: Style.font.family
-                    font.pixelSize: Zoom.px(root, Style.font.body)
-                    text: " "
-                }
+                spacing: root.wordSpace
                 VText {
                     text: root.body ? root.body.tape_status.text : ""
                     color: root.body && root.body.tape_status.due && root.card ? root.card.theme.attention : Commons.Color.foreground

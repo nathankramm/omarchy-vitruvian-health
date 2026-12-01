@@ -120,7 +120,7 @@ def measured_page(home):
     folder = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
     measure = os.path.join(folder, "measure.html")
     helpers.run(home, "plan-pdf", env=test_export.env(FAKE_BROWSER_DUMPS=measure))
-    flags = [*verbs_export.BROWSER_FLAGS, f"--user-data-dir={os.path.join(folder, 'profile')}"]
+    flags = [*verbs_export.BROWSER_FLAGS, verbs_export.profile_flag(folder)]
     argv = [BROWSER, *flags, *verbs_export.MEASURE_FLAGS, "file://" + measure]
     # a pass the browser itself dies in runs again, as the engine runs it (verbs_export._run): on a busy machine the
     # first pass came back empty (round 52, CI's shard on 4 CPUs)
@@ -138,7 +138,7 @@ def print_directly(page):
     html_page, pdf = os.path.join(folder, "page.html"), os.path.join(folder, "direct.pdf")
     with open(html_page, "w", encoding="utf-8") as f:
         f.write(page)
-    flags = [*verbs_export.BROWSER_FLAGS, f"--user-data-dir={os.path.join(folder, 'profile')}"]
+    flags = [*verbs_export.BROWSER_FLAGS, verbs_export.profile_flag(folder)]
     argv = [BROWSER, *flags, f"--print-to-pdf={pdf}", "file://" + html_page]
     done = verbs_export._run(argv, browser_env(**isolated()))
     assert done.returncode == 0, f"the browser printed nothing: exit {done.returncode}, {done.stderr[-600:]}"
@@ -289,7 +289,7 @@ class MeasureUnderLoadTest(unittest.TestCase):
         env = browser_env(FONTCONFIG_FILE=conf)
 
         def one(n):
-            profile = f"--user-data-dir={os.path.join(folder, f'profile{n}')}"
+            profile = verbs_export.profile_flag(os.path.join(folder, str(n)))
             argv = [BROWSER, *verbs_export.BROWSER_FLAGS, profile, *verbs_export.MEASURE_FLAGS, "file://" + measure]
             # a pass the browser itself dies in runs again, as the engine runs it (verbs_export.TRIES)
             for _ in range(verbs_export.TRIES):

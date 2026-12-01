@@ -39,7 +39,7 @@ class ListTest(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(limit_rules.bans(text), banned)
-                checked, unchecked = profile.limits_split(text)
+                checked, unchecked = profile._split(text)[:2]
                 self.assertTrue(set(banned) <= set(checked), checked)
                 self.assertEqual(unchecked, [])
 
@@ -73,7 +73,7 @@ class WeightTest(unittest.TestCase):
         got = reasons(b, exercise("barbell_back_squat", "Barbell back squat", workaround="a box spares the knee"))
         self.assertTrue(refused(got, "rule out squats"), got)
         self.assertEqual(
-            profile.limits_split("I can deadlift 300 lb but no squats"), (["squats"], ["I can deadlift 300 lb"])
+            profile._split("I can deadlift 300 lb but no squats")[:2], (["squats"], ["I can deadlift 300 lb"])
         )
 
     def test_a_cap_beside_a_ban(self):

@@ -38,19 +38,24 @@ APPLE_STEPS = [
     "Send export.zip to this computer. LocalSend works best, since the file stays on your home network (here: "
     "Super + Ctrl + S → Receive). A cloud drive or a USB drive also works; the file is often too large for email.",
 ]
-APPLE_LAST = {
-    "add": "Drop export.zip on this window, or Add it from the list below.",
-    "onboarding": "Drop export.zip on this window, or pick it from Downloads below.",
+# every export's last step: its zip onto the window, or from the list its view shows
+LAST_STEP = {
+    "add": "Drop {zip} on this window, or Add it from the list below.",
+    "onboarding": "Drop {zip} on this window, or pick it from Downloads below.",
 }
 
 
 def exports(view):
     """The exports on offer with their steps, as Add a document ("add") or onboarding shows them."""
-    rows = [{"title": "iPhone: Apple Health export (export.zip)", "steps": [*APPLE_STEPS, APPLE_LAST[view]]}]
+    last = LAST_STEP[view]
+    rows = [
+        {"title": "iPhone: Apple Health export (export.zip)", "steps": [*APPLE_STEPS, last.format(zip="export.zip")]}
+    ]
     if health_connect.ENABLED:
-        rows.append({"title": health_connect.TITLE, "steps": [*health_connect.STEPS, health_connect.LAST[view]]})
+        steps = [*health_connect.STEPS, last.format(zip="Health Connect.zip")]
+        rows.append({"title": health_connect.TITLE, "steps": steps})
     # WHOOP's own export beside them (round 28, the owner: "we need to include whoop's export steps")
-    rows.append({"title": whoop.TITLE, "steps": [*whoop.STEPS, whoop.LAST[view]]})
+    rows.append({"title": whoop.TITLE, "steps": [*whoop.STEPS, last.format(zip="the zip")]})
     return rows
 
 
@@ -542,9 +547,8 @@ def zoom_steps():
 # ---- the card -----------------------------------------------------------------
 
 
-def build(store, env, sysname, today, now, extra=None):
+def build(store, env, sysname, today, now, extra):
     """`extra` carries what later phases add (review, import, plan, health, records)."""
-    extra = extra or {}
     v = View(store, env, sysname, today, now)
     start = "body"
     if v.body["height_cm"] is None:

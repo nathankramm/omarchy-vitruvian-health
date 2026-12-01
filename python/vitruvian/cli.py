@@ -9,7 +9,7 @@ import json
 import os
 import sys
 
-from . import card, checkin, clock, prefs, store, theme, trends, units
+from . import card, checkin, checkin_draft, clock, failure, jobs, prefs, store, theme, trends, units
 
 EXIT_OK, EXIT_REFUSED, EXIT_USAGE = 0, 1, 2
 
@@ -96,7 +96,7 @@ def _folder_problem(ctx):
 
 
 def verb_card(ctx, args):
-    from . import extras, intake, jobs, verbs_add, verbs_export
+    from . import extras, intake, verbs_add, verbs_export
 
     problem = _folder_problem(ctx)
     if problem:
@@ -153,20 +153,14 @@ def verb_checkin_save(ctx, args):
     return {"ok": ok, "date": evaluations[-1]["date"], "results": results, "saved": saved}, EXIT_OK
 
 
-def _evaluate(ctx, payload):
-    entries, _ = ctx.store.read_index()
-    return checkin.evaluate(payload, card.Record(entries, ctx.today), ctx.sys, ctx.today)
-
-
 def _evaluate_days(ctx, payload):
     """The save's values by the day each was taken: a reading a draft carried from an earlier day keeps it (round 40,
     M3), alone in the save too (round 42, B2: one group was evaluated under today), and the rest take the draft's own
     day, as its leave does; with no draft, one evaluation as before."""
-    from . import checkin_draft
-
     values = payload.get("values")
     if not isinstance(payload.get("draft_id"), str) or not isinstance(values, dict) or not values:
-        evaluation, error = _evaluate(ctx, payload)
+        entries, _ = ctx.store.read_index()
+        evaluation, error = checkin.evaluate(payload, card.Record(entries, ctx.today), ctx.sys, ctx.today)
         return ([evaluation] if evaluation else []), error
     base = (
         str(payload["date"])
@@ -178,8 +172,6 @@ def _evaluate_days(ctx, payload):
 
 
 def _save_checkin(ctx, evaluations, source, payload):
-    from . import checkin_draft
-
     new = [e for evaluation in evaluations for e in checkin.entries_for(evaluation, source, ctx.now)]
     # under its draft's id: a leave of that draft after a save cut before its second write saves nothing again (B-5)
     for e in new if isinstance(payload.get("draft_id"), str) else []:
@@ -201,8 +193,6 @@ CHECKIN_DRAFT_USAGE = "usage: checkin-draft keep|leave|seen <json>"
 def verb_checkin_draft(ctx, args):
     """The check-in outside the window (round 36, H1): keep its draft, leave it (save it, as Esc does), or take
     down the notice that said what a leave saved."""
-    from . import checkin_draft
-
     if len(args) != 2 or args[0] not in ("keep", "leave", "seen"):
         return refuse(CHECKIN_DRAFT_USAGE)
     try:
@@ -344,8 +334,6 @@ def verb_delete_all(ctx, args):
         return refuse(NOT_DELETE)
     if len(args) != 2 or args[0] != "--confirm":
         return refuse("usage: delete-all --confirm delete")
-    from . import jobs
-
     if ctx.store.exists() and jobs.importing(ctx.store):
         return refuse(IMPORT_RUNNING)
     # an agent still reading or writing would recreate the folder when it writes (round 28, review B7); one whose run
@@ -408,8 +396,6 @@ def main(argv):
         backup.finish(ctx.store)
         result, code = table[args[0]](ctx, args[1:])
     except Exception as e:  # noqa: BLE001  (any failure names its kind and its log, round 26, review #20)
-        from . import failure
-
         result, code = failure.verb_failed(ctx.env, ctx.store, args[0], e)
     sys.stdout.write(json.dumps(result, ensure_ascii=False, sort_keys=True) + "\n")
     return code

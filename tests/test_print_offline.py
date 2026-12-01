@@ -27,7 +27,7 @@ def sent(flags):
     with open(page, "w", encoding="utf-8") as f:
         f.write("<html><body><p>Weight 80 kg</p></body></html>")
     log = os.path.join(work, "net.json")
-    argv = [BROWSER, *flags, f"--user-data-dir={work}/profile", f"--log-net-log={log}"]
+    argv = [BROWSER, *flags, verbs_export.profile_flag(work), f"--log-net-log={log}"]
     argv += ["--net-log-capture-mode=Everything", f"--print-to-pdf={work}/out.pdf", "file://" + page]
     subprocess.run(argv, capture_output=True, timeout=90, stdin=subprocess.DEVNULL, env=browser_env())
     with open(log, encoding="utf-8") as f:

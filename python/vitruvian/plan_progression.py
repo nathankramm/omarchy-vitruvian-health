@@ -4,7 +4,7 @@ lists. Vitruvian derives each exercise's kind from its dose and the catalog; whi
 
 import re
 
-from . import dose, plan_gear, profile, unit_trace
+from . import dose, limit_claims, plan_gear, profile, unit_trace
 from .plan_text import exercises
 from .units import KG_PER_LB
 
@@ -12,18 +12,6 @@ KINDS = ("lifts", "bodyweight", "holds", "cardio")
 LABELS = {"lifts": "Lifts:", "bodyweight": "Bodyweight:", "holds": "Holds:", "cardio": "Cardio:"}
 NOUNS = {"lifts": "lift with a load", "bodyweight": "bodyweight move", "holds": "timed hold", "cardio": "cardio"}
 MAX_LINE_CHARS = 220  # one more clause for a stall and the top weight (D193)
-# a lift on this gear alone moves the body: its load is the body's (D190)
-BODYWEIGHT_GEAR = {
-    "bodyweight",
-    "pullup_bar",
-    "dip_station",
-    "suspension_trainer",
-    "plyo_box",
-    "bench_flat",
-    "bench_incline",
-}
-# an inverted row hangs under the rack's bar: the rack holds it up, the body is the load
-BODYWEIGHT_IDS = {"inverted_row"}
 NUM = r"\d+(?:\.\d+)?"
 UNIT = (
     r"(?:lbs?|pounds?|kgs?|kilos?|reps?|sets?|s|secs?|seconds?|mins?|minutes?|rounds?|plates?|pins?|notch(?:es)?"
@@ -93,7 +81,8 @@ def kinds_of(ex, catalog):
         return {"lifts"}
     if ex.get("id") == "other":
         return {"lifts", "bodyweight"}
-    body = ex["id"] in BODYWEIGHT_IDS or set(catalog[ex["id"]]["equipment"]) <= BODYWEIGHT_GEAR
+    # a lift on that gear alone moves the body, and so does an inverted row, hung under the rack's bar (D190)
+    body = ex["id"] in plan_gear.NO_LOAD_IDS or set(catalog[ex["id"]]["equipment"]) <= limit_claims.BODY_GEAR
     return {"bodyweight"} if body else {"lifts"}
 
 

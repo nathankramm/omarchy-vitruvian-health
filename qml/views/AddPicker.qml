@@ -16,7 +16,6 @@ VScroll {
     property var docs: []
     // files left out of the list, said once under it: a name that isn't UTF-8 (round 26)
     property string unlisted: ""
-    property string folder: ""
     // the list's heading, the folder it lists (D187)
     property string title: ""
     property bool stepsOpen: false
@@ -53,7 +52,6 @@ VScroll {
             if (result && result.ok) {
                 root.widestName = Math.max.apply(null, [0].concat(result.docs.map(d => addWidth.advanceWidth(d.name))));
                 root.docs = result.docs;
-                root.folder = result.folder;
                 root.title = result.title;
                 root.unlisted = result.unlisted || "";
             }
@@ -64,7 +62,7 @@ VScroll {
         const text = typedBox.text.trim();
         if (text === "")
             return;
-        root.host.addText(text);
+        root.host.sendToAgent(["add-text", text], "typed");
     }
 
     Column {
@@ -257,7 +255,6 @@ VScroll {
             }
         }
         VText {
-            objectName: "add-unlisted"
             visible: text !== ""
             width: root.measure
             text: root.unlisted

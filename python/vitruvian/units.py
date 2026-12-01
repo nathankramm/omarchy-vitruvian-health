@@ -236,8 +236,6 @@ def value_parts(metric_id, canonical, sysname):
 
 def value_text(metric_id, canonical, sysname):
     number, unit = value_parts(metric_id, canonical, sysname)
-    if not unit:
-        return number
     return with_unit(number, unit)
 
 

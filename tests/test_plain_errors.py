@@ -123,7 +123,8 @@ class ImportCauseTest(unittest.TestCase):
         with open(os.path.join(self.home, "imports", run), encoding="utf-8") as f:
             kept = json.load(f)
         self.assertEqual(kept["state"], "failed")
-        self.assertIn("line 3", kept["cause"])
+        # .get: a run that kept no cause fails here, never crashes (a crash alone kills no mutant)
+        self.assertIn("line 3", kept.get("cause", ""))
         self.assertTrue(os.path.isfile(os.path.join(self.home, "engine.log")))
 
     def test_every_cause_reads_as_words(self):

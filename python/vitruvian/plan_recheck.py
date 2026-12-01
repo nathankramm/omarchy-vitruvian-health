@@ -106,13 +106,6 @@ def verdict(v, p, before, setup_changed=False):
     return FAIL, found
 
 
-def reasons(v, p, before, setup_changed=False):
-    """What keeps the shown plan `p` from showing at all: today's brief refuses it for more than its own numbers moving,
-    [] when it shows."""
-    found, why = verdict(v, p, before, setup_changed)
-    return why if found == FAIL else []
-
-
 def _today(v, p, before):
     """plan-check's reasons against the brief built from today's record, in the person's units and the other (round
     36): [] when either passes."""

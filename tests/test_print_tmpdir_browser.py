@@ -79,7 +79,7 @@ class TheLimitTest(unittest.TestCase):
         with open(page, "w", encoding="utf-8") as f:
             f.write("<html><body><p>Weight 80 kg</p></body></html>")
         out = os.path.join(tmpdir, "out.pdf")
-        argv = [BROWSER, *verbs_export.BROWSER_FLAGS, f"--user-data-dir={tmpdir}/profile", f"--print-to-pdf={out}"]
+        argv = [BROWSER, *verbs_export.BROWSER_FLAGS, verbs_export.profile_flag(tmpdir), f"--print-to-pdf={out}"]
         env = {**os.environ, "TMPDIR": tmpdir}
         run = subprocess.run([*argv, "file://" + page], capture_output=True, text=True, env=env, timeout=90)
         return os.path.isfile(out), run.stderr

@@ -13,6 +13,7 @@
 #     tools/scroll-bench.sh records "$tmp/sample"
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source tools/bench-rig.sh
 [[ $# == 2 ]] || { echo "usage: tools/scroll-bench.sh VIEW DATA" >&2; exit 2; }
 view=$1 data=$2
 shell=${OMARCHY_PATH:-/usr/share/omarchy}/shell
@@ -24,8 +25,9 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 cp -r "$data" "$work/data"
+rig_engine "$work"
 cat >"$work/cfg/shell.qml" <<QML
 import QtQuick
 import QtTest
@@ -35,6 +37,8 @@ import "plugin/qml" as V
 ShellRoot {
     id: rig
     property var flick: null
+    property var win: null
+    // @RIG@
     TestEvent { id: ev }
     V.Panel {
         id: panel
@@ -54,22 +58,17 @@ ShellRoot {
     function report(key) { console.log("BENCH " + key + "=" + Math.round(rig.flick.contentY)); }
     // each step starts at the top, so a view needs only the longest step's room (750 px)
     function fromTop(then) { rig.flick.contentY = 0; rig.settle(then); }
-    Timer {
-        interval: 3500; running: true
-        onTriggered: {
-            var win = null;
-            for (var i = 0; i < panel.data.length; i++)
-                if (panel.data[i] && panel.data[i].title === "Vitruvian") win = panel.data[i];
-            rig.flick = win ? rig.find(win.contentItem) : null;
-            if (!rig.flick) { console.log("BENCH error=the view does not scroll"); Qt.quit(); return; }
-            console.log("BENCH content_h=" + Math.round(rig.flick.contentHeight));
-            console.log("BENCH view_h=" + Math.round(rig.flick.height));
-            console.log("BENCH notch_step=" + rig.flick.notchStep);
-            console.log("BENCH swipe_gain=" + rig.flick.swipeGain);
-            console.log("BENCH frames start");
-            frames.start();
-        }
-    }
+    // once the window is up and its first card read, however long a busy machine takes (D468)
+    Component.onCompleted: rig.whenUp(function () {
+        rig.flick = rig.find(rig.win.contentItem);
+        if (!rig.flick) { console.log("BENCH error=the view does not scroll"); Qt.quit(); return; }
+        console.log("BENCH content_h=" + Math.round(rig.flick.contentHeight));
+        console.log("BENCH view_h=" + Math.round(rig.flick.height));
+        console.log("BENCH notch_step=" + rig.flick.notchStep);
+        console.log("BENCH swipe_gain=" + rig.flick.swipeGain);
+        console.log("BENCH frames start");
+        frames.start();
+    })
     FrameAnimation { id: frames; property int count: 0
         onTriggered: { rig.flick.contentY = Math.min(rig.flick.contentHeight - rig.flick.height, rig.flick.contentY + 1);
             if (++count >= 120) { stop(); console.log("BENCH frames end"); rig.fromTop(rig.distances); } } }
@@ -88,10 +87,13 @@ ShellRoot {
         } }
 }
 QML
+rig_waits "$work/cfg/shell.qml" "$work"
+rig_watch "$work"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen QSG_RENDER_TIMING=1 \
   QT_LOGGING_RULES="qt.scenegraph.time.renderloop=true" \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
-  timeout 60 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+rig_unwatch
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 /usr/bin/python3 -I - "$work/log" <<'PY'
 import re

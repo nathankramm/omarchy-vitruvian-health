@@ -71,9 +71,9 @@ class PlainWordsTest(unittest.TestCase):
     def test_none_reads_as_a_checked_limit(self):
         for limits in PLAIN + HISTORY:
             with self.subTest(limits=limits):
-                checked, _ = profile.limits_split(limits)
+                checked, _ = profile._split(limits)[:2]
                 self.assertNotIn("chest", checked)
-                self.assertTrue(profile.limits_stops(limits), limits)
+                self.assertTrue(profile._split(limits)[2], limits)
 
     def test_the_chest_is_no_limit_part(self):
         self.assertEqual(profile.limit_parts("My chest hurts when I run"), [])

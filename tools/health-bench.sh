@@ -10,6 +10,7 @@
 #     tools/health-bench.sh "$tmp/sample"
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source tools/bench-rig.sh
 [[ $# == 1 || $# == 2 ]] || { echo "usage: tools/health-bench.sh DATA [WIDTH]" >&2; exit 2; }
 data=$1 width=${2:-760}
 [[ $width =~ ^[0-9]+$ ]] || { echo "health-bench: WIDTH is a number of pixels" >&2; exit 2; }
@@ -22,8 +23,9 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 cp -r "$data" "$work/data"
+rig_engine "$work"
 cat >"$work/cfg/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
@@ -37,43 +39,42 @@ ShellRoot {
         Component.onCompleted: panel.open(JSON.stringify({"view": "health", "units": "auto"}))
     }
     function say(key, value) { console.log("BENCH " + key + "=" + value); }
+    // @RIG@
     function each(item, fn) {
         if (!item) return;
         fn(item);
         for (var i = 0; i < item.children.length; i++) each(item.children[i], fn);
     }
-    Timer {
-        interval: 3500; running: true
-        onTriggered: {
-            for (var i = 0; i < panel.data.length; i++)
-                if (panel.data[i] && panel.data[i].title === "Vitruvian") rig.win = panel.data[i];
-            if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
-            rig.say("width", Math.round(rig.win.width));
-            var counts = {"health-row": 0, "health-head": 0};
-            var most = 1;
-            rig.each(rig.win.contentItem, function (row) {
-                if (!(row.objectName in counts) || !row.visible) return;
-                counts[row.objectName] += 1;
-                rig.each(row, function (t) {
-                    if (t.lineCount === undefined || !t.visible || t.text === "") return;
-                    most = Math.max(most, t.lineCount);
-                    if (t.lineCount > 1) rig.say("wrapped", t.text);
-                });
+    // once the window is up and its first card read, however long a busy machine takes (D468)
+    Component.onCompleted: rig.whenUp(function () {
+        rig.say("width", Math.round(rig.win.width));
+        var counts = {"health-row": 0, "health-head": 0};
+        var most = 1;
+        rig.each(rig.win.contentItem, function (row) {
+            if (!(row.objectName in counts) || !row.visible) return;
+            counts[row.objectName] += 1;
+            rig.each(row, function (t) {
+                if (t.lineCount === undefined || !t.visible || t.text === "") return;
+                most = Math.max(most, t.lineCount);
+                if (t.lineCount > 1) rig.say("wrapped", t.text);
             });
-            rig.say("rows", counts["health-row"]);
-            rig.say("heads", counts["health-head"]);
-            rig.say("most_lines", most);
-            console.log("BENCH done");
-            Qt.quit();
-        }
-    }
+        });
+        rig.say("rows", counts["health-row"]);
+        rig.say("heads", counts["health-head"]);
+        rig.say("most_lines", most);
+        console.log("BENCH done");
+        Qt.quit();
+    })
 }
 QML
 # the window starts at WIDTH: a shown offscreen window ignores a later resize
 sed -i "s/^        implicitWidth: 1100$/        implicitWidth: $width/" "$work/cfg/plugin/qml/Panel.qml"
 grep -q "implicitWidth: $width$" "$work/cfg/plugin/qml/Panel.qml" || { echo "health-bench: Panel.qml has no implicitWidth: 1100" >&2; exit 1; }
+rig_waits "$work/cfg/shell.qml" "$work"
+rig_watch "$work"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
-  timeout 60 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+rig_unwatch
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 grep -q 'BENCH done' "$work/log" || { echo "health-bench: did not finish" >&2; grep -E 'WARN|ERROR' "$work/log" | head >&2; exit 1; }

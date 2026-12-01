@@ -206,10 +206,6 @@ def gym(profile):
     return (where.get("place") or "") if where.get("kind") == "gym" else ""
 
 
-def equipment_keys():
-    return [e["id"] for e in _catalog()["equipment"]]
-
-
 def equipment_labels():
     return {e["id"]: e["label"] for e in _catalog()["equipment"]}
 
@@ -788,7 +784,11 @@ def phrase_text(raw):
 
 
 def _split(text):
-    """(checked, not_checked, stops), from each phrase as limit_phrases reads it."""
+    """(checked, not_checked, stops), from each phrase as limit_phrases reads it: what the check holds the plan to from
+    the phrases of the Limits line it understands whole (a body part some catalog exercise loads, with its side; a
+    move; a ban; a load cap), each phrase it doesn't, as written, and each that stops the plan, a symptom or a heart
+    condition (round 32: a phrase is never ✓ because part of it was read; round 25, review #5: "limits ✓" once claimed
+    the whole line)."""
     from . import limit_phrases
 
     checked, unchecked, stops = [], [], []
@@ -800,20 +800,6 @@ def _split(text):
         else:
             unchecked.append(_short(said))
     return checked, unchecked, stops
-
-
-def limits_split(text):
-    """(checked, not_checked): what the check holds the plan to from the phrases of the Limits line it understands
-    whole (a body part some catalog exercise loads, with its side; a move; a ban; a load cap), and each phrase it
-    doesn't, as written; a phrase that stops the plan is in neither (round 32: a phrase is never ✓ because part of it
-    was read; round 25, review #5: "limits ✓" once claimed the whole line)."""
-    checked, unchecked, _ = _split(text)
-    return checked, unchecked
-
-
-def limits_stops(text):
-    """Each phrase of the Limits line that stops the plan, as written: a symptom or a heart condition."""
-    return _split(text)[2]
 
 
 def not_checked_line(unchecked):
@@ -834,11 +820,6 @@ def limits_lines(profile):
     stopped = f"Stops the plan: {', '.join(stops)}." if stops else ""
     unread = f"{CANT_READ} {', '.join(unchecked)}." if unchecked else ""
     return read, " ".join(t for t in (stopped, unread) if t)
-
-
-def limits_read(profile):
-    """The two lines as one sentence: "Limits read: left shoulder · Vitruvian can't read: stiff neck."."""
-    return " · ".join(t for t in limits_lines(profile) if t)
 
 
 # an eating disorder, or recovery from one: weight loss without the treatment team may bring a relapse (Ralph et al.

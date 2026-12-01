@@ -152,14 +152,6 @@ def _only_plain(phrase):
     return all(w in PLAIN | SAID_BY for w in WORD.findall(phrase.lower()))
 
 
-def _symptom_spans(text):
-    """(stopping, every): the spans of the symptoms that stop the plan, and of every symptom named, negated or
-    cleared too."""
-    stopping = [(m.start(), m.end()) for m in symptoms.named(text)]
-    every = [(m.start(), m.end()) for m in symptoms.SYMPTOM.finditer(text)]
-    return stopping, every
-
-
 def _inside(spans, start, end):
     return any(s < end and e > start for s, e in spans)
 
@@ -171,7 +163,9 @@ def classify(text):
     low = text.lower()
     # positions in the lowercased text match the text's: a few letters ("İ") lowercase longer, and read nothing then
     reads = limit_rules.read_spans(text) if len(low) == len(text) else []
-    stopping, every = _symptom_spans(text)
+    # the spans of the symptoms that stop the plan, and of every symptom named, negated or cleared too
+    stopping = [(m.start(), m.end()) for m in symptoms.named(text)]
+    every = [(m.start(), m.end()) for m in symptoms.SYMPTOM.finditer(text)]
     out = []
     for start, end in profile.phrases(text):
         said = profile.phrase_text(text[start:end])

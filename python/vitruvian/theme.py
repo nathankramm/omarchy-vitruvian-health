@@ -152,11 +152,7 @@ def attention(env):
     # 9.45:1, and every refusal looked disabled (round 40, F-2). It is lifted to the dim text's contrast
     dim = _over(text, background, DIM_OPACITY)
     want = max(TEXT_RATIO, contrast(dim, background))
-    out = yellow
-    for step in range(1, 21):
-        if contrast(out, background) >= want:
-            break
-        out = _mix(yellow, target, step / 20)
+    out = _lift(yellow, target, want, background)
     return {"attention": out, "attention_cue": _gray(out) and contrast(out, text) < APART_RATIO}
 
 

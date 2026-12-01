@@ -117,12 +117,17 @@ differs from the blueprint, they win.
 ├── tools/parallel_tests.py  # the unit suite, each module in its own process, as CI runs it (D446); the engine on any Python (D450);
 │                          # CI's shards (--shard K/N) and their time projected onto GitHub (--ci-budget, D456);
 │                          # check.sh's run with the shell ordered by tests/durations-shell.json (--durations, D462)
+├── tools/pinned.py        # a run on the CPUs it asks for where the kernel allows them, else unpinned and said so: check.sh's CI step (D469)
+├── tools/qs-left.sh       # the offscreen Quickshells a run left, by the mark it gave what it started; check.sh's last look (D469)
 ├── tools/lint-imports.sh  # qmllint's import folder
+├── tools/golden.py        # the golden capture and its diff: every engine run the suite drives (its output, its record's files),
+│                          # both PDFs by word and by page, every view's shot, light and dark; a cut that moves any is wrong (D465)
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
 ├── tools/audit_fixture.py  # the maximal audit sample, sample_fixture.py --audit: every surface at its fullest (D194)
 ├── tools/scroll-bench.sh, tools/reference-bench.sh   # offscreen scroll and Definitions measures (D148, D149, D152)
 ├── tools/checkin-bench.sh  # offscreen check-in: fix a site already entered, then save (D152)
+├── tools/bench-rig.sh     # what the benches share to wait on the window, never on the clock: the engine's runs noted, settled(), later() (D468)
 ├── tools/records-bench.sh  # offscreen Records: Remove asked in place, its timeout, Esc, Restore (D173)
 ├── tools/link-bench.sh     # offscreen Body: a link under a real pointer, the accent and no underline (D180)
 ├── tools/gear-bench.sh     # offscreen Plan at 760 px: "Don't have this" on hover and with real Tab presses (D186)
@@ -149,6 +154,8 @@ differs from the blueprint, they win.
 
 ```bash
 tools/check.sh             # all of the below, in order (MUTANTS=0 skips the slow step; MUTANTS_SINCE=<commit> runs the changed files' mutants)
+                           # its CI step's HOME stands outside every temporary folder, a run the kernel refuses its CPUs runs unpinned,
+                           # and its last look ends, and fails on, an offscreen Quickshell it left (D469)
                            # the suite a process per module, JOBS (8) at a time, with the shell, at a short data folder (D462)
                            # with the shell, every layout module again at a long data folder (D454, D462)
                            # CI's command on 4 CPUs, both Pythons side by side: 3.12 from uv, its engine on 3.12.3 (D450);
@@ -160,6 +167,8 @@ python3 -B tools/mutants.py [--since COMMIT] [NAME …]   # all, or only the mut
 for f in qml/*.qml qml/views/*.qml; do /usr/lib/qt6/bin/qmlformat "$f" | cmp -s - "$f" || echo "needs formatting: $f"; done
 omarchy plugin validate .
 python3 -B tools/parallel_tests.py [--jobs N] [--durations FILE] [--engine-python PY] [--shard K/N | --ci-budget] [--list]  # the suite as CI runs it: a process per module, N at a time (D446); the engine on PY, not /usr/bin/python3 (D450); one of CI's shards, or every shard projected onto GitHub (D456)
+python3 -B tools/golden.py capture OUT [--at COMMIT] [--part suite|pdf|shots]... [--no-shell] [MODULE ...]   # what a tree prints, writes and paints (D465)
+python3 -B tools/golden.py diff BEFORE AFTER [--fields FILE]   # identical, or only fields a card lost: exit 0
 tools/release.sh --dry-run # lists exactly the runtime files
 tools/release.sh [--stage] PUBLIC                  # a release on PUBLIC, a clone of the public repo; local only (D445)
 tools/release-snapshot.sh COMMIT OUTDIR | --tree TREEISH OUTDIR  # the public tree, after the privacy sweep (D203)
@@ -196,7 +205,9 @@ Change the contract only with a schema bump, and change that file, the engine
 tests, the oracle (`tests/oracle_vitruvian.py`) and the QML in the same commit.
 The oracle recomputes with its own code and imports nothing from the engine;
 `tools/mutants.py` proves it catches one-defect engines. Add a mutant for every
-new rule.
+new rule, and its test's module to `ORACLE_SUITES` there: a mutant meets only the
+suites that list holds, and a kill counts only when its suite passes on the engine
+as it is (D467). A test must fail on its mutant, not raise.
 
 ## Atomic commits (non-negotiable)
 

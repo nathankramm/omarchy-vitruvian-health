@@ -11,7 +11,7 @@ import shutil
 import stat
 import zipfile
 
-from . import checkin_draft, units, xdg
+from . import checkin_draft, cli, jobs, record, units, xdg
 from . import store as store_mod
 
 FORMAT = 1
@@ -170,8 +170,6 @@ def summary_of(index_bytes, names):
         obj = store_mod._line(raw)
         if obj is not None:
             entries.append(obj)
-    from . import record
-
     gone = record.gone(entries)
     days = sorted(
         str(e["date"])[:10]
@@ -185,14 +183,6 @@ def summary_of(index_bytes, names):
         "plans": sum(n.startswith("plans/") for n in names),
         "documents": sum(n.startswith("docs/") for n in names),
     }
-
-
-def _sha(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(CHUNK), b""):
-            h.update(block)
-    return h.hexdigest()
 
 
 def _count(n, one, many):
@@ -222,7 +212,7 @@ def write_zip(st, target, now):
         with open(st.p("index.jsonl"), "rb") as f:
             index = f.read()
     manifest = {"format": FORMAT, "made": now.isoformat(timespec="seconds"), **summary_of(index, names)}
-    manifest["files"] = {n: _sha(st.p(n)) for n in names}
+    manifest["files"] = {n: store_mod.sha256_of(st.p(n)) for n in names}
     os.makedirs(os.path.dirname(target), exist_ok=True)
     tmp = f"{target}.tmp-{os.getpid()}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, store_mod.FILE_MODE)
@@ -257,8 +247,6 @@ def free_name(where, day, title):
 def held_by(st, importing_line, act):
     """The line `act` is refused with while a job may still write into the folder, or "": an import's, else an agent's
     job as Vitruvian can see it, with the way out (round 38, B-3: a closed plan terminal held both for two hours)."""
-    from . import jobs
-
     if not st.exists():
         return ""
     if jobs.importing(st):
@@ -590,8 +578,6 @@ NONE_FOUND = "No backup in {where}. Put the file Back up saved there, then try a
 
 
 def verb_backup(ctx, args):
-    from . import cli
-
     if args:
         return cli.refuse("usage: backup")
     result, refused = back_up(ctx)
@@ -599,8 +585,6 @@ def verb_backup(ctx, args):
 
 
 def verb_backups(ctx, args):
-    from . import cli
-
     if args:
         return cli.refuse("usage: backups")
     listed = found(ctx)
@@ -610,8 +594,6 @@ def verb_backups(ctx, args):
 
 def verb_restore_backup(ctx, args):
     """restore-backup PATH: what the backup holds and the question; with --confirm restore, the restore."""
-    from . import cli
-
     if len(args) not in (1, 3) or (len(args) == 3 and args[1:] != ["--confirm", "restore"]):
         return cli.refuse("usage: restore-backup <zip> [--confirm restore]")
     path = os.path.abspath(os.path.expanduser(args[0]))

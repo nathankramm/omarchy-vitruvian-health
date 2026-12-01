@@ -38,10 +38,16 @@ def usable(found):
     env = browser_env()
     for _ in range(verbs_export.TRIES):
         with tempfile.TemporaryDirectory(dir=os.environ["VITRUVIAN_HOME"]) as work:
-            argv = [found, *verbs_export.BROWSER_FLAGS, f"--user-data-dir={work}/profile", *verbs_export.MEASURE_FLAGS]
-            run = subprocess.run(
-                [*argv, "about:blank"], capture_output=True, timeout=90, stdin=subprocess.DEVNULL, env=env
-            )
+            argv = [found, *verbs_export.BROWSER_FLAGS, verbs_export.profile_flag(work), *verbs_export.MEASURE_FLAGS]
+            try:
+                run = subprocess.run(
+                    [*argv, "about:blank"], capture_output=True, timeout=90, stdin=subprocess.DEVNULL, env=env
+                )
+            except subprocess.TimeoutExpired:
+                # a browser that never ends its run (a profile that restores its last session, D466) can't print here
+                # either: test_print_restore_policy fails for it, and these tests skip. Raised from here, it stopped
+                # every module that imports this one before a single test ran
+                return None
         if run.returncode == 0:
             return found
     return None

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# A stand-in for a headless Chromium under a policy that restores the last session (Omarchy's from r8690, D466): with
+# a profile that doesn't say otherwise it prints nothing. The real one never ends; this one says so and exits, so a
+# test needn't wait out the engine's 90 seconds twice. With the profile's own setting it is tests/fixtures/fake-browser.
+set -euo pipefail
+profile=""
+for a in "$@"; do
+  [[ $a == --user-data-dir=* ]] && profile=${a#--user-data-dir=}
+done
+if ! grep -qs '"restore_on_startup": *5' "$profile/Default/Preferences"; then
+  echo "restoring the last session: the print never starts" >&2
+  exit 1
+fi
+exec "$(dirname "${BASH_SOURCE[0]}")/fake-browser" "$@"

@@ -13,6 +13,7 @@
 #     tools/records-bench.sh "$tmp/sample" /tmp/records-remove.png
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source tools/bench-rig.sh
 [[ $# == 1 || $# == 2 ]] || { echo "usage: tools/records-bench.sh DATA [SHOT.png]" >&2; exit 2; }
 data=$1 shot=$(realpath -m "${2:-/dev/null}")
 shell=${OMARCHY_PATH:-/usr/share/omarchy}/shell
@@ -24,8 +25,9 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 cp -r "$data" "$work/data"
+rig_engine "$work"
 before=$(wc -l <"$work/data/index.jsonl")
 cat >"$work/cfg/shell.qml" <<'QML'
 import QtQuick
@@ -50,16 +52,16 @@ ShellRoot {
         return null;
     }
     function say(key, value) { console.log("BENCH " + key + "=" + value); }
-    function later(ms, then) { var t = Qt.createQmlObject("import QtQuick; Timer {}", rig); t.interval = ms; t.triggered.connect(function () { t.destroy(); then(); }); t.start(); }
+    // @RIG@
     function line() { return rig.find(rig.win.contentItem, function (it) { return it.objectName === "records-line" && it.modelData && it.modelData.proposal === rig.pid; }); }
     function part(name) { return rig.find(rig.line(), function (it) { return it.objectName === name; }); }
     function shown(name) { var p = rig.part(name); return p !== null && p.visible; }
     function click(name) { var p = rig.part(name); ev.mouseClick(p, p.width / 2, p.height / 2, Qt.LeftButton, Qt.NoModifier, -1); }
-    // polls every 100 ms, at most 5 s, then runs then()
-    function until(test, then, tries) {
-        tries = tries || 0;
-        if (test() || tries > 50) { then(); return; }
-        rig.later(100, function () { rig.until(test, then, tries + 1); });
+    // looks every 100 ms until the test holds, 2 minutes on the clock at the most, then runs then()
+    function until(test, then, deadline) {
+        deadline = deadline || Date.now() + 120000;
+        if (test() || Date.now() > deadline) { then(); return; }
+        rig.pause(100, function () { rig.until(test, then, deadline); });
     }
     function steps(list) {
         if (list.length === 0) return;
@@ -106,21 +108,19 @@ ShellRoot {
             }
         ]);
     }
-    Timer {
-        interval: 3500; running: true
-        onTriggered: {
-            for (var i = 0; i < panel.data.length; i++)
-                if (panel.data[i] && panel.data[i].title === "Vitruvian") rig.win = panel.data[i];
-            if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
-            rig.run();
-        }
-    }
+    // once the window is up and its first card read, however long a busy machine takes (D468)
+    Component.onCompleted: rig.whenUp(function () {
+        rig.run();
+    })
 }
 QML
 sed -i "s|^    property string shot: \"SHOT\"$|    property string shot: \"$shot\"|" "$work/cfg/shell.qml"
+rig_waits "$work/cfg/shell.qml" "$work"
+rig_watch "$work"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
-  timeout 60 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+rig_unwatch
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 grep -q 'BENCH done' "$work/log" || { echo "records-bench: did not finish" >&2; grep -E 'WARN|ERROR' "$work/log" | head >&2; exit 1; }
 tail -n +"$((before + 1))" "$work/data/index.jsonl" | /usr/bin/python3 -I -c '

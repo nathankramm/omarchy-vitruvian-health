@@ -189,7 +189,7 @@ def plan_prompt(home, sysname, reasons=(), request_id=""):
 def _fails_now(v):
     """The plan on file fails the check again (round 37): its brief answers nothing, so Rewrite plan runs."""
     plans = plan.accepted_plans(v.store)
-    return bool(plans) and bool(plan_recheck.reasons(v, plans[-1], plans[:-1]))
+    return bool(plans) and plan_recheck.verdict(v, plans[-1], plans[:-1])[0] == plan_recheck.FAIL
 
 
 def _gate(ctx):

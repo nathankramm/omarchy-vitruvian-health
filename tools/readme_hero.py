@@ -175,7 +175,7 @@ def render(scheme, out, browser=None, env=None):
         with open(path, "w", encoding="utf-8") as f:
             f.write(page(scheme))
         shot = os.path.join(work, "hero.png")
-        argv = [found, *BROWSER_FLAGS, f"--user-data-dir={work}/profile", f"--screenshot={shot}", "file://" + path]
+        argv = [found, *BROWSER_FLAGS, verbs_export.profile_flag(work), f"--screenshot={shot}", "file://" + path]
         run_env = {**(env or os.environ), "TMPDIR": work}
         done = subprocess.run(argv, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL, env=run_env)
         if not os.path.isfile(shot):

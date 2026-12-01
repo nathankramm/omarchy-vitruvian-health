@@ -137,6 +137,15 @@ _last_ms = 0
 _last_rand = 0
 
 
+def sha256_of(path):
+    """A file's sha256, read a megabyte at a time."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def new_id(now_ms=None):
     """A ULID: 48-bit milliseconds + 80 random bits, monotonic within a process."""
     global _last_ms, _last_rand

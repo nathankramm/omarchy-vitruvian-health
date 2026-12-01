@@ -74,6 +74,13 @@ Flickable {
         font.pixelSize: Zoom.px(root, Style.font.body)
         text: "n".repeat(86)
     }
+    // one space of body text, read again once the font is set: what a line keeps either side of its " · " (D173)
+    readonly property real wordSpace: spaceText.advanceWidth
+    TextMetrics {
+        id: spaceText
+        font: measureText.font
+        text: " "
+    }
     boundsBehavior: Flickable.StopAtBounds
     flickableDirection: Flickable.VerticalFlick
     clip: true

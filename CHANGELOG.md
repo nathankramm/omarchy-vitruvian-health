@@ -2,6 +2,12 @@
 
 What changes for you, newest first.
 
+## 0.1.4 (2026-12-01)
+
+- Save PDF and Save plan as PDF work again on Omarchy after its update of November 30, 2026. That update sets
+  Chromium to restore the last session. Since then, Save PDF waited a minute and a half and said "The browser did not
+  print the PDF.", and Save plan as PDF waited as long and split the plan over pages instead of keeping it on one.
+
 ## 0.1.3 (2026-11-30)
 
 - Save PDF keeps each number with its unit on one line, "45 mL/kg/min" and "126/79 mmHg" where Daily sits beside

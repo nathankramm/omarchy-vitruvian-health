@@ -727,7 +727,7 @@ class CatalogTest(unittest.TestCase):
 
         cat = profile.exercises()
         self.assertGreaterEqual(len(cat), 100)
-        keys, parts = set(profile.equipment_keys()), set(profile.body_parts())
+        keys, parts = set(profile.equipment_labels()), set(profile.body_parts())
         for e in cat.values():
             self.assertTrue(set(e["equipment"]) <= keys, e["id"])
             self.assertTrue(set(e["loads"]) <= parts, e["id"])
@@ -1377,7 +1377,7 @@ class NewEquipmentTest(unittest.TestCase):
         parts = set(profile.body_parts())
         for key in NEW_KEYS:
             with self.subTest(key=key):
-                self.assertIn(key, profile.equipment_keys())
+                self.assertIn(key, profile.equipment_labels())
                 mine = [e for e in cat if key in e["equipment"]]
                 self.assertGreaterEqual(len(mine), 2)
                 for e in mine:

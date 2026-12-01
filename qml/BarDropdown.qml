@@ -163,7 +163,6 @@ PanelKeyCatcher {
                     model: root.weightChoices
                     delegate: VButton {
                         required property var modelData
-                        objectName: "weight-unit-" + modelData.unit
                         text: modelData.label
                         onClicked: root.saveWeightIn(modelData.unit, true, modelData.readings[0])
                     }

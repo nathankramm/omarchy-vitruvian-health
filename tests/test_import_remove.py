@@ -163,7 +163,12 @@ class RunListTest(unittest.TestCase):
     def test_remove_is_refused_while_an_import_runs(self):
         helpers.run(self.home, "import-apple-health", ah.make_zip([hr(20, 60)]))
         rid = runs(self.home)[0]["proposal"]
-        status = {"state": "running", "message": "Importing", "pid": os.getpid(), "verb": "unittest"}
+        # the import's process is this one, named by a word its command line carries whatever runs the tests: the
+        # program's own name. "unittest" is there under `python -m unittest` and not under tools/first_failure.py, so
+        # every mutant run failed here on the engine as it is (round 54)
+        with open("/proc/self/cmdline", "rb") as f:
+            program = os.path.basename(f.read().split(b"\0", 1)[0].decode())
+        status = {"state": "running", "message": "Importing", "pid": os.getpid(), "verb": program}
         store.Store(self.home).write_json("status.json", status)
         out, code = helpers.run(self.home, "undo", rid, check=False)
         self.assertEqual(code, 1, out)

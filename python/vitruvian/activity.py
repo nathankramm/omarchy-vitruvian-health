@@ -2,8 +2,6 @@
 how long it has run, then its result for a short while. The window paints it under the header on every tab; nothing
 here is a number the window works out."""
 
-import time
-
 from . import agent, held_imports, intake, jobs, views_plan
 
 # a finished job's result stays on the card this long; the window shows it for 20 s of that
@@ -15,21 +13,16 @@ def _who(env):
     return agent.display_name(name) if name else "Your agent"
 
 
-def _age(store, name):
-    written = store.mtime(name)
-    return None if written is None else time.time() - written
-
-
 def _minutes(store, name):
     """ " · 2 min" once a minute has passed, counting up; "" before."""
-    age = _age(store, name)
+    age = jobs.age_of(store, name)
     if age is None or age < 60:
         return ""
     return f" · {int(age // 60)} min"
 
 
 def _fresh(store, name):
-    age = _age(store, name)
+    age = jobs.age_of(store, name)
     return age is not None and age < RESULT_SECONDS
 
 
@@ -47,11 +40,6 @@ STOP_WAITING = "Stop waiting ›"
 STOP_IMPORT = "Stop import ›"
 
 
-def _unwatched(req):
-    """A request that says its run can't be watched; one from before round 23 says nothing and waits as before."""
-    return isinstance(req, dict) and req.get("watch") is False
-
-
 def importing_line(store):
     """ "Importing export.zip · 45%", from the bytes the import has read; the share never reads 100% while it runs."""
     status = store.read_json("status.json") or {}
@@ -66,7 +54,7 @@ def importing_line(store):
 def adding_line(v):
     req = jobs.read_request(v.store)
     took = _minutes(v.store, "request.json")
-    if _unwatched(req):
+    if jobs.unwatched(v.store):
         return _line(
             "add", f"Waiting for {_who(v.env)}'s answer about {jobs.document_name(req)}{took}", True, None, "add-stop"
         )
@@ -76,7 +64,7 @@ def adding_line(v):
 
 def coaching_line(v):
     took = _minutes(v.store, "request.json")
-    if _unwatched(v.store.read_json("request.json")):
+    if jobs.unwatched(v.store):
         return _line("coach", f"Waiting for {_who(v.env)}'s plan{took}", True, None, "coach-reset")
     text = f"{_who(v.env)} is writing your plan in a terminal window{took}"
     return _line("coach", text, True)
@@ -103,7 +91,7 @@ def result_line(v, built):
 
 def _wait_ended_lately(store):
     """An Add's wait ended a little while ago: its 10 minutes ran out, or its terminal closed sooner."""
-    age = _age(store, "request.json")
+    age = jobs.age_of(store, "request.json")
     return age is not None and age < jobs.ADD_WAIT_SECONDS + RESULT_SECONDS
 
 

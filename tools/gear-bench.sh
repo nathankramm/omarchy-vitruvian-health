@@ -13,6 +13,7 @@
 #     tools/gear-bench.sh "$tmp/sample"
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source tools/bench-rig.sh
 [[ $# == 1 || $# == 2 ]] || { echo "usage: tools/gear-bench.sh DATA [SHOT]" >&2; exit 2; }
 data=$1 shot=$(realpath -m "${2:-/dev/null}")
 shell=${OMARCHY_PATH:-/usr/share/omarchy}/shell
@@ -24,8 +25,9 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 cp -r "$data" "$work/data"
+rig_engine "$work"
 /usr/bin/python3 -I -B - "$work/data/plans" <<'PY'
 import glob
 import json
@@ -71,7 +73,7 @@ ShellRoot {
         return out;
     }
     function say(key, value) { console.log("BENCH " + key + "=" + value); }
-    function later(ms, then) { var t = Qt.createQmlObject("import QtQuick; Timer {}", rig); t.interval = ms; t.triggered.connect(function () { t.destroy(); then(); }); t.start(); }
+    // @RIG@
     function steps(list) {
         if (list.length === 0) return;
         var step = list[0];
@@ -274,22 +276,20 @@ ShellRoot {
             ]);
         });
     }
-    Timer {
-        interval: 3500; running: true
-        onTriggered: {
-            for (var i = 0; i < panel.data.length; i++)
-                if (panel.data[i] && panel.data[i].title === "Vitruvian") rig.win = panel.data[i];
-            if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
-            rig.run();
-        }
-    }
+    // once the window is up and its first card read, however long a busy machine takes (D468)
+    Component.onCompleted: rig.whenUp(function () {
+        rig.run();
+    })
 }
 QML
 sed -i "s|^    property string shot: \"SHOT\"$|    property string shot: \"$shot\"|" "$work/cfg/shell.qml"
 # the window starts at WIDTH: a shown offscreen window ignores a later resize
 sed -i "s/^        implicitWidth: 1100$/        implicitWidth: ${WIDTH:-760}/" "$work/cfg/plugin/qml/Panel.qml"
+rig_waits "$work/cfg/shell.qml" "$work"
+rig_watch "$work"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
-  timeout 90 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+rig_unwatch
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 grep -q 'BENCH done' "$work/log" || { echo "gear-bench: did not finish" >&2; grep -E 'WARN|ERROR' "$work/log" | head >&2; exit 1; }

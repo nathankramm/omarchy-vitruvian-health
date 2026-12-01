@@ -32,9 +32,9 @@ class BanTest(unittest.TestCase):
         self.assertIn("db_goblet_squat", ids)
 
     def test_the_ban_is_checked(self):
-        self.assertEqual(profile.limits_split("No deadlifts because of my back"), (["lower back", "deadlifts"], []))
+        self.assertEqual(profile._split("No deadlifts because of my back")[:2], (["lower back", "deadlifts"], []))
         # round 32: a phrase it reads only in part is not checked, whatever it read
-        self.assertEqual(profile.limits_split("No deadlifts on my bad days"), ([], ["No deadlifts on my bad days"]))
+        self.assertEqual(profile._split("No deadlifts on my bad days")[:2], ([], ["No deadlifts on my bad days"]))
 
     def test_a_cap_on_an_exercise_is_no_ban(self):
         self.assertEqual(limit_rules.bans("No squats over 100 lb"), [])
@@ -63,7 +63,7 @@ class CapTest(unittest.TestCase):
         self.assertEqual(
             [(lb, scope) for lb, scope, _ in limit_rules.caps(text)], [(100.0, ("squats",)), (15.0, ("overhead",))]
         )
-        checked, unchecked = profile.limits_split(text)
+        checked, unchecked = profile._split(text)[:2]
         self.assertIn("100 lb cap on squats", checked)
         self.assertIn("15 lb cap on overhead", checked)
         self.assertEqual(unchecked, [])

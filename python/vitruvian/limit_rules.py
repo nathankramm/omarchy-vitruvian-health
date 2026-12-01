@@ -57,7 +57,6 @@ CAP_BEFORE = re.compile(
 )
 # or by a word right after it ("20 lb max", "a 5-lb limit", "10 lb weight restriction", "20 lb or less")
 CAP_AFTER = re.compile(r"^\s*(?:\w+\s+)?(?:max(?:imum)?|limit\w*|cap|restrict\w*|or less|at most|tops)\b")
-SENTENCE = re.compile(r"[.;\n]+")
 # a list's items: "no running, jumping or deadlifts"; "but" starts a new clause, never an item
 # "20 lb or less" is one cap, never a list (round 40, M10)
 JOINER = re.compile(r"\s*(?:,|/|&|\b(?:and|or(?!\s+(?:less|fewer|under|below|lighter))|nor|but|plus)\b)\s*")

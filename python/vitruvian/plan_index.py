@@ -26,8 +26,6 @@ DAILY_WORDS = {
     "sleep_total": r"sleep",
     "resting_hr": r"resting heart rate|heart rate",
     "bp": r"blood pressure|systolic|diastolic",
-    "bp_systolic": r"blood pressure|systolic",
-    "bp_diastolic": r"blood pressure|diastolic",
     # HRV's two kinds never mix (round 26): "HRV (RMSSD)" is never SDNN's, nor the other way
     "hrv_sdnn": r"hrv(?!\s*\(?\s*rmssd)|sdnn",
     "hrv_rmssd": r"hrv(?!\s*\(?\s*sdnn)|rmssd",

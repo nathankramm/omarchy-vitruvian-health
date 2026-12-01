@@ -44,7 +44,7 @@ cp tests/fixtures/theme-dark/colors.toml "$work/home/.local/state/omarchy/curren
 # TEXT_SIZE sets the shell's own text size, [font] base-size, as a person sets it (round 38, M24: 16 px)
 [[ -n ${TEXT_SIZE:-} ]] && { mkdir -p "$work/home/.config/omarchy"; printf "[font]\nbase-size = %s\n" "$TEXT_SIZE" >"$work/home/.config/omarchy/shell.toml"; }
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 # every engine run the window starts, a card, a verb or a save that outlives the window, goes through the copy's
 # bin/vitruvian: it notes its own process id in runs.log, so the rig and the bench can tell which are still running
 mv "$work/cfg/plugin/bin/vitruvian" "$work/cfg/plugin/bin/vitruvian-engine"

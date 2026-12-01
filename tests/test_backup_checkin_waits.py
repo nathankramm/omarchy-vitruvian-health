@@ -66,7 +66,9 @@ class WaitingReadingTest(unittest.TestCase):
         with open(os.path.join(home, "checkin-draft.json"), encoding="utf-8") as f:
             shown = json.load(f)["notices"]
         restored(home, path)
-        with open(os.path.join(home, "checkin-draft.json"), encoding="utf-8") as f:
+        kept = os.path.join(home, "checkin-draft.json")
+        self.assertTrue(os.path.exists(kept), "the restore kept no count of the notices shown")
+        with open(kept, encoding="utf-8") as f:
             self.assertGreaterEqual(json.load(f)["notices"], shown)
 
 

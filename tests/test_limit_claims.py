@@ -87,6 +87,29 @@ def _literal_words(*patterns):
     return out
 
 
+def trusted(field, plan=None, ex=None):
+    """The words a field reads whole beyond the plain and record ones, each held by its own rule: a name its catalog
+    entry's (the id holds it), a load a weight's (the cap rules), a workaround how its own lift is done, a progression
+    line its steps (plan_progression holds the step and its top), a day's name the split's, a paragraph training said
+    generally and the plan's own exercises (each held by its id). A habit and the suggestion trust nothing more. The
+    engine's own tables, as limit_claims._free_texts and its exercise readings use them."""
+    catalog = profile.exercises()
+    own = limit_claims._own_names(plan, catalog) if plan is not None else frozenset()
+    mine = limit_claims._entry_words(ex, catalog) if ex is not None else frozenset()
+    return {
+        "name": limit_claims.NAME_EXTRA | mine,
+        "load": limit_claims.LOAD_EXTRA,
+        "workaround": limit_claims.WORKAROUND_WORDS | mine,
+        "bad_weather": limit_claims.NAME_EXTRA,
+        "progression": limit_claims.PROGRESSION_WORDS | limit_claims.GENERIC_TRAINING | own,
+        "session": limit_claims.SESSION_WORDS | own,
+        "summary": limit_claims.GENERIC_TRAINING | own,
+        "food": limit_claims.GENERIC_TRAINING,
+        "habit": frozenset(),
+        "suggestion": frozenset(),
+    }[field]
+
+
 def _list_words():
     """Every load, move, exercise, protein and amount word the engine's own lists hold."""
     with open(os.path.join(PLUGIN_ROOT, "data", "equipment.json"), encoding="utf-8") as f:
@@ -119,7 +142,7 @@ def _made_up(rng, n):
 
 def _kinds_in(field, word):
     """What a word carries in a field: as anywhere, but that an amount in Food is an amount of food (protein, energy),
-    never of a lift, and a plate there is a plate of food (limit_claims.food_reading)."""
+    never of a lift, and a plate there is a plate of food (limit_claims.food_kinds, FOOD_PLATE)."""
     if field == "food" and limit_claims.FOOD_PLATE.fullmatch(word):
         return limit_claims.carries("meal")
     kinds = limit_claims.carries(word)
@@ -198,13 +221,13 @@ class NoWordEarnsATickTest(unittest.TestCase):
 
     def test_list_words(self):
         """Every load, move, exercise, protein and amount word in the engine's lists takes the ✓ of each limit it could
-        break, in every field, but where that field's own closed form holds it (limit_claims.trusted names each)."""
+        break, in every field, but where that field's own closed form holds it (`trusted` names each)."""
         claimed = []
         for kind, (text, name) in LIMITS.items():
             for field in FIELDS:
                 base = copy.deepcopy(CLOSED)
                 ex = base["sessions"][0]["exercises"][0]
-                trust = limit_claims.trusted(field, base, ex)
+                trust = trusted(field, base, ex)
                 mine = limit_claims.own_exercise_words(base, profile.exercises()) if field != "habit" else frozenset()
                 for word in _list_words():
                     if word in trust or limit_claims._prefixed(word, trust & mine):
@@ -226,7 +249,7 @@ class NoWordEarnsATickTest(unittest.TestCase):
         """The fields protein and energy are said in trust no protein, energy or amount word."""
         for field in ("habit", "food", "summary", "suggestion"):
             base = copy.deepcopy(CLOSED)
-            trust = limit_claims.trusted(field, base)
+            trust = trusted(field, base)
             risky = limit_claims.PROTEIN_WORDS | limit_claims.ENERGY_WORDS | limit_claims.AMOUNT_WORDS
             self.assertEqual(sorted(trust & risky), [], field)
 

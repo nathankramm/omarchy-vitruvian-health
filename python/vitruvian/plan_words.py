@@ -19,7 +19,6 @@ BLOCKED_STEMS = (
     "hypertension",
     "diabetes",
     "obesity",
-    "steroid",
     "testosterone replacement",
     "peptide",
     "semaglutide",
@@ -697,11 +696,6 @@ def claim_of(text):
         if (SAFETY_CLAIM.search(clause) or SUITS_CLAIM.search(clause)) and not ORDER.search(clause):
             return clause.strip()
     return ""
-
-
-def claims_a_check(text):
-    """A check mark, a claim of a check, or a limit, a cap, a hold or the plan said to be kept or safe."""
-    return bool(claim_of(text))
 
 
 def schedule_words(text):

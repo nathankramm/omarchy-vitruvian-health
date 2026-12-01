@@ -27,7 +27,7 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 if [[ -d $data ]]; then cp -a "$data" "$work/data"; else mkdir -p "$work/empty"; fi
 home=$work/data
 [[ -d $home ]] || home=$work/empty/vitruvian

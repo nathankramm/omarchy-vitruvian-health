@@ -3,7 +3,7 @@ saved at once; held rows wait in the review, and a banner says what was added.""
 
 import os
 
-from . import changelog, proposal
+from . import changelog, identity, profile, proposal
 from .clock import day_of, iso
 
 # the banner's document, until it is dismissed or the next document is sent
@@ -64,8 +64,6 @@ def kept_proposal(raw):
     a date, a range, a page and a key of the agent's own)."""
     if not isinstance(raw, dict):
         return raw
-    from . import proposal
-
     out = {k: _kept_text(x) for k, x in raw.items() if k in proposal.TOP_KEYS and k not in ("rows", "answer_key")}
     if isinstance(raw.get("rows"), list):
         out["rows"] = [_kept_row(r, proposal.ROW_KEYS) for r in raw["rows"]]
@@ -74,8 +72,6 @@ def kept_proposal(raw):
 
 def _kept_text(x):
     """Every string in it scrubbed, however deep."""
-    from . import profile
-
     if isinstance(x, str):
         return profile.scrub(x)
     if isinstance(x, dict):
@@ -88,8 +84,6 @@ def _kept_text(x):
 def _kept_row(row, keys):
     if not isinstance(row, dict):
         return row
-    from . import identity
-
     out = {}
     for k, v in row.items():
         if k not in keys:
@@ -127,8 +121,6 @@ def archive_approved(store, pid, entries, now, held=False):
 def put_back_review(store):
     """proposal.json put back from the check's own copy when a late answer from an earlier Add took its place (round
     40, D2-3: the waiting rows went without a word, and Add waited again for an answer that had come); True if so."""
-    from . import proposal
-
     stamp, req = store.read_json(CHECKED), store.read_json("request.json")
     if not isinstance(stamp, dict) or not isinstance(stamp.get("review"), dict) or not isinstance(req, dict):
         return False
@@ -197,8 +189,6 @@ NOTE_WITHHELD = "Vitruvian doesn't show this note: it holds a link or a command.
 
 def shown_note(notes):
     """The agent's note as the window shows it: no ID, phone or address forms, and cut at a word to NOTE_CHARS."""
-    from . import profile, proposal
-
     text = profile.scrub(str(notes or ""))
     if proposal.LINK_OR_COMMAND.search(text):
         return NOTE_WITHHELD

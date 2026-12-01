@@ -37,13 +37,13 @@ class NeverABodyPartTest(unittest.TestCase):
         """Round 32: a symptom is a stop of its own, never a phrase merely not checked."""
         for limits in SYMPTOMS:
             with self.subTest(limits=limits):
-                self.assertEqual(profile.limits_split(limits), ([], []))
-                self.assertEqual(profile.limits_stops(limits), [limits])
+                self.assertEqual(profile._split(limits)[:2], ([], []))
+                self.assertEqual(profile._split(limits)[2], [limits])
 
     def test_a_part_beside_it_is_still_read(self):
         text = "Bad left knee; chest pain when running"
-        self.assertEqual(profile.limits_split(text), (["left knee"], []))
-        self.assertEqual(profile.limits_stops(text), ["chest pain when running"])
+        self.assertEqual(profile._split(text)[:2], (["left knee"], []))
+        self.assertEqual(profile._split(text)[2], ["chest pain when running"])
 
 
 class StopTest(unittest.TestCase):

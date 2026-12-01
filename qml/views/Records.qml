@@ -260,7 +260,6 @@ VScroll {
 
         // index lines that can't be read are left out, never changed; Records says how many (round 29, review B9)
         VText {
-            objectName: "records-unread"
             visible: text !== ""
             width: root.measure
             text: root.records ? root.records.unread : ""
@@ -489,15 +488,8 @@ VScroll {
             // "vitruvian")
             Flow {
                 id: folderLine
-                objectName: "records-folder-line"
                 width: root.measure
-                spacing: folderSpace.advanceWidth
-                TextMetrics {
-                    id: folderSpace
-                    font.family: Style.font.family
-                    font.pixelSize: Zoom.px(folderLine, Style.font.body)
-                    text: " "
-                }
+                spacing: root.wordSpace
                 VText {
                     width: Math.min(implicitWidth, folderLine.width)
                     text: "Vitruvian keeps your record in one folder on this computer:"
@@ -569,7 +561,7 @@ VScroll {
                     Flow {
                         id: foundLine
                         width: root.measure
-                        spacing: folderSpace.advanceWidth
+                        spacing: root.wordSpace
                         VText {
                             width: Math.min(implicitWidth, foundLine.width)
                             text: found.modelData.name + " in"

@@ -419,9 +419,7 @@ BAR_LB = {"barbell_rack": 45.0}
 # H2: a trap-bar deadlift with no load passed "no lifting over 20 lb")
 UNKNOWN_WEIGHT = {"trap_bar", "smith_machine", "leg_press", "sled"}
 # gear that adds no load: the body is the load, or a band's pull, which no cap is written in
-NO_LOAD_GEAR = {
-    "bodyweight", "pullup_bar", "dip_station", "suspension_trainer", "plyo_box", "bench_flat", "bench_incline", "bands",
-}  # fmt: skip
+NO_LOAD_GEAR = limit_claims.BODY_GEAR | {"bands"}
 # an inverted row hangs under the rack's bar: the body is the load
 NO_LOAD_IDS = {"inverted_row"}
 # held with one weight in each hand: a stated load is each hand's, so a cap holds twice it (round 33, H2: a dumbbell
@@ -501,13 +499,6 @@ def check_limit_cap(plan, prof):
         out += _unheld(ex, catalog, limit_lb, text)
         out += _whole_load(ex, catalog, limit_lb, text)
     return list(dict.fromkeys(out + _cap_words(plan, prof, catalog, text))) + _held_elsewhere(plan, prof, text)
-
-
-def takes_no_load(ex, entry):
-    """A catalog exercise whose load is the body's or a band's, or cardio: under a cap it takes none added."""
-    if entry is None or ex.get("id") == "other":
-        return False
-    return entry["kind"] == "cardio" or not loaded(ex, entry)
 
 
 def _total_lb(ex, entry=None):
@@ -638,7 +629,8 @@ def _whole_load(ex, catalog, limit_lb, text):
     no weight any load at all ("Dip, weighted vest on", "Treadmill incline walk with a heavy pack")."""
     entry = catalog.get(ex.get("id")) if isinstance(ex.get("id"), str) else None
     name = ex.get("name")
-    if takes_no_load(ex, entry):
+    # a catalog exercise whose load is the body's or a band's, or cardio: under a cap it takes none added
+    if entry is not None and ex.get("id") != "other" and not loaded(ex, entry):
         for key in ("name", "load", "workaround", "bad_weather"):
             line = ex.get(key) if isinstance(ex.get(key), str) else ""
             said = [m.group(0) for m in ADDED_LOAD.finditer(line) if not NOT_ADDED.search(line[: m.start()])]
@@ -695,8 +687,6 @@ def _held_elsewhere(plan, prof, text):
     return out
 
 
-# a move added to an exercise: a count of it, or a word that adds it, just before (round 30, M6)
-ADDS_MOVE = re.compile(r"(?:\b\d+|\badd(?:ing)?|\bwith|\bthen|\bplus|\bfollowed by)\W+(?:[\w-]+\W+){0,2}$")
 # "short two sessions running" means in a row, not a run (round 25), and so does "short twice running" (round 32, the
 # bench's P6)
 IN_A_ROW = re.compile(r"\b(?:sessions?|days?|weeks?|times|twice|workouts?|nights?|months?)\s+$")
@@ -792,13 +782,11 @@ EXTRA_WORK = re.compile(
 def _ordered_work(plan):
     """The habits, and each sentence of the summary that orders work outside the sessions."""
     summary = (
-        [s for s in sentences(plan["summary"]) if EXTRA_WORK.search(s.lower())] if _is_text(plan.get("summary")) else []
+        [s for s in sentences(plan["summary"]) if EXTRA_WORK.search(s.lower())]
+        if isinstance(plan.get("summary"), str)
+        else []
     )
     return plan_texts(plan.get("habits")) + summary
-
-
-def _is_text(x):
-    return isinstance(x, str)
 
 
 def check_habit_limits(plan, prof):

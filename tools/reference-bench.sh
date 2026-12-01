@@ -17,6 +17,7 @@
 #     tools/reference-bench.sh "$tmp/sample" 2400
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source tools/bench-rig.sh
 [[ $# == 1 || $# == 2 ]] || { echo "usage: tools/reference-bench.sh DATA [WIDTH]" >&2; exit 2; }
 data=$1 width=${2:-}
 [[ $width =~ ^[0-9]*$ ]] || { echo "reference-bench: WIDTH is a number of pixels" >&2; exit 2; }
@@ -29,8 +30,9 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap 'rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin"
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
-cp -r qml bin python data assets "$work/cfg/plugin/"
+cp -rL qml bin python data assets "$work/cfg/plugin/"
 cp -r "$data" "$work/data"
+rig_engine "$work"
 cat >"$work/cfg/shell.qml" <<'QML'
 import QtQuick
 import QtTest
@@ -56,8 +58,8 @@ ShellRoot {
     }
     function view() { return find(rig.win.contentItem, function (it) { return it.clampY !== undefined; }); }
     function say(key, value) { console.log("BENCH " + key + "=" + value); }
+    // @RIG@
     function click(item) { ev.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1); }
-    function later(ms, then) { var t = Qt.createQmlObject("import QtQuick; Timer {}", rig); t.interval = ms; t.triggered.connect(function () { t.destroy(); then(); }); t.start(); }
     // Health scrolled down: a lab's name in view, then Back to the same place
     function health() {
         panel.go("health");
@@ -103,49 +105,44 @@ ShellRoot {
             Qt.quit();
         });
     }
-    Timer {
-        interval: 3500; running: true
-        onTriggered: {
-            for (var i = 0; i < panel.data.length; i++)
-                if (panel.data[i] && panel.data[i].title === "Vitruvian") rig.win = panel.data[i];
-            if (!rig.win) { rig.say("error", "no window"); Qt.quit(); return; }
-            if (rig.only) { rig.columns(); return; }
-            rig.say("window_h", rig.win.height);
-            panel.openReference();
+    // once the window is up and its first card read, however long a busy machine takes (D468)
+    Component.onCompleted: rig.whenUp(function () {
+        if (rig.only) { rig.columns(); return; }
+        rig.say("window_h", rig.win.height);
+        panel.openReference();
+        rig.later(500, function () {
+            var ref = rig.view();
+            rig.say("view_h", Math.round(ref.height));
+            rig.say("collapsed_h", Math.round(ref.contentHeight));
+            rig.say("open_from_footer", ref.openId === "" ? "none" : ref.openId);
+            rig.say("footer_y", Math.round(ref.contentY));
+            panel.closeReference();
             rig.later(500, function () {
-                var ref = rig.view();
-                rig.say("view_h", Math.round(ref.height));
-                rig.say("collapsed_h", Math.round(ref.contentHeight));
-                rig.say("open_from_footer", ref.openId === "" ? "none" : ref.openId);
-                rig.say("footer_y", Math.round(ref.contentY));
-                panel.closeReference();
+                var body = rig.view();
+                body.contentY = body.clampY(40);
+                rig.bodyY = body.contentY;
+                rig.say("body_y", Math.round(rig.bodyY));
+                var name = rig.find(body, function (it) { return it.objectName === "metric-waist"; });
+                if (!name) { rig.say("error", "no waist name"); Qt.quit(); return; }
+                rig.click(name);
                 rig.later(500, function () {
-                    var body = rig.view();
-                    body.contentY = body.clampY(40);
-                    rig.bodyY = body.contentY;
-                    rig.say("body_y", Math.round(rig.bodyY));
-                    var name = rig.find(body, function (it) { return it.objectName === "metric-waist"; });
-                    if (!name) { rig.say("error", "no waist name"); Qt.quit(); return; }
-                    rig.click(name);
+                    var ref2 = rig.view();
+                    rig.say("after_click_view", panel.view);
+                    rig.say("open_id", ref2.openId);
+                    var entry = ref2.entry(ref2.contentItem, ref2.openId);
+                    var top = entry ? entry.mapToItem(ref2.contentItem, 0, 0).y : -1;
+                    rig.say("entry_in_view", entry !== null && top >= ref2.contentY && top + entry.height <= ref2.contentY + ref2.height);
+                    var back = rig.find(ref2, function (it) { return it.text === "‹ Back" && it.clicked !== undefined; });
+                    rig.click(back);
                     rig.later(500, function () {
-                        var ref2 = rig.view();
-                        rig.say("after_click_view", panel.view);
-                        rig.say("open_id", ref2.openId);
-                        var entry = ref2.entry(ref2.contentItem, ref2.openId);
-                        var top = entry ? entry.mapToItem(ref2.contentItem, 0, 0).y : -1;
-                        rig.say("entry_in_view", entry !== null && top >= ref2.contentY && top + entry.height <= ref2.contentY + ref2.height);
-                        var back = rig.find(ref2, function (it) { return it.text === "‹ Back" && it.clicked !== undefined; });
-                        rig.click(back);
-                        rig.later(500, function () {
-                            rig.say("back_view", panel.view);
-                            rig.say("back_y", Math.round(rig.view().contentY));
-                            rig.health();
-                        });
+                        rig.say("back_view", panel.view);
+                        rig.say("back_y", Math.round(rig.view().contentY));
+                        rig.health();
                     });
                 });
             });
-        }
-    }
+        });
+    })
 }
 QML
 # the window starts at WIDTH: a shown offscreen window ignores a later resize
@@ -154,8 +151,11 @@ if [[ -n $width ]]; then
   grep -q "implicitWidth: $width$" "$work/cfg/plugin/qml/Panel.qml" || { echo "reference-bench: Panel.qml has no implicitWidth: 1100" >&2; exit 1; }
   sed -i 's/^    property bool only: false$/    property bool only: true/' "$work/cfg/shell.qml"
 fi
+rig_waits "$work/cfg/shell.qml" "$work"
+rig_watch "$work"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
-  timeout 60 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+  timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
+rig_unwatch
 grep -o 'BENCH [a-z0-9_]*=.*' "$work/log" | sed 's/^BENCH //' || true
 grep -q 'BENCH done' "$work/log" || { echo "reference-bench: did not finish" >&2; grep -E 'WARN|ERROR' "$work/log" | head >&2; exit 1; }

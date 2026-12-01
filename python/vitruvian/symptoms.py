@@ -230,9 +230,8 @@ def _cleared(text, at):
     return False
 
 
-def cleared_at(text, at):
-    """A doctor's clearance said in the sentence around `at` (lab_stops reads it beside a condition's name)."""
-    return _cleared(text, at)
+# a doctor's clearance said in the sentence around a place: lab_stops reads it beside a condition's name
+cleared_at = _cleared
 
 
 def named(text):

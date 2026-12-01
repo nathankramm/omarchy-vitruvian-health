@@ -204,6 +204,18 @@ def kidney_weight(v, ideal_kg, of_ideal):
     return weight["kg"], f"of your weight ({units.mass_text(weight['kg'], v.sys, 1)})"
 
 
+def _protein(low, high, text, basis, kidney="", per_meal=(), **more):
+    return {
+        "low": low,
+        "high": high,
+        "text": text,
+        "basis": basis,
+        "kidney": kidney,
+        "per_meal": list(per_meal),
+        **more,
+    }
+
+
 def protein(v):
     """1.6–2.2 g per kg of the ideal weight, or 0.8 g/kg with the kidney line under an eGFR of 60.
     No split under the cap: a rounded split could sum past a safety number (Q50)."""
@@ -218,46 +230,19 @@ def protein(v):
         basis = f"{PER_MASS[v.sys]['kidney']} {of_whom}, for an eGFR under 60 (KDIGO 2024)"
         if ceiling is not None and ceiling < cap:
             cap, basis = ceiling, "the ceiling in Your setup's Limits, under the kidney cap"
-        return {
-            "low": cap,
-            "high": cap,
-            "text": f"{units.num(cap)} g a day",
-            "basis": basis,
-            "kidney": KIDNEY_LINE,
-            "per_meal": [],
-        }
+        return _protein(cap, cap, f"{units.num(cap)} g a day", basis, KIDNEY_LINE)
     # a protein order in Limits that names no ceiling the check reads: no figure, a floor least of all (round 40, M6)
     order = limit_rules.protein_order(profile.limits_text(profile.load(v.store)))
     if order:
-        return {
-            "low": None,
-            "high": None,
-            "text": "",
-            "basis": f'a protein order in Your setup that Vitruvian can\'t read ("{order}"): name no protein figure',
-            "kidney": "",
-            "per_meal": [],
-            "unread": order,
-        }
+        basis = f'a protein order in Your setup that Vitruvian can\'t read ("{order}"): name no protein figure'
+        return _protein(None, None, "", basis, unread=order)
     lo, hi = (round_to(g * ideal_kg, 5) for g in PROTEIN_G_PER_KG)
     if ceiling is not None and ceiling < hi:
         lo, hi = min(lo, ceiling), ceiling
         said = f"{units.num(hi)} g a day" if lo == hi else f"{units.num(lo)}–{units.num(hi)} g a day"
-        return {
-            "low": lo,
-            "high": hi,
-            "text": said,
-            "basis": "the ceiling in Your setup's Limits",
-            "kidney": "",
-            "per_meal": [],
-        }
-    return {
-        "low": lo,
-        "high": hi,
-        "text": f"{units.num(lo)}–{units.num(hi)} g a day",
-        "basis": f"{PER_MASS[v.sys]['range']} {of_ideal}",
-        "kidney": "",
-        "per_meal": per_meal(lo, hi),
-    }
+        return _protein(lo, hi, said, "the ceiling in Your setup's Limits")
+    said = f"{units.num(lo)}–{units.num(hi)} g a day"
+    return _protein(lo, hi, said, f"{PER_MASS[v.sys]['range']} {of_ideal}", per_meal=per_meal(lo, hi))
 
 
 def resting_kcal(lean_kg):
@@ -330,10 +315,6 @@ def site_status(row, under):
     if row["gap_cm"] > OVER_ERRORS * dictionary.get(row["id"])["ansur_allowable_mm"] / 10:
         return "over"
     return "under" if under else "at"
-
-
-def over_ideal(brief_sites):
-    return {s["id"] for s in brief_sites if s.get("status") == "over"}
 
 
 def gap_text(v, r):
@@ -1011,7 +992,7 @@ def build(v, plans=None):
     }
     brief["to_account"] = to_account(brief)
     brief |= {
-        "exercises": exercises(prof, over_ideal(site_rows)),
+        "exercises": exercises(prof, {s["id"] for s in site_rows if s.get("status") == "over"}),
         "body_parts": profile.body_parts(),
     }
     brief["brief_id"] = brief_id(brief)

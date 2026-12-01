@@ -8,8 +8,18 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # Every test and engine run uses a temporary data folder and writes no bytecode
 # (tests/helpers.py refuses to run otherwise).
 scratch=$(mktemp -d -t vitruvian-check-XXXXXX)
-trap 'rm -rf "$scratch"' EXIT
-export VITRUVIAN_HOME=$scratch/home PYTHONDONTWRITEBYTECODE=1
+ci_user=
+trap 'rm -rf "$scratch" ${ci_user:+"$ci_user"}' EXIT
+# everything this check starts carries its name: the last step finds an offscreen Quickshell it left running
+export VITRUVIAN_HOME=$scratch/home PYTHONDONTWRITEBYTECODE=1 VITRUVIAN_CHECK=$scratch
+
+# CI's HOME, outside every temporary folder as a runner's own is: with TMPDIR unset or /tmp the scratch folder is in
+# one, a path under a HOME there read as scratch, and two tests failed on both Pythons (round 53, R53-3)
+ci_home() {
+  local state=${XDG_STATE_HOME:-$HOME/.local/state}
+  mkdir -p "$state"
+  mktemp -d -p "$state" vitruvian-ci-home-XXXXXX
+}
 
 step() { printf '\n== %s\n' "$*"; }
 
@@ -54,18 +64,19 @@ if [[ -f .github/workflows/ci.yml ]]; then
   # ci.yml's shards, projected onto GitHub from its times, must end in half its job's timeout; and the oldest the engine
   # runs on, 3.12, uv's, with its engine on 3.12.3, Ubuntu's own (D450), on 8 of the slower cores, off the fast ones'
   # measure. uv keeps the Pythons it fetched once in its own folder
-  mkdir -p "$scratch/ci-bin" "$scratch/ci-user"
+  mkdir -p "$scratch/ci-bin"
+  ci_user=$(ci_home)
   for tool in /usr/bin/*; do
     case ${tool##*/} in claude | hyprctl | omarchy | omarchy-* | python | qs | quickshell | uv | uvx) continue ;; esac
     ln -s "$tool" "$scratch/ci-bin/"
   done
   ci() {
-    env -i HOME="$scratch/ci-user" USER="$USER" LOGNAME="$USER" PATH="$scratch/ci-bin" LANG=C.UTF-8 TZ=UTC \
+    env -i HOME="$ci_user" USER="$USER" LOGNAME="$USER" PATH="$scratch/ci-bin" LANG=C.UTF-8 TZ=UTC \
       TMPDIR=/tmp VITRUVIAN_HOME="$scratch/ci-home-$1" PYTHONDONTWRITEBYTECODE=1 "${@:2}"
   }
-  newest=() oldest=()
-  taskset -c 0-3 true 2>/dev/null && newest=(taskset -c 0-3)
-  taskset -c 4-11 true 2>/dev/null && oldest=(taskset -c 4-11)
+  # each run asks for its CPUs as it starts and runs unpinned where the kernel refuses them: the power daemon parked
+  # the eight between a try and the run, and the run died before a test (round 53, R53-4)
+  newest=(/usr/bin/python3 -I -B tools/pinned.py 0-3) oldest=(/usr/bin/python3 -I -B tools/pinned.py 4-11)
   ci 3x "${newest[@]}" /usr/bin/python3 -B tools/parallel_tests.py --jobs 4 --slowest 5 --engine-python /usr/bin/python3 \
     --ci-budget >"$scratch/ci-3x.log" 2>&1 &
   newest_pid=$!
@@ -107,6 +118,10 @@ if [[ -d qml ]]; then
   step validate
   omarchy plugin validate .
 fi
+step no offscreen Quickshell left
+# a Quickshell that crashed starts itself again outside its bench's timeout: one this check started and left is ended,
+# and fails the check (round 52 left 32 running for half a day)
+tools/qs-left.sh "VITRUVIAN_CHECK=$scratch" --stop
 step no bytecode
 if find . -name __pycache__ -not -path './.git/*' | grep -q .; then
   echo "found __pycache__"; exit 1

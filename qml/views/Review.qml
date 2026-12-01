@@ -59,10 +59,6 @@ VScroll {
         });
     }
 
-    function saveAll() {
-        root.save(root.review.rows.filter(r => r.savable));
-    }
-
     function discard() {
         const done = root.review.empty ? "" : root.review.discard_done;
         root.askingDiscard = false;
@@ -333,7 +329,7 @@ VScroll {
                 visible: root.review !== null && root.review.all_label !== ""
                 text: root.review ? root.review.all_label : ""
                 primary: true
-                onClicked: root.saveAll()
+                onClicked: root.save(root.review.rows.filter(r => r.savable))
             }
             VButton {
                 objectName: "discard"

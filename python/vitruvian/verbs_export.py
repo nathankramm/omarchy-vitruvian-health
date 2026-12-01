@@ -6,8 +6,23 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 
-from . import card, cli, export, failure, pdf_pages, pdf_type, plan, plan_export, store, verbs_coach, views_plan, xdg
+from . import (
+    card,
+    cli,
+    export,
+    extras,
+    failure,
+    pdf_pages,
+    pdf_type,
+    plan,
+    plan_export,
+    store,
+    verbs_coach,
+    views_plan,
+    xdg,
+)
 
 # the first one installed prints the page; VITRUVIAN_BROWSERS (":"-separated) overrides it
 BROWSERS = ("chromium", "google-chrome-stable", "google-chrome", "chromium-browser")
@@ -39,12 +54,14 @@ MEASURE_FLAGS = ("--dump-dom",)
 # left to the machine's fontconfig the hinting moves a footer's glyphs, where no style sheet reaches (D185).
 # A page holding a character the faces lack keeps the machine's fonts: reading it beats an empty box
 NO_SYSTEM_FONTS = "<?xml version='1.0'?>\n<fontconfig></fontconfig>\n"
+# a browser set to restore its last session opens a headless print and never ends it, and Omarchy's own policy
+# recommends that setting to every profile (RestoreOnStartup, from r8690: every print waited out its time and failed).
+# The print's profile says a new tab instead, and a profile's own setting outranks a recommended policy (D466)
+PROFILE_SETTINGS = '{"session":{"restore_on_startup":5}}'
 
 
 def document(ctx):
     """The card, built as the window sees it, and the export made from it."""
-    from . import extras
-
     extra = extras.gather(ctx)
     built, view = card.build(ctx.store, ctx.env, ctx.sys, ctx.today, ctx.now, extra)
     extras.decorate(ctx, built, view, extra)
@@ -141,8 +158,6 @@ def folder_tag(store_path):
 def sweep_left(base, older_than=LEFT_SECONDS, tag=""):
     """A killed export's scratch folder, its page holding the record, removed by the next export (round 33, E-5):
     only this user's own, by its name, never a link, and only once no print could still be using it. How many."""
-    import time
-
     try:
         names = os.listdir(base)
     except OSError:
@@ -173,6 +188,17 @@ def browser(env):
     return next((shutil.which(n) for n in names if n and shutil.which(n)), None)
 
 
+def profile_flag(work):
+    """--user-data-dir for a headless run in `work`: a profile of its own there, set to open a new tab."""
+    folder = os.path.join(work, "profile")
+    settings = os.path.join(folder, "Default", "Preferences")
+    if not os.path.exists(settings):
+        os.makedirs(os.path.dirname(settings), exist_ok=True)
+        with open(settings, "w", encoding="utf-8") as f:
+            f.write(PROFILE_SETTINGS)
+    return "--user-data-dir=" + folder
+
+
 def _run(argv, env):
     """The browser's run, and once more when a signal ended it; its output as text."""
     for _ in range(TRIES):
@@ -196,7 +222,7 @@ def _measure(found, work, page, env):
     path = os.path.join(work, "measure.html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(page.replace("</body>", pdf_pages.MEASURE + "</body>", 1))
-    argv = [found, *BROWSER_FLAGS, f"--user-data-dir={os.path.join(work, 'profile')}", *MEASURE_FLAGS, "file://" + path]
+    argv = [found, *BROWSER_FLAGS, profile_flag(work), *MEASURE_FLAGS, "file://" + path]
     try:
         done = _run(argv, env)
     except (OSError, subprocess.TimeoutExpired):
@@ -227,8 +253,7 @@ def _print(ctx, title, make_page, paged=None):
         page = os.path.join(work, "export.html")
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
-        argv = [found, *BROWSER_FLAGS, f"--user-data-dir={os.path.join(work, 'profile')}"]
-        argv += [f"--print-to-pdf={target}", "file://" + page]
+        argv = [found, *BROWSER_FLAGS, profile_flag(work), f"--print-to-pdf={target}", "file://" + page]
         printed = _run(argv, env)
     except (OSError, subprocess.TimeoutExpired) as e:
         printed = e

@@ -25,7 +25,7 @@ TYPED = "your typed note"
 ADD_STOPPED = "add-stopped"
 
 
-def _age(store, name):
+def age_of(store, name):
     written = store.mtime(name)
     return None if written is None else time.time() - written
 
@@ -45,7 +45,7 @@ def importing(store):
     status = store.read_json("status.json")
     if not isinstance(status, dict) or status.get("state") not in ("starting", "running"):
         return False
-    age = _age(store, "status.json")
+    age = age_of(store, "status.json")
     if age is None or age >= IMPORT_STALE_SECONDS:
         return False
     if "pid" in status:
@@ -231,7 +231,7 @@ def came_back(store):
 
 def coach_gone(store):
     """A plan on its way whose agent run has no process left (round 23): nothing more will come."""
-    return coaching(store) and gone(store.read_json("request.json"), _age(store, "request.json"))
+    return coaching(store) and gone(store.read_json("request.json"), age_of(store, "request.json"))
 
 
 def plan_writing(store):
@@ -254,7 +254,7 @@ PLAN_UNWATCHED = (
 
 
 def unwatched(store):
-    """The last request's agent is one Vitruvian can't watch (round 23)."""
+    """The last request says its run can't be watched (round 23); one from before says nothing and waits as before."""
     req = store.read_json("request.json")
     return isinstance(req, dict) and req.get("watch") is False
 
@@ -271,7 +271,7 @@ def waiting_line(store, act):
 
 def stuck_minutes(store):
     """How long a plan has been on its way, once that is long enough to offer a way out, else 0."""
-    age = _age(store, "request.json")
+    age = age_of(store, "request.json")
     if not coaching(store) or age is None or age < STUCK_SECONDS:
         return 0
     return int(age // 60)

@@ -43,7 +43,7 @@ Item {
     // good news ("Saved", "Copied", "Imported"): the normal color, never the attention color, which
     // stays for problems (D187)
     property bool noticeGood: false
-    // any other notice is a problem; say() sets good news after the text
+    // a notice set anew is a problem until its good news is said after the text
     onNoticeChanged: root.noticeGood = false
     // what a control just did, for the view to paint beside that control (round 18): {view, slot, text,
     // good, link, file, pick}. The notice line under the header keeps only what the header's own controls
@@ -66,7 +66,6 @@ Item {
     property string referenceMetric: ""
     // the group a link opened it at, its title at the top (D186)
     property string referenceGroup: ""
-    // a job the window started that ends with a file appearing (Add, Make a plan, agent test)
     readonly property var card: engine.card
     // for the views: the attention color even without a card (D68)
     readonly property color attention: engine.attentionColor
@@ -409,11 +408,6 @@ Item {
             root.sendToAgent(["add-many"].concat(ask.paths), "drop");
     }
 
-    // Or type it (D138): the typed note becomes a text document and goes the same way
-    function addText(text) {
-        root.sendToAgent(["add-text", text], "typed");
-    }
-
     function sendToAgent(verbArgs, slot) {
         engine.run(verbArgs, function (result, code) {
             if (!result || !result.ok) {
@@ -607,11 +601,6 @@ Item {
         engine.run(verbArgs, done);
     }
 
-    function say(text) {
-        root.notice = text;
-        root.noticeGood = true;
-    }
-
     // beside Open data folder when there is none yet (round 18)
     function openFolder() {
         engine.run(["open-folder"], function (result, code) {
@@ -794,7 +783,6 @@ Item {
                     x: header.oneRow ? header.width - width : 0
                     y: header.oneRow ? 0 : headerFlow.height + Zoom.px(parent, Style.spacing.md)
                     height: header.cell
-                    spacing: Zoom.px(parent, Style.spacing.lg)
                     VButton {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.card !== null && root.card.body !== null && !root.onboarding
@@ -811,7 +799,6 @@ Item {
                 anchors.top: header.bottom
                 anchors.topMargin: Zoom.px(parent, Style.spacing.md)
                 width: parent.width
-                spacing: Zoom.px(parent, Style.spacing.lg)
                 visible: noticeText.text !== ""
                 height: visible ? implicitHeight : 0
                 VText {

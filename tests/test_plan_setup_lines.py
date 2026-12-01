@@ -44,7 +44,7 @@ class LimitsReadTest(unittest.TestCase):
         self.assertEqual(setup_of(saved_home(limits=""))["limits_read"], "")
 
     def test_no_setup_says_nothing(self):
-        self.assertEqual(profile.limits_read(None), "")
+        self.assertEqual(profile.limits_lines(None), ("", ""))
 
 
 class WholeTextTest(unittest.TestCase):

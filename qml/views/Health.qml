@@ -213,13 +213,7 @@ VScroll {
                 // starts them (round 18)
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: statusSpace.advanceWidth
-                    TextMetrics {
-                        id: statusSpace
-                        font.family: Style.font.family
-                        font.pixelSize: Zoom.px(root, Style.font.body)
-                        text: " "
-                    }
+                    spacing: root.wordSpace
                     VText {
                         text: root.health ? root.health.fitness_status.text : ""
                         color: root.health && root.health.fitness_status.due && root.card ? root.card.theme.attention : Commons.Color.foreground

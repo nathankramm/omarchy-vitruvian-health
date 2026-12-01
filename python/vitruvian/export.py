@@ -176,16 +176,13 @@ def body_history(v):
     kept = [i for i, d in enumerate(shown) if any(m in days[d] for m in metrics)]
     heads = [heads[i] for i in kept]
     rows = [
-        [_label(m)] + [_body_text(v, m, days[shown[i]][m]) if m in days[shown[i]] else "" for i in kept]
+        [dictionary.get(m)["label"]]
+        + [_body_text(v, m, days[shown[i]][m]) if m in days[shown[i]] else "" for i in kept]
         for m in metrics
     ]
     if not rows:
         return None
     return section("Body history", heads, rows, note, plain=True)
-
-
-def _label(mid):
-    return dictionary.get(mid)["label"]
 
 
 ORDER = {mid: n for n, mid in enumerate(m["id"] for m in dictionary.metrics() if m["group"] == BODY_GROUP)}
@@ -581,14 +578,11 @@ div.end {{ margin-top: 8pt; color: {pdf_type.SOFT}; font-size: 9.5pt; line-heigh
 """
 
 
-def _old_class(cell):
-    return ' class="old"' if isinstance(cell, OldDate) else ""
-
-
 def _th(head, sized, room):
     """A column's head; side by side, with its width as the page reckoned it."""
     width = f' style="width: {sized:.2f}pt"' if sized else ""
-    return f"<th{_old_class(head)}{width}>{_html_text(head, 'regular', room, HEAD_FONT_PT)}</th>"
+    old = ' class="old"' if isinstance(head, OldDate) else ""
+    return f"<th{old}{width}>{_html_text(head, 'regular', room, HEAD_FONT_PT)}</th>"
 
 
 def _html_text(text, look, room, size=CELL_PT):

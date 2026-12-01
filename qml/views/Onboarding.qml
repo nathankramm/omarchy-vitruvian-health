@@ -155,7 +155,6 @@ VScroll {
             }
             // which units, and where to change them, before any number is typed (round 28, review #27)
             VText {
-                objectName: "onboarding-units"
                 width: column.width
                 dim: true
                 text: root.facts && root.facts.units_line ? root.facts.units_line : ""
@@ -264,7 +263,6 @@ VScroll {
             }
             // at 16 and 17, said right after the year: the ideal is a grown man's (round 25)
             VText {
-                objectName: "age-line"
                 width: column.width
                 visible: root.facts !== null && root.facts.age_line !== ""
                 text: root.facts ? root.facts.age_line : ""

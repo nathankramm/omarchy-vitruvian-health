@@ -131,6 +131,12 @@ def ci_budget(results):
         ok &= fits
         past = "" if fits else " PAST HALF THE TIMEOUT"
         print(f"shard {k}/{count}: {projected:.0f} s of a {budget:.0f} s budget{past}")
+    refused = os.environ.get("VITRUVIAN_UNPINNED")
+    if refused:
+        # the projection is from GitHub's 4 CPUs to this machine's 4 fast ones: a run the kernel kept off them
+        # (tools/pinned.py) measured other CPUs, and says nothing of GitHub either way
+        print(f"CI budget: not judged, this run was refused CPUs {refused} (half of timeout-minutes: {timeout})")
+        return True
     print(f"CI budget: {'OK' if ok else 'FAILED'} (half of timeout-minutes: {timeout})")
     return ok
 

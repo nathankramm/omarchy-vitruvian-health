@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import helpers
 import test_export
@@ -20,7 +21,7 @@ from test_coach import read, ready_home, text_of
 from test_export import env
 from test_notes import bp
 from test_plan_notes import add
-from vitruvian import pdf_type, plan_export, plan_recheck, read_yourself, verbs_export
+from vitruvian import cli, pdf_type, plan_export, plan_recheck, read_yourself, verbs_export
 
 
 # these tests print hand-made plans (80 days, a character no face has), saved as a past plan-check would: the card shows
@@ -420,6 +421,16 @@ class WhichPlanTest(unittest.TestCase):
         out, code = helpers.run(helpers.new_home(), "plan-pdf", env=env())
         self.assertEqual(code, 1, out)
         self.assertEqual(out["error"], "No plan has passed Vitruvian's check yet.")
+
+    def test_no_plan_is_refused_before_the_plan_tab_is_read(self):
+        """A record with readings and no plan that passed: the refusal comes first, and nothing the Plan tab reads is
+        read for a page there is none of (round 55, the one verbs_export mutant no test failed on)."""
+        home = sample_home()
+        shutil.rmtree(os.path.join(home, "plans"))
+        ctx = cli.Ctx({**os.environ, "VITRUVIAN_HOME": home, "VITRUVIAN_TODAY": "2026-10-30"}, "", "us")
+        with mock.patch.object(verbs_export.verbs_coach, "view", wraps=verbs_export.verbs_coach.view) as view:
+            self.assertIsNone(verbs_export.plan_document(ctx))
+        view.assert_not_called()
 
     def test_a_failed_plan_prints_the_last_that_passed(self):
         home = sample_home()

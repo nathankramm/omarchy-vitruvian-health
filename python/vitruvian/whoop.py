@@ -30,10 +30,6 @@ STEPS = [
     "WHOOP app → Settings → App Settings → Data Export → Create Export.",
     "WHOOP emails you a link to a zip, usually within an hour (up to 24 h). Add that zip as it is.",
 ]
-LAST = {
-    "add": "Drop the zip on this window, or Add it from the list below.",
-    "onboarding": "Drop the zip on this window, or pick it from Downloads below.",
-}
 CYCLES = "physiological_cycles.csv"
 SLEEPS = "sleeps.csv"
 ZONE = "Cycle timezone"
@@ -258,14 +254,7 @@ def _sleep(col, stats, row):
 
 def export_day(found):
     """The newest file's time in the zip: the phone's local time when the export was made."""
-    days = []
-    for info in found.values():
-        try:
-            made = dt.date(*info.date_time[:3])
-        except ValueError:
-            continue
-        if made.year >= 2000:
-            days.append(made)
+    days = [made for made in map(imports.entry_day, found.values()) if made]
     return max(days) if days else None
 
 

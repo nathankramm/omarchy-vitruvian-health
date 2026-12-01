@@ -34,10 +34,6 @@ STEPS = [
     "Send Health Connect.zip to this computer: download it here from the cloud drive, or download it to the "
     "phone and send it with LocalSend (here: Super + Ctrl + S → Receive). A USB cable also works.",
 ]
-LAST = {
-    "add": "Drop Health Connect.zip on this window, or Add it from the list below.",
-    "onboarding": "Drop Health Connect.zip on this window, or pick it from Downloads below.",
-}
 SOURCE = "health_connect"
 # Apple's keys (D36) in their own namespace, so the two exports never supersede each other
 PREFIX = "health_connect|"
@@ -204,15 +200,6 @@ def stamp(ms, offset_s):
         return None
 
 
-def export_day(info):
-    """The zip entry's time: the phone's local time when the export was made."""
-    try:
-        made = dt.date(*info.date_time[:3])
-    except ValueError:
-        return None
-    return made if made.year >= 2000 else None
-
-
 def parse(path, on_progress=None, store=None):
     """Unpacks the database into a scratch folder in the data folder's unpacked/ (swept even after a killed import),
     within a size cap, and reads it read-only; (Collector, Stats)."""
@@ -227,7 +214,7 @@ def parse(path, on_progress=None, store=None):
         # any zip's bomb rule (D239): a header and zeros wrote 1.5 GB from 1.5 MB before it was refused (round 38, D2-3)
         if info.file_size > unzip.CHUNK and info.file_size > unzip.MAX_RATIO * max(info.compress_size, 1):
             raise NotAnExport(PACKED_PAST)
-        col.export_day = export_day(info)
+        col.export_day = imports.entry_day(info)
         os.makedirs(parent, mode=0o700, exist_ok=True)
         folder = tempfile.mkdtemp(prefix=unzip.PREFIX, dir=parent)
         try:

@@ -69,7 +69,7 @@ def measure(texts):
         path = os.path.join(work, "widths.html")
         with open(path, "w", encoding="utf-8") as f:
             f.write(page(texts))
-        argv = [found, *verbs_export.BROWSER_FLAGS, f"--user-data-dir={work}/profile", "--dump-dom", "file://" + path]
+        argv = [found, *verbs_export.BROWSER_FLAGS, verbs_export.profile_flag(work), "--dump-dom", "file://" + path]
         env = {**os.environ, "FONTCONFIG_FILE": fonts, "TMPDIR": work}
         dom = subprocess.run(argv, capture_output=True, text=True, timeout=300, env=env).stdout
     finally:

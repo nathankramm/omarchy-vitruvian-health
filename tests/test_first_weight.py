@@ -36,7 +36,7 @@ class AskTest(unittest.TestCase):
         self.assertEqual((out["ok"], out["status"]), (False, "ask"))
         self.assertEqual(out["reason"], "Is that 82 lb or 82 kg?")
         self.assertEqual(
-            out["choices"],
+            out.get("choices"),
             [
                 {"label": "82 lb", "unit": "lb", "readings": ["82"]},
                 {"label": "82 kg", "unit": "kg", "readings": ["82"]},
@@ -65,7 +65,7 @@ class AskTest(unittest.TestCase):
         """Neither unit gives a BMI from 15 to 60: only the unit typed is offered."""
         home = home_at(150.0)
         out, _ = log(home, "300", "kg")
-        self.assertEqual((out["reason"], len(out["choices"])), ("Is that 300 kg?", 1))
+        self.assertEqual((out["reason"], len(out.get("choices", ()))), ("Is that 300 kg?", 1))
 
     def test_a_plausible_first_weight_saves(self):
         home = home_at(180.0)

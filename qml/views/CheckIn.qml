@@ -836,27 +836,22 @@ VScroll {
             width: main.width
             spacing: Zoom.px(parent, Style.spacing.lg)
             VButton {
-                id: previousButton
                 objectName: "checkin-previous"
                 text: "‹ Previous"
                 enabled: root.index > 0
                 onClicked: root.previous()
             }
             VButton {
-                id: saveButton
                 objectName: "checkin-save"
                 text: "Next"
                 primary: true
                 onClicked: root.check(false, true)
             }
             VButton {
-                id: skipButton
-                objectName: "checkin-skip"
                 text: "Skip"
                 onClicked: root.skip()
             }
             VButton {
-                id: stopButton
                 objectName: "checkin-stop"
                 text: "Save what's done and stop"
                 onClicked: root.finish()

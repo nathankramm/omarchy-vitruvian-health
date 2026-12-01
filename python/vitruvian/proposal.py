@@ -3,7 +3,7 @@
 import hashlib
 import re
 
-from . import change_check, dictionary, hrv, label_names, parse, profile, units
+from . import change_check, dictionary, hrv, ideal, label_names, parse, profile, units
 from .clock import iso
 from .store import new_id
 
@@ -518,8 +518,6 @@ def _bounds_reason(metric, canonical, record, read):
         height = record.current("height")
         if height is None:
             return "Add your height in Your details first."
-        from . import ideal
-
         ideal_cm = ideal.ideal(height["value"])["sites"][metric]
     lo, hi = units.bounds(metric, ideal_cm)
     unit = m["canonical_unit"]

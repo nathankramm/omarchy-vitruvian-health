@@ -21,7 +21,9 @@ class PrintFailureTest(unittest.TestCase):
         home = sample_home()
         out, code = helpers.run(home, "plan-pdf", env=env(VITRUVIAN_BROWSERS=browser), check=False)
         self.assertEqual((code, out.get("error")), (1, "The browser did not print the PDF."), out)
-        with open(os.path.join(home, "engine.log"), encoding="utf-8") as f:
+        kept = os.path.join(home, "engine.log")
+        self.assertTrue(os.path.exists(kept), "the failed print logged nothing")
+        with open(kept, encoding="utf-8") as f:
             log = f.read()
         self.assertIn("printed no PDF", log)
         self.assertIn("cannot open the display", log)

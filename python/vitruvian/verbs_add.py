@@ -10,6 +10,7 @@ import secrets
 import signal
 import threading
 import time
+import zipfile
 
 from . import (
     agent,
@@ -212,7 +213,7 @@ def _send_dropped(ctx, docs):
         sha, rel = ctx.store.copy_doc(docs[0])
         return _send(ctx, sha, rel, unzip.safe_name(os.path.basename(docs[0])))
     found = unzip.gathered(docs, ctx.store.p(unzip.FOLDER), stable=jobs.stable_free(ctx.store))
-    digest = hashlib.sha256("".join(_sha256(p) for p in docs).encode()).hexdigest()
+    digest = hashlib.sha256("".join(store_mod.sha256_of(p) for p in docs).encode()).hexdigest()
     names = unzip.safe_name(", ".join(os.path.basename(p) for p in docs))
     return _send(ctx, digest, None, names, found, dropped=True)
 
@@ -298,14 +299,6 @@ def _tidy(ctx, request):
             unzip.tidy(request[key], ctx.store.p(unzip.FOLDER))
 
 
-def _sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(unzip.CHUNK), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _add_zip(ctx, path):
     """A known export goes to its importer; any other zip is unpacked safely, and an export inside goes to its
     importer, documents and data to the agent together (round 26)."""
@@ -336,7 +329,7 @@ def _add_zip(ctx, path):
     if blocked:
         unzip.tidy(found.folder, parent)
         return blocked
-    return _naming_unread(_send(ctx, _sha256(path), None, zip_name, found), zip_name, found.unread)
+    return _naming_unread(_send(ctx, store_mod.sha256_of(path), None, zip_name, found), zip_name, found.unread)
 
 
 # a document is a few pages: past this it is copied whole into the folder and read whole by the agent, with no limit
@@ -1085,8 +1078,6 @@ def _import(ctx, args, reader):
 
 def cut_short(path):
     """A zip's own first bytes with no table of contents at its end: a download or a copy that stopped part way."""
-    import zipfile
-
     try:
         with open(path, "rb") as f:
             starts = f.read(4) == b"PK\x03\x04"

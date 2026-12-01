@@ -310,7 +310,6 @@ BarWidget {
     // on a theme that paints the attention color as its text (a gray theme), a dot under the figure says it too
     // (round 37, R30-F-5)
     Rectangle {
-        objectName: "attention-dot"
         visible: root.attention && root.card !== null && root.card.theme.attention_cue === true
         anchors.horizontalCenter: button.horizontalCenter
         anchors.bottom: button.bottom

@@ -43,12 +43,10 @@ Column {
         width: root.room
         spacing: Zoom.px(parent, Style.spacing.lg)
         VText {
-            objectName: "activity-text"
             width: Math.min(implicitWidth, root.room)
             text: root.text
         }
         VLink {
-            objectName: "activity-stop"
             visible: root.action !== ""
             text: root.action !== "" ? root.activity.link : ""
             activeFocusOnTab: visible

@@ -32,10 +32,16 @@ Column {
 
     spacing: Zoom.px(parent, Style.spacing.xl)
 
-    // a section under the page's title, one step smaller, as Definitions' groups (round 18)
-    component Heading: VText {
-        font.pixelSize: Zoom.px(parent, Style.font.title)
-        font.bold: true
+    // a section under the page's title: its heading one step smaller, as Definitions' groups (round 18)
+    component Section: Column {
+        property alias title: heading.text
+        width: root.width
+        spacing: Zoom.px(parent, Style.spacing.sm)
+        VText {
+            id: heading
+            font.pixelSize: Zoom.px(parent, Style.font.title)
+            font.bold: true
+        }
     }
 
     // one button for each option, wrapping as the window allows; `isOn` says which are chosen
@@ -130,12 +136,8 @@ Column {
         text: root.labels.title || ""
     }
 
-    Column {
-        width: root.width
-        spacing: Zoom.px(parent, Style.spacing.sm)
-        Heading {
-            text: root.labels.where || ""
-        }
+    Section {
+        title: root.labels.where || ""
         Chips {
             options: root.setup ? root.setup.kinds : []
             isOn: option => root.kind === option.id
@@ -163,13 +165,9 @@ Column {
         }
     }
 
-    Column {
+    Section {
         visible: root.kind === "home" || (root.kind === "gym" && root.equipmentOpen)
-        width: root.width
-        spacing: Zoom.px(parent, Style.spacing.sm)
-        Heading {
-            text: root.labels.equipment || ""
-        }
+        title: root.labels.equipment || ""
         Chips {
             options: root.setup ? root.setup.equipment : []
             isOn: option => option.id in root.ticked
@@ -217,12 +215,8 @@ Column {
         }
     }
 
-    Column {
-        width: root.width
-        spacing: Zoom.px(parent, Style.spacing.sm)
-        Heading {
-            text: root.labels.days || ""
-        }
+    Section {
+        title: root.labels.days || ""
         Chips {
             options: root.setup ? root.setup.days : []
             isOn: option => root.days === option.value
@@ -230,12 +224,8 @@ Column {
         }
     }
 
-    Column {
-        width: root.width
-        spacing: Zoom.px(parent, Style.spacing.sm)
-        Heading {
-            text: root.labels.minutes || ""
-        }
+    Section {
+        title: root.labels.minutes || ""
         Chips {
             options: root.setup ? root.setup.minutes : []
             isOn: option => root.minutes === option.value
@@ -243,12 +233,8 @@ Column {
         }
     }
 
-    Column {
-        width: root.width
-        spacing: Zoom.px(parent, Style.spacing.sm)
-        Heading {
-            text: root.labels.limits || ""
-        }
+    Section {
+        title: root.labels.limits || ""
         VTextBox {
             id: limitsField
             width: Math.min(root.width, Zoom.px(parent, Style.space(640)))
@@ -272,12 +258,8 @@ Column {
         }
     }
 
-    Column {
-        width: root.width
-        spacing: Zoom.px(parent, Style.spacing.sm)
-        Heading {
-            text: root.labels.experience || ""
-        }
+    Section {
+        title: root.labels.experience || ""
         Chips {
             options: root.setup ? root.setup.levels : []
             isOn: option => root.level === option.id
