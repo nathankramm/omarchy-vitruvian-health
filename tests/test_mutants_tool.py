@@ -107,6 +107,32 @@ class FirstFailureTest(unittest.TestCase):
         self.assertEqual(ran, ["1"])
         self.assertEqual(mutants.verdict_of(stderr), ("KILLED", ""))
 
+    def test_the_verdict_is_the_runs_own_last_line(self):
+        """A failure's message can hold another run's output, its "OK" at a line's start: the run's verdict is its
+        last line (round 57: test_any_python's failure, quoting a run that passed, read as the mutant surviving)."""
+        stderr, ran = run_suite("""
+            class T(unittest.TestCase):
+                def test_1(self):
+                    note("1")
+                    self.fail("another run said:\\n\\nRan 5 tests in 0.1s\\n\\nOK (skipped=3)")
+        """)
+        self.assertEqual(ran, ["1"])
+        self.assertEqual(mutants.verdict_of(stderr), ("KILLED", ""))
+
+    def test_an_assertion_before_any_test_is_no_kill(self):
+        """An AssertionError raised in setUpClass (a helper's check of an engine run) is an error of the run, not a
+        failed test: it names no suite, so no clean run of it could check the kill (round 57, "d1-10")."""
+        stderr, ran = run_suite("""
+            class T(unittest.TestCase):
+                @classmethod
+                def setUpClass(cls):
+                    raise AssertionError("exit 3: ")
+                def test_1(self):
+                    note("1")
+        """)
+        self.assertEqual(ran, [])
+        self.assertEqual(mutants.verdict_of(stderr), ("ERROR", "only errors, no failing assertion"))
+
     def test_a_clean_run_survives(self):
         stderr, ran = run_suite("""
             class T(unittest.TestCase):
@@ -179,6 +205,15 @@ class CleanBaselineTest(unittest.TestCase):
                 continue
             with open(os.path.join(here, name), encoding="utf-8") as f:
                 self.assertNotRegex(f.read(), r'"verb": "unittest"', name)
+
+    def test_every_suite_it_tries_runs_the_mutants_engine(self):
+        """A suite that runs bin/vitruvian from helpers.REPO runs the engine as it is under every mutant and kills
+        none: test_lows29 did, and four rows only it kills read as survivors (round 57, R54-3). The mutant's copy is
+        helpers.ENGINE_ROOT."""
+        for suite in mutants.ORACLE_SUITES:
+            with open(os.path.join(helpers.REPO, "tests", suite + ".py"), encoding="utf-8") as f:
+                found = re.search(r'REPO,\s*"bin",\s*"vitruvian"', f.read())
+            self.assertIsNone(found, f"{suite} runs the repo's engine, never a mutant's")
 
 
 class ChangedFilesTest(unittest.TestCase):

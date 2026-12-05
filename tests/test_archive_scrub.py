@@ -8,6 +8,10 @@ import os
 import unittest
 
 from test_add import check, row, start_add, write_proposal
+from vitruvian import jobs
+
+# a ULID with a run of digits, as about one in ten of the engine's ids are: the scrub took it for an ID number
+DIGITS_ID = "01JC9123456789ABCDEFGHJKMN"
 
 
 class ArchiveTest(unittest.TestCase):
@@ -50,6 +54,41 @@ class ArchiveTest(unittest.TestCase):
                 self.assertNotIn(typed, text)
         for kept in ("104", "mg/dL", "2026-10-14", "0-99", "lab report"):
             self.assertIn(kept, text)
+
+
+class OwnStringsTest(unittest.TestCase):
+    """Round 54, R54-4: the scrub emptied Vitruvian's own strings in the archive, the Add's id when it held a run of
+    digits and the document's hash nearly always. They are kept whole where the proposal gives them as the request
+    does; anything else the agent writes there is scrubbed as before."""
+
+    def archived(self, rid=None, sha=None):
+        """An Add whose one row saves itself; the archive proposal-check writes, and the request's id and hash."""
+        home, own = start_add()
+        if rid:
+            for name in ("request.json", jobs.NAME_FILE):
+                path = os.path.join(home, name)
+                with open(path, encoding="utf-8") as f:
+                    obj = json.load(f)
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump({**obj, "request_id": rid}, f)
+            own = rid
+        with open(os.path.join(home, "request.json"), encoding="utf-8") as f:
+            own_sha = json.load(f)["document"]["sha256"]
+        rows = [row(1, "ldl_c", "LDL-CHOLESTEROL", "104", "mg/dL")]
+        write_proposal(home, own, rows, document={"sha256": sha or own_sha, "kind": "lab report"})
+        out, code = check(home)
+        self.assertEqual((code, out.get("saved")), (0, 1), out)
+        with open(os.path.join(home, "proposals", f"{own}.json"), encoding="utf-8") as f:
+            return json.load(f)["proposal"], own, own_sha
+
+    def test_the_adds_id_and_its_documents_hash_are_kept(self):
+        kept, rid, sha = self.archived(rid=DIGITS_ID)
+        self.assertEqual((kept.get("request_id"), kept.get("document", {}).get("sha256")), (rid, sha))
+
+    def test_a_hash_that_isnt_the_documents_is_scrubbed(self):
+        kept, _, sha = self.archived(sha="lab MRN 55123456")
+        self.assertNotIn("55123456", json.dumps(kept))
+        self.assertNotEqual(kept.get("document", {}).get("sha256"), sha)
 
 
 if __name__ == "__main__":

@@ -58,7 +58,7 @@ def autosave(store, checked, request, now):
 READING_KEYS = ("value_as_written", "unit_as_written", "metric", "row")
 
 
-def kept_proposal(raw):
+def kept_proposal(raw, request):
     """The agent's proposal as it is archived: its own keys only, and every word with the ID, phone and address forms
     taken out, as everything else Vitruvian keeps (round 24, E9: a patient ID in a label; round 35, E-5: in the kind,
     a date, a range, a page and a key of the agent's own)."""
@@ -67,7 +67,26 @@ def kept_proposal(raw):
     out = {k: _kept_text(x) for k, x in raw.items() if k in proposal.TOP_KEYS and k not in ("rows", "answer_key")}
     if isinstance(raw.get("rows"), list):
         out["rows"] = [_kept_row(r, proposal.ROW_KEYS) for r in raw["rows"]]
+    return _own_strings_kept(out, raw, request)
+
+
+def _own_strings_kept(out, raw, request):
+    """Vitruvian's own strings, the Add's id and its document's hash, kept whole where the proposal gives them as the
+    request does: the scrub took a run of digits in them for an ID and emptied them (round 54, R54-4)."""
+    if not isinstance(request, dict):
+        return out
+    rid = request.get("request_id")
+    if isinstance(rid, str) and raw.get("request_id") == rid:
+        out["request_id"] = rid
+    sha = _document(request).get("sha256")
+    if isinstance(sha, str) and _document(raw).get("sha256") == sha:
+        out["document"]["sha256"] = sha
     return out
+
+
+def _document(obj):
+    doc = obj.get("document")
+    return doc if isinstance(doc, dict) else {}
 
 
 def _kept_text(x):
@@ -102,7 +121,7 @@ def archive_approved(store, pid, entries, now, held=False):
         {
             "action": "approved",
             "at": iso(now),
-            "proposal": kept_proposal(raw),
+            "proposal": kept_proposal(raw, store.read_json("request.json")),
             "fixes": fixes_all.get(pid, {}),
             "rows": sorted(saved_rows(entries, pid)),
             "entries": proposal_entry_ids(entries, pid),

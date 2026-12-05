@@ -21,6 +21,9 @@ VScroll {
     property int messageRow: -1
     // Discard's question in place of the buttons, until Yes, No, Esc or about five seconds (D187)
     property bool askingDiscard: false
+    // an engine run Review started has yet to answer: a second press is refused until it does (round 58: a double-click
+    // on Confirm, or Enter twice in Fix, sent the same step twice, and the second answered a Review the first had closed)
+    property bool busy: false
 
     contentHeight: column.implicitHeight
     Keys.onEscapePressed: root.askingDiscard = false
@@ -37,6 +40,17 @@ VScroll {
         onTriggered: root.askingDiscard = false
     }
 
+    // every run Review starts, one at a time
+    function once(verbArgs, done) {
+        if (root.busy)
+            return;
+        root.busy = true;
+        root.host.run(verbArgs, function (result, code) {
+            root.busy = false;
+            done(result, code);
+        });
+    }
+
     function cancelFix() {
         root.fixing = -1;
         root.message = "";
@@ -45,7 +59,7 @@ VScroll {
     // saves rows as they are; the review stays open while a row still waits (D173). The saved count goes
     // to Records, where the values now are, after the move: a notice set before it was lost (round 18)
     function save(rows, extra) {
-        root.host.run(["approve", root.review.id].concat(rows.map(r => String(r.row))).concat(extra || []), function (result, code) {
+        root.once(["approve", root.review.id].concat(rows.map(r => String(r.row))).concat(extra || []), function (result, code) {
             if (!result || !result.ok) {
                 root.messageRow = rows.length === 1 ? rows[0].row : -1;
                 root.message = result ? result.error : "Vitruvian could not save that.";
@@ -62,7 +76,7 @@ VScroll {
     function discard() {
         const done = root.review.empty ? "" : root.review.discard_done;
         root.askingDiscard = false;
-        root.host.run(["discard", root.review.id], function (result, code) {
+        root.once(["discard", root.review.id], function (result, code) {
             root.host.go("records");
             if (result && result.ok && done !== "")
                 root.host.report("records", "top", done, true);
@@ -72,7 +86,7 @@ VScroll {
     // the choice saves nothing: the rows it reads right wait for Confirm, and the other way round can still be chosen
     // until they are saved (round 40, M2: one click saved every row, with no Undo)
     function dateOrder(order) {
-        root.host.run(["date-order", root.review.id, order], function (result, code) {
+        root.once(["date-order", root.review.id, order], function (result, code) {
             if (result && !result.ok) {
                 root.messageRow = -1;
                 root.message = result.error;
@@ -84,7 +98,7 @@ VScroll {
         const args = ["fix-row", root.review.id, String(r.row), value, unit];
         if (date !== "")
             args.push("--date", date);
-        root.host.run(args, function (result, code) {
+        root.once(args, function (result, code) {
             // a fix that reads right is saved at once: no second Confirm (D187)
             if (result && result.ok && result.row && result.row.status !== "held") {
                 root.cancelFix();

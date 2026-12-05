@@ -12,10 +12,10 @@
 # painted text; {until: fn} waits for a test; each wait gives up after {timeout: ms}, 2 minutes by default (and says
 # miss=), and the whole journey after JOURNEY_TIMEOUT seconds, 10 minutes by default. rig.layout() measures the
 # loaded view against the layout rules (tools/journey-layout.js, round 18). The rig's helpers:
-# click(text), clickItem(item), byText(text), byName(objectName), allNamed(objectName), key(k, mods), type(s),
+# click(text), clickItem(item), doubleClick(item), byText(text), byName(objectName), allNamed(objectName), key(k, mods), type(s),
 # enter(), tab(), esc(), say(key, value), view() (the loaded view), ci() (the check-in), hide() and show() (the
 # window closed and opened again), tabs() (the tab buttons painted), shot(path) (the window as a PNG), data() (the
-# record's folder, the copy), run(argv) (a short process, waited for as an engine run is), spawn(argv) (a process that
+# record's folder, the copy), verbs(name) (how many engine runs of that verb the window started), run(argv) (a short process, waited for as an engine run is), spawn(argv) (a process that
 # stays: a stand-in for the agent a click opened, tests/standin_agent.py, since the bench never launches one), rig.repo
 # (this repo) and rig.memo (an object a journey keeps values in).
 #
@@ -46,12 +46,14 @@ cp tests/fixtures/theme-dark/colors.toml "$work/home/.local/state/omarchy/curren
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"
 cp -rL qml bin python data assets "$work/cfg/plugin/"
 # every engine run the window starts, a card, a verb or a save that outlives the window, goes through the copy's
-# bin/vitruvian: it notes its own process id in runs.log, so the rig and the bench can tell which are still running
+# bin/vitruvian: it notes its own process id in runs.log, so the rig and the bench can tell which are still running,
+# and its verb in verbs.log, the word after the window's --units and --data, so a journey can count what a click sent
 mv "$work/cfg/plugin/bin/vitruvian" "$work/cfg/plugin/bin/vitruvian-engine"
-printf '#!/usr/bin/env bash\necho "$$" >>%q\nexec /usr/bin/bash "$(dirname "${BASH_SOURCE[0]}")/vitruvian-engine" "$@"\n' \
-  "$work/runs.log" >"$work/cfg/plugin/bin/vitruvian"
+printf '#!/usr/bin/env bash\necho "$$" >>%q\nv=("$@")\nwhile [[ ${v[0]:-} == --units || ${v[0]:-} == --data ]]; do v=("${v[@]:2}"); done\necho "${v[0]:-}" >>%q\nexec /usr/bin/bash "$(dirname "${BASH_SOURCE[0]}")/vitruvian-engine" "$@"\n' \
+  "$work/runs.log" "$work/verbs.log" >"$work/cfg/plugin/bin/vitruvian"
 chmod +x "$work/cfg/plugin/bin/vitruvian"
 : >"$work/runs.log"
+: >"$work/verbs.log"
 sed -i "s/^        implicitWidth: 1100$/        implicitWidth: $width/; s/^        readonly property int askedHeight: 760$/        readonly property int askedHeight: $height/" "$work/cfg/plugin/qml/Panel.qml"
 grep -q "askedHeight: $height$" "$work/cfg/plugin/qml/Panel.qml" || { echo "journey-bench: Panel.qml has no askedHeight: 760" >&2; exit 1; }
 # -a keeps the files' times: a job's age is its file's mtime
@@ -141,6 +143,8 @@ ShellRoot {
     function scroller() { return rig.find(function (it) { return it.notchStep !== undefined && rig.shownChain(it); }); }
     function bring(item) { var s = rig.scroller(); if (s && item) { for (var p = item; p; p = p.parent) if (p === s) { s.bringIntoView(item); break; } } }
     function clickItem(item) { rig.bring(item); ev.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1); }
+    // press, release, press again as a double-click, release: the fastest two clicks a person makes
+    function doubleClick(item) { rig.bring(item); ev.mouseDoubleClickSequence(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1); }
     function click(t, exact) { var it = rig.byText(t, exact); if (!it) { rig.say("miss", "click " + t); return; } rig.clickItem(it); }
     // the tab buttons painted in the header, by label
     function tabs() {
@@ -173,6 +177,11 @@ ShellRoot {
         var seen = rig.memo.live.text().split(" ");
         var read = Number(seen[0]), alive = Number(seen[1]);
         return isNaN(read) || isNaN(alive) ? 1 : alive + Math.max(0, lines - read);
+    }
+    function verbs(name) {
+        if (!rig.memo.verbsLog) rig.memo.verbsLog = rig.reader(rig.work + "/verbs.log");
+        rig.memo.verbsLog.reload(); rig.memo.verbsLog.waitForJob();
+        return rig.memo.verbsLog.text().split("\n").filter(function (l) { return l === name; }).length;
     }
     function engines() { var o = []; if (panel) for (var i = 0; i < panel.data.length; i++) { var d = panel.data[i]; if (d && d.busy !== undefined && d.refresh !== undefined) o.push(d); } return o; }
     // nothing in flight: the window loaded, no engine run, no card due, no process a journey started

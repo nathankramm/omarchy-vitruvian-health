@@ -163,8 +163,19 @@ def run(home, *args, today="2026-10-30", env=None, check=True, raw=False):
     except ValueError:
         raise AssertionError(f"not JSON: {proc.stdout!r} {proc.stderr!r}") from None
     if check and proc.returncode not in (0, 1):
-        raise AssertionError(f"exit {proc.returncode}: {proc.stderr}")
+        raise AssertionError(f"exit {proc.returncode}: {proc.stderr}{failure_said(home, proc.stdout)}")
     return out, proc.returncode
+
+
+def failure_said(home, stdout):
+    """What a failed verb answered, and the end of the record's engine.log, where its traceback goes: on GitHub a test
+    said only "exit 3: ", the log in a folder the runner then removed (round 57, item 22)."""
+    path = os.path.join(home, "engine.log")
+    logged = ""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            logged = f.read()[-3000:]
+    return f"\nanswered: {stdout.strip()[:600]}\nengine.log: {logged}"
 
 
 _ids = itertools.count(1)
@@ -242,19 +253,22 @@ def carries(pid, marker):
         return False
 
 
-def waiting_on_lock(path, timeout=120):
-    """True once some process waits for the flock on `path` (a "->" line of /proc/locks naming its inode), False
-    after `timeout` seconds: a test proves a run waits for the lock by seeing it wait, never by a guess at how long
-    it takes to get there on a busy machine (round 52)."""
+def waiting_on_lock(path, timeout=120, waiters=1):
+    """True once `waiters` processes wait for the flock on `path` (a "->" line of /proc/locks naming its inode each),
+    False after `timeout` seconds: a test proves a run waits for the lock by seeing it wait, never by a guess at how
+    long it takes to get there on a busy machine (round 52)."""
     import time
 
     inode = os.stat(path).st_ino
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         with open("/proc/locks", encoding="ascii") as f:
-            for line in f:
-                fields = line.split()
-                if "->" in fields and fields[fields.index("->") + 1] == "FLOCK" and fields[-3].endswith(f":{inode}"):
-                    return True
+            waiting = sum(_waits_on(line.split(), inode) for line in f)
+        if waiting >= waiters:
+            return True
         time.sleep(0.01)
     return False
+
+
+def _waits_on(fields, inode):
+    return "->" in fields and fields[fields.index("->") + 1] == "FLOCK" and fields[-3].endswith(f":{inode}")

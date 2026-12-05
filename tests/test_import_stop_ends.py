@@ -31,6 +31,15 @@ def stuck_import(home, writing=False):
     return proc
 
 
+def ended(proc, seconds=5):
+    """The stand-in's exit code, or None while it still runs: a test fails on an import left running, never crashes
+    on the wait (round 57: the mutant run counts only a failed assertion as a kill)."""
+    try:
+        return proc.wait(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        return None
+
+
 class SkippedTableBoundTest(unittest.TestCase):
     def test_a_table_it_skips_is_counted_within_the_files_bytes(self):
         path = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "hc.db")
@@ -56,7 +65,7 @@ class StopEndsItTest(unittest.TestCase):
         try:
             out, code = helpers.run(home, "import-stop")
             self.assertEqual((code, out["stopped"]), (0, True), out)
-            self.assertEqual(proc.wait(timeout=5), -9)
+            self.assertEqual(ended(proc), -9, "the import still reading ran on after Stop import")
             with open(os.path.join(home, "status.json"), encoding="utf-8") as f:
                 status = json.load(f)
             self.assertEqual((status["state"], status["message"]), ("failed", verbs_add.STOPPED_BY_YOU))

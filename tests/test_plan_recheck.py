@@ -95,7 +95,8 @@ class AWrittenPlanTest(unittest.TestCase):
         home = accepted_home()
         rewrite(home, format=7, progression="When every set reaches the top of its range, add 1 rep.")
         shown = plan_card(home)
-        self.assertEqual((shown["state"], shown["failed"]["text"]), ("failed", views_plan.OLDER_TEXT))
+        # read without a crash: a plan shown whole has no failed block (round 57)
+        self.assertEqual((shown["state"], (shown.get("failed") or {}).get("text")), ("failed", views_plan.OLDER_TEXT))
         self.assertNotIn("sessions", shown)
 
     def test_the_file_on_disk_is_untouched(self):

@@ -4,6 +4,7 @@ import json
 import os
 import stat
 import unittest
+from unittest import mock
 
 import helpers
 import scenarios
@@ -140,6 +141,50 @@ class IndexTest(unittest.TestCase):
         card, _ = helpers.run(home, "card")
         self.assertEqual(store.Store(home).read_index()[1], 1)
         self.assertEqual(card["body"]["height"], "6′2″")
+
+
+class GoneBetweenTest(unittest.TestCase):
+    """A file another run removes between this run's look and its act. Round 57 (item 22): a Confirm looked, another
+    archived proposal.json, and the chmod of the file that was no longer there failed the Confirm with exit 3. Gone
+    is missing, never damaged and never a failure."""
+
+    def setUp(self):
+        self.st = store.Store(helpers.new_home())
+        self.st.ensure()
+        self.gone = self.st.p("proposal.json")
+
+    def looked(self, check):
+        """`check` (os.path.isfile or os.path.lexists) says the file is there: the look came before another run
+        removed it."""
+        real = getattr(os.path, check)
+        return mock.patch(f"os.path.{check}", side_effect=lambda p: p == self.gone or real(p))
+
+    def test_a_file_gone_after_the_look_reads_as_missing(self):
+        for agent_written in (False, True):
+            with self.subTest(agent_written=agent_written), self.looked("isfile"):
+                try:
+                    got = self.st.read_json("proposal.json", agent_written=agent_written)
+                except OSError as e:
+                    self.fail(f"a file gone after the look failed the read: {e!r}")
+                self.assertIsNone(got)
+
+    def test_a_file_another_run_removed_is_gone(self):
+        with self.looked("lexists"):
+            try:
+                self.st.remove("proposal.json")
+            except OSError as e:
+                self.fail(f"a file another run removed failed the remove: {e!r}")
+        self.assertFalse(os.path.lexists(self.gone))
+
+    def test_a_file_it_may_not_change_still_says_so(self):
+        """Only a file that is gone reads as missing: one the folder's owner can't chmod still fails the verb, which
+        says to check who owns it."""
+        with open(self.gone, "w", encoding="utf-8") as f:
+            f.write("{}")
+        os.chmod(self.gone, 0o644)
+        with mock.patch("os.chmod", side_effect=PermissionError(1, "Operation not permitted", self.gone)):
+            with self.assertRaises(PermissionError):
+                self.st.read_json("proposal.json", agent_written=True)
 
 
 class DeleteAllTest(unittest.TestCase):

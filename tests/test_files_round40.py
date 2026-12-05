@@ -179,7 +179,13 @@ class OneBadRowTest(unittest.TestCase):
 
 class DriveLetterTest(unittest.TestCase):
     def test_a_name_with_a_letter_and_a_colon(self):
-        self.assertEqual(unzip._parts("A: lipid panel.pdf")[-1][:1], "A")
+        # a refusal fails here rather than crashing (round 57: a crash is no kill of the mutant that refuses it)
+        try:
+            kept = unzip._parts("A: lipid panel.pdf")
+        except unzip.Refused:
+            kept = None
+        self.assertIsNotNone(kept, '"A: lipid panel.pdf" was refused as a drive')
+        self.assertEqual(kept[-1][:1], "A")
         out, code = helpers.run(home(), "add", make("colon.zip", {"A: lipid panel.pdf": PDF}))
         self.assertEqual(code, 0, out)
         for hostile in ("C:/escape.pdf", "C:\\escape.pdf"):

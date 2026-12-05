@@ -497,7 +497,7 @@ def _archive(ctx, pid, action, extra):
     archived = {
         "action": action,
         "at": iso(ctx.now),
-        "proposal": intake.kept_proposal(raw),
+        "proposal": intake.kept_proposal(raw, ctx.store.read_json("request.json")),
         "fixes": fixes_all.get(pid, {}),
     }
     archived.update(extra)
@@ -524,16 +524,16 @@ def verb_approve(ctx, args):
     if pid == held_imports.ID:
         rmssd = "--rmssd" in args
         return _approve_held(ctx, [a for a in args[1:] if a != "--rmssd"], rmssd)
-    request = _pending(ctx, pid)
-    if request is None:
-        return cli.refuse(NOT_WAITING)
-    try:
-        wanted = [int(a) for a in args[1:]]
-    except ValueError:
-        return cli.refuse("Row numbers must be numbers.")
-    # the record read and the rows saved under one lock: two Confirms at once both read the record before either
-    # saved, and saved a row twice (round 30, B-8)
+    # the look for the Review, the record read, the rows saved and the Review archived, one step under the lock: two
+    # Confirms at once both read the record before either saved, and saved a row twice (round 30, B-8); one that
+    # waited read a Review the first had archived, or found it gone mid-read and failed (round 57, item 22)
     with ctx.store.locked():
+        if _pending(ctx, pid) is None:
+            return cli.refuse(NOT_WAITING)
+        try:
+            wanted = [int(a) for a in args[1:]]
+        except ValueError:
+            return cli.refuse("Row numbers must be numbers.")
         record, request, raw, fixes = _context(ctx)
         checked = proposal.check(raw, request, fixes, record, ctx.sys, ctx.today)
         if not checked.ok:
@@ -544,14 +544,14 @@ def verb_approve(ctx, args):
         if refused:
             return cli.refuse("Confirm or fix the values waiting in Review first.", refused=refused)
         ctx.store.append_index(new, held=True)
-    # one row at a time (Confirm, D173): the review stays open while a row still waits
-    done = {e["row"] for e in new}
-    left = intake.still_open(
-        [r for r in checked.rows if r["row"] not in done], intake.saved_rows(record.all + new, pid)
-    )
-    if not left:
-        # the archive lists every value of this document, those saved on their own too (D168)
-        intake.archive_approved(ctx.store, pid, record.all + new, ctx.now)
+        # one row at a time (Confirm, D173): the review stays open while a row still waits
+        done = {e["row"] for e in new}
+        left = intake.still_open(
+            [r for r in checked.rows if r["row"] not in done], intake.saved_rows(record.all + new, pid)
+        )
+        if not left:
+            # the archive lists every value of this document, those saved on their own too (D168)
+            intake.archive_approved(ctx.store, pid, record.all + new, ctx.now, held=True)
     text = f"Saved {changelog.plural(len(new), 'value')} to your record."
     return {"ok": True, "approved": len(new), "open": bool(left), "text": text}, cli.EXIT_OK
 

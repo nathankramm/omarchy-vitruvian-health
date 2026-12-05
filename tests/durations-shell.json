@@ -345,6 +345,7 @@
 "test_restore_order": 3.9,
 "test_restore_review": 6.6,
 "test_restore_stays": 19.5,
+"test_review_once": 65.6,
 "test_round33_words": 10.4,
 "test_round38_files": 12.8,
 "test_round38_highs": 50.0,

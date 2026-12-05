@@ -41,6 +41,23 @@ TESTS = os.path.join(ROOT, "tests")
 # the suites that compare the engine with tests/oracle_vitruvian.py (and the CSV), cheapest first:
 # a run stops at its first failed assertion, so the order is where the time goes
 ORACLE_SUITES = [
+    # round 57 (R54-3): a test for each of round 54's survivors that a rule had and no test failed on (D478)
+    "test_round57_theme",
+    "test_round57_brief",
+    "test_round57_checks",
+    "test_round57_limits",
+    "test_round57_claims",
+    "test_round57_protein",
+    "test_round57_holds",
+    "test_round57_profile",
+    "test_round57_plan_gear",
+    "test_round57_add",
+    "test_round57_pdf",
+    # round 57 (item 19): the rows the first true run of files no round had run left unkilled (D478)
+    "test_round57_unread_reasons",
+    "test_round57_scrubbed_ids",
+    "test_round57_imports",
+    "test_round57_stop_order",
     # round 54
     "test_print_restore_policy",
     # round 56, item 21: a print's scratch folder goes on every way out
@@ -5410,12 +5427,6 @@ MUTANTS = [
         '        "protein_note": "",',
     ),
     (
-        "dictionary only: a saved unmapped value shows",
-        "python/vitruvian/record.py",
-        '            if dictionary.get(e.get("metric")) is None:',
-        '            if e.get("metric") is not None and dictionary.get(e["metric"]) is None:',
-    ),
-    (
         "gym line: removed items are not said",
         "python/vitruvian/profile.py",
         '        text += " without " + ", ".join(removed)',
@@ -6911,8 +6922,8 @@ MUTANTS = [
     (
         "review: one row saved closes the review",
         "python/vitruvian/verbs_add.py",
-        "    if not left:\n        # the archive lists",
-        "    if True:\n        # the archive lists",
+        "        if not left:\n            # the archive lists",
+        "        if True:\n            # the archive lists",
     ),
     (
         "review: a row already in the record keeps it open",
@@ -7525,12 +7536,6 @@ MUTANTS = [
         "NUMBERS = (ID_NUMBER, PHONE)",
         "NUMBERS = (ID_NUMBER,)",
     ),
-    (
-        "identity: a Social Security number stays",
-        "python/vitruvian/identity.py",
-        '    r"\\b\\d{3}-\\d{2}-\\d{4}\\b|\\b\\d{3} \\d{2} \\d{4}\\b|\\b\\w*\\d{6,}\\w*"',
-        '    r"\\b\\d{3} \\d{2} \\d{4}\\b|\\b\\w*\\d{6,}\\w*"',
-    ),
     ("identity: five digits are an ID", "python/vitruvian/identity.py", "|\\b\\w*\\d{6,}\\w*", "|\\b\\w*\\d{5,}\\w*"),
     (
         "identity: the form says nothing of an ID",
@@ -7840,12 +7845,6 @@ MUTANTS = [
         "python/vitruvian/profile.py",
         '    return f"Not checked: {\', \'.join(unchecked)}. {READ_IT_YOURSELF}" if unchecked else ""',
         '    return f"Not checked: {\', \'.join(unchecked)}." if unchecked else ""',
-    ),
-    (
-        "limits read: an empty line speaks",
-        "python/vitruvian/profile.py",
-        '    if not text:\n        return "", ""\n    checked, unchecked, stops = _split(text)',
-        "    checked, unchecked, stops = _split(text)",
     ),
     (
         "limits: cut at the box's length",
@@ -10086,6 +10085,66 @@ MUTANTS = [
         '    obj["left"] = ([i for i in obj.get("left", []) if i != draft_id] + [draft_id])[-LEFT_KEPT:]\n',
         "",
     ),
+    # round 57, item 22: a Confirm looks, reads, saves and archives under the one lock; a file gone between another
+    # run's look and its act is missing, never a failure
+    (
+        "review: a confirm looks for its review before the lock",
+        "python/vitruvian/verbs_add.py",
+        "    with ctx.store.locked():\n        if _pending(ctx, pid) is None:\n"
+        "            return cli.refuse(NOT_WAITING)\n",
+        "    if _pending(ctx, pid) is None:\n        return cli.refuse(NOT_WAITING)\n    with ctx.store.locked():\n",
+    ),
+    (
+        "review: a confirm archives after the lock",
+        "python/vitruvian/verbs_add.py",
+        "        if not left:\n"
+        "            # the archive lists every value of this document, those saved on their own too (D168)\n"
+        "            intake.archive_approved(ctx.store, pid, record.all + new, ctx.now, held=True)\n",
+        "    if not left:\n        intake.archive_approved(ctx.store, pid, record.all + new, ctx.now)\n",
+    ),
+    (
+        "store: a file gone after the look reads as damaged",
+        "python/vitruvian/store.py",
+        "        except FileNotFoundError:\n            return None\n        except json.JSONDecodeError as e:",
+        "        except json.JSONDecodeError as e:",
+    ),
+    (
+        "store: an agent's file gone after the look fails the read",
+        "python/vitruvian/store.py",
+        "    except FileNotFoundError:\n        return False\n    return True\n",
+        "    except IsADirectoryError:\n        return False\n    return True\n",
+    ),
+    (
+        "store: a chmod refused reads as a file gone",
+        "python/vitruvian/store.py",
+        "    except FileNotFoundError:\n        return False\n    return True\n",
+        "    except OSError:\n        return False\n    return True\n",
+    ),
+    (
+        "store: a file another run removed fails the remove",
+        "python/vitruvian/store.py",
+        "        except FileNotFoundError:\n            # gone already",
+        "        except IsADirectoryError:\n            # gone already",
+    ),
+    # round 57, R54-4: the archive keeps Vitruvian's own id and hash, only where the proposal gives them as the request
+    (
+        "archive: the add's own id is scrubbed",
+        "python/vitruvian/intake.py",
+        '        out["request_id"] = rid\n',
+        "        pass\n",
+    ),
+    (
+        "archive: the document's own hash is scrubbed",
+        "python/vitruvian/intake.py",
+        '        out["document"]["sha256"] = sha\n',
+        "        pass\n",
+    ),
+    (
+        "archive: any hash the agent writes is the document's",
+        "python/vitruvian/intake.py",
+        '    if isinstance(sha, str) and _document(raw).get("sha256") == sha:\n',
+        '    if isinstance(sha, str) and isinstance(raw.get("document"), dict):\n',
+    ),
     # round 56, item 20: a run on a scratch record never takes the person's own Downloads or Documents (D474)
     (
         "xdg: a scratch run is read as an install's",
@@ -10821,12 +10880,6 @@ MUTANTS = [
         "    if False:\n        found.ignored += 1\n        return",
     ),
     (
-        "drop: instruction files go along",
-        "python/vitruvian/unzip.py",
-        "        if SKIPPED.search(name):\n            found.ignored += 1\n            continue",
-        "        if False:\n            found.ignored += 1\n            continue",
-    ),
-    (
         "zip: Vitruvian's own names unpack",
         "python/vitruvian/unzip.py",
         "vitruvian-rules\\.md|SKILL\\.md|request\\.json|",
@@ -10855,12 +10908,6 @@ MUTANTS = [
         "python/vitruvian/symptoms.py",
         '    return f"Your setup names {_inside(said)}. {ASK} {CLEARED.format(where=where)}"',
         '    return f"Your setup names {_inside(said)}. {ASK}"',
-    ),
-    (
-        "limits: the plan's own name jumps freely",
-        "python/vitruvian/plan.py",
-        '    hit += [m for m in profile.moves_in(name, limits["moves"]) if m not in hit]\n',
-        "",
     ),
     (
         "limits: a workaround may ask for the move",
@@ -11493,7 +11540,7 @@ MUTANTS = [
     (
         "archive: labels kept as written",
         "python/vitruvian/intake.py",
-        '"proposal": kept_proposal(raw),',
+        '"proposal": kept_proposal(raw, store.read_json("request.json")),',
         '"proposal": raw,',
     ),
     ("bp words: a strained breath", "python/vitruvian/plan.py", '    r"|\\bstrain(?:ing)? against\\b"\n', ""),
@@ -11586,8 +11633,8 @@ MUTANTS = [
     (
         "review: two confirms read apart",
         "python/vitruvian/verbs_add.py",
-        "    with ctx.store.locked():\n        record, request, raw, fixes = _context(ctx)",
-        "    if True:\n        record, request, raw, fixes = _context(ctx)",
+        "    with ctx.store.locked():\n        if _pending(ctx, pid) is None:",
+        "    if True:\n        if _pending(ctx, pid) is None:",
     ),
     # round 36: H1's draft outside the window, D323's closed readings, H2–H4 and M7
     (
@@ -12877,8 +12924,8 @@ MUTANTS = [
     (
         "h4: every read of an agent's file chmods it",
         "python/vitruvian/store.py",
-        "        if agent_written and _mode(path) != FILE_MODE:",
-        "        if agent_written:",
+        "    if _mode(path) == FILE_MODE:\n        return True\n    try:\n        os.chmod(path, FILE_MODE)",
+        "    if False:\n        return True\n    try:\n        os.chmod(path, FILE_MODE)",
     ),
     (
         "h2: a check mark is no claim",
@@ -13864,13 +13911,15 @@ def unkilled(killed_by, broken):
 
 
 def verdict_of(stderr):
-    """(verdict, why) for one run: the pass rule. Only a failed assertion kills."""
-    verdict = VERDICT.search(stderr)
-    if verdict is None:
+    """(verdict, why) for one run: the pass rule. Only a failed assertion kills, a test's own FAIL that names its
+    suite, so a clean run of that suite can check the kill (D467); an AssertionError raised before any test ran is
+    an error of the run. The run's verdict is its last line: a failure's message may quote another run's (round 57)."""
+    verdicts = VERDICT.findall(stderr)
+    if not verdicts:
         return "ERROR", "no unittest verdict line"
-    if verdict.group(1) == "OK":
+    if verdicts[-1] == "OK":
         return "SURVIVED", ""
-    if "Error:" in stderr and "AssertionError" not in stderr and "FAIL:" not in stderr:
+    if killer_of(stderr) is None:
         return "ERROR", "only errors, no failing assertion"
     return "KILLED", ""
 

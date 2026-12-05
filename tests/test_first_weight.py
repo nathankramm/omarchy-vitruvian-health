@@ -59,13 +59,14 @@ class AskTest(unittest.TestCase):
     def test_over_60_asks_the_other_way(self):
         home = home_at(160.0)
         out, _ = log(home, "160", "kg")
-        self.assertEqual(out["reason"], "Is that 160 kg or 160 lb?")
+        # read with .get: a first weight saved at once has no reason, and fails here rather than crashing (round 57)
+        self.assertEqual(out.get("reason"), "Is that 160 kg or 160 lb?")
 
     def test_no_unit_makes_it_plausible(self):
         """Neither unit gives a BMI from 15 to 60: only the unit typed is offered."""
         home = home_at(150.0)
         out, _ = log(home, "300", "kg")
-        self.assertEqual((out["reason"], len(out.get("choices", ()))), ("Is that 300 kg?", 1))
+        self.assertEqual((out.get("reason"), len(out.get("choices", ()))), ("Is that 300 kg?", 1))
 
     def test_a_plausible_first_weight_saves(self):
         home = home_at(180.0)

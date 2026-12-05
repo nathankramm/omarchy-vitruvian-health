@@ -46,6 +46,21 @@ class EngineFailureTest(unittest.TestCase):
         self.assertEqual(os.stat(log).st_mode & 0o777, 0o600)
 
     @unittest.skipIf(helpers.AS_ROOT, helpers.PAST_MODES)
+    def test_a_test_says_what_a_failed_verb_said_and_logged(self):
+        """A test's engine run that fails says the engine's answer and its engine.log, where the traceback is: GitHub
+        showed only "exit 3: ", the log in a folder the runner then removed (round 57, item 22)."""
+        index = os.path.join(self.home, "index.jsonl")
+        os.chmod(index, 0)
+        try:
+            with self.assertRaises(AssertionError) as caught:
+                helpers.run(self.home, "card")
+        finally:
+            os.chmod(index, 0o600)
+        said = str(caught.exception)
+        self.assertIn("can't use its data folder", said)
+        self.assertIn("PermissionError", said)
+
+    @unittest.skipIf(helpers.AS_ROOT, helpers.PAST_MODES)
     def test_a_file_elsewhere_is_named_not_the_data_folder(self):
         """Round 28, review #28: an unreadable file in Downloads blamed the data folder."""
         locked = os.path.join(os.path.dirname(self.home), "locked.txt")

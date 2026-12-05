@@ -12,7 +12,8 @@ import helpers
 import scenarios
 from test_coach import read, ready_home
 
-BIN = os.path.join(helpers.REPO, "bin", "vitruvian")
+# the mutant run's copy of the engine when it runs this suite: the repo's own ran under every mutant (round 57)
+BIN = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
 
 
 def mode_of(path):

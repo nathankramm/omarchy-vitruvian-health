@@ -2,6 +2,12 @@
 
 What changes for you, newest first.
 
+## 0.1.6 (2026-12-05)
+
+- A double-click on Confirm in Review no longer leaves Records saying "Saved 0 values to your record." for the value
+  it just saved. The value was always saved once. Review now waits for each press's answer before it takes another,
+  so a double-click, or Enter pressed twice in Fix, counts as one press.
+
 ## 0.1.5 (2026-12-01)
 
 - Save PDF and Save plan as PDF remove the copy of your record they make for the browser as soon as the print ends,

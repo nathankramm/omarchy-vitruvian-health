@@ -232,6 +232,19 @@ def _mode(path):
         return None
 
 
+def _owner_only(path):
+    """An agent's file made 0600, as the engine's own are: its umask is not ours (§5.1). Only a wrong mode is changed:
+    a chmod is a change the window's watch sees, and one on every read made each card ask for the next (round 40, H4).
+    False when the file is gone; a chmod refused still fails the verb, which says to check who owns it."""
+    if _mode(path) == FILE_MODE:
+        return True
+    try:
+        os.chmod(path, FILE_MODE)
+    except FileNotFoundError:
+        return False
+    return True
+
+
 class Store:
     def __init__(self, path, chosen=False):
         self.path = path
@@ -301,23 +314,25 @@ class Store:
             return new
 
     def remove(self, name):
-        if os.path.lexists(self.p(name)):
+        try:
             os.unlink(self.p(name))
+        except FileNotFoundError:
+            # gone already: another run removed it after this one looked (round 57, item 22)
+            return
 
     # ---- reading (never creates anything) ---------------------------------
 
     def read_json(self, name, agent_written=False):
-        """None when missing; {"__error__": why} when unreadable."""
+        """None when missing, or gone before it is read: another run removed it after this one looked (round 57,
+        item 22); {"__error__": why} when unreadable."""
         path = self.p(name)
-        if not os.path.isfile(path):
+        if not os.path.isfile(path) or (agent_written and not _owner_only(path)):
             return None
-        if agent_written and _mode(path) != FILE_MODE:
-            # an agent's umask is not ours (§5.1). Only a wrong mode is changed: a chmod is a change the window's
-            # watch sees, and one on every read made each card ask for the next (round 40, H4)
-            os.chmod(path, FILE_MODE)
         try:
             with open(path, encoding="utf-8") as f:
                 return json.load(f)
+        except FileNotFoundError:
+            return None
         except json.JSONDecodeError as e:
             return {"__error__": f"not valid JSON (line {e.lineno}, column {e.colno})"}
         except (OSError, ValueError):

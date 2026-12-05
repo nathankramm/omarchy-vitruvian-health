@@ -168,7 +168,7 @@ def unshare_root():
 NO_BROWSER = "needs Chromium or Chrome that can start here"
 AS_ROOT_SKIPS = {
     "test_folder_is_file": 2,
-    "test_plain_errors.EngineFailureTest": 2,
+    "test_plain_errors.EngineFailureTest": 3,
     "test_engine_rules.ThemeVerbTest": 1,
     "test_print_offline": 1,
 }

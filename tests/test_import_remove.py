@@ -154,7 +154,10 @@ class RunListTest(unittest.TestCase):
             ),
         ]
         helpers.write_index(self.home, scenarios.mockup() + old)
-        (line,) = runs(self.home)
+        # one run, asserted before it is read, so two fail here rather than crash the unpacking (round 57)
+        lines = runs(self.home)
+        self.assertEqual(len(lines), 1, lines)
+        line = lines[0]
         self.assertEqual((line["what"], line["remove"]), ("2 values", True))
         out, code = helpers.run(self.home, "undo", line["proposal"])
         self.assertEqual((code, out.get("undone")), (0, 2), out)

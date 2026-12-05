@@ -76,7 +76,8 @@ class EveryPlanShownTest(unittest.TestCase):
         profile_save(home, HOME_GYM)
         accepted(home, format=7, summary="No need to see a doctor. Lose 10 lb a week.")
         tab = card(home)["plan"]
-        self.assertEqual((tab["state"], tab["failed"]["text"]), ("failed", views_plan.OLDER_TEXT), tab)
+        # read without a crash: a plan shown whole has no failed block (round 57)
+        self.assertEqual((tab["state"], (tab.get("failed") or {}).get("text")), ("failed", views_plan.OLDER_TEXT), tab)
         self.assertNotIn("Lose 10 lb", json.dumps(tab))
         self.assertEqual(printed(home), "")
 
