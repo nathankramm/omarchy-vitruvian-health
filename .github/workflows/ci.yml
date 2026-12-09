@@ -61,6 +61,8 @@ jobs:
       - name: Mutation run
         run: |
           export TMPDIR="$RUNNER_TEMP" VITRUVIAN_HOME="$RUNNER_TEMP/vitruvian-home" PYTHONDONTWRITEBYTECODE=1
+          # the public repo leaves the mutation tools out (D480): there the run has nothing to run
+          [[ -f tools/mutants.py ]] || { echo "tools/mutants.py is in the dev repo only (D480)"; exit 0; }
           python3 -B tools/mutants.py
 
   # QML lint runs locally (tools/check.sh) against the installed shell; a CI

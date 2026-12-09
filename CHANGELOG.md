@@ -2,6 +2,10 @@
 
 What changes for you, newest first.
 
+## 0.1.7 (2026-12-08)
+
+- Leaves the mutation tools out of the public repo so the marketplace scan can read every file.
+
 ## 0.1.6 (2026-12-05)
 
 - A double-click on Confirm in Review no longer leaves Records saying "Saved 0 values to your record." for the value

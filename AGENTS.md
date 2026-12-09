@@ -115,7 +115,7 @@ differs from the blueprint, they win.
 ├── agents/skills/         # vitruvian-intake, vitruvian-coach (Make a plan: plan.json from the brief), vitruvian-rules.md
 ├── tests/                 # unittest + oracle + scenarios + fixtures
 ├── tools/check.sh         # every suite and linter, in order
-├── tools/mutants.py       # every engine-math mutant must fail the oracle; tools/first_failure.py stops each at its first failed assertion
+├── tools/mutants.py       # every engine-math mutant must fail the oracle; tools/first_failure.py stops each at its first failed assertion (dev repo only, D480)
 ├── tools/release.sh       # every release: the public tree on the public history, trailers, tags; never pushes (D445)
 ├── tools/release-snapshot.sh  # the public tree: a dev commit less tools/release-leave-out.txt, refused on any hit
 │                          # of the privacy sweep in tools/release-sweep.txt (D203); --tree for release.sh; none of it ships
@@ -168,7 +168,7 @@ tools/check.sh             # all of the below, in order (MUTANTS=0 skips the slo
                            # fails when a shard, projected onto GitHub, passes half its timeout (D456)
 uvx ruff@0.16.6 check python/ tests/ tools/ && uvx ruff@0.16.6 format --check python/ tests/ tools/
 (cd tests && VITRUVIAN_HOME=$(mktemp -d)/home PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s . -t .)
-python3 -B tools/mutants.py [--since COMMIT] [NAME …]   # all, or only the mutants whose target file changed
+python3 -B tools/mutants.py [--since COMMIT] [NAME …]   # all, or only the mutants whose target file changed (dev repo only, D480)
 /usr/lib/qt6/bin/qmllint -I "$(tools/lint-imports.sh)" qml/*.qml qml/views/*.qml   # MaxWarnings=0
 for f in qml/*.qml qml/views/*.qml; do /usr/lib/qt6/bin/qmlformat "$f" | cmp -s - "$f" || echo "needs formatting: $f"; done
 omarchy plugin validate .
@@ -210,7 +210,7 @@ authoritative field list is `docs/card-contract.md`.
 Change the contract only with a schema bump, and change that file, the engine
 tests, the oracle (`tests/oracle_vitruvian.py`) and the QML in the same commit.
 The oracle recomputes with its own code and imports nothing from the engine;
-`tools/mutants.py` proves it catches one-defect engines. Add a mutant for every
+`tools/mutants.py` (dev repo only, D480) proves it catches one-defect engines. Add a mutant for every
 new rule, and its test's module to `ORACLE_SUITES` there: a mutant meets only the
 suites that list holds, and a kill counts only when its suite passes on the engine
 as it is (D467). A test must fail on its mutant, not raise.
