@@ -92,6 +92,7 @@ differs from the blueprint, they win.
 │                          # retest.py = when a value reads as old: every limit, for the display (D185)
 │                          # jobs.py = what an import, an Add and a plan are doing: no overlap, a way out, no silence (D180)
 │                          # runs.py = whether a run is still going: its request's id on a command line, an import's pid (D207)
+│                          # own_runs.py = a print's own processes, noted by number and start: only they and theirs are ended (D482)
 │                          # views_plan.py = the Plan tab, "Not at my gym" and "Your setup changed" (D172)
 │                          # plan.py = plan-check and the accepted plans; its rules, by what they read (D179):
 │                          # plan_index.py = the waist's numbers and `accounted`, plan_binding.py = what a number is,

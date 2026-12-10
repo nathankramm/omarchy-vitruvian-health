@@ -2,6 +2,12 @@
 
 What changes for you, newest first.
 
+## 0.1.8 (2026-12-09)
+
+- Cleaning up after a print now ends only the processes Vitruvian started. Before, Save PDF and Save plan as PDF
+  also ended any other program of yours that was started on a file in the print's temporary folder, or that kept
+  its own temporary files there, so unsaved work in it could be lost.
+
 ## 0.1.7 (2026-12-08)
 
 - Leaves the mutation tools out of the public repo so the marketplace scan can read every file.

@@ -124,7 +124,7 @@ def measured_page(home):
     argv = [BROWSER, *flags, *verbs_export.MEASURE_FLAGS, "file://" + measure]
     # a pass the browser itself dies in runs again, as the engine runs it (verbs_export._run): on a busy machine the
     # first pass came back empty (round 52, CI's shard on 4 CPUs)
-    done = verbs_export._run(argv, browser_env(**isolated()))
+    done = verbs_export._run(argv, browser_env(**isolated()), folder)
     content = pdf_pages.read(done.stdout)
     assert content, f"the browser measured nothing: exit {done.returncode}, {done.stderr[-600:]}"
     out = helpers.run(home, "plan-pdf", env=test_export.env(FAKE_BROWSER_HEIGHT=str(content)))[0]
@@ -140,7 +140,7 @@ def print_directly(page):
         f.write(page)
     flags = [*verbs_export.BROWSER_FLAGS, verbs_export.profile_flag(folder)]
     argv = [BROWSER, *flags, f"--print-to-pdf={pdf}", "file://" + html_page]
-    done = verbs_export._run(argv, browser_env(**isolated()))
+    done = verbs_export._run(argv, browser_env(**isolated()), folder)
     assert done.returncode == 0, f"the browser printed nothing: exit {done.returncode}, {done.stderr[-600:]}"
     return pdf
 

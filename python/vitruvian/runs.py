@@ -3,9 +3,7 @@ closed, or an import that was stopped, ends its wait within a minute. Where ther
 and every wait stays as long as it was."""
 
 import os
-import signal
 import tempfile
-import time
 
 PROC = "/proc"
 # a terminal opens within seconds of the launch: a run with no process a minute on is gone
@@ -24,18 +22,6 @@ def _command_line(pid):
         return b""
 
 
-def _environment(pid):
-    """The process's environment, one b"NAME=value" a line; [] when it is gone, another user's or unreadable."""
-    folder = os.path.join(PROC, str(pid))
-    try:
-        if os.stat(folder).st_uid != os.getuid():
-            return []
-        with open(os.path.join(folder, "environ"), "rb") as f:
-            return f.read().split(b"\0")
-    except OSError:
-        return []
-
-
 def started(pid):
     """When process `pid` started, in clock ticks since boot: with its number it names one run, never a later one given
     the same number. None once it has ended (a zombie has), or when it is another user's or unreadable."""
@@ -48,35 +34,6 @@ def started(pid):
         return None if fields[0] in ("Z", "X") else int(fields[19])
     except (OSError, IndexError, ValueError):
         return None
-
-
-def in_folder(folder):
-    """This user's processes, other than this one, that work in `folder`: named on their command line, as a browser's
-    profile and page are, or given it as their TMPDIR, as its helpers are, which carry nothing else of it."""
-    if not os.path.isdir(PROC):
-        return []
-    mark = os.fsencode(os.path.normpath(folder))
-    tmpdir = b"TMPDIR=" + mark
-    found = []
-    for name in os.listdir(PROC):
-        if not name.isdigit() or int(name) == os.getpid():
-            continue
-        line = _command_line(name)
-        if mark + b"/" in line or mark in line.split(b"\0") or tmpdir in _environment(name):
-            found.append(int(name))
-    return found
-
-
-def end(pids, wait_seconds=2.0):
-    """Each process ended outright, then a wait of at most `wait_seconds` until none of them runs."""
-    for pid in pids:
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except OSError:
-            pass
-    deadline = time.monotonic() + wait_seconds
-    while any(started(pid) is not None for pid in pids) and time.monotonic() < deadline:
-        time.sleep(0.02)
 
 
 def carried(marker):

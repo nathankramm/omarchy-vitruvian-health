@@ -17,6 +17,7 @@ from . import (
     export,
     extras,
     failure,
+    own_runs,
     pdf_pages,
     pdf_type,
     plan,
@@ -137,6 +138,11 @@ LEFT_SECONDS = 4 * TRIES * PRINT_SECONDS
 # the engine run a print's scratch folder is for, "<pid> <start>": once that run has ended, whatever ended it, the
 # next engine run takes the folder at once (round 56, item 21)
 OWNER = "owner"
+# each browser the print started, "<pid> <start>" a line, each in a session of its own: what any engine run, of this
+# Vitruvian or a later one, ends before the folder goes, with what it started, and nothing else (round 60, R60-1, D482)
+STARTED = "started"
+# how often a print looks whether its browser is done
+DONE_POLL_SECONDS = 0.02
 # told to end while it prints, the engine still ends its browser and takes the record's page away first
 ENDING = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
 
@@ -216,9 +222,9 @@ def _owner_ended(path):
 
 
 def remove(work):
-    """A print's scratch folder gone, every process still working in it ended first: one that writes there puts the
-    folder back while it goes."""
-    runs.end(runs.in_folder(work))
+    """A print's scratch folder gone, each browser the print noted there ended first, with what it started: one that
+    writes there puts the folder back while it goes. Nothing else is ended, whatever names the folder (D482)."""
+    own_runs.end(own_runs.noted(os.path.join(work, STARTED)))
     shutil.rmtree(work, ignore_errors=True)
 
 
@@ -303,21 +309,81 @@ def profile_flag(work):
     return "--user-data-dir=" + folder
 
 
-def _run(argv, env):
-    """The browser's run, and once more when a signal ended it; its output as text."""
+def _run(argv, env, work):
+    """The browser's run in the scratch folder `work`, and once more when a signal ended it; its output as text."""
     for _ in range(TRIES):
-        done = subprocess.run(
-            argv,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=PRINT_SECONDS,
-            stdin=subprocess.DEVNULL,
-            env=env,
-        )
+        done = _browser(argv, env, work)
         if done.returncode >= 0:
             break
     return done
+
+
+def _browser(argv, env, work):
+    """One run of the browser, in a session of its own, noted in the folder before the engine can be told to end. Once
+    it has exited, or its time is out, what it leaves in its session is ended, and only then is it reaped: until then
+    its number, and its session's, are still its own (D482). Its output goes to files, as a full pipe would stop it."""
+    out, err = os.path.join(work, "browser.out"), os.path.join(work, "browser.err")
+    with open(out, "wb") as out_file, open(err, "wb") as err_file, _noted_first():
+        proc = subprocess.Popen(
+            argv, stdin=subprocess.DEVNULL, stdout=out_file, stderr=err_file, env=env, start_new_session=True
+        )
+        ran = _note(work, proc)
+    exited = _exits(proc.pid, PRINT_SECONDS)
+    if ran is None:
+        _end_group(proc)
+    else:
+        own_runs.end([ran])
+    proc.wait()
+    if not exited:
+        raise subprocess.TimeoutExpired(argv, PRINT_SECONDS)
+    return subprocess.CompletedProcess(argv, proc.returncode, _text(out), _text(err))
+
+
+@contextlib.contextmanager
+def _noted_first():
+    """A signal to end that comes while the browser starts waits until it is noted: a browser no run noted is one no
+    later run could end."""
+    came = []
+    before = _on_end(dict.fromkeys(ENDING, lambda signum, _frame: came.append(signum)))
+    try:
+        yield
+    finally:
+        _on_end(before)
+        if came:
+            os.kill(os.getpid(), came[0])
+
+
+def _note(work, proc):
+    """The browser noted in the folder, (pid, start), or None with no process table to read; one that can't be noted
+    is ended at once."""
+    try:
+        return own_runs.note(os.path.join(work, STARTED), proc.pid)
+    except OSError:
+        _end_group(proc)
+        proc.wait()
+        raise
+
+
+def _end_group(proc):
+    """The browser's whole process group ended outright, before the browser is reaped: until then the group's number
+    is its own, so no other process is in it."""
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(proc.pid, signal.SIGKILL)
+
+
+def _exits(pid, seconds):
+    """True once the engine's child `pid` has exited, left unreaped; False when `seconds` pass first."""
+    deadline = time.monotonic() + seconds
+    while os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is None:
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(DONE_POLL_SECONDS)
+    return True
+
+
+def _text(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return f.read()
 
 
 def _measure(found, work, page, env):
@@ -328,7 +394,7 @@ def _measure(found, work, page, env):
         f.write(page.replace("</body>", pdf_pages.MEASURE + "</body>", 1))
     argv = [found, *BROWSER_FLAGS, profile_flag(work), *MEASURE_FLAGS, "file://" + path]
     try:
-        done = _run(argv, env)
+        done = _run(argv, env, work)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return pdf_pages.read(done.stdout)
@@ -373,7 +439,7 @@ def _print_in(work, found, target, make_page, paged):
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
         argv = [found, *BROWSER_FLAGS, profile_flag(work), f"--print-to-pdf={target}", "file://" + page]
-        return _run(argv, env)
+        return _run(argv, env, work)
     except (OSError, subprocess.TimeoutExpired) as e:
         return e
 

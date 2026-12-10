@@ -102,10 +102,15 @@ def makespan(seconds, jobs):
     return max(slots)
 
 
+def python_job(text):
+    """ci.yml's python job: from its key to the next job's, or to the end."""
+    return re.split(r"\n  [\w-]+:\n", text.split("\n  python:\n", 1)[1], maxsplit=1)[0]
+
+
 def ci_job():
     """(timeout-minutes, shard count) of ci.yml's python job: the count its --shard names, 1 when it names none."""
     with open(CI, encoding="utf-8") as f:
-        job = f.read().split("\n  python:\n", 1)[1].split("\n  mutants:\n", 1)[0]
+        job = python_job(f.read())
     timeout = re.search(r"^    timeout-minutes: (\d+)", job, re.M)
     if not timeout:
         sys.exit("parallel_tests: ci.yml's python job names no timeout-minutes")

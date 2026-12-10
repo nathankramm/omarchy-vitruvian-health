@@ -146,7 +146,7 @@ class BudgetTest(unittest.TestCase):
         tool.CI = os.path.join(folder, "ci.yml")
         tool.modules = lambda: ["test_a", "test_b", "test_c"]
         tool = with_record(tool, {"test_a": 3.0, "test_b": 2.0, "test_c": 1.0})
-        job = '  python:\n    timeout-minutes: {t}\n    run: x --shard "${{{{ matrix.shard }}}}/2"\n\n  mutants:\n'
+        job = '  python:\n    timeout-minutes: {t}\n    run: x --shard "${{{{ matrix.shard }}}}/2"\n\n  other:\n'
         results = [("test_a", 300.0, 0, ""), ("test_b", 200.0, 0, ""), ("test_c", 100.0, 0, "")]
         for minutes, fits in ((24, True), (22, False)):
             with self.subTest(minutes):
@@ -243,7 +243,7 @@ class WorkflowTest(unittest.TestCase):
         /tmp."""
         with open(os.path.join(helpers.REPO, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             ci = f.read()
-        job = ci.split("\n  python:\n", 1)[1].split("\n  mutants:\n", 1)[0]
+        job = load().python_job(ci)
         self.assertIn('python3 -B tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/3"', job)
         self.assertNotIn("unittest discover", job)
         # D456: the matrix runs every shard the command names, once
@@ -258,7 +258,7 @@ class WorkflowTest(unittest.TestCase):
         newest the engine runs on it too; on 3.12 it runs on Ubuntu's own /usr/bin/python3."""
         with open(os.path.join(helpers.REPO, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             ci = f.read()
-        job = ci.split("\n  python:\n", 1)[1].split("\n  mutants:\n", 1)[0]
+        job = load().python_job(ci)
         self.assertIn('python: ["3.12", "3.x"]', job)
         self.assertIn("python-version: ${{ matrix.python }}", job)
         self.assertIn('[[ "${{ matrix.python }}" == 3.12 ]] || engine=(--engine-python "$(command -v python3)")', job)

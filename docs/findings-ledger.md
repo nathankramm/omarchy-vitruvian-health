@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **400** | **399** | **1** | **0** | **103** |
+| **402** | **401** | **1** | **0** | **103** |
 
 By round of first sighting:
 
@@ -41,6 +41,8 @@ By round of first sighting:
 | R56 own runs and the owner's list | 4 | 4 | 0 | 0 |
 | R57 own runs (GitHub's run of v0.1.5, the true mutant runs) | 4 | 4 | 0 | 0 |
 | R58 own runs (the window's side of the confirm race) | 1 | 1 | 0 | 0 |
+| R59 (the owner, v0.1.7) | 1 | 1 | 0 | 0 |
+| R60 (the marketplace review of #17608) | 1 | 1 | 0 | 0 |
 
 ## How to read it
 
@@ -726,6 +728,22 @@ No review: the owner's question after round 57, answered with a test of the wind
 | ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
 |---|---|---|---|---|---|---|---|
 | R58-1 | A double-click in Review sent its step to the engine twice | R58 (the owner's question after R57-1: can the window send two Confirms?) | class of R30-B-8 and R57-1 | low | other | FIXED 33b3631, 749877f (test_review_once.py; a scratch copy whose guard never refuses fails 8 of its tests, one whose guard never frees fails 2): a double-click on Confirm, Confirm all, This is RMSSD or Done, Enter twice in Fix, or a date's way round clicked twice sent two approve, fix-row, discard or date-order runs. The lock saved once, but the second answered a Review the first had closed: with v0.1.5's engine Records said "Saved 0 values to your record." for the value just saved in 6 of 15 one-value Reviews, and with D475's a held day's This is RMSSD flashed "Nothing is waiting in Review." (2 of 2). Review refuses a press while a run it started has yet to answer; the window never runs the agent's proposal-check, whose autosave a Confirm meets at the lock. | D479 |
+
+## Round 59: v0.1.7 (2026-12-09)
+
+No review: the owner's note on the v0.1.7 release, which leaves the mutation tools out of the public tree (D480).
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R59-1 | The public ci.yml still names tools/mutants.py, behind a guard | R59 (the owner, before v0.1.7: the public CI should never reference a left-out file) | — | low | other | FIXED 428d4b5, 38b1dea (test_release_snapshot.py::test_the_public_ci_names_no_left_out_file, ::test_the_dev_repo_runs_the_mutants_by_hand; both failed on the tree before the move, the first on ci.yml naming tools/mutants.py): v0.1.7 ships ci.yml's job with `[[ -f tools/mutants.py ]] || exit 0`, so a hand-started run on the public repo printed a line and passed. The job is now the dev repo's own `.github/workflows/mutants.yml`, started by hand alone on 3.12 as before, and the leave-out list leaves it out; f19f78c ends ci.yml's python job at whichever job follows | D480, D481 |
+
+## Round 60: v0.1.8 (2026-12-09)
+
+The marketplace's review of the plugin's listing (#17608), at public `66522ff`.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R60-1 | A print's cleanup ended any process naming its scratch folder | R60 (the marketplace review of #17608, at 66522ff) | — | medium | other | FIXED 21edd12, cba62da (test_print_ends_its_own.py, 9 of its tests failed on d772f8a; test_own_runs.py): `runs.in_folder` took any of the person's processes with the folder on its command line or as its TMPDIR, and `runs.end` ended each with SIGKILL, from `remove()` after every print and from the sweep on every engine run, so an editor or viewer open there could lose unsaved work. Each browser a print starts now runs in a session of its own and is noted in the folder by pid and start time; only a noted process that is still that process, its descendants and its session are ended, through a pidfd, asked first (SIGTERM, 1 s) and then ended outright (SIGKILL, 2 s); `runs.in_folder` is gone | D482 |
 
 ## Unsure
 
