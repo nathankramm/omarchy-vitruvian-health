@@ -30,7 +30,9 @@ tree say how much noise the comparison has: a window reads its card when its tim
 differ a little each time. --also names more captures of BEFORE's tree, and what any of them printed or held is
 no difference.
 
-Scratch homes only: a record's folder is read only inside the capture's scratch folder. Not shipped.
+Scratch homes only: a record's folder is read only inside the capture's scratch folder. capture makes that folder
+itself, and clears or removes only a folder that holds the proof it wrote there: anything else at that path, a link,
+another user's folder or a folder with no proof, stops it before anything is changed. Not shipped.
 """
 
 import fcntl
@@ -47,8 +49,10 @@ if sys.argv[1:2] != ["record"]:
     import concurrent.futures
     import datetime as dt
     import difflib
+    import secrets
     import shutil
     import signal
+    import stat
     import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -493,7 +497,7 @@ VERDICT = re.compile(r"^(?:OK|FAILED)(?: \((.*)\))?\s*$", re.M)
 def run_module(name, out, scratch, tree, path, timeout):
     """One module's verdict: {ran, skipped, failed: [test ids]}; its runs are in suite/<name>.jsonl."""
     own = os.path.join(scratch, "m", name)
-    os.makedirs(own)
+    made = made_folder(own)
     env = base_env(out, scratch, tree, os.path.join(out, "suite", name + ".jsonl"), own)
     if path:
         env["PATH"] = os.path.join(scratch, "browser") + os.pathsep + path
@@ -513,7 +517,7 @@ def run_module(name, out, scratch, tree, path, timeout):
         os.killpg(proc.pid, signal.SIGKILL)
         output, _ = proc.communicate()
         output += f"\ngolden: {name} was still running after {timeout} s and was stopped\n"
-    shutil.rmtree(own, ignore_errors=True)
+    remove_made(own, made)
     ran, said = RAN.findall(output), VERDICT.findall(output)
     skipped = re.search(r"skipped=(\d+)", said[-1]) if said else None
     verdict = {
@@ -773,34 +777,222 @@ def capture_shots(out, scratch, tree, jobs):
     print(f"shots: {sum(len(v['shots']) for v in made.values())} in {len(runs)} journeys", flush=True)
 
 
+# ---- the scratch folder: only ever one this capture made (R61-1) ------------------------------------------------
+
+# A capture clears its scratch folder before it starts and removes it when it ends, so it takes a folder only when
+# the folder proves a capture made it. The proof is a file written first thing into a folder the capture has just
+# made, 0700: it names that folder by its device, inode and path, so a proof copied into another folder, or a folder
+# moved, proves nothing; and it names the run, so a capture's end removes only the folder it made itself. A running
+# capture holds its proof locked. Anything else at that path, a link, a file, another user's folder, or a folder with
+# no proof, empty or not, stops the capture before anything is changed.
+PROOF = ".golden-capture"
+MADE_BY = "tools/golden.py capture"
+FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+def refuse(path, why):
+    sys.exit(f"golden: {path} {why}, so the capture stops and changes nothing. Name another --scratch.")
+
+
+def read_proof(fd):
+    """(the proof in the open folder `fd`, or None; whether a running capture holds it)."""
+    try:
+        own = os.open(PROOF, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=fd)
+    except OSError:
+        return None, False
+    try:
+        info = os.fstat(own)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+            return None, False
+        try:
+            fcntl.flock(own, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            held = False
+        except BlockingIOError:
+            held = True
+        raw = os.read(own, 4096)
+    finally:
+        os.close(own)
+    try:
+        proof = json.loads(raw)
+    except ValueError:
+        return None, held
+    return (proof if isinstance(proof, dict) and proof.get("made_by") == MADE_BY else None), held
+
+
+def proves(proof, fd, path):
+    """True when `proof` names the open folder `fd` as made at `path`."""
+    info = os.fstat(fd)
+    return bool(proof) and [proof.get("path"), proof.get("dev"), proof.get("ino")] == [path, info.st_dev, info.st_ino]
+
+
+def clear(fd):
+    """Everything in the open folder `fd` removed through it, as far as it goes: never what a link in it points to."""
+    with os.scandir(fd) as entries:
+        found = [(entry.name, entry.is_dir(follow_symlinks=False)) for entry in entries]
+    for name, is_dir in found:
+        if is_dir:
+            shutil.rmtree(name, ignore_errors=True, dir_fd=fd)
+            continue
+        try:
+            os.unlink(name, dir_fd=fd)
+        except OSError:
+            pass
+
+
+def made_folder(path):
+    """A new folder at `path`, made here: its (device, inode), which remove_made holds it to."""
+    os.mkdir(path)
+    info = os.lstat(path)
+    return info.st_dev, info.st_ino
+
+
+def remove_made(path, made):
+    """The folder at `path` removed only while it is the one made as `made`: emptied through a handle on it, never
+    through a link at its end, and taken away only once it is empty. False when it is another, or gone."""
+    try:
+        fd = os.open(path, FOLDER)
+    except OSError:
+        return False
+    try:
+        info = os.fstat(fd)
+        if (info.st_dev, info.st_ino) != made:
+            return False
+        clear(fd)
+    finally:
+        os.close(fd)
+    try:
+        os.rmdir(path)
+    except OSError:
+        pass
+    return True
+
+
+class Scratch:
+    """The capture's scratch folder, held open from the moment the capture takes it until it drops it."""
+
+    def __init__(self, path):
+        self.path = path
+        self.run = secrets.token_hex(16)
+        self.fd = self.lock = None
+
+    def take(self):
+        """The folder made new, or an earlier capture's cleared through the handle its proof was read through; then
+        this run's proof, locked until the capture ends."""
+        parent, name = os.path.split(self.path)
+        if not name:
+            refuse(self.path, "is no folder a capture can make")
+        os.makedirs(parent, exist_ok=True)
+        try:
+            found = os.lstat(self.path)
+        except FileNotFoundError:
+            found = None
+        self.fd = self.made() if found is None else self.earlier(found)
+        os.fchmod(self.fd, 0o700)
+        self.lock = self.prove()
+
+    def made(self):
+        try:
+            os.mkdir(self.path, 0o700)
+        except FileExistsError:
+            refuse(self.path, "appeared as the capture made it")
+        return os.open(self.path, FOLDER)
+
+    def earlier(self, found):
+        """An earlier capture's folder, open and cleared; any other is refused untouched."""
+        if stat.S_ISLNK(found.st_mode):
+            refuse(self.path, "is a link, and a capture never clears through one")
+        if not stat.S_ISDIR(found.st_mode):
+            refuse(self.path, "is not a folder")
+        if found.st_uid != os.getuid():
+            refuse(self.path, "is another user's")
+        fd = os.open(self.path, FOLDER)
+        proof, held = read_proof(fd)
+        if not os.path.samestat(found, os.fstat(fd)) or not proves(proof, fd, self.path):
+            os.close(fd)
+            refuse(self.path, "holds no proof that a golden capture made it")
+        if held:
+            os.close(fd)
+            refuse(self.path, "is a capture's that is still running")
+        clear(fd)
+        left = os.listdir(fd)
+        if left:
+            os.close(fd)
+            sys.exit(f"golden: {self.path}, an earlier capture's, could not be cleared: {' '.join(sorted(left))} left")
+        return fd
+
+    def prove(self):
+        info = os.fstat(self.fd)
+        proof = {"made_by": MADE_BY, "path": self.path, "dev": info.st_dev, "ino": info.st_ino, "run": self.run}
+        try:
+            lock = os.open(PROOF, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.fd)
+        except FileExistsError:
+            refuse(self.path, "was taken by another capture as this one took it")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        os.write(lock, (json.dumps(proof, sort_keys=True) + "\n").encode())
+        return lock
+
+    def drop(self):
+        """The folder removed while it still holds this run's proof; anything else there is left, and said."""
+        try:
+            proof, _ = read_proof(self.fd)
+            if not proves(proof, self.fd, self.path) or proof.get("run") != self.run:
+                print(f"golden: {self.path} no longer holds this capture's proof and is left as it is", flush=True)
+                return
+            info = os.fstat(self.fd)
+            if not remove_made(self.path, (info.st_dev, info.st_ino)):
+                print(f"golden: {self.path} is no longer the folder this capture made and is left as it is", flush=True)
+        finally:
+            os.close(self.fd)
+            os.close(self.lock)
+
+
 # ---- no process left behind -------------------------------------------------------------------------------------
 
 
-def started_here(scratch):
-    """The live processes a capture in `scratch` started: each carries GOLDEN_SCRATCH in its environment."""
-    needle = f"GOLDEN_SCRATCH={scratch}".encode()
+def engine_ends():
+    """This repo's own engine's `runs` and `own_runs`: a capture ends what it started the way a print does (D482)."""
+    python = os.path.join(ROOT, "python")
+    if python not in sys.path:
+        sys.path.insert(0, python)
+    from vitruvian import own_runs, runs
+
+    return runs, own_runs
+
+
+def carrying(mark):
+    """[(pid, start)] of this user's live processes whose environment holds `mark`, NAME=value: each the process it was
+    read from, its start the same before the read and after."""
+    runs, _ = engine_ends()
+    needle = mark.encode()
     found = []
     for name in os.listdir("/proc"):
         if not name.isdigit() or int(name) == os.getpid():
             continue
+        start = runs.started(int(name))
         try:
             with open(f"/proc/{name}/environ", "rb") as f:
-                if needle in f.read().split(b"\0"):
-                    found.append(int(name))
+                held = needle in f.read().split(b"\0")
         except OSError:
             continue
+        if held and start is not None and runs.started(int(name)) == start:
+            found.append((int(name), start))
     return found
 
 
-def stop_started(scratch):
-    """Stops what a capture left running, each by its own process id; how many."""
-    left = started_here(scratch)
-    for pid in left:
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except OSError:
-            pass
-    return len(left)
+def started_here(scratch):
+    """The live processes a capture in `scratch` started: each carries GOLDEN_SCRATCH in its environment."""
+    return carrying(f"GOLDEN_SCRATCH={scratch}")
+
+
+def stop_started(run):
+    """Ends what the capture `run` left running, as a print's cleanup ends what it started (D482): each process that
+    carries the run's own mark, GOLDEN_RUN, held while it is still the process found with it, with what descends from
+    it and what is in a session it leads; asked first, and ended outright only if it still runs a second later. A mark
+    is inherited, never taken: nothing a capture didn't start carries a random name it made. How many carried it."""
+    _, own_runs = engine_ends()
+    found = carrying(f"GOLDEN_RUN={run}")
+    own_runs.end(found)
+    return len(found)
 
 
 def capture(args):
@@ -809,23 +1001,25 @@ def capture(args):
         sys.exit(f"golden: {out} is not empty")
     if started_here(scratch):
         sys.exit(f"golden: a capture is still running in {scratch}")
-    shutil.rmtree(scratch, ignore_errors=True)
-    os.makedirs(scratch, mode=0o700)
-    os.makedirs(os.path.join(out, "blobs"), exist_ok=True)
-    tree = os.path.join(scratch, "tree")
-    copy_tree(tree, args.at)
-    install_recorder(tree, scratch)
-    browser_shims(scratch)
-    fixed_bench(tree)
-    parts = args.part or ["suite", "pdf", "shots"]
-    about = {"at": args.at or "the working tree", "parts": parts, "no_shell": args.no_shell, "modules": args.modules}
-    about["scratch"] = scratch
-    about["days"] = base_env(out, scratch, tree, "", "")["GOLDEN_DAYS"]
-    about["shipped"] = tree_hash(tree)
-    with open(os.path.join(out, "about.json"), "w", encoding="utf-8") as f:
-        json.dump(about, f, indent=0, sort_keys=True)
-        f.write("\n")
+    held = Scratch(scratch)
+    held.take()
+    # every process the capture starts inherits its run's mark, and only they are ended at its end
+    os.environ["GOLDEN_RUN"] = held.run
     try:
+        os.makedirs(os.path.join(out, "blobs"), exist_ok=True)
+        tree = os.path.join(scratch, "tree")
+        copy_tree(tree, args.at)
+        install_recorder(tree, scratch)
+        browser_shims(scratch)
+        fixed_bench(tree)
+        parts = args.part or ["suite", "pdf", "shots"]
+        about = {"at": args.at or "the working tree", "parts": parts, "no_shell": args.no_shell}
+        about.update({"modules": args.modules, "scratch": scratch})
+        about["days"] = base_env(out, scratch, tree, "", "")["GOLDEN_DAYS"]
+        about["shipped"] = tree_hash(tree)
+        with open(os.path.join(out, "about.json"), "w", encoding="utf-8") as f:
+            json.dump(about, f, indent=0, sort_keys=True)
+            f.write("\n")
         if "suite" in parts:
             names = modules(tree, args.modules)
             capture_suite(out, scratch, tree, names, args.jobs, args.no_shell, args.timeout)
@@ -834,10 +1028,11 @@ def capture(args):
         if "shots" in parts:
             capture_shots(out, scratch, tree, args.jobs)
     finally:
-        left = stop_started(scratch)
+        left = stop_started(held.run)
         if left:
             print(f"golden: stopped {left} processes the capture left running", flush=True)
-        shutil.rmtree(scratch, ignore_errors=True)
+        del os.environ["GOLDEN_RUN"]
+        held.drop()
         subprocess.run([os.path.join(ROOT, "tools", "qs-cleanup.sh"), scratch], check=False, capture_output=True)
     return 0
 
@@ -1225,7 +1420,7 @@ def main(argv):
     cap.add_argument("--jobs", type=int, default=8)
     cap.add_argument("--part", action="append", choices=("suite", "pdf", "shots"))
     cap.add_argument("--no-shell", action="store_true", help="no Quickshell on PATH: every journey skips")
-    cap.add_argument("--scratch", default=SCRATCH)
+    cap.add_argument("--scratch", default=SCRATCH, help="a folder the capture makes, or an earlier capture made")
     cap.add_argument("--timeout", type=int, default=3000, help="seconds one module may run")
     cap.add_argument("modules", nargs="*")
     dif = sub.add_parser("diff")

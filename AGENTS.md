@@ -128,7 +128,8 @@ differs from the blueprint, they win.
 ├── tools/qs-left.sh       # the offscreen Quickshells a run left, by the mark it gave what it started; check.sh's last look (D469)
 ├── tools/lint-imports.sh  # qmllint's import folder
 ├── tools/golden.py        # the golden capture and its diff: every engine run the suite drives (its output, its record's files),
-│                          # both PDFs by word and by page, every view's shot, light and dark; a cut that moves any is wrong (D465)
+│                          # both PDFs by word and by page, every view's shot, light and dark; a cut that moves any is wrong (D465);
+│                          # it clears only a scratch folder it made, and ends only what its run started (D483)
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
 ├── tools/audit_fixture.py  # the maximal audit sample, sample_fixture.py --audit: every surface at its fullest (D194)
@@ -174,7 +175,7 @@ python3 -B tools/mutants.py [--since COMMIT] [NAME …]   # all, or only the mut
 for f in qml/*.qml qml/views/*.qml; do /usr/lib/qt6/bin/qmlformat "$f" | cmp -s - "$f" || echo "needs formatting: $f"; done
 omarchy plugin validate .
 python3 -B tools/parallel_tests.py [--jobs N] [--durations FILE] [--engine-python PY] [--shard K/N | --ci-budget] [--list]  # the suite as CI runs it: a process per module, N at a time (D446); the engine on PY, not /usr/bin/python3 (D450); one of CI's shards, or every shard projected onto GitHub (D456)
-python3 -B tools/golden.py capture OUT [--at COMMIT] [--part suite|pdf|shots]... [--no-shell] [MODULE ...]   # what a tree prints, writes and paints (D465)
+python3 -B tools/golden.py capture OUT [--at COMMIT] [--part suite|pdf|shots]... [--no-shell] [--scratch DIR] [MODULE ...]   # what a tree prints, writes and paints (D465); DIR new, or an earlier capture's (D483)
 python3 -B tools/golden.py diff BEFORE AFTER [--fields FILE]   # identical, or only fields a card lost: exit 0
 tools/release.sh --dry-run # lists exactly the runtime files
 tools/release.sh [--stage] PUBLIC                  # a release on PUBLIC, a clone of the public repo; local only (D445)

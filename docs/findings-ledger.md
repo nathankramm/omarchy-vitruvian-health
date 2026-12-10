@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **402** | **401** | **1** | **0** | **103** |
+| **405** | **404** | **1** | **0** | **103** |
 
 By round of first sighting:
 
@@ -43,6 +43,7 @@ By round of first sighting:
 | R58 own runs (the window's side of the confirm race) | 1 | 1 | 0 | 0 |
 | R59 (the owner, v0.1.7) | 1 | 1 | 0 | 0 |
 | R60 (the marketplace review of #17608) | 1 | 1 | 0 | 0 |
+| R61 (the review's second finding, and this round's audit of the tools) | 3 | 3 | 0 | 0 |
 
 ## How to read it
 
@@ -744,6 +745,25 @@ The marketplace's review of the plugin's listing (#17608), at public `66522ff`.
 | ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
 |---|---|---|---|---|---|---|---|
 | R60-1 | A print's cleanup ended any process naming its scratch folder | R60 (the marketplace review of #17608, at 66522ff) | — | medium | other | FIXED 21edd12, cba62da (test_print_ends_its_own.py, 9 of its tests failed on d772f8a; test_own_runs.py): `runs.in_folder` took any of the person's processes with the folder on its command line or as its TMPDIR, and `runs.end` ended each with SIGKILL, from `remove()` after every print and from the sweep on every engine run, so an editor or viewer open there could lose unsaved work. Each browser a print starts now runs in a session of its own and is noted in the folder by pid and start time; only a noted process that is still that process, its descendants and its session are ended, through a pidfd, asked first (SIGTERM, 1 s) and then ended outright (SIGKILL, 2 s); `runs.in_folder` is gone | D482 |
+
+## Round 61: v0.1.9 (2026-12-09)
+
+The marketplace review's second finding (#17608, at public `66522ff`, unchanged at `43f529d`), and this round's audit of
+every other deletion and kill in `tools/` and `tests/`.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R61-1 | golden.py capture deleted whatever --scratch named, unchecked | R61 (the marketplace review of #17608, at 66522ff) | — | medium | other | FIXED 4e4ba25, 7dbd521 (test_golden_scratch.py: all 18 of its tests fail on 9cea535, 4 of them as errors where a test calls what is new): `capture` ran `shutil.rmtree` on its `--scratch` folder before making anything and again at its end, so `--scratch ~` or a typo deleted a real folder. A capture now makes its folder, 0700, with a proof first (its device, inode, path and run), clears only a folder holding a proof that names it, through the handle the proof was read on, and refuses a link, a file, another user's folder and any folder with no proof, empty or not, naming the path and changing nothing; its end removes the folder only while it holds that run's proof, and a module's folder only while it is the one made for it. A development tool: the plugin never runs it | D483 |
+| R61-2 | golden.py's end SIGKILLed any process carrying the scratch folder's name | R61 (this round's audit of tools/, the prompt's item 2) | — | low | other | FIXED c19ebb0, e525666 (test_golden_scratch.py::StopTest, 4 failures and 1 error on 4e4ba25): `stop_started` ended every process whose environment held `GOLDEN_SCRATCH=<scratch>`, a fixed name, outright and by number. Each capture now marks what it starts with `GOLDEN_RUN`, a random name it makes, and its end goes through `own_runs` as a print's does: start read twice, pidfd, descendants and session, SIGTERM then SIGKILL a second later | D483, D482 |
+| R61-3 | plan_shapes.py deleted an existing OUT whole | R61 (this round's audit of tools/, the prompt's item 2) | — | medium | other | FIXED e92f131 (test_plan_shapes_tool.py, 2 failures on 9cea535): `rmtree(OUT)` whenever OUT existed, a path from the command line, in the public tree. Every caller names a new folder; it now stops, naming OUT, when anything is there | D483 |
+
+**Audited and left as they are, each judged in D483:** every other deletion in `tools/` acts on a folder the tool made
+(`mktemp -d`, `tempfile.mkdtemp`) or one it proves before removing it (`sample-mode.sh`'s `SAMPLE` marker; `release.sh`'s
+clone, exactly the last release's tree); every kill ends the tool's own unreaped child or its session. Judged, not
+provable: `qs-cleanup.sh` (an offscreen Quickshell naming the caller's own random folder; never the live shell),
+`qs-left.sh --stop` (offscreen, carrying `check.sh`'s mark), `lint-imports.sh` (its own `vitruvian-lint` cache folder by
+name), and, dev only, `plan_pack.py`'s six fixed synthetic names and `tools/plan-bench`'s folders under its own home. In
+`tests/`, every deletion acts in a folder the test made and every kill ends a process it started or noted.
 
 ## Unsure
 

@@ -4,7 +4,8 @@ owner's ("the 65 lb kettlebell"), every other row a gray line, and the paragraph
 short or a long word from the agent (long: about twice the text in Focus, Habits, Food, Progression and the agent's
 paragraph, round 36). Synthetic: no real record goes in. ZOOM saves the window's zoom in percent, as Ctrl + leaves it.
 MINUTES sets Your setup's session length and gives every lift and hold 4 sets and a longer rest, so a long day fills it
-(round 37: the owner asked for 7 days of 10 exercises at 90 minutes)."""
+(round 37: the owner asked for 7 days of 10 exercises at 90 minutes). OUT must not be there yet: the tool makes it, and
+never clears or replaces a folder it didn't make."""
 
 import glob
 import json
@@ -147,8 +148,9 @@ def main(argv):
     if len(argv) not in (5, 6, 7) or argv[4] not in ("short", "long"):
         sys.exit(__doc__)
     data, out, days, exercises, word = argv[0], argv[1], int(argv[2]), int(argv[3]), argv[4]
-    if os.path.exists(out):
-        shutil.rmtree(out)
+    # OUT is made new, never cleared: a folder named by mistake keeps everything in it (round 61, R61-3)
+    if os.path.lexists(out):
+        sys.exit(f"plan_shapes: {out} is already there and is left as it is; name a folder that isn't")
     shutil.copytree(data, out)
     minutes = int(argv[6]) if len(argv) == 7 else None
     setup = session_setup(out, days, minutes)

@@ -2,6 +2,11 @@
 
 What changes for you, newest first.
 
+## 0.1.9 (2026-12-10)
+
+- Two development tools, tools/golden.py and tools/plan_shapes.py, no longer delete a folder they didn't create, and
+  golden.py ends only the processes it started. Nothing changes for the plugin itself.
+
 ## 0.1.8 (2026-12-09)
 
 - Cleaning up after a print now ends only the processes Vitruvian started. Before, Save PDF and Save plan as PDF
