@@ -10,7 +10,6 @@ import unittest
 import helpers
 from test_coach import HOME_GYM, coach_home, exercise, one_day, profile_save, read, valid_plan
 from test_no_limit_claim import _check
-from vitruvian import read_yourself
 
 # the check's own 20 (repro/V/f1.py), then the reviewer's 43 (scratch/R/scripts/t6.py)
 CHECKS = [
@@ -72,7 +71,7 @@ class NoNoteConditionPassesSilentlyTest(unittest.TestCase):
                 if stops or code != 0:
                     continue
                 line = out.get("read_yourself", "")
-                self.assertTrue(line.startswith(read_yourself.LEAD), out)
+                self.assertTrue(line.startswith("You wrote: "), out)
                 for sentence in [s.strip() for s in note.split(".") if s.strip()]:
                     self.assertIn(sentence, line)
 

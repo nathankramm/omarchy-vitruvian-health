@@ -133,9 +133,10 @@ class NumbersTest(unittest.TestCase):
         self.assertEqual(b["hold"], brief.LEAN_BMI_LINE)
         self.assertIsNone(b["nutrition"]["intake_kcal_per_day"])
 
-    def test_m12_a_waist_priority_with_no_plan_keeps_the_5_percent_line(self):
+    def test_m12_a_waist_priority_with_no_plan_keeps_the_5_percent_line_at_a_fast_pace(self):
+        """Round 63: with fat to lose the line needs a pace past about 1% a week; no plan is needed to silence it."""
         e = scenarios.height_only() + [helpers.entry("weight", 110.0, d(100))]
-        e += scenarios.weights({0: 95.0, 1: 95.0, 2: 95.0})
+        e += scenarios.weights({28: 101.0, 0: 95.0, 1: 95.0, 2: 95.0})
         e += [helpers.entry("waist", 110.0, d(1))]
         self.assertEqual(card_for(e)["body"]["notes"], [notes.WEIGHT_NOTE])
 

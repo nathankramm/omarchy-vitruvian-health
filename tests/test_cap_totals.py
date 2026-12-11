@@ -37,7 +37,7 @@ def refused(out, code, words):
 
 
 def accepted(out, code):
-    named = f"{read_yourself.LEAD}{CAP}."
+    named = read_yourself.LEAD.format(CAP)
     return (code, out.get("checked"), out.get("read_yourself")) == (0, plan.CHECKED_LINE, named), out
 
 

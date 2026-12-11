@@ -9,7 +9,7 @@ from test_coach import check, coach_home, read, run_coach, save_profile, valid_p
 from test_plan_notes import card
 from vitruvian import plan, profile, read_yourself
 
-PARTIAL = (plan.CHECKED_LINE, "", f"{read_yourself.LEAD}Left shoulder and a stiff neck.")
+PARTIAL = (plan.CHECKED_LINE, "", read_yourself.LEAD.format("Left shoulder and a stiff neck"))
 # this plan's exercises load no limit: no workaround's words to name
 
 
@@ -67,8 +67,9 @@ class TheCheckedLineTest(unittest.TestCase):
         prof = {"limits": "Left shoulder and a stiff neck. Tired after long shifts at the warehouse on the weekends"}
         self.assertEqual(
             read_yourself.line(read_yourself.person_words(prof)),
-            f"{read_yourself.LEAD}Left shoulder and a stiff neck; Tired after long shifts at the warehouse on the "
-            "weekends.",
+            read_yourself.LEAD.format(
+                "Left shoulder and a stiff neck; Tired after long shifts at the warehouse on the weekends"
+            ),
         )
 
     def test_plan_check_and_the_tab_say_the_same(self):

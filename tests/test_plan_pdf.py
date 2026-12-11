@@ -21,7 +21,7 @@ from test_coach import read, ready_home, text_of
 from test_export import env
 from test_notes import bp
 from test_plan_notes import add
-from vitruvian import cli, pdf_type, plan_export, plan_recheck, read_yourself, verbs_export
+from vitruvian import cli, pdf_type, plan_export, plan_recheck, verbs_export
 
 
 # these tests print hand-made plans (80 days, a character no face has), saved as a past plan-check would: the card shows
@@ -746,16 +746,17 @@ class TypeSystemTest(unittest.TestCase):
         # the tab's own line, and the read-it-yourself line under it in the attention color, as the tab says it (D375)
         def own(home):
             tab = card_plan(home)
-            self.assertTrue(tab["read_yourself"].startswith(read_yourself.LEAD), tab)
+            self.assertTrue(tab["read_yourself"].startswith("You wrote: "), tab)
             line = f'<p class="checked">{html.escape(tab["checked"])}</p>\n'
             return line + f"<p>{html.escape(tab['read_yourself'])}</p>\n"
 
         block = self.page.split('<section class="block vitruvian">', 1)[1].split("</section>", 1)[0]
-        self.assertTrue(block.endswith(own(self.home)), block[-200:])
+        # the page joins a number to its unit ("6\u00a0months"), where the tab's line has a plain space
+        self.assertTrue(block.replace("\u00a0", " ").endswith(own(self.home)), block[-200:])
         self.assertEqual(self.page.count("Checked by Vitruvian"), 1)
         noted_home = with_a_note(sample_home())
         block = printed(noted_home).split('<section class="block vitruvian">', 1)[1].split("</section>", 1)[0]
-        self.assertTrue(block.endswith(own(noted_home)), block[-200:])
+        self.assertTrue(block.replace("\u00a0", " ").endswith(own(noted_home)), block[-200:])
         # the doctor lines first, then the Checked line
         self.assertLess(block.index("<p>"), block.index('<p class="checked">'))
         # a note that came after the plan: it was never held to it, so no check is claimed (round 33, H4)

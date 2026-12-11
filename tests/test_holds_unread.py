@@ -46,8 +46,9 @@ class TheReadingTest(unittest.TestCase):
 
     def test_the_line(self):
         self.assertEqual(
-            read_yourself.line([read_yourself.KIDNEY.format("about 75 g a day")]),
-            f"{read_yourself.LEAD}your kidney protein cap (about 75 g a day).",
+            read_yourself.line([], [read_yourself.KIDNEY.format("about 75 g a day")]),
+            "Because of your kidney result, this plan keeps protein to your cap, about 75 g a day. "
+            "Check that nothing in it asks you to eat more protein than that.",
         )
 
 
@@ -68,7 +69,9 @@ class ThroughTheVerbTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertTrue(any(r.startswith("Food: under the kidney protein cap") for r in out["reasons"]), out)
         cap = read_yourself.KIDNEY.format(b["nutrition"]["protein_g_per_day"]["text"])
-        self.assertEqual(reading(home, base), f"{read_yourself.LEAD}Left shoulder hurts pressing overhead; {cap}.")
+        self.assertEqual(
+            reading(home, base), read_yourself.LEAD.format("Left shoulder hurts pressing overhead") + " " + cap
+        )
 
     def test_at_16(self):
         home = teen(2009)

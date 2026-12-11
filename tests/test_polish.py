@@ -104,8 +104,9 @@ class ReviewTest(unittest.TestCase):
 
     def test_confirm_all_from_two_rows(self):
         home, rid = self.held_home()
-        # D187: a held row is left, so it says how many of how many
-        self.assertEqual(self.review(home)["all_label"], "Confirm 2 of 3")
+        # each of the two rows that can be saved carries a warning of its own (a large change), so each is confirmed
+        # alone and Confirm all is not offered (round 63; D187 said "Confirm 2 of 3")
+        self.assertEqual(self.review(home)["all_label"], "")
         out, code = helpers.run(home, "approve", rid, "1", "--via", "window")
         self.assertEqual(
             (code, out["approved"], out["open"], out["text"]), (0, 1, True, "Saved 1 value to your record.")
@@ -122,7 +123,7 @@ class ReviewTest(unittest.TestCase):
         helpers.write_index(home, scenarios.height_only())
         home, rid = start_add(home)
         write_proposal(home, rid, [row(1, "ldl_c", "LDL", "104", "mg/dL"), row(2, "hdl_c", "HDL", "52", "mg/dL")])
-        self.assertEqual(self.review(home)["all_label"], "Confirm all")
+        self.assertEqual(self.review(home)["all_label"], "Confirm all 2")
         out, code = helpers.run(home, "approve", rid, "1", "2", "--via", "window")
         self.assertEqual((code, out["open"], out["text"]), (0, False, "Saved 2 values to your record."))
         self.assertIsNone(self.review(home))
@@ -144,7 +145,7 @@ class ReviewTest(unittest.TestCase):
             self.assertNotIn(gone, qml)
         self.assertIn('text: "Confirm"', qml)
         self.assertIn("onClicked: root.save([line.modelData])", qml)
-        self.assertIn("root.save(root.review.rows.filter(r => r.savable))", qml)
+        self.assertIn('root.save(root.review.rows.filter(r => r.clean), ["--all"])', qml)
         self.assertIn('text: "Discard"', qml)
 
 

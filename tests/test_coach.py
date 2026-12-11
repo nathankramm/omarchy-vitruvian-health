@@ -566,13 +566,18 @@ class MakeAPlanTest(unittest.TestCase):
         out, code = helpers.run(home, "coach")
         self.assertEqual((code, out["error"]), (1, "A plan needs a weigh-in and a waist measurement first."))
 
-    def test_waits_for_a_pending_review(self):
+    def test_values_waiting_in_review_never_hold_it(self):
+        """Round 63 (amends D178's family of gates): the plan runs on the record as it is, and the line under Make a
+        plan names what Review still holds."""
         import test_add
 
         home, rid = test_add.start_add(coach_home())
         test_add.write_proposal(home, rid, test_add.LIPIDS)
+        out, code = test_add.check(home)
+        self.assertEqual(code, 0, out)
+        save_profile(home)
         out, code = helpers.run(home, "coach")
-        self.assertEqual((code, out["error"]), (1, "Check the values waiting in Review first."))
+        self.assertEqual(code, 0, out)
 
 
 class IndexOnlyTest(unittest.TestCase):
@@ -2010,7 +2015,10 @@ class NoNoteTest(unittest.TestCase):
         self.assertNotIn("note", card["plan"])
         self.assertNotIn("noteField", text_of("qml", "views", "Plan.qml"))
         self.assertNotIn("planNote", text_of("qml", "Panel.qml"))
-        self.assertIn('engine.run(["coach"], function (result, code) {', text_of("qml", "Panel.qml"))
+        self.assertIn(
+            'engine.run(rewrite === true ? ["coach", "--rewrite"] : ["coach"], function (result, code) {',
+            text_of("qml", "Panel.qml"),
+        )
 
     def test_the_skill_says_reply_in_the_terminal(self):
         skill = text_of("agents", "skills", "vitruvian-coach", "SKILL.md")

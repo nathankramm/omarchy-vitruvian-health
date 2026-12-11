@@ -7,7 +7,7 @@ import "../zoom.js" as Zoom
 
 // The review card (§6.10): the rows of the agent's proposal still waiting (D168), as written and
 // converted, with the engine's status. Confirm saves a row in one click, and Fix corrects it and saves
-// it, or Cancel (or Esc) closes it; Confirm all saves every one that can be (D173). Discard keeps
+// it, or Cancel (or Esc) closes it; Confirm all saves every one with no warning (D173). Discard keeps
 // nothing more, and asks first in place, as Remove does (D187).
 VScroll {
     id: root
@@ -124,6 +124,15 @@ VScroll {
             visible: root.review !== null
             width: root.measure
             text: root.review ? "Review: " + root.review.document : ""
+        }
+
+        // a photo, a scan or the local model's read: nothing was saved on its own, and this says why (round 63)
+        VText {
+            objectName: "review-risky"
+            visible: root.review !== null && root.review.risky !== ""
+            width: root.measure
+            text: root.review ? root.review.risky : ""
+            color: root.host ? root.host.attention : Commons.Color.urgent
         }
 
         VText {
@@ -343,7 +352,8 @@ VScroll {
                 visible: root.review !== null && root.review.all_label !== ""
                 text: root.review ? root.review.all_label : ""
                 primary: true
-                onClicked: root.save(root.review.rows.filter(r => r.savable))
+                // only the rows with no warning of their own: each with one is confirmed, or fixed, alone (round 63)
+                onClicked: root.save(root.review.rows.filter(r => r.clean), ["--all"])
             }
             VButton {
                 objectName: "discard"

@@ -118,7 +118,7 @@ class BehaviorTest(unittest.TestCase):
         for field in ("text", "link", "passed"):
             self.assertIn(f"failedBlock.failed.{field}", block)
         self.assertIn("root.host.attention", block)
-        self.assertIn("onClicked: root.host.coach()", block)
+        self.assertIn('onClicked: root.host.coach(false, "", true)', block)
 
     def test_plan_text_hides_when_empty(self):
         """E16: plan.text can be "" while coach.reason says what a plan needs; only one shows."""

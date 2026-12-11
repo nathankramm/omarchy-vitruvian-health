@@ -65,7 +65,7 @@ class HeldTest(unittest.TestCase):
         self.assertEqual(len(review["rows"]), 3)
         self.assertEqual({r["status_text"] for r in review["rows"]}, {hrv.HELD})
         self.assertTrue(all(r["savable"] and not r["fixable"] for r in review["rows"]), review["rows"])
-        self.assertEqual(review["all_label"], "Confirm all")
+        self.assertEqual(review["all_label"], "Confirm all 3")
         self.assertIn("WHOOP", review["rows"][0]["name"])
 
     def test_the_average_is_the_watchs(self):
@@ -136,7 +136,7 @@ class TheWindowTest(unittest.TestCase):
         home, _ = the_reviews_case()
         steps = """
         1500,
-        function () { rig.say("texts", rig.texts()); rig.click("Confirm all", true); },
+        function () { rig.say("texts", rig.texts()); rig.click("Confirm all 3", true); },
         2000,
         """
         m = test_seamless.journey(home, "review", steps)

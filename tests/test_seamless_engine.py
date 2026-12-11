@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 import helpers
@@ -42,7 +43,7 @@ class ReviewWordsTest(unittest.TestCase):
             out, code = helpers.run(home, "fix-row", self.review["id"], row, value, unit, today=TODAY)
             self.assertEqual(code, 0, out)
         card, _ = helpers.run(home, "card", today=TODAY)
-        self.assertEqual(card["review"].get("all_label"), "Confirm all")
+        self.assertEqual(card["review"].get("all_label"), "Confirm all 5")
 
     def test_discard_asks_with_the_count_it_drops(self):
         self.assertEqual(self.review.get("discard_ask"), "Discard 5 values?")
@@ -74,10 +75,16 @@ class GatesSayWhatTheyWaitForTest(unittest.TestCase):
         self.assertEqual((coach["link"], coach["action"]), ("Start check-in \u203a", "checkin"))
 
     def test_values_in_review_lead_to_review(self):
-        card, _ = helpers.run(sample("--review"), "card", today=TODAY)
-        coach = card["plan"]["coach"]
-        self.assertEqual(coach["reason"], "Check the values waiting in Review first.")
-        self.assertEqual((coach["link"], coach["action"]), ("Review \u203a", "review"))
+        """They never hold Make a plan back: the line under it says they aren't in the plan (round 63)."""
+        home = sample("--review")
+        # the document's read ended: its agent wrote the proposal more than 10 minutes ago
+        then = time.time() - 11 * 60
+        os.utime(os.path.join(home, "request.json"), (then, then))
+        coach = helpers.run(home, "card", today=TODAY)[0]["plan"]["coach"]
+        self.assertEqual((coach["enabled"], coach["reason"]), (True, ""))
+        nudge = coach["nudges"][-1]
+        self.assertRegex(nudge["text"], r"^\d+ values waiting in Review aren't in this plan$")
+        self.assertEqual((nudge["link"], nudge["action"]), ("Review \u203a", "review"))
 
 
 class SavedNamesItsFolderTest(unittest.TestCase):

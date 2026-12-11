@@ -9,7 +9,7 @@ import os
 import unittest
 
 import helpers
-from test_any_zip import PDF, make, request
+from test_any_zip import make, request
 from test_lab_range_data import person, propose
 from vitruvian import proposal
 
@@ -43,7 +43,7 @@ class LabelKeptTest(unittest.TestCase):
 class ZipArchiveTest(unittest.TestCase):
     def test_a_zips_note_and_labels_go_a_day_after_its_remove(self):
         home = person()
-        out, code = helpers.run(home, "add", make("labs.zip", {"report.pdf": PDF}))
+        out, code = helpers.run(home, "add", make("labs.zip", {"report.pdf": helpers.TEXT_PDF}))
         self.assertEqual(code, 0, out)
         req = request(home)
         pid = req["request_id"]

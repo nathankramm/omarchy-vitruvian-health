@@ -55,7 +55,7 @@ ON_THE_LINE = """
         function () {
             var mine = function (l) { return l.modelData.proposal === "THE_PID"; };
             var line = rig.allNamed("records-line").filter(mine)[0];
-            rig.clickItem(line.children[3]);
+            rig.clickItem(line.children.filter(function (c) { return c.objectName === "records-remove"; })[0]);
         }, 800,
         function () {
             rig.say("banner_asks", rig.byText(panel.card.intake.ask) !== null && rig.byName("banner-yes") !== null);

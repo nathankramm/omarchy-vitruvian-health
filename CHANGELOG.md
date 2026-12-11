@@ -2,6 +2,35 @@
 
 What changes for you, newest first.
 
+## 0.1.10 (2026-12-11)
+
+- Make a plan no longer waits for a check-in when your waist or weight is old, or for the values waiting in Review.
+  The plan uses your latest numbers, and the line under Make a plan says how old they are ("Your waist is from Nov 12.
+  A check-in would sharpen this plan · Start check-in ›") and what Review still holds ("6 values waiting in Review
+  aren't in this plan · Review ›"). It still waits until you have recorded a waist and a weight once.
+- When Make a plan answers "Nothing has changed since your plan was written.", Rewrite plan › now follows it, on the
+  same line or the next, and writes a new plan anyway. Before, nothing there would write one.
+- The weight loss line ("Your weight is down more than 5% in 6 months.") shows only when the loss may be a problem:
+  when you have no fat left to lose by your waist or body fat, or when you lost more than about 1% of your weight a
+  week over the last 4 weeks. A steady cut with fat to lose no longer shows it or holds the plan's effort.
+- Values read from a photo, from a scanned PDF with no text in it, or by the local model are no longer saved on their
+  own. Review says why at the top ("Read from a photo: check each value against your paper, then confirm."), and
+  nothing saves until you confirm. A text PDF read by your default agent saves its values as before.
+- Confirm all in Review confirms only the values with no warning of their own, and says how many ("Confirm 4 of 6").
+  Each value with a warning is confirmed on its own.
+- A value written with a leading zero, like "04", waits for you in Review. A value whose label names someone else, as
+  family history does ("Father's LDL"), waits too, and a patient's name and birth date are no longer kept with a
+  document's values.
+- Records shows the document waiting in Review on its own line, with how many values are left to confirm and a Review
+  button beside Remove. Once you confirm them all, it reads like any other document.
+- The check-in says "Measure your right side, with the same tape each time." where the tape measurements start.
+- The line that tells you what to read your plan against is now plain sentences. Each says what the plan holds back
+  and why, then what to check, for example "Because your weight is down more than 5% in 6 months, this plan keeps its
+  effort where it is. Check that nothing in it asks you to train harder."
+- A WHOOP export or other data file in Records is named "WHOOP export" or "Data file", never "Visit note".
+- The README says your plan is written by your own agent at its own settings, and that a higher reasoning setting
+  may give a more careful plan and takes longer.
+
 ## 0.1.9 (2026-12-10)
 
 - Two development tools, tools/golden.py and tools/plan_shapes.py, no longer delete a folder they didn't create, and

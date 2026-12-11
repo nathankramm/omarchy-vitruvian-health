@@ -145,7 +145,7 @@ class UncheckedTest(unittest.TestCase):
         block = coach_of(self.home_with_plan(5 * 60))
         self.assertEqual(block["reason"], views_plan.UNCHECKED)
         self.assertEqual(block["reason"], "Your agent wrote a plan but didn't run Vitruvian's check.")
-        self.assertEqual((block["link"], block["action"], block["enabled"]), ("Rewrite plan ›", "coach", True))
+        self.assertEqual((block["link"], block["action"], block["enabled"]), ("Rewrite plan ›", "rewrite", True))
 
     def test_a_plan_just_written_gets_time_for_its_check(self):
         block = coach_of(self.home_with_plan(5))

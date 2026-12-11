@@ -70,7 +70,7 @@ class EffortNotesTest(unittest.TestCase):
     def test_the_line_names_the_blood_pressure_average(self):
         out, code = _check(self.home, copy.deepcopy(self.base))
         self.assertEqual(code, 0, out)
-        self.assertTrue(out["read_yourself"].startswith(read_yourself.LEAD), out)
+        self.assertTrue(out["read_yourself"].startswith("Because your blood pressure averages 130/80 or more"), out)
         self.assertIn(read_yourself.NOTE_HOLDS["blood_pressure"], out["read_yourself"])
         card, _ = helpers.run(self.home, "card")
         self.assertEqual(card["plan"]["read_yourself"], out["read_yourself"])

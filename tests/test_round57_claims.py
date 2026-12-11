@@ -58,7 +58,9 @@ class OtherScriptTest(unittest.TestCase):
         out, code = _check(home, _put(_base(b), "habit", IN_RUSSIAN))
         self.assertEqual(code, 0, out)
         self.assertTrue(
-            out.get("read_yourself", "").endswith("Vitruvian reads English only, so it read nothing in Habits.")
+            out.get("read_yourself", "").endswith(
+                "Because Vitruvian reads only English, it read nothing in Habits. Check that part yourself."
+            )
         )
 
 

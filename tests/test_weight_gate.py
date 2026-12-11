@@ -10,7 +10,7 @@ from test_coach import save_profile
 
 
 class WeightGateTest(unittest.TestCase):
-    def test_a_years_old_weight_asks_for_a_check_in(self):
+    def test_a_years_old_weight_is_named_and_never_blocks(self):
         home = helpers.new_home()
         entries = [
             helpers.entry("height", scenarios.H74, scenarios.d(1200), "onboarding"),
@@ -19,10 +19,12 @@ class WeightGateTest(unittest.TestCase):
         ]
         helpers.write_index(home, entries)
         save_profile(home)
+        # the weigh-in is what is old, and is named (round 38, A-3), under Make a plan (round 63, amends D178)
+        coach = helpers.run(home, "card")[0]["plan"]["coach"]
+        self.assertTrue(coach["nudges"], coach)
+        self.assertTrue(coach["nudges"][0]["text"].startswith("Your weight is from "), coach)
         out, code = helpers.run(home, "coach", check=False)
-        self.assertNotEqual(code, 0, out)
-        # the weigh-in is what is old, and is named (round 38, A-3)
-        self.assertIn("Weigh in today", out.get("error", ""), out)
+        self.assertEqual(code, 0, out)
 
     def test_a_current_weight_goes_on(self):
         home = helpers.new_home()

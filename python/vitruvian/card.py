@@ -24,7 +24,7 @@ from .clock import day_of
 from .plan_text import numbers as numbers_in
 from .record import Record
 
-SCHEMA = 100
+SCHEMA = 105
 NEEDS_DATA = "Needs a weigh-in and a waist measurement"
 # the estimate's one line, in Definitions, the export and the README (D174)
 ESTIMATE_NOTE = "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise."
@@ -368,6 +368,8 @@ def _site(v, mid, included):
         "label": m["label"],
         "unit": _entry_unit(mid, v.sys),
         "instruction": m["checkin"]["instruction"],
+        # the line where the tape sites start (round 63); "" on every other site
+        "lead": "",
         "readings": m["checkin"]["readings"],
         "cadence": m["checkin"]["cadence"],
         "included": included,
@@ -393,8 +395,18 @@ def box_labels(mid):
     return ["Reading 1", "Reading 2 (optional)"]
 
 
+# where the tape sites start: one side, the same tape (round 63: the check-in never said which side to measure)
+SIDE = "Measure your right side, with the same tape each time."
+
+
+def _side_first(sites):
+    """The SIDE line on the first tape site the check-in asks for (the waist, always asked)."""
+    first = next((s for s in sites if s["id"] in dictionary.TAPE_SITES and s["included"]), None)
+    return [{**s, "lead": SIDE if s is first else ""} for s in sites]
+
+
 def checkin_view(v):
-    sites = [_site(v, s["id"], s["included"]) for s in checkin.site_plan(v.record)]
+    sites = _side_first([_site(v, s["id"], s["included"]) for s in checkin.site_plan(v.record)])
     return {
         "fitness_due": checkin.fitness_due(v.record, v.today)["due"],
         "height": _site(v, "height", v.record.current("height") is None),

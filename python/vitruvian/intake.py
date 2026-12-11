@@ -32,6 +32,11 @@ def still_open(rows, saved):
     return [r for r in unsaved(rows, saved) if r["status"] != "duplicate"]
 
 
+def risky(request):
+    """A photo, a scan or the local model's read: every value waits for the person (round 63, round 62's misreads)."""
+    return isinstance(request, dict) and bool(request.get("risky"))
+
+
 def autosave(store, checked, request, now):
     """Saves every ok row not saved yet (approved_via "auto"); returns (saved now, still waiting).
     With nothing left to wait for, the proposal is archived as approved. The record is read and the rows saved under
@@ -40,7 +45,11 @@ def autosave(store, checked, request, now):
     with store.locked():
         entries, _ = store.read_index()
         already = saved_rows(entries, pid)
-        ready = [r["row"] for r in checked.rows if r["status"] == "ok" and r["row"] not in already]
+        ready = (
+            []
+            if risky(request)
+            else [r["row"] for r in checked.rows if r["status"] == "ok" and r["row"] not in already]
+        )
         new, _ = proposal.entries(checked.rows, ready, request, now, "auto")
         store.append_index(new, held=True)
         # a row already in the record waits for nothing, so a duplicates-only review closes itself (M-92)
@@ -90,9 +99,9 @@ def _document(obj):
 
 
 def _kept_text(x):
-    """Every string in it scrubbed, however deep."""
+    """Every string in it scrubbed, however deep: a patient's name and birth date too (round 62, R62-7)."""
     if isinstance(x, str):
-        return profile.scrub(x)
+        return identity.person_out(profile.scrub(x))
     if isinstance(x, dict):
         return {k: _kept_text(v) for k, v in x.items()}
     if isinstance(x, list):
@@ -208,7 +217,7 @@ NOTE_WITHHELD = "Vitruvian doesn't show this note: it holds a link or a command.
 
 def shown_note(notes):
     """The agent's note as the window shows it: no ID, phone or address forms, and cut at a word to NOTE_CHARS."""
-    text = profile.scrub(str(notes or ""))
+    text = identity.person_out(profile.scrub(str(notes or "")))
     if proposal.LINK_OR_COMMAND.search(text):
         return NOTE_WITHHELD
     if len(text) <= NOTE_CHARS:

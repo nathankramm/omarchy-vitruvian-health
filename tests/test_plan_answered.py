@@ -32,7 +32,15 @@ class SecondRunTest(unittest.TestCase):
         out, code = helpers.run(home, "coach")
         self.assertEqual(code, 0, out)
         self.assertEqual(
-            out, {"ok": True, "kind": "coach", "launched": False, "current": True, "text": verbs_coach.PLAN_CURRENT}
+            out,
+            {
+                "ok": True,
+                "kind": "coach",
+                "launched": False,
+                "current": True,
+                "text": verbs_coach.PLAN_CURRENT,
+                "link": "Rewrite plan \u203a",
+            },
         )
         self.assertEqual(verbs_coach.PLAN_CURRENT, "Nothing has changed since your plan was written.")
         # no new request, so nothing waits and the plan's files stay

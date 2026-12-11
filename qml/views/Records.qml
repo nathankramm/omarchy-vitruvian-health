@@ -325,21 +325,6 @@ VScroll {
             }
         }
 
-        Row {
-            visible: root.records !== null && root.records.pending
-            spacing: Zoom.px(parent, Style.spacing.lg)
-            VText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "A document has values to check in Review."
-                color: root.card ? root.card.theme.attention : Commons.Color.foreground
-            }
-            VButton {
-                text: "Review"
-                primary: true
-                onClicked: root.host.go("review")
-            }
-        }
-
         // an empty record says so once, in the text color, as every empty view does (round 18); not while
         // the first import runs, whose line says so above
         VText {
@@ -409,6 +394,16 @@ VScroll {
                                 dim: true
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideMiddle
+                            }
+                            // the document waiting in Review: its own way there, beside its Remove (round 63)
+                            VButton {
+                                objectName: "records-review"
+                                anchors.verticalCenter: parent.verticalCenter
+                                compact: true
+                                primary: true
+                                visible: entry.modelData.review === true && root.asking !== entry.modelData.proposal
+                                text: "Review"
+                                onClicked: root.host.go("review")
                             }
                             // an action looks like one at rest: the outlined button, at the row's height (D187)
                             VButton {

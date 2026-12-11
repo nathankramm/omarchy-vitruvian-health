@@ -32,20 +32,19 @@ LABEL = "Make a plan"
 PDF_LINK = "Save plan as PDF"
 # the one reason with a way forward on the tab: "Check-in today · Start check-in ›" (D179)
 CHECK_IN_LINK = "Start check-in \u203a"
+REVIEW_LINK = "Review \u203a"
 # every gate says what Make a plan waits for, with its way forward (D187): reason, link, action
 GATES = {
-    verbs_coach.CHECK_IN_FIRST: ("Make a plan waits for a current waist: check-in today", CHECK_IN_LINK, "checkin"),
-    # the check-in asks the weight first
-    verbs_coach.WEIGH_IN_FIRST: ("Make a plan waits for a current weight: weigh in today", CHECK_IN_LINK, "checkin"),
     verbs_coach.NEEDS_WAIST: ("Make a plan waits for a weigh-in and a waist measurement.", CHECK_IN_LINK, "checkin"),
-    verbs_coach.REVIEW_FIRST: (verbs_coach.REVIEW_FIRST, "Review \u203a", "review"),
 }
+# under Make a plan, never in its way (round 63, amends D178): how old the plan's numbers are, and what it leaves out
+OLD_MEASURE = "Your {} is from {}. A check-in would sharpen this plan"
 
 
 # a way on from a plan that stopped arriving (U9); `action` says what the link does. It says what it stops,
 # and it acts in place, so it has no "›" (D187)
 START_OVER_LINK = "Stop waiting for this plan"
-REWRITE_LINK = "Rewrite plan \u203a"
+REWRITE_LINK = verbs_coach.REWRITE
 UNCHECKED = "Your agent wrote a plan but didn't run Vitruvian's check."
 
 
@@ -92,10 +91,30 @@ def stuck_text(v, minutes):
     return f"{agent_name(v)} started your plan {ago} ago in a terminal window, and nothing has come back."
 
 
+def waiting_text(n):
+    """ "6 values waiting in Review aren't in this plan": what Review holds is not in the record a plan reads."""
+    if n == 1:
+        return "1 value waiting in Review isn't in this plan"
+    return f"{n} values waiting in Review aren't in this plan"
+
+
+def nudges(v):
+    """The lines under an enabled Make a plan: an old waist or weight, then values waiting in Review (round 63)."""
+    out = []
+    old = verbs_coach.old_measure(v)
+    if old:
+        out.append({"text": OLD_MEASURE.format(old[0], v.date(old[1])), "link": CHECK_IN_LINK, "action": "checkin"})
+    waiting = views_add.review(v)
+    if waiting and waiting["rows"]:
+        out.append({"text": waiting_text(len(waiting["rows"])), "link": REVIEW_LINK, "action": "review"})
+    return out
+
+
 def coach_block(v):
     """Make a plan: the same name everywhere it shows (the Plan tab, the right-click menu)."""
     why = verbs_coach.blocked(v, v.store)
     block = {"label": LABEL, "enabled": why is None, "reason": why or "", "link": "", "action": "", "ready": ""}
+    block["nudges"] = nudges(v) if why is None else []
     if jobs.came_back(v.store):
         block["ready"] = ready_text(v)
     if why in GATES:
@@ -112,7 +131,7 @@ def coach_block(v):
     if why == verbs_coach.PLAN_RUNNING:
         return {**block, "reason": running_text(v)}
     if why is None and jobs.unchecked(v.store):
-        return {**block, "reason": UNCHECKED, "link": REWRITE_LINK, "action": "coach"}
+        return {**block, "reason": UNCHECKED, "link": REWRITE_LINK, "action": "rewrite"}
     return block
 
 

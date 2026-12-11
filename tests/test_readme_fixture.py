@@ -51,7 +51,9 @@ class ReadmeFixtureTest(unittest.TestCase):
         self.assertIsNone(plan["failed"])
         self.assertIsNone(plan["setup_changed"])
         self.assertEqual((plan["stop"], plan["not_checked"], plan["health_notes"]), ("", "", []))
-        self.assertTrue(plan["read_yourself"].endswith("yourself: " + LIMIT), plan["read_yourself"])
+        # the person's words lead, and with no hold they are the whole line (round 63)
+        self.assertTrue(plan["read_yourself"].startswith("You wrote: " + LIMIT + " Vitruvian refused"), plan)
+        self.assertTrue(plan["read_yourself"].endswith("check that nothing in this one does."), plan)
 
     def test_limits_are_read_whole(self):
         """Limits read whole, as profile.limits_lines reads them: nothing "can't read" on any tab."""

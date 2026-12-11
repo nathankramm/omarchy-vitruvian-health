@@ -19,17 +19,13 @@ def view(ctx):
 NO_SETUP = "Save Your setup on the Plan tab first."
 NO_BIRTH_YEAR = "Add your birth year in Your details first."
 NEEDS_WAIST = "A plan needs a weigh-in and a waist measurement first."
-# the window's own words for a check-in that is due (D178)
-CHECK_IN_FIRST = "Check-in today"
-# the weigh-in is what is old, not the waist: "a current waist" told a person who measured it today to measure it again
-# (round 38, A-3)
-WEIGH_IN_FIRST = "Weigh in today"
-REVIEW_FIRST = "Check the values waiting in Review first."
 PLAN_RUNNING = "A plan is being made in your agent's terminal."
 # two jobs never overlap: a lab half read must not miss the plan (M-101)
 DOCUMENT_FIRST = "Wait for your agent to finish the document first."
 # Make a plan on a brief its plan already answers: no second run (round 23)
 PLAN_CURRENT = "Nothing has changed since your plan was written."
+# beside it, and on every line that offers a new plan: it rewrites whatever the brief says (round 63)
+REWRITE = "Rewrite plan \u203a"
 
 
 def _stopped(v):
@@ -39,32 +35,36 @@ def _stopped(v):
 
 
 def waist_gate(v):
-    """A plan rests on the waist: what it needs first, or None. Waist first needs a waist (Q11), and
-    a current one: past twice its interval it asks for a check-in (D178), whatever site was measured since, so a waist
-    skipped at a recent check-in drives no plan for months (round 37, R27-#25's gate part). Nothing else is gated by
-    age, and a stop flag never is (D122)."""
+    """A plan rests on the waist and the weight: NEEDS_WAIST until each was recorded once (Q11), or None. How old they
+    are never holds a plan back: it runs on the latest, and the line under Make a plan says how old (round 63, amends
+    D178)."""
     waist = next((r for r in v.body["tape"] if r["id"] == "waist"), None)
-    if v.body["height_cm"] is None or v.body["gaps"] is None or waist is None:
+    if v.body["height_cm"] is None or v.body["gaps"] is None or waist is None or v.body.get("weight") is None:
         return NEEDS_WAIST
-    old = retest.is_old(waist["date"], v.today, retest.TAPE_DAYS)
-    if old and not _stopped(v):
-        return CHECK_IN_FIRST
-    # and a current weight, held to the waist's own limit: a years-old weigh-in beside today's waist set the body
-    # fat, the lean mass and whether to cut (round 35, M14)
-    weight = v.body.get("weight") or {}
-    if weight.get("date") and retest.is_old(weight["date"], v.today, retest.TAPE_DAYS) and not _stopped(v):
-        return WEIGH_IN_FIRST
+    return None
+
+
+def old_measure(v):
+    """(the measure a check-in would bring up to date, its day) when the waist or the weight is past the tape's limit
+    (D178's 28 days), the waist first; else None. Under a stop the plan is only the doctor line: nothing to sharpen."""
+    if waist_gate(v) or _stopped(v):
+        return None
+    waist = next(r for r in v.body["tape"] if r["id"] == "waist")
+    if retest.is_old(waist["date"], v.today, retest.TAPE_DAYS):
+        return "waist", waist["date"]
+    weight = v.body["weight"]
+    if weight.get("date") and retest.is_old(weight["date"], v.today, retest.TAPE_DAYS):
+        return "weight", weight["date"]
     return None
 
 
 def blocked(v, store):
-    """Why Make a plan cannot start now, or None. A missing setup is not a block: the button opens
-    Your setup first (D124)."""
+    """Why Make a plan cannot start now, or None: no waist or weight yet, or a job running. Old numbers and values
+    waiting in Review never block it (round 63): the line under it says so. A missing setup is not a block: the button
+    opens Your setup first (D124)."""
     gate = waist_gate(v)
     if gate:
         return gate
-    if store.has("proposal.json"):
-        return REVIEW_FIRST
     if jobs.adding(store):
         return DOCUMENT_FIRST
     # a plan that was written and never checked ends the wait: Rewrite plan is the way on
@@ -207,8 +207,9 @@ def _gate(ctx):
 
 
 def verb_coach(ctx, args):
-    if args:
-        return cli.refuse("usage: coach")
+    """Make a plan; `--rewrite` (Rewrite plan) writes one even when the plan on file answers this very brief."""
+    if args not in ([], ["--rewrite"]):
+        return cli.refuse("usage: coach [--rewrite]")
     v = view(ctx)
     why = blocked(v, ctx.store)
     if why:
@@ -224,8 +225,9 @@ def verb_coach(ctx, args):
     missing = launch.no_agent(ctx.env)
     if missing:
         return missing, cli.EXIT_REFUSED
-    if brief.answered(v) and not _fails_now(v):
-        return {"ok": True, "kind": "coach", "launched": False, "current": True, "text": PLAN_CURRENT}, cli.EXIT_OK
+    if not args and brief.answered(v) and not _fails_now(v):
+        current = {"launched": False, "current": True, "text": PLAN_CURRENT, "link": REWRITE}
+        return {"ok": True, "kind": "coach", **current}, cli.EXIT_OK
     b = brief.write(v)
     # the last job's own folder goes, as an Add's does; this one starts in a new empty one (round 38, M20)
     _tidy_workspace(ctx.store, ctx.store.read_json("request.json"))

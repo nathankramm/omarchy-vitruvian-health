@@ -1,7 +1,7 @@
 """Records as a changelog (D167): what was added, grouped and dated, and Remove by document
 (D173: Undo on a line is Remove, and Restore brings a removed document back)."""
 
-from . import dictionary, import_runs, units
+from . import dictionary, import_runs, units, unzip, whoop
 from .clock import day_of, iso, time_order
 from .record import gone, voided
 from .store import new_id
@@ -68,9 +68,34 @@ def kind_of(entries):
     return "other"
 
 
+# a product's export added as a document, named by the product: WHOOP's by its own file name, a zip named for it, or a
+# data file carrying its own column names (round 63)
+WHOOP_COLUMNS = {c.lower() for c in (whoop.RHR, whoop.HRV, whoop.ASLEEP)}
+
+
+def _names(entries):
+    return {str((e.get("doc") or {}).get("name") or "") for e in entries}
+
+
+def data_file(entries):
+    """A CSV, TSV, JSON or XML file, or a zip that held only such files (its values keep `data`)."""
+    return any((e.get("doc") or {}).get("data") is True for e in entries) or any(
+        name.lower().endswith(unzip.DATA) for name in _names(entries)
+    )
+
+
+def whoop_export(entries):
+    names = _names(entries)
+    if any(name in whoop.OWN_BY_NAME or "whoop" in name.lower() for name in names):
+        return True
+    labels = {str((e.get("orig") or {}).get("label") or "").strip().lower() for e in entries}
+    return data_file(entries) and bool(labels & WHOOP_COLUMNS)
+
+
 def other_kind(entries):
-    """ "DEXA scan" when the document says so, "Body scan" for another body-composition report,
-    else "Visit note": the readings a visit takes (D173)."""
+    """ "DEXA scan" when the document says so, "Body scan" for another body-composition report, a product's export by
+    its name ("WHOOP export"), "Data file" for any other data file (round 63: a wearable's CSV read "Visit note"), else
+    "Visit note": the readings a visit takes (D173)."""
     words = " ".join(
         f"{(e.get('doc') or {}).get('name') or ''} {(e.get('orig') or {}).get('label') or ''}" for e in entries
     ).lower()
@@ -78,6 +103,10 @@ def other_kind(entries):
         return "DEXA scan"
     if any(e["metric"] in SCAN_METRICS for e in entries):
         return "Body scan"
+    if whoop_export(entries):
+        return "WHOOP export"
+    if data_file(entries):
+        return "Data file"
     return "Visit note"
 
 
@@ -128,6 +157,40 @@ def doc_line(v, key, entries, removed=False):
         "removed": removed,
         "restorable": removed and import_runs.restorable(v, pid),
         "sort": (day.isoformat(), max(time_order(e.get("recorded")) for e in entries)),
+    }
+
+
+def waiting_line(v, request, rows, entries):
+    """The document waiting in Review on its own line, first in its kind's group: "6 to confirm", with Review beside
+    Remove (round 63: Records said only "A document has values to check in Review."). `rows` are its rows still
+    waiting, `entries` the values it saved already; once all are confirmed it is the document's own line again."""
+    doc = request.get("document") or {}
+    shown = {"name": doc.get("name") or "", "typed": doc.get("typed") is True}
+    if request.get("data") is True and all(str(f).lower().endswith(unzip.DATA) for f in request.get("files") or []):
+        shown["data"] = True
+    waiting = [
+        {"metric": r["metric"], "doc": shown, "orig": {"label": r.get("label") or ""}, "date": r.get("date")}
+        for r in rows
+        if dictionary.get(r.get("metric")) is not None
+    ]
+    held = entries + waiting
+    kind = kind_of(held) if held else "other"
+    count = f"{len(rows)} to confirm"
+    days = [day_of(e["date"]) for e in held if e.get("date")] or [day_of(request.get("started") or v.today.isoformat())]
+    total = plural(len(rows) + len(entries), "value")
+    return {
+        "group": kind,
+        "date": v.date(max(days)),
+        "what": f"{other_kind(held)} · {count}" if kind == "other" else count,
+        "name": "" if kind == "typed" else shown["name"],
+        "proposal": request.get("request_id") or "",
+        "review": True,
+        "remove": True,
+        "remove_ask": f"Remove {total}?",
+        "removed": False,
+        "restorable": False,
+        # first in its group while it waits: never behind Show all
+        "sort": ("~",),
     }
 
 
@@ -213,8 +276,10 @@ def hand_entry(record, key):
     return next((e for e in record.entries if e["id"] == wanted and e.get("source") in HAND), None)
 
 
-def groups(v):
-    lines = [doc_line(v, k, es) for k, es in adds(v.record).items()]
+def groups(v, waiting=None):
+    """`waiting`: the line of the document waiting in Review, in place of its own line until every row is confirmed."""
+    shown = waiting["proposal"] if waiting else None
+    lines = [doc_line(v, k, es) for k, es in adds(v.record).items() if k != shown] + ([waiting] if waiting else [])
     lines += [doc_line(v, pid, es, removed=True) for pid, es in removed_docs(v.record).items()]
     lines += hand_lines(v)
     out = []
@@ -255,7 +320,7 @@ def _split(lines):
 
 def _painted(line):
     keys = ("date", "what", "name", "proposal", "remove", "remove_ask", "removed", "restorable")
-    return {k: line[k] for k in keys}
+    return {**{k: line[k] for k in keys}, "review": line.get("review", False)}
 
 
 # ---- Remove (Undo) and Restore ------------------------------------------------------------

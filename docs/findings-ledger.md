@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **405** | **404** | **1** | **0** | **103** |
+| **419** | **418** | **1** | **0** | **103** |
 
 By round of first sighting:
 
@@ -44,6 +44,9 @@ By round of first sighting:
 | R59 (the owner, v0.1.7) | 1 | 1 | 0 | 0 |
 | R60 (the marketplace review of #17608) | 1 | 1 | 0 | 0 |
 | R61 (the review's second finding, and this round's audit of the tools) | 3 | 3 | 0 | 0 |
+| R62 (documents read by the local model, round 62's proposals) | 5 | 5 | 0 | 0 |
+| R63 (the owner's own use) | 7 | 7 | 0 | 0 |
+| R63 own runs (its screenshots and its report) | 2 | 2 | 0 | 0 |
 
 ## How to read it
 
@@ -764,6 +767,33 @@ provable: `qs-cleanup.sh` (an offscreen Quickshell naming the caller's own rando
 `qs-left.sh --stop` (offscreen, carrying `check.sh`'s mark), `lint-imports.sh` (its own `vitruvian-lint` cache folder by
 name), and, dev only, `plan_pack.py`'s six fixed synthetic names and `tools/plan-bench`'s folders under its own home. In
 `tests/`, every deletion acts in a folder the test made and every kill ends a process it started or noted.
+
+## Round 63: v0.1.10 (2026-12-10)
+
+No review: round 62's check of documents read by the local model (its R62 rows, each proposed there), and what the
+owner met using Vitruvian for real.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R62-2 | A value read as "04" for 0.4 saved on its own | R62 (a photo of a lab report: hs-CRP 0.4 read "04", saved as 4.0 mg/L) | — | high | other | FIXED 072d10a, 5f63180 (test_leading_zero.py; 1 failure and 18 errors on ffd6da1): a value written as a zero and then a digit ("04", "<07", "012") waits in Review, "This value starts with a zero, so its decimal point may be missing: check it was read right."; "0.4", "0" and "10" read as before | D485 |
+| R62-3 | A Prior column's values saved with the current date | R62 (LDL 149, HDL 39 and A1c 5.9 from a Prior column) | — | high | other | FIXED 759699c (test_intake_skill_round62.py): the engine can't see a document's columns; the intake skill says a Prior, Previous or Cumulative column holds older results and only the current result is proposed, with its own date. With R62-6, a photo's or scan's rows wait for the person anyway | D485 |
+| R62-4 | "father's LDL" saved as the person's LDL after one tap | R62 (a visit note's family history, 190 mg/dL) | — | high | other | FIXED 7698d20 (test_another_person.py; 1 failure and 7 errors on ffd6da1, by subtest): a label naming another person waits alone, "Its label names another person, as family history does: confirm it only if this value is yours.", never saved on its own or by Confirm all; the skill leaves family history out | D485 |
+| R62-6 | The date answer saved every row it readied, values unseen | R62 (six misreads saved after one tap) | class of R40-G-3 (its fix, D405) | medium | other | FIXED 3af7031, 1878bdc, 983330a, 84d1fda (test_risky_reads.py, test_confirm_all_clean.py; the first can't import on ffd6da1, where read_risk is new; the second, 4 failures and 2 errors): a photo, a scan (no text to read) or the local model's read saves nothing on its own; the date answer readies its rows, Review's top line says why, and Confirm all takes only the rows with no warning ("Confirm 4 of 6") | D484 |
+| R62-7 | A patient's name, birth date and MRN kept in what is kept | R62 (proposal-check.json, Review's note) | — | medium | privacy | FIXED 64f8811 (test_patient_details.py; 8 failures and 11 errors on ffd6da1): a patient's name after "Patient:", "Pt:", "Name:", a title or with a middle initial, and a labeled birth date, come out of every label and note Vitruvian keeps or shows, and the check's copy of a waiting Review is scrubbed as the archive is | D486 |
+| R63-1 | Make a plan waited for a check-in on a month-old waist | R63 (the owner's own use) | — | medium | other | FIXED 29ad0ff, dd4d098 (test_plan_never_waits.py; 8 failures and 7 errors of 16 on ffd6da1): a plan runs on the latest numbers; the line under Make a plan names an old waist or weight, "A check-in would sharpen this plan · Start check-in ›", and values waiting in Review, "· Review ›". Refused only with no waist or no weight ever, or while a plan or document job runs; Rewrite plan › always starts one | D492 |
+| R63-2 | The weight loss line and its hold on a safe cut | R63 (the owner's own use: a cut with fat to lose) | — | medium | other | FIXED 6a851b1 (test_loss_pace.py; 2 failures and 6 errors of 11 on ffd6da1): the line, its effort hold and its read-it-yourself sentence show only for a loss of more than 5% in 6 months with no fat to lose or past about 1% of body weight a week over 4 weeks (Garthe et al. 2011; Aragon et al. 2017) | D489 |
+| R63-3 | The read-it-yourself holds read as labels, not sentences | R63 (the owner's own use) | — | low | other | FIXED f7031b7 (test_plain_holds.py; all 7 fail on ffd6da1): each hold is one sentence, what the plan holds back and why, then what to check; the person's words lead; D375 holds | D493 |
+| R63-4 | The check-in never said which side to measure | R63 (the owner's own use) | — | low | other | FIXED 45a7ebc (test_one_side.py; 3 of 4 error on ffd6da1): "Measure your right side, with the same tape each time." above the first tape site | D491 |
+| R63-5 | Nothing said a plan is written at the agent's settings | R63 (the owner's own use) | — | low | other | FIXED 7478d11 (test_agent_settings_said.py; 1 of 2 fails on ffd6da1): the README says the plan is written by your own agent at its own settings, and a higher reasoning setting may give a more careful plan and takes longer | D488 |
+| R63-6 | Records said a document waits in Review, never which | R63 (the owner's own use) | — | low | other | FIXED d948abe, a38c0df (test_waiting_line.py; 7 of its first 9 failed on 1878bdc, G alone): the waiting document has its own line, first in its kind's group, "6 to confirm" with its name, Review and Remove; once confirmed it reads as any other | D490 |
+| R63-7 | A wearable's CSV read "Visit note" in Records | R63 (the owner's own use) | — | low | other | FIXED 3990aab (test_data_file_kind.py; 6 of 7 fail on ffd6da1): "WHOOP export" when it is WHOOP's, else "Data file" | D487 |
+| R63-8 | A result's link was painted over its own sentence | R63 own runs (this round's screenshot of R63-1) | — | low | other | FIXED 1a90612 (test_result_wraps.py; fails without the change): in the Plan tab's action row "Rewrite plan ›" lay over "Nothing has changed since your plan was written."; a result's way on now starts the next line, with no dot, when the two don't fit side by side | D494 |
+| R63-9 | A fast loss with no weigh-in near 4 weeks back showed no weight loss line | R63 own runs (the report's reading of R63-2's code) | — | medium | other | FIXED 639b39f (test_loss_pace.py; fails on 6a851b1): the pace is measured from the weigh-in nearest 4 weeks back of those a week old or more, never read as none | D495 |
+
+**Left for the owner:** R62-1 and R62-8 (the local model's setting, and what Add says when it dies mid-read) wait on
+the local-model choice, and R62-5 (a value equal to its own printed range bound) on the owner's call; R62-9 (a
+document's other dates reading month first) was weighed against R62-6, which now holds a photo's or scan's rows for
+the person, and left. None is a row here until the owner takes it up.
 
 ## Unsure
 

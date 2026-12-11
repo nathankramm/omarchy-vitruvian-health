@@ -42,7 +42,7 @@ class UnboundedTest(unittest.TestCase):
         check(home, valid_plan(b))
         self.assertEqual(card(home)["plan"]["not_checked"], "")
         self.assertEqual(
-            card(home)["plan"]["read_yourself"], f"{read_yourself.LEAD}Left shoulder hurts pressing overhead."
+            card(home)["plan"]["read_yourself"], read_yourself.LEAD.format("Left shoulder hurts pressing overhead")
         )
 
 

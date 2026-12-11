@@ -896,7 +896,7 @@ VScroll {
         else if (action === "reset")
             root.host.run(["coach-reset"], function () {});
         else
-            root.host.coach();
+            root.host.coach(false, "", action === "rewrite");
     }
 
     // "Not at my gym": the equipment leaves Your setup; nothing launches (D172). A refusal sits on the
@@ -1013,6 +1013,19 @@ VScroll {
                     link: root.plan ? root.plan.coach.link : ""
                     onClicked: root.coachLink(root.plan.coach.action)
                 }
+                // how old the plan's numbers are, and what waits in Review: never in Make a plan's way (round 63)
+                Repeater {
+                    model: root.plan !== null ? root.plan.coach.nudges : []
+                    delegate: VLinkedLine {
+                        required property var modelData
+                        objectName: "coach-nudge"
+                        width: setupCol.room
+                        text: modelData.text
+                        color: root.card ? root.card.theme.attention : Commons.Color.foreground
+                        link: modelData.link
+                        onClicked: root.coachLink(modelData.action)
+                    }
+                }
                 // a plan gone quiet, or whose terminal closed: the one thing to do there acts in place, so it is a button,
                 // as every action is (D187), under the line it answers (round 23)
                 Column {
@@ -1073,7 +1086,7 @@ VScroll {
                     color: root.card ? root.card.theme.attention : Commons.Color.foreground
                     link: root.active && root.plan.setup_changed !== null ? root.plan.setup_changed.link : ""
                     linkEnabled: root.plan !== null && root.plan.coach.enabled
-                    onClicked: root.host.coach()
+                    onClicked: root.host.coach(false, "", true)
                 }
             }
 
@@ -1181,7 +1194,7 @@ VScroll {
                 color: root.host ? root.host.attention : Commons.Color.urgent
                 link: failedBlock.failed !== null ? failedBlock.failed.link : ""
                 linkEnabled: root.plan !== null && root.plan.coach.enabled
-                onClicked: root.host.coach()
+                onClicked: root.host.coach(false, "", true)
             }
             VText {
                 width: root.measure

@@ -153,7 +153,7 @@ def outcome(out, code, b):
         return "stopped"
     if code != 0:
         return "refused"
-    return "named" if out.get("read_yourself", "").startswith(read_yourself.LEAD) else "✓"
+    return "named" if out.get("read_yourself") else "✓"
 
 
 class TheReviewsLimitsTest(unittest.TestCase):
@@ -198,7 +198,7 @@ class ExercisesFailClosedTest(unittest.TestCase):
         _, _, out, code = planned("No deadlifts", ghd, **self.OWN)
         self.assertEqual(code, 0, out)
         self.assertEqual(out["checked"], plan.CHECKED_LINE)
-        self.assertEqual(out["read_yourself"], f"{read_yourself.LEAD}No deadlifts.")
+        self.assertEqual(out["read_yourself"], read_yourself.LEAD.format("No deadlifts"))
 
     def test_own_gear_under_a_cap_is_refused(self):
         """Round 39 (D376): a doctor's cap is held as a hold is, and your own gear's name is no catalog entry's, so the
@@ -218,7 +218,7 @@ class ExercisesFailClosedTest(unittest.TestCase):
         )
         self.assertEqual(code, 0, out)
         self.assertEqual((out["checked"], out["not_checked"]), (plan.CHECKED_LINE, ""))
-        self.assertEqual(out["read_yourself"], f"{read_yourself.LEAD}Bad right knee.")
+        self.assertEqual(out["read_yourself"], read_yourself.LEAD.format("Bad right knee"))
         tab = card(home)["plan"]
         self.assertEqual(
             (tab["checked"], tab["not_checked"], tab["read_yourself"]),
@@ -228,7 +228,7 @@ class ExercisesFailClosedTest(unittest.TestCase):
     def test_all_understood_still_claims_no_limit(self):
         _, _, out, code = planned("No deadlifts", exercise())
         self.assertEqual((code, out["checked"], out["not_checked"]), (0, plan.CHECKED_LINE, ""))
-        self.assertEqual(out["read_yourself"], f"{read_yourself.LEAD}No deadlifts.")
+        self.assertEqual(out["read_yourself"], read_yourself.LEAD.format("No deadlifts"))
 
 
 class TheWindowTest(unittest.TestCase):

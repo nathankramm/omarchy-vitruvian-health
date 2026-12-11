@@ -32,6 +32,7 @@ from . import (
     launch,
     parse,
     proposal,
+    read_risk,
     runs,
     units,
     unzip,
@@ -255,6 +256,9 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
     # read once, now, while the document is here: does it say RMSSD or name a wearable that reports it (round 26)
     files = [os.path.join(found.folder, f) for f in found.files] if found else [doc_path]
     request["document"]["rmssd"] = hrv.named(name, files)
+    # a photo, a scan or the local model's read saves nothing on its own: each value waits for the person (round 63);
+    # a note the person typed is read as they wrote it
+    request["risky"] = "" if typed else read_risk.of(files, agent.default_agent(ctx.env))
     # checked again under the folder's lock as it is written: two Adds started together both passed the first check
     # and both launched (round 30, D1-10)
     with ctx.store.locked():
@@ -435,9 +439,10 @@ def verb_proposal_check(ctx, args):
     # the window waits for this stamp; never a folder of its own (a read without a request)
     if isinstance(request, dict) and request.get("request_id"):
         stamp = {"request_id": request["request_id"], "ok": checked.ok, "at": iso(ctx.now)}
-        # the Review's own copy while rows wait: every Add's agent writes the same proposal.json (round 40, D2-3)
+        # the Review's own copy while rows wait: every Add's agent writes the same proposal.json (round 40, D2-3),
+        # scrubbed as the archive is: the agent's note kept a patient's name, birth date and MRN word for word (R62-7)
         if checked.ok and out.get("waiting") and ctx.store.has("proposal.json"):
-            stamp["review"] = raw
+            stamp["review"] = intake.kept_proposal(raw, request)
         ctx.store.write_json(intake.CHECKED, stamp)
     return out, cli.EXIT_OK if checked.ok else cli.EXIT_REFUSED
 
@@ -507,6 +512,9 @@ def _archive(ctx, pid, action, extra):
         ctx.store.update_json("fixes.json", lambda d: {k: v for k, v in (d or {}).items() if k != pid})
 
 
+WARNED_ALONE = "Confirm each value with a warning on its own."
+
+
 def verb_approve(ctx, args):
     # the window is known by the process it runs under, never by what an argument says (round 38, M17: an agent's
     # setsid -f run passed "--via window" and the record said the person confirmed it)
@@ -514,8 +522,11 @@ def verb_approve(ctx, args):
     if "--via" in args:
         i = args.index("--via")
         args = args[:i] + args[i + 2 :]
+    # Confirm all: only rows with no warning of their own, as the card listed them (round 63)
+    every = "--all" in args
+    args = [a for a in args if a != "--all"]
     if len(args) < 2:
-        return cli.refuse("usage: approve <proposal-id> <row>... [--via window]")
+        return cli.refuse("usage: approve <proposal-id> <row>... [--all]")
     # only the person confirms: an agent's own run never marks a value so (round 29, review D10), nor confirms a held
     # row from its shell another way (round 35, D2-5: fix-row, then approve without --via)
     if runs.under(launch.REQUEST_MARK):
@@ -540,6 +551,8 @@ def verb_approve(ctx, args):
             return cli.refuse("This document could not be read. Discard it and add it again.", errors=checked.errors)
         open_rows = {r["row"] for r in intake.unsaved(checked.rows, intake.saved_rows(record.all, pid))}
         wanted = [n for n in wanted if n in open_rows or n not in {r["row"] for r in checked.rows}]
+        if every and any(r["row"] in wanted and r["status"] != "ok" for r in checked.rows):
+            return cli.refuse(WARNED_ALONE)
         new, refused = proposal.entries(checked.rows, wanted, request, ctx.now, via)
         if refused:
             return cli.refuse("Confirm or fix the values waiting in Review first.", refused=refused)
@@ -938,7 +951,8 @@ def verb_date_order(ctx, args):
     checked = proposal.check(raw, request, fixes_now, record, ctx.sys, ctx.today)
     # the rows that waited only on the date and read right now: the window saves them, as it saves a fix (D187)
     ready = [r["row"] for r in checked.rows if r["row"] in waited and r["status"] == "ok"]
-    return {"ok": True, "ready": ready}, cli.EXIT_OK
+    # a risky read's rows wait for Confirm, the date answered or not (round 63)
+    return {"ok": True, "ready": [] if intake.risky(request) else ready}, cli.EXIT_OK
 
 
 # the way out of a running import (round 38, D2-8: a padded export kept "Importing" up, and every other import and

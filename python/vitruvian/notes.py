@@ -27,6 +27,11 @@ AVERAGE_DAYS = 7
 AVERAGE_MIN_DAYS = 3
 LOSS_SHARE = 0.05
 LOSS_DAYS = 182
+# a safe pace for a cut: about 1% of body weight a week, over the last 4 weeks (Garthe et al. 2011; Aragon et al. 2017)
+SAFE_SHARE_A_WEEK = 0.01
+PACE_DAYS = 28
+# a pace is measured over a week or more: the weigh-in nearest 4 weeks back of those this old
+PACE_MIN_DAYS = 7
 WEIGHT_NOTE = f"Your weight is down more than {LOSS_SHARE:.0%} in 6 months. {SOFT_DOCTOR}"
 BP_NOTE = (
     f"Your {BP_DAYS}-day average blood pressure is {BP_SYSTOLIC_AVG}/{BP_DIASTOLIC_AVG} mmHg or more. {SOFT_DOCTOR}"
@@ -116,17 +121,6 @@ def bp_high_note(record, today, sysname, iso=False):
     return _reading_line(high, today, sysname, iso, SOON) if high else None
 
 
-# the energy a kilogram of lost weight takes, at most: 3,500 kcal a pound, 32.2 MJ a kg (Hall KD, Int J Obes
-# 2008;32:573-6, doi 10.1038/sj.ijo.0803720); the static rule overestimates the loss a deficit brings (Dowsett GKC et
-# al., Proc Nutr Soc 2022;81:146-61, doi 10.1017/S0029665121003669), so a loss past it is more than the deficit explains
-KCAL_PER_KG = 7700
-
-
-def explained_kg(days, kcal_a_day):
-    """The most weight `days` of a `kcal_a_day` deficit can take off (round 40, M17)."""
-    return max(0, days) * kcal_a_day / KCAL_PER_KG
-
-
 def _weight_on(days, day):
     """The weight on `day` as Vitruvian shows one: the mean of the 7 days to it when 3 have a weigh-in (D11), else the
     latest weigh-in on or before it (round 40, A-3: one old weigh-in was the whole reference)."""
@@ -137,15 +131,20 @@ def _weight_on(days, day):
     return days[max(before)] if before else None
 
 
-def weight_loss_note(record, today, cuts=()):
-    """Weight down more than 5% in 6 months (§6.9; round 28, review #10). `cuts`, each (the first day of a plan that put
-    the waist first, the day it ended or today, its deficit in kcal a day): of the loss in its own days, only what its
-    deficit explains is the plan's (round 40, M17: any waist-first plan within six months silenced the line, under a
-    later hold plan too, and over a 30% loss in 80 days; round 49: every plan in force while the weight came off)."""
+def weight_loss_note(record, today, lean=True):
+    """Weight down more than 5% in 6 months (§6.9; round 28, review #10), where it isn't a cut at a safe pace: with no
+    fat to lose (`lean`: the waist or body fat at or under its ideal), or faster than a safe pace now (round 63: a cut
+    with fat to lose, at a pace the sources hold safe, raised the line and held the plan's effort)."""
+    share = loss_share(record, today)
+    return share is not None and share > LOSS_SHARE and (lean or fast_pace(record, today))
+
+
+def loss_share(record, today):
+    """The share of the weight lost in 6 months, or None with no weight to measure it from."""
     shown = trends.weight_shown(record, today)
     days = trends.daily_weights(record)
     if shown is None or not days:
-        return False
+        return None
     cutoff = today - dt.timedelta(days=LOSS_DAYS)
     # a loss over six to twelve months (Gaddey and Holder 2021): a weigh-in from years back is no reference
     # (round 35, A-3: 100 kg three years ago and 90 kg all year read "down more than 5% in 6 months")
@@ -154,29 +153,32 @@ def weight_loss_note(record, today, cuts=()):
     # with nothing that old, the first weigh-in in the window
     within = [d for d in days if d > cutoff]
     if not older and not within:
-        return False
+        return None
     # the highest weight shown in the window, its edge included: a loss after a gain was measured from the lighter
     # weigh-in at the edge and missed (round 40, A-3: 100 kg three months ago to 92.5 kg today raised nothing)
     shown_then = [_weight_on(days, d) for d in ([max(older)] if older else []) + within]
     ref = max((w for w in shown_then if w), default=None)
     if not ref or ref <= 0:
+        return None
+    return (ref - shown["kg"]) / ref
+
+
+def fast_pace(record, today):
+    """Weight coming off faster than about 1% of body weight a week over the last 4 weeks, by the weights Vitruvian
+    shows (the 7-day mean, D11): past the pace that kept lean mass in athletes losing weight (Garthe et al. 2011;
+    Aragon et al. 2017). With no weigh-in near 4 weeks back it is measured from the nearest one a week old or
+    more, so a fast loss is never left unmeasured (round 63: none that near read as no pace, and hid the line)."""
+    shown = trends.weight_shown(record, today)
+    days = trends.daily_weights(record)
+    if shown is None or not days:
         return False
-    first = max(older) if older else min(within)
-    loss = ref - shown["kg"] - _planned_kg(days, cuts, first, today, shown["kg"], ref)
-    return loss / ref > LOSS_SHARE
-
-
-def _planned_kg(days, cuts, first, today, now_kg, ref):
-    """What the plans in force explain of the loss since `first`, the window's first weight: over each plan's own days
-    in the window, what was lost then, never more than its deficit can take off in those days (round 49: a deficit's
-    days before the window explain nothing in it)."""
-    total = 0.0
-    for since, until, kcal in cuts:
-        start = max(since, first)
-        end = now_kg if until >= today else _weight_on(days, until)
-        if until <= start or end is None:
-            continue
-        begin = _weight_on(days, start)
-        lost = max(0.0, (begin if begin is not None else ref) - end)
-        total += min(lost, explained_kg((until - start).days, kcal))
-    return total
+    start = today - dt.timedelta(days=PACE_DAYS)
+    back = [d for d in days if (today - d).days >= PACE_MIN_DAYS]
+    if not back:
+        return False
+    # the weigh-in nearest to 4 weeks back, the earlier of two as near
+    day = min(back, key=lambda d: (abs((d - start).days), d))
+    then = _weight_on(days, day)
+    if not then or then <= 0:
+        return False
+    return (then - shown["kg"]) / then / ((today - day).days / 7) > SAFE_SHARE_A_WEEK

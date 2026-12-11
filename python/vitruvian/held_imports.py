@@ -194,7 +194,7 @@ def review(v):
         "empty": False,
         "empty_text": "",
         "count": len(out),
-        "all_label": "Confirm all" if len(out) >= 2 else "",
+        "all_label": f"Confirm all {len(out)}" if len(out) >= 2 else "",
         "discard_ask": f"Discard {changelog.plural(len(out), 'value')}?",
         "discard_done": f"Discarded {changelog.plural(len(out), 'value')} from {name}.",
     }
@@ -216,6 +216,8 @@ def _row(v, n, e):
         "status_text": hrv.HELD,
         # one click saves it; its value is the app's own, so there is nothing to fix; or the person says it is RMSSD
         "savable": True,
+        # each day asks the one question the import's line says, so Confirm all saves them as the import brought them
+        "clean": True,
         "rmssd": RMSSD if e.get("metric") == "hrv_sdnn" else "",
         "fixable": False,
         "units_text": "",

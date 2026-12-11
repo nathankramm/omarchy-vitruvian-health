@@ -47,6 +47,14 @@ OTHER_MEASURE = re.compile(
     r"|peak|change|difference|delta|percentile|z-score|t-score)(?![a-z0-9])"
 )
 UNTRACKED_KEY = "_untracked"
+# a label that names someone else: a visit note's family history is another person's value (round 62, R62-4: "father's
+# LDL was 190 mg/dL" was saved as the person's own)
+ANOTHER_PERSON = re.compile(
+    r"(?<![a-z0-9])(?:(?:grand|great-grand|step-?)?(?:father|mother|parents?|sons?|daughters?|child|children)"
+    r"|(?:step-?|half-)?(?:brother|sister)|siblings?|spouse|wife|husband|partner|family|mom|dad|aunt|uncle|cousin"
+    r"|maternal|paternal)"
+    r"(?:'s|s')?(?![a-z0-9])"
+)
 
 
 @functools.cache
@@ -88,6 +96,12 @@ def _said(mid):
     if mid == UNTRACKED_KEY or any(c.isupper() for c in label[1:]) or "(" in label:
         return label
     return label[0].lower() + label[1:]
+
+
+def another_person(label):
+    """The word in a label that names someone else ("father's"), or ""."""
+    found = ANOTHER_PERSON.search(str(label or "").lower().replace("’", "'"))
+    return found.group(0) if found else ""
 
 
 def contradiction(label, metric):

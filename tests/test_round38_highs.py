@@ -192,7 +192,7 @@ class NamedTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(
             out["read_yourself"],
-            f"{read_yourself.LEAD}Bad right knee. " + read_yourself.OTHER_SCRIPT.format("Habits"),
+            read_yourself.LEAD.format("Bad right knee") + " " + read_yourself.OTHER_SCRIPT.format("Habits"),
         )
 
 

@@ -1402,17 +1402,6 @@ def accepted_instant(p):
     return stamp if stamp.tzinfo is not None else None
 
 
-def carries_acceptance(p):
-    """The file holds what plan-check's acceptance writes together in every shown format: the instant it was accepted,
-    its first day, the brief it was written from and its sessions. An agent's plan.json has no instant and no day. No
-    mark in plans/ proves the engine's own write (plan_recheck), so this earns no ✓: it is what a plan needs before its
-    deficit can explain a loss (round 49)."""
-    if accepted_instant(p) is None or not isinstance(p.get("brief_id"), str) or not p["brief_id"]:
-        return False
-    sessions = p.get("sessions")
-    return isinstance(sessions, list) and bool(sessions)
-
-
 def accepted_plans(store):
     """Accepted plans (plans/<date>.json, any shown format), oldest first by the instant each was accepted,
     never by its stamp as text: the offsets differ across a daylight-saving change, a trip or a sample made

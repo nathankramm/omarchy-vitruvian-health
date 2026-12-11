@@ -3,7 +3,7 @@
 import hashlib
 import re
 
-from . import change_check, dictionary, hrv, ideal, label_names, parse, profile, units
+from . import change_check, dictionary, hrv, ideal, identity, label_names, parse, profile, units, unzip
 from .clock import iso
 from .store import new_id
 
@@ -50,6 +50,10 @@ NEW_HEIGHT = "Height" + READ_RIGHT
 READ_DIFFERENTLY = "This document read differently last time" + READ_RIGHT
 # a row the agent marked unsure waits for a look, whatever else it passes (round 26)
 UNSURE = "Your agent wasn't sure of this value" + READ_RIGHT
+# a zero and then a digit, as "04" or "012": a decimal point may be missing (round 62, R62-2: tesseract read 0.4 so)
+LEADING_ZERO = "This value starts with a zero, so its decimal point may be missing"
+ANOTHER_PERSON = "Its label names another person, as family history does: confirm it only if this value is yours."
+ZERO_THEN_DIGIT = re.compile(r"^\s*[<>\u2264\u2265=]*\s*[-\u2212]?0\d")
 # a row the agent rewrote after it saved: the record keeps the first reading until Confirm (D183)
 AGENT_CHANGED = "Your agent changed this value after it was saved" + READ_RIGHT
 
@@ -260,8 +264,9 @@ def fasting_kept(text):
 
 
 def _kept(text):
-    """What the agent wrote as it is kept: never an address or an ID number, whatever it copied (D192)."""
-    return profile.scrub(text, profile.HEALTH_STREET) if isinstance(text, str) else text
+    """What the agent wrote as it is kept: never an address, an ID number or a patient's name or birth date, whatever it
+    copied (D192, round 62)."""
+    return identity.person_out(profile.scrub(text, profile.HEALTH_STREET)) if isinstance(text, str) else text
 
 
 # a row's words are painted in Review as the document's: one that names a link or a command is never shown, and waits
@@ -322,6 +327,9 @@ def _verdict(raw, fix, record, sysname, today, source=(None, None), order=None):
     if day is not None:
         out["date"] = day.isoformat()
     out = _mapped(out, (metric, value_text, unit_text), (day, why), record, (sysname, today, source))
+    # "father's LDL": a value of someone else's waits for the person, alone (round 62, R62-4)
+    if out["status"] == "ok" and not fix and label_names.another_person(raw.get("label_as_written")):
+        return {**out, "status": "check", "reason": ANOTHER_PERSON}
     # a range with words in it waits for a look, and is left out whatever happens (round 25, review #6)
     written_range = raw.get("lab_range_as_written")
     if out["status"] == "ok" and not fix and isinstance(written_range, str) and written_range.strip():
@@ -329,6 +337,9 @@ def _verdict(raw, fix, record, sysname, today, source=(None, None), order=None):
             return {**out, "status": "check", "reason": RANGE_WORDS}
     if out["status"] == "ok" and not fix and raw.get("unsure") is True:
         return {**out, "status": "check", "reason": UNSURE}
+    # "04" for 0.4: a reading of a photo dropped the decimal point and the value was saved ten times over (round 62)
+    if out["status"] == "ok" and not fix and leading_zero(value_text):
+        return {**out, "status": "check", "reason": LEADING_ZERO + READ_RIGHT}
     # a label that names another metric, a test no metric is, or a goal waits for a look (round 44, F6)
     named_else = label_names.contradiction(raw.get("label_as_written"), metric) if out["status"] == "ok" else ""
     if named_else and not fix:
@@ -375,6 +386,11 @@ def date_ask(raw, fixes, today=None):
             written = str(fixed.get("date", row.get("date_as_written"))).strip()
             return written, both, chosen if chosen in parse.ORDERS else ""
     return None
+
+
+def leading_zero(value_text):
+    """ "04", "<07", "012": a value written as a zero and then a digit. "0.4", "0" and "10" are not."""
+    return bool(ZERO_THEN_DIGIT.match(str(value_text or "")))
 
 
 def _held(out, reason):
@@ -559,6 +575,15 @@ def entries(checked_rows, wanted, request, now, via):
     return out, refused
 
 
+def _data(request):
+    """A zip that held only data files says so on each value it adds, for Records' word for it (round 63)."""
+    files = request.get("files")
+    if request.get("data") is True and isinstance(files, list) and files:
+        if all(str(f).lower().endswith(unzip.DATA) for f in files):
+            return {"data": True}
+    return {}
+
+
 def _entry(r, request, now, via):
     doc = request.get("document") or {}
     e = {
@@ -566,7 +591,12 @@ def _entry(r, request, now, via):
         "recorded": iso(now),
         "date": r["date"],
         "source": "document",
-        "doc": {"sha256": doc.get("sha256"), "name": doc.get("name"), "typed": doc.get("typed") is True},
+        "doc": {
+            "sha256": doc.get("sha256"),
+            "name": doc.get("name"),
+            "typed": doc.get("typed") is True,
+            **_data(request),
+        },
         "lab_range": r["lab_range"],
         "supersedes": r.get("replaces"),
         "approved_via": via,

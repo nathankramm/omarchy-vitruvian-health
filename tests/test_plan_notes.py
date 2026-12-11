@@ -60,8 +60,8 @@ def card(home):
     return helpers.run(home, "card")[0]
 
 
-# the gate says what Make a plan waits for, then "check-in today" (D179, D187)
-WAITS = "Make a plan waits for a current waist: check-in today"
+# an old waist never holds Make a plan back: the line under it says so, then "Start check-in ›" (round 63, amends D178)
+SHARPEN = ". A check-in would sharpen this plan"
 
 
 class BriefTest(unittest.TestCase):
@@ -324,7 +324,7 @@ class CheckedLineTest(unittest.TestCase):
         self.assertEqual(b["training_profile"]["limit_parts"], [])
         out, code = check(home, valid_plan(b))
         # round 25: it names what it did not read; since D375 every limit is named so, read or not
-        named = f"{read_yourself.LEAD}Nothing heavy on bad days."
+        named = read_yourself.LEAD.format("Nothing heavy on bad days")
         self.assertEqual((code, out["checked"], out["read_yourself"]), (0, plan.CHECKED_LINE, named))
         self.assertEqual(card(home)["plan"]["checked"], plan.CHECKED_LINE)
         self.assertEqual(card(home)["plan"]["read_yourself"], named)
@@ -570,23 +570,25 @@ class WaistGateTest(unittest.TestCase):
     def coach_reason(self, home):
         return card(home)["plan"]["coach"]
 
-    def test_a_waist_older_than_28_days_asks_for_a_check_in(self):
+    def test_a_waist_older_than_28_days_says_so_and_plans(self):
         home = self.waist_home(29)
         coach = self.coach_reason(home)
-        self.assertEqual((coach["enabled"], coach["reason"]), (False, WAITS))
+        self.assertEqual((coach["enabled"], coach["reason"]), (True, ""))
+        self.assertTrue(coach["nudges"], coach)
+        self.assertTrue(coach["nudges"][0]["text"].startswith("Your waist is from "), coach)
         out, code = helpers.run(home, "coach")
-        self.assertEqual((code, out["error"]), (1, "Check-in today"))
+        self.assertEqual(code, 0, out)
 
-    def test_the_gate_uses_the_windows_own_words(self):
+    def test_the_line_names_the_waists_day(self):
         home = self.waist_home(29)
         c = card(home)
         self.assertIn({"text": "Check-in overdue since Oct 15", "attention": True}, c["quick"]["lines"])
-        self.assertEqual(c["plan"]["coach"]["reason"], WAITS)
+        self.assertEqual(c["plan"]["coach"]["nudges"][0]["text"], "Your waist is from Oct 1" + SHARPEN)
 
-    def test_the_gate_links_to_the_check_in(self):
-        """The glossary's form, "Check-in today · Start check-in ›", with a link."""
-        coach = self.coach_reason(self.waist_home(29))
-        self.assertEqual((coach["reason"], coach["link"]), (WAITS, "Start check-in \u203a"))
+    def test_the_line_links_to_the_check_in(self):
+        """The glossary's form, "… · Start check-in ›", with a link."""
+        nudge = self.coach_reason(self.waist_home(29))["nudges"][0]
+        self.assertEqual((nudge["link"], nudge["action"]), ("Start check-in \u203a", "checkin"))
 
     def test_every_gate_carries_its_way_forward(self):
         """D187 (widens D179's one link): a missing waist starts a check-in too; no gate, no link."""
@@ -606,11 +608,13 @@ class WaistGateTest(unittest.TestCase):
     def test_a_waist_28_days_old_is_not_stale(self):
         self.assertTrue(self.coach_reason(self.waist_home(28))["enabled"])
 
-    def test_a_waist_skipped_since_still_gates(self):
-        """The waist was skipped at a check-in days ago: its own age still asks for a check-in (round 37, R27-#25's gate
-        part, superseding D178's exemption)."""
+    def test_a_waist_skipped_since_still_says_its_day(self):
+        """The waist was skipped at a check-in days ago: its own age still says a check-in would sharpen the plan (round
+        37, R27-#25's gate part, superseding D178's exemption; round 63: never a gate)."""
         coach = self.coach_reason(self.waist_home(40, other_site_days_ago=3))
-        self.assertEqual((coach["enabled"], coach["reason"]), (False, WAITS))
+        self.assertEqual(coach["enabled"], True)
+        self.assertTrue(coach["nudges"], coach)
+        self.assertTrue(coach["nudges"][0]["text"].startswith("Your waist is from "), coach)
 
     def test_a_stop_flag_is_never_gated(self):
         """D122: under a stop the plan is only the doctor line, whatever the waist's age."""
@@ -633,9 +637,9 @@ class WaistGateTest(unittest.TestCase):
         self.assertEqual((code, out["error"]), (1, verbs_coach.NEEDS_WAIST))
 
     def test_one_line_at_a_time(self):
-        """D175: the gate's line stands alone; "No plan yet" is for a record that can have one."""
-        for home in (self.waist_home(29), self.no_tape_waist()):
-            self.assertEqual(card(home)["plan"]["text"], "")
+        """D175: the gate's line stands alone; "No plan yet" is for a record that can have one, an old waist too."""
+        self.assertEqual(card(self.no_tape_waist())["plan"]["text"], "")
+        self.assertTrue(card(self.waist_home(29))["plan"]["text"].startswith("No plan yet."))
 
     def no_tape_waist(self):
         home = helpers.new_home()

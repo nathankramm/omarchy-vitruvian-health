@@ -696,6 +696,15 @@ VScroll {
             font.pixelSize: Zoom.px(parent, Style.font.display)
             font.bold: true
         }
+        // where the tape sites start: one side, never both (round 63)
+        VText {
+            objectName: "checkin-side"
+            visible: root.site !== null && root.site.lead !== ""
+            width: Math.min(main.width, root.measure)
+            text: root.site ? root.site.lead : ""
+            font.pixelSize: Zoom.px(parent, Style.font.title)
+            font.bold: true
+        }
         VText {
             width: Math.min(main.width, root.measure)
             text: root.site ? root.site.instruction : ""

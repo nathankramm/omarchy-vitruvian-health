@@ -195,9 +195,13 @@ file adds is ignored and named.
 
 Add an Apple Health, Health Connect or WHOOP export and Vitruvian reads it itself. Add a lab report, a visit note, a
 photo of paper or a typed reading ("BP 128/82 this morning") and your agent reads it and sends Vitruvian only the
-values it tracks: what passes Vitruvian's checks is saved at once, with **Undo**, and a value that changed a lot, or
-whose own label names another value, waits in Review for **Confirm**. Any other zip is opened safely and goes to your
-agent, its name and its files' names kept out of the agent's instructions.
+values it tracks. From a typed reading or a PDF with its text in it, what passes Vitruvian's checks is saved at once,
+with **Undo**. A value that changed a lot, one written with a leading zero ("04"), or one whose label names another
+value or another person waits in Review for **Confirm**. So does every value read from a photo, from a scanned PDF
+with no text in it, or by the local model, since those reads can drop a decimal point; Review says so at its top, and
+Records shows the document on its own line with how many values are left to confirm. **Confirm all** takes only the
+values with no warning of their own. Any other zip is opened safely and goes to your agent, its name and its files'
+names kept out of the agent's instructions.
 
 One document at a time: while your agent reads one, the next waits. A line under the header says what is running
 ("Importing export.zip · 45%" with **Stop import ›** beside it, "Claude is reading lab-report.pdf in a terminal
@@ -345,7 +349,8 @@ kg of your ideal weight. It adds **Your setup**, which you fill in once on the P
 (a gym's name and town, or your town, at most; never an address), your equipment, days and minutes,
 any Limits and your experience. For dumbbells and kettlebells, **Weights you have** takes a list ("35, 53,
 75" means exactly those) or a range ("5–50" means adjustable), and a plan can't state a weight you don't own. Your agent opens in a terminal and writes the plan; it asks you
-nothing. Vitruvian then checks every exercise against your equipment and Limits; a full dose for
+nothing. Your plan is written by your own agent at its own settings. A higher reasoning setting may give a more careful
+plan, and takes longer. Vitruvian then checks every exercise against your equipment and Limits; a full dose for
 each (sets, reps, rest in seconds and reps in reserve for a lift; seconds, rest and "N s in
 reserve" for a plank, carry or hold; minutes and effort for cardio); every session inside your minutes;
 no isolation work on a site already over its ideal; every number against your record and Your setup
@@ -374,10 +379,13 @@ your agent's word, never Vitruvian's.
 Your setup has Limits or an experience note that says more than training and what you enjoy, or your record holds the
 plan (16 and 17, a lean waist or a BMI under 18.5, an eating disorder,
 the kidney protein cap, a blood-pressure or a lab line), the plan shows this line in the attention color, every time,
-on the tab, on its PDF and in plan-check's answer: "Vitruvian refused what it could read against these. Read your plan
-against them yourself: Bad right knee; at 16 and 17, no cut, and each lift's load, step, volume and rest." It lists each sentence of your Limits as you wrote it, then
+on the tab, on its PDF and in plan-check's answer: "You wrote: Bad right knee. Vitruvian refused any plan it read going
+against these; check that nothing in this one does. Because you are 16 or 17, this plan has no cut and no calorie
+figure, and keeps 2 or more reps in reserve on every lift. Check that nothing in it asks you to eat less, to count
+calories, to lift to failure or to add load quickly." It lists each sentence of your Limits as you wrote it, then
 each sentence of your experience note that names a body part, or a word Vitruvian doesn't read as training, a sport, a
-time or a preference ("Weak lower back", "Glaucoma", "On beta blockers"), then each hold, never shortened to a mark. A
+time or a preference ("Weak lower back", "Glaucoma", "On beta blockers"), then each hold in plain sentences, why and
+what to check, never shortened to a mark. A
 note of what you enjoy or have done ("Enjoys rowing", "Bench 185 for 5") names nothing, and a note sentence that says
 an injury in words Vitruvian reads ("Knee reconstruction", "My knee gives out") is read as Limits are. Vitruvian reads each phrase of Limits ("Bad right knee", "No deadlifts", "No
 jumping", "Doctor said no lifting over 20 lb"): it refuses an exercise that loads a part you named without a workaround
@@ -401,11 +409,12 @@ eating, or recovery from one) sets a hold: the brief asks your agent to keep you
 plan it reads naming a calorie figure or losing fat, since weight loss outside the treatment team can bring a relapse
 (Ralph et al. 2022; Cook et al. 2016). If your record moves while the plan is written (a stop, a kidney
 result, a new priority, Your setup), Vitruvian refuses the plan and your agent starts again from the
-new record. A plan rests on your waist, so Make a plan needs one, and when yours is more than 28
-days old with a check-in due, it asks for that first: "Make a plan waits for a current waist: check-in today ·
-Start check-in ›" (or "a current weight: weigh in today" when the weigh-in is what is old). Nothing else is held back
-by its age: your agent and the check treat every value as current, and it's yours to update what the
-window shows as old. A date turns the attention color past twice its normal retest: 14 days for a
+new record. A plan rests on your waist and weight, so Make a plan needs each recorded once, and it never waits
+for newer ones: the plan uses your latest numbers, and the line under Make a plan says how old they are ("Your
+waist is from Nov 12. A check-in would sharpen this plan · Start check-in ›", once your waist or your weight is more
+than 28 days old) and what Review still holds ("6 values waiting in Review aren't in this plan
+· Review ›"). Rewrite plan always writes a new plan. Your agent and the check treat every value as current, and it's
+yours to update what the window shows as old. A date turns the attention color past twice its normal retest: 14 days for a
 weigh-in, 28 for a check-in, 182 for a fitness test and 12 months for each lab. Where the screen would
 otherwise mislead, it says so in words: "Overdue since Nov 19" for a late check-in, "from Nov 6" for an old
 weight, and the scan's date when a scan past 28 days leaves the body fat to the estimate. While a plan is
@@ -485,6 +494,7 @@ metric. The evidence behind each ideal and choice:
 | One-leg stand | 10 s | In 1,702 adults aged 51–75, failing a 10-second stand went with higher mortality (Araujo et al., *Br J Sports Med* 2022;56:975). |
 | Sit-to-stand | 10 of 10 | Lower sitting-rising scores predicted higher all-cause mortality in 2,002 adults aged 51–80 (Brito et al., *Eur J Prev Cardiol* 2014;21:892). |
 | Blood pressure | under 120/80, on the 30-day average | Both numbers count (see Daily below). A 14-day average of 130/80 or more (either number, at least four readings) adds "Consider checking with your doctor." A reading above 180/120 makes a plan say only "See your doctor before starting." until a week of readings, on at least 3 days, follows it; one at or over 160/100 adds "See your doctor soon." (grade 2 hypertension, 2023 ESH Guidelines; home readings judged on a 7-day average, Stergiou et al. 2021). (2017 ACC/AHA guideline, Whelton et al., *Hypertension* 2018;71:e13). |
+| Weight loss line | more than 5% in 6 months, with no fat to lose or past about 1% a week | A loss of more than 5% of body weight in six to twelve months is worth a doctor's look (Gaddey and Holder, *Am Fam Physician* 2021). A cut you chose is no such loss, so "Your weight is down more than 5% in 6 months. Consider checking with your doctor." shows, and holds a plan's effort short of your hardest, only with no fat to lose (your waist or body fat at or under its ideal) or while the last 4 weeks took off more than about 1% of your body weight a week. Athletes aiming to lose 0.7% a week gained lean mass, while those aiming for 1.4% (1.0% achieved) kept none of that gain (Garthe et al., *Int J Sport Nutr Exerc Metab* 2011;21:97); slower loss better keeps lean mass in leaner people (Aragon et al., ISSN position stand, *JISSN* 2017;14:16). |
 | Daily metrics | on the 30-day average | Resting heart rate, blood pressure, sleep and steps have ideals from the studies below; HRV is compared only with your own trend. Wellness references, not a diagnosis. |
 | Labs | no ideal | Context only, under the FDA's general-wellness boundary: labs show your lab's own reference range, as written ("> OR = 40" shows as "≥ 40"); where the report printed none, a line names Vitruvian's usual range with its figures, never as the lab's. The 17 labs and their evidence are below. |
 | Daily energy (plan) | an estimate | Katch–McArdle resting energy, 370 + 21.6 × lean kg (McArdle, Katch & Katch, *Exercise Physiology*), × the conventional activity factor for your training days, ±10%. |

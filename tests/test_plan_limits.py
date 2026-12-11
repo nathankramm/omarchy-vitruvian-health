@@ -166,7 +166,7 @@ class CheckedLineTest(unittest.TestCase):
         for limits in ("No jumping.", "Be gentle"):
             with self.subTest(limits=limits):
                 words = read_yourself.person_words({"limits": limits})
-                self.assertEqual(read_yourself.line(words), f"{read_yourself.LEAD}{limits.rstrip('.')}.")
+                self.assertEqual(read_yourself.line(words), read_yourself.LEAD.format(limits.rstrip(".")))
         self.assertEqual(plan.checked_lines(), (plan.CHECKED_LINE, ""))
 
 

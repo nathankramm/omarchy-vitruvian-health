@@ -6,29 +6,51 @@ import re
 
 from . import brief, details, dictionary, limit_claims, note_words, notes, profile, views_add
 
-LEAD = "Vitruvian refused what it could read against these. Read your plan against them yourself: "
-# the brief's own holds, said as what the plan is held to
-GROWING = "at 16 and 17, no cut, and each lift's load, step, volume and rest"
-LEAN = "no cut while your waist is at or under its ideal"
-THIN = "no cut and no calorie figure at a BMI under 18.5"
-EATING_DISORDER = "no cut and no calorie figure with an eating disorder"
-KIDNEY = "your kidney protein cap ({})"
-BP = "your blood pressure line: the effort and the lifts' loads"
-LAB = "your {} line: the effort and the lifts' loads"
+# the person's own words first, each sentence as written (D375)
+LEAD = "You wrote: {}. Vitruvian refused any plan it read going against these; check that nothing in this one does."
+# the brief's own holds, each in one plain sentence: what the plan holds back and why, then what to check (round 63)
+CHECK_EATING = "Check that nothing in it asks you to eat less to lose weight."
+CHECK_CALORIES = "Check that nothing in it asks you to eat less or to count calories."
+CHECK_HARDER = "Check that nothing in it asks you to train harder."
+GROWING = (
+    "Because you are 16 or 17, this plan has no cut and no calorie figure, and keeps 2 or more reps in reserve on "
+    "every lift. Check that nothing in it asks you to eat less, to count calories, to lift to failure or to add load "
+    "quickly."
+)
+LEAN = f"Because your waist is at or under its ideal, this plan has no cut. {CHECK_EATING}"
+THIN = f"Because your BMI is under 18.5, this plan has no cut and no calorie figure. {CHECK_CALORIES}"
+EATING_DISORDER = f"Because you named an eating disorder, this plan has no cut and no calorie figure. {CHECK_CALORIES}"
+KIDNEY = (
+    "Because of your kidney result, this plan keeps protein to your cap, {}. Check that nothing in it asks you to eat "
+    "more protein than that."
+)
+BP = (
+    "Because a blood pressure reading was 160/100 or more, this plan keeps its effort and the lifts' loads where they "
+    "are. Check that nothing in it asks you to train harder, lift heavier or hold your breath."
+)
+LAB = (
+    "Because of your {} result, this plan keeps its effort and the lifts' loads where they are. Check that nothing in "
+    "it asks you to train harder or lift heavier."
+)
 # the at-or-under-ideal weight's own hold, and every doctor line that holds the effort (round 42, A4 and A5: under the
 # 130/80 average and the weight loss line, with Limits empty, the line named nothing)
-UNDER_WEIGHT = "no cut while your weight is at or under its ideal"
+UNDER_WEIGHT = f"Because your weight is at or under its ideal, this plan has no cut. {CHECK_EATING}"
 NOTE_HOLDS = {
-    "blood_pressure": "your blood pressure line: the effort, and no breath held on a lift",
-    "weight_loss": "your weight loss line: the effort",
-    "kidney": "your kidney line: the effort",
-    "resting_hr": "your resting heart rate line: the effort",
+    "blood_pressure": (
+        "Because your blood pressure averages 130/80 or more, this plan keeps its effort where it is and never has you "
+        "hold your breath on a lift. Check that nothing in it asks you to train harder or hold your breath."
+    ),
+    "weight_loss": (
+        f"Because your weight is down more than 5% in 6 months, this plan keeps its effort where it is. {CHECK_HARDER}"
+    ),
+    "kidney": f"Because of your kidney result, this plan keeps its effort where it is. {CHECK_HARDER}",
+    "resting_hr": f"Because of your resting heart rate, this plan keeps its effort where it is. {CHECK_HARDER}",
 }
 # a Limits line and the experience note's limits, each sentence as the person wrote it
 # a sentence ends at a stop, never inside a figure: "Renal diet: 0.6 g/kg protein" read "0; 6 g/kg" (round 40, C1-11)
 SENTENCE = re.compile(r"(?<!\d)\.|\.(?!\d)|[;\n]+")
 # what Vitruvian's word lists read: a letter of any other script is a word it can't read (round 38, H5)
-OTHER_SCRIPT = "Vitruvian reads English only, so it read nothing in {}."
+OTHER_SCRIPT = "Because Vitruvian reads only English, it read nothing in {}. Check that part yourself."
 
 
 def person_words(prof):
@@ -70,21 +92,17 @@ def _note_holds(v, high):
     return [NOTE_HOLDS[i] for i in said if i in NOTE_HOLDS and not (i == "blood_pressure" and high)]
 
 
-def held(v, saved):
-    """Everything the line names: the person's words, then the brief's holds; [] with none."""
-    return person_words(saved) + hold_names(v, saved)
-
-
-def line(items, unread=()):
-    """The line, or "" with nothing held. `unread`: the fields written in another script."""
-    if not items:
+def line(words, holds=(), unread=()):
+    """The line, or "" with nothing held: the person's words, then each hold's sentences. `unread`: the fields written
+    in another script."""
+    if not words and not holds:
         return ""
-    out = LEAD + "; ".join(items) + "."
+    said = ([LEAD.format("; ".join(words))] if words else []) + list(holds)
     if unread:
-        out += " " + OTHER_SCRIPT.format(limit_claims.in_places(list(unread)))
-    return out
+        said.append(OTHER_SCRIPT.format(limit_claims.in_places(list(unread))))
+    return " ".join(said)
 
 
 def for_plan(v, saved, plan):
     """The line under a plan shown on the tab, its PDF and plan-check's answer (a stop shows no plan)."""
-    return line(held(v, saved), limit_claims.other_script_fields(plan))
+    return line(person_words(saved), hold_names(v, saved), limit_claims.other_script_fields(plan))

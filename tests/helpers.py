@@ -23,6 +23,11 @@ PAST_MODES = "run as root, which reads and writes past any file's mode"
 # the public repo is this one less what tools/release-leave-out.txt names (D203): a test that reads one
 # of those files runs here only
 DEV_REPO = os.path.exists(os.path.join(REPO, "tools", "release-leave-out.txt"))
+# a synthetic lab report with a text layer: a read of it saves its clean rows on its own, where a PDF with no
+# text to read is a scan whose rows wait for the person (round 63)
+TEXT_PDF = (
+    b"%PDF-1.4\n1 0 obj\n<< /Length 38 >>\nstream\nBT /F1 12 Tf 72 712 Td (LDL 104) Tj ET\nendstream\nendobj\n%%EOF\n"
+)
 
 
 def guard_problem(env):

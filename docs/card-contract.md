@@ -1,4 +1,41 @@
-# The card contract (schema 100)
+# The card contract (schema 105)
+
+Schema 105 (2026-12-10, round 63, amends D375's wording): `plan.read_yourself` is plain sentences. The person's words
+lead, each sentence of Limits as written: "You wrote: Bad right knee; No running. Vitruvian refused any plan it read going
+against these; check that nothing in this one does." Then each hold in a sentence of its own, why and what the plan
+holds back, then what to check: "Because your weight is down more than 5% in 6 months, this plan keeps its effort where
+it is. Check that nothing in it asks you to train harder." A hold needs no words before it. A field in another script
+closes it: "Because Vitruvian reads only English, it read nothing in Habits. Check that part yourself." Still "" with
+nothing held, and still no claim that a limit or a hold is kept.
+
+Schema 104 (2026-12-10, round 63, amends D178): Make a plan is never held back by old numbers or by values waiting in
+Review; `coach.reason` is only "Make a plan waits for a weigh-in and a waist measurement." (with "Start check-in ›")
+until a waist and a weight were each recorded once, or a running job's line. `coach.nudges` is new: the lines under an
+enabled Make a plan, each `{text, link, action}`: "Your waist is from Nov 12. A check-in would sharpen this plan" (or
+"Your weight is from …") with "Start check-in ›" and `checkin` when either is past 28 days, and "6 values waiting in
+Review aren't in this plan" ("1 value waiting in Review isn't in this plan") with "Review ›" and `review`. The coach
+link under a plan never checked has `action` `rewrite`. `coach --rewrite` (Rewrite plan) writes a new plan even when
+the one on file answers this very brief; `coach`'s answer "Nothing has changed since your plan was written." carries
+`link` "Rewrite plan ›", which runs it.
+
+Schema 103 (2026-12-10, round 63; the check-in never said which side to measure): each `checkin.sites` row gains
+`lead`, "Measure your right side, with the same tape each time." on the first tape site the check-in asks for and ""
+on every other. The window paints it in bold above that site's instruction.
+
+Schema 102 (2026-12-10, round 63; Records said "A document has values to check in Review." and never which): the
+document waiting in Review has its own Records line, first in its kind's group, `what` "6 to confirm" (under Other
+documents "Visit note · 6 to confirm") with its file `name` ("" for a typed note), and every Records line gains
+`review`, true on that line only: the window paints a Review button beside its Remove, which discards what waits
+(`undo <proposal-id>`). Once every value is confirmed the line is the document's own again. `records.pending` is gone.
+
+Schema 101 (2026-12-10, round 63; round 62's photo of a lab report was read with its decimal points dropped and saved
+on its own): `review.risky` says why nothing of a read was saved on its own, "Read from a photo: check each value
+against your paper, then confirm." ("Read from a scan: …" for a PDF with no text to read, "Read by the local model: …"
+for the local model's read of any document), or "" for a read that saves its ready rows as before. The window paints
+it under the heading in the attention color. Each `review.rows` row gains `clean`, true when it has no warning of its
+own (status `ok`): Confirm all saves only these, with `approve <id> <row>… --all`, which refuses a row with a warning,
+and `review.all_label` says how many: "Confirm all 6", or "Confirm 4 of 6" with rows left for their own look. The
+date answer readies a risky read's rows and saves none of them (`date-order`'s `ready` is empty).
 
 Schema 100 (2026-11-29, round 50, D452; asked on r/whoop: a night is dated by the morning it ended in that night's own
 time zone, and after a trip nothing said which): `health.daily[].date` for a night's value, sleep from any export and
@@ -1010,7 +1047,7 @@ and `--units auto|us|metric` (the widget's `units`). Tests pin today with
 | `records` | object | see Records | P2 |
 | `review` | object\|null | see Review | the pending proposal, P2 |
 | `import` | object\|null | `{"state":"running","message":"Importing"}` | the last `status.json` (P2) |
-| `coach` | object | `{"enabled":true,"label":"Make a plan","reason":"","link":""}` | Make a plan (D122), on the Plan tab and the menu only; disabled with `reason` while `waiting.coach`, a review waits, or there is no waist and weight; `link` is "Start check-in ›" under "Check-in today" (D179) |
+| `coach` | object | `{"enabled":true,"label":"Make a plan","reason":"","link":"","nudges":[]}` | Make a plan (D122), on the Plan tab and the menu only; disabled with `reason` while a plan or a document job runs, or until a waist and a weight were each recorded once (`link` "Start check-in ›"); never for old numbers or values waiting in Review (schema 104). `nudges`, only while it is enabled, each `{text, link, action}`: an old waist or weight ("Your waist is from Nov 12. A check-in would sharpen this plan", "Start check-in ›", `checkin`) and values waiting in Review ("6 values waiting in Review aren't in this plan", "Review ›", `review`) |
 | `plan` | object | see Plan | P3 |
 | `dropdown` | object | see Dropdown | the left-click dropdown (D63) |
 | `menu` | object | see Menu | the right-click menu (D63) |
@@ -1122,7 +1159,8 @@ and % of ideal. `tape_status.text` is "No check-in yet", "Last check-in Oct 28 �
 {"fitness_due":true,
  "height":{…site…},
  "sites":[{"id":"waist","label":"Waist","unit":"in","readings":2,"cadence":"biweekly","included":true,
-           "instruction":"At the navel, standing relaxed, …","last":"36.0 in · Oct 16","ideal":"32.9 in",
+           "instruction":"At the navel, standing relaxed, …",
+           "lead":"Measure your right side, with the same tape each time.","last":"36.0 in · Oct 16","ideal":"32.9 in",
            "allowable":"0.47 in","boxes":["Reading 1","Reading 2 (optional)"],"third_label":"Reading 3"}]}
 ```
 `sites` is in check-in order (weight first). `included: false` sites are not asked
@@ -1202,14 +1240,15 @@ no ideal carries an evidence mark (D134). Under it, `fitness_status` is one line
 {"groups":[{"id":"labs","title":"Lab reports","show_all":"Show all (5) ›",
              "live":5,
              "lines":[{"date":"Oct 17","what":"7 values","name":"lab.pdf","proposal":"01J…","remove":true,
-                       "remove_ask":"Remove 7 values?","removed":false}],
+                       "remove_ask":"Remove 7 values?","removed":false,
+                       "review":false}],
              "more":[…]},
             {"id":"imports","title":"Imports","show_all":"","live":1,
              "lines":[],"more":[],
              "sources":[{"source":"apple_health","text":"Apple Health · last import Nov 2","show_all":"Show all (2) ›",
                          "live":2,"runs":[{"date":"Nov 2","what":"312 values","name":"export.zip","proposal":"01J…",
                                            "remove":true,"remove_ask":"Remove 312 values?","removed":false}]}]}],
- "empty":false,"pending":false,"folder":"~/.local/share/vitruvian"}
+ "empty":false,"folder":"~/.local/share/vitruvian"}
 ```
 `folder` is the data folder as a person reads it: from "~" under the home folder, the full path elsewhere, a word joiner
 after a hyphen inside a name (schema 99).
@@ -1226,12 +1265,12 @@ void no longer counts (the index is read newest first). The banner right after a
 ## Review (`review`, P2): the pending proposal
 
 ```json
-{"id":"01J…","document":"lab.pdf","ok":true,"notes":"",
+{"id":"01J…","document":"lab.pdf","risky":"","ok":true,"notes":"",
  "count":1,"empty":false,"empty_text":"","all_label":"",
  "rows":[{"row":2,"name":"LDL-CHOLESTEROL · LDL-C",
           "as_written":"104 mg/dL","value_as_written":"104","unit_as_written":"mg/dL","converted":"104 mg/dL → 104 mg/dL","date":"Oct 14","lab_range":"<100",
           "status":"check","status_text":"LDL-C 112 → 400 mg/dL since Oct 17: check it was read right.",
-          "savable":true,"fixable":true}]}
+          "savable":true,"clean":false,"fixable":true}]}
 ```
 A fasting glucose row's `name` says what makes it fasting (D153): "GLUCOSE · Fasting glucose
 (Fasting: Y)", "Glucose, Fasting · Fasting glucose (the test name says fasting)". The test name or
@@ -1320,7 +1359,7 @@ by their `id`) opens the view with that row open and scrolled into view (D149).
  "habits":["…"],"food":"Protein 150–205 g a day. …","summary":"…",
  "suggestion":"Your gym's website lists a sled. Add it in Your setup to include sled work.",
  "checked":"Checked by Vitruvian: each exercise's equipment is in your setup · the calorie and protein figures stated are in your ranges",
- "not_checked":"","read_yourself":"Vitruvian refused what it could read against these. Read your plan against them yourself: Left shoulder hurts pressing overhead."}
+ "not_checked":"","read_yourself":"You wrote: Left shoulder hurts pressing overhead. Vitruvian refused any plan it read going against these; check that nothing in this one does."}
 ```
 `state`: `none` (show `text`) · `active` · `failed` (the agent's last `plan.json` failed: show
 `failed`, never its reasons; an older accepted plan may still show). Make a plan (`coach`) leads the tab, then

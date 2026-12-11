@@ -12,7 +12,7 @@ import zipfile
 import helpers
 import scenarios
 
-PDF = b"%PDF-1.4\n% a synthetic lab report\n"
+PDF = helpers.TEXT_PDF
 
 
 def folder():

@@ -86,7 +86,7 @@ Item {
     }
 
     // the card schema this QML paints (docs/card-contract.md)
-    readonly property int schema: 100
+    readonly property int schema: 105
 
     // "" when the card is good; otherwise what to tell the user: its kind and where its log is, and a restart only
     // where one fixes it (round 26, review #20). A failure the engine caught says it in its own words

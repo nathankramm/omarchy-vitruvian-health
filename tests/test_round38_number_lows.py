@@ -7,7 +7,7 @@ import unittest
 
 import helpers
 from helpers import entry
-from vitruvian import brief, card, daily, notes, store, units, verbs_coach
+from vitruvian import brief, card, daily, notes, store, units
 from vitruvian.record import Record
 
 TODAY = "2026-10-30"
@@ -102,21 +102,24 @@ class WeighInTest(unittest.TestCase):
 
 
 class WeighInGateTest(unittest.TestCase):
-    """A-3: a waist measured today beside a weigh-in 30 days old was told "Make a plan waits for a current waist"."""
+    """A-3: a waist measured today beside a weigh-in 30 days old was told "Make a plan waits for a current waist". The
+    line under Make a plan names what is old, and never holds it back (round 63, amends D178)."""
 
     def test_an_old_weigh_in_is_named(self):
         home = home_with(entry("weight", 95.0, "2026-09-30", "quick"), entry("waist", 100.0, TODAY))
-        out, code = helpers.run(home, "coach", today=TODAY, check=False)
-        self.assertNotEqual(code, 0, out)
-        self.assertIn(verbs_coach.WEIGH_IN_FIRST, json.dumps(out))
         coach = helpers.run(home, "card", today=TODAY)[0]["coach"]
-        self.assertEqual(coach["reason"], "Make a plan waits for a current weight: weigh in today")
-        self.assertEqual((coach["link"], coach["action"]), ("Start check-in \u203a", "checkin"))
+        self.assertEqual((coach["enabled"], coach["reason"]), (True, ""))
+        nudge = {
+            "text": "Your weight is from Sep 30. A check-in would sharpen this plan",
+            "link": "Start check-in \u203a",
+        }
+        self.assertEqual(coach["nudges"], [{**nudge, "action": "checkin"}])
 
     def test_an_old_waist_is_still_the_waist(self):
         home = home_with(entry("weight", 95.0, TODAY, "quick"), entry("waist", 100.0, "2026-09-01"))
         coach = helpers.run(home, "card", today=TODAY)[0]["coach"]
-        self.assertEqual(coach["reason"], "Make a plan waits for a current waist: check-in today")
+        self.assertTrue(coach["nudges"], coach)
+        self.assertTrue(coach["nudges"][0]["text"].startswith("Your waist is from Sep 1."), coach)
 
 
 class UnderweightTest(unittest.TestCase):

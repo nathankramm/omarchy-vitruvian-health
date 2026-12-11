@@ -15,6 +15,7 @@ from . import (
     night_zone,
     notes,
     proposal,
+    read_risk,
     retest,
     units,
     xdg,
@@ -98,36 +99,13 @@ def daily_doctor_lines(v):
     return [line] if line else []
 
 
-def _first_day(p):
-    try:
-        return dt.date.fromisoformat(str(p.get("start_date")))
-    except ValueError:
-        return None
-
-
-def _cuts(v):
-    """Each stretch a plan that put the waist first was in force, as (its first day, the day the next plan began or
-    today, its most deficit a day). The 5% line is for weight lost unintentionally (Gaddey and Holder 2021; McMinn et
-    al. 2011): a cut a plan asked for is no such loss (round 35, M15), only over that plan's own days and only as far as
-    its own deficit explains (round 40, M17); a waist priority with no plan is no plan (round 38, M12). A plan counts
-    when its file carries plan-check's acceptance, never by passing today's check: a loss made under a plan a later
-    rule refuses, or under one a newer plan replaced, was still that plan's (round 49)."""
-    from . import brief as brief_mod  # brief reads these lines, so it and the plan are imported here, not at the top
-    from . import plan
-
-    plans = plan.accepted_plans(v.store)
-    out = []
-    for i, p in enumerate(plans):
-        after = plans[i + 1] if i + 1 < len(plans) else None
-        since = _first_day(p)
-        if since is None or since > v.today:
-            continue
-        if (p.get("focus") or [None])[0] != "waist" or not plan.carries_acceptance(p):
-            continue
-        # a later file with no readable day still ends the cut: its own day excuses nothing
-        until = v.today if after is None else (_first_day(after) or since)
-        out.append((since, min(until, v.today), brief_mod.INTAKE_UNDER_KCAL))
-    return out
+def no_fat_to_lose(v):
+    """The waist or body fat at or under its ideal, or neither known: weight coming off is then no cut (round 63)."""
+    waist = next((r for r in v.body.get("tape") or [] if r["id"] == "waist"), None)
+    fat = (v.body.get("gaps") or {}).get("fat_to_lose_kg")
+    if waist is None and fat is None:
+        return True
+    return (waist is not None and waist["gap_cm"] <= 0) or (fat is not None and fat <= 0)
 
 
 def health_lines(v, iso=False):
@@ -138,7 +116,7 @@ def health_lines(v, iso=False):
     out = [{"id": "high_blood_pressure", "text": high}] if high else []
     if notes.bp_note(v.record, v.today):
         out.append({"id": "blood_pressure", "text": notes.BP_NOTE})
-    if notes.weight_loss_note(v.record, v.today, _cuts(v)):
+    if notes.weight_loss_note(v.record, v.today, no_fat_to_lose(v)):
         out.append({"id": "weight_loss", "text": notes.WEIGHT_NOTE})
     kidney = kidney_line(v, iso)
     if kidney and not _stopped(v, "egfr", iso):
@@ -405,13 +383,13 @@ def unread_text(n):
 
 
 def records_view(v):
-    """What was added, as a changelog grouped by kind, each document with Remove (D167, D173)."""
-    groups = changelog.groups(v)
+    """What was added, as a changelog grouped by kind, each document with Remove (D167, D173), and the one waiting in
+    Review on its own line (round 63)."""
+    groups = changelog.groups(v, _waiting_line(v))
     return {
         "groups": groups,
         # nothing live: "Nothing added yet" (a document removed this session still shows)
         "empty": not any(g["live"] for g in groups),
-        "pending": v.store.has("proposal.json"),
         # lines of index.jsonl that can't be read are left out and counted; this says so (round 29, review B9)
         "unread": unread_text(v.unread_lines),
         # as a person reads it, "~/.local/share/vitruvian" under the home folder: painted whole (round 46b)
@@ -421,22 +399,45 @@ def records_view(v):
     }
 
 
-def review(v):
-    """The review card for the pending proposal, else for the days an import holds (round 29), or None."""
+def _pending(v):
+    """(the agent's proposal, its request, its fixes, the check, the rows still waiting) for the Add waiting in Review,
+    or None."""
     if not v.store.has("proposal.json") or jobs.stopped(v.store):
-        return held_imports.review(v)
+        return None
     raw = v.store.read_json("proposal.json", agent_written=True)
     request = jobs.read_request(v.store)
     fixes = (v.store.read_json("fixes.json") or {}).get((request or {}).get("request_id", ""), {})
     checked = proposal.check(raw, request, fixes, v.record, v.sys, v.today)
-    doc = (request or {}).get("document") or {}
     # rows saved on their own are in the record already; the rest wait here (D168)
     saved = intake.saved_rows(v.record.all, (request or {}).get("request_id", ""))
-    left = intake.unsaved(checked.rows, saved)
+    return raw, request, fixes, checked, intake.unsaved(checked.rows, saved)
+
+
+def _waiting_line(v):
+    """The document waiting in Review as its Records line, or None: with rows to confirm, and only an Add's."""
+    pending = _pending(v)
+    if pending is None:
+        return None
+    _, request, _, checked, left = pending
+    if not checked.ok or not left or not isinstance(request, dict) or not request.get("request_id"):
+        return None
+    saved = changelog.adds(v.record).get(request["request_id"], [])
+    return changelog.waiting_line(v, request, left, saved)
+
+
+def review(v):
+    """The review card for the pending proposal, else for the days an import holds (round 29), or None."""
+    pending = _pending(v)
+    if pending is None:
+        return held_imports.review(v)
+    raw, request, fixes, checked, left = pending
+    doc = (request or {}).get("document") or {}
     rows = [_review_row(v, r) for r in left]
     return {
         "id": (request or {}).get("request_id", ""),
         "document": doc.get("name", ""),
+        # why nothing was saved on its own: "Read from a photo: check each value against your paper, then confirm."
+        "risky": read_risk.line((request or {}).get("risky")) if rows else "",
         "ok": checked.ok,
         "error_text": "" if checked.ok else UNREADABLE,
         "notes": intake.shown_note(raw.get("notes")) if isinstance(raw, dict) and "__error__" not in raw else "",
@@ -445,7 +446,7 @@ def review(v):
         "empty": checked.ok and not rows,
         "empty_text": NOTHING_FOUND if checked.ok and not rows else "",
         "count": max(1, len(rows)),
-        "all_label": all_label(sum(r["savable"] for r in rows), len(rows)) if checked.ok else "",
+        "all_label": all_label(sum(r["clean"] for r in rows), len(rows)) if checked.ok else "",
         # Discard asks in place first, as Remove does, and says what it did (D187)
         "discard_ask": f"Discard {changelog.plural(len(rows), 'value')}?",
         "discard_done": f"Discarded {changelog.plural(len(rows), 'value')} from {doc.get('name', '')}.",
@@ -474,14 +475,15 @@ def date_question(v, raw, fixes):
     }
 
 
-def all_label(savable, total):
-    """Saves every row that can be saved as it is, when two or more can (D173). With rows left that wait
-    for a Fix it says how many of how many, since it leaves those (D187, narrows D174 B3)."""
-    if savable < 2:
+def all_label(clean, total):
+    """Saves every row with no warning of its own, when two or more have none (D173), and says how many: "Confirm all
+    6". With rows left that wait for their own look or a Fix it says how many of how many, since it leaves those (D187,
+    narrows D174 B3). A row with a warning is confirmed alone (round 63: Confirm all saved round 62's misreads)."""
+    if clean < 2:
         return ""
-    if savable == total:
-        return CONFIRM_ALL
-    return f"Confirm {savable} of {total}"
+    if clean == total:
+        return f"{CONFIRM_ALL} {clean}"
+    return f"Confirm {clean} of {total}"
 
 
 def _same_name(a, b):
@@ -538,6 +540,8 @@ def _review_row(v, r):
         # one click saves it (Confirm, D173): a row to check, or one fixed to ok; a held row
         # (unit unclear, out of bounds, no date) has only Fix
         "savable": r["status"] in SAVABLE,
+        # no warning of its own: Confirm all takes it; one with a warning is confirmed, or fixed, alone (round 63)
+        "clean": r["status"] == "ok",
         # a change-check row is one click to confirm, or a fix (D169)
         "fixable": r["status"] in ("held", "check"),
         # the Fix box's hint: one display spelling per unit, "mg/dL or mmol/L" (D174)

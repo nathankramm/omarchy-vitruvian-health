@@ -3,12 +3,7 @@
  "priority": "hold",
  "hold": "Your weight is at or under its ideal, so the plan must build muscle at a steady weight: no cut.",
  "stop_flags": [],
- "health_notes": [
-  {
-   "id": "weight_loss",
-   "text": "Your weight is down more than 5% in 6 months. Consider checking with your doctor."
-  }
- ],
+ "health_notes": [],
  "height": "6′2″",
  "sites": [
   {
@@ -1442,5 +1437,5 @@
   "ankle",
   "foot"
  ],
- "brief_id": "a871d29b61c493b0033dde7cc61e6e3e7306187cb9a0e30ef5752741a11f01a0"
+ "brief_id": "7097000167cb1946032224571f51c8db451db7e644005461b9fff9c013f5b77e"
 }

@@ -183,7 +183,7 @@ class EverySurfaceTest(unittest.TestCase):
         """plan-check's answer, the card and the plan tab claim nothing; the line names exactly the kind's limits, and
         the fields written in another script."""
         _, _, words, holds = _Kind.get(kind)
-        expected = read_yourself.line(words + holds, limit_claims.other_script_fields(p))
+        expected = read_yourself.line(words, holds, limit_claims.other_script_fields(p))
         reading = out.get("read_yourself", "")
         self.assertEqual(reading, expected, out)
         self.assertIn(out["checked"], ALLOWED, out)

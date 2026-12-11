@@ -141,15 +141,14 @@ class OracleTest(unittest.TestCase):
             row = card_of(body(weight_ago=age))["body"]["weight"]
             self.assertEqual(row["old"], oracle.is_old("weight", d(age), TODAY), age)
 
-    def test_the_tape_gate(self):
-        """Make a plan asks for a check-in past the same 28 days, with one due."""
+    def test_the_tape_line(self):
+        """The line under Make a plan names the waist's day past the same 28 days, and never holds it back (round 63,
+        amends D178)."""
         for age in self.ages("tape"):
-            home = home_of(body(waist_ago=age))
-            coach = helpers.run(home, "plan-brief")[0]
-            self.assertTrue(coach.get("ok"), coach)
-            gate = helpers.run(home, "coach", check=False)[0]
-            asked = gate.get("error") == "Check-in today"
-            self.assertEqual(asked, oracle.is_old("tape", d(age), TODAY), (age, gate))
+            coach = card_of(body(waist_ago=age))["plan"]["coach"]
+            said = any(n["text"].startswith("Your waist is from ") for n in coach["nudges"])
+            self.assertEqual(said, oracle.is_old("tape", d(age), TODAY), (age, coach))
+            self.assertEqual((coach["enabled"], coach["reason"]), (True, ""), age)
 
 
 class OneHomeTest(unittest.TestCase):

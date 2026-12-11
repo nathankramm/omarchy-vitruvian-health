@@ -350,7 +350,8 @@ Item {
             "link": link || (file ? "Open folder ›" : ""),
             "pick": pick === true,
             "lead": whole && whole.lead ? whole.lead : "",
-            "path": whole && whole.path ? whole.path : ""
+            "path": whole && whole.path ? whole.path : "",
+            "rewrite": whole !== undefined && whole.rewrite === true
         };
     }
 
@@ -365,6 +366,8 @@ Item {
             return;
         if (root.result.pick)
             root.pickAgent();
+        else if (root.result.rewrite)
+            root.coach(false, "", true);
         else if (root.result.file !== "")
             Quickshell.execDetached(["xdg-open", root.result.file]);
     }
@@ -433,7 +436,8 @@ Item {
     // and the window waits on the Plan tab for the checked plan.
     // `justSaved`: Your setup's Save calls this before the card shows the new setup (live,
     // 2026-10-31: the stale card reopened the setup instead of starting the plan)
-    function coach(justSaved, dropped) {
+    // `rewrite`: Rewrite plan, which writes a new plan even when the one on file answers this very brief (round 63)
+    function coach(justSaved, dropped, rewrite) {
         // with no setup Your setup opens first; under a stop flag none is needed (the plan is
         // only the doctor line)
         if (justSaved !== true && root.card !== null && root.card.plan && !root.card.plan.setup.ready && root.card.plan.stop === "") {
@@ -441,7 +445,7 @@ Item {
             root.go("setup");
             return;
         }
-        engine.run(["coach"], function (result, code) {
+        engine.run(rewrite === true ? ["coach", "--rewrite"] : ["coach"], function (result, code) {
             // the engine's word wins over a stale card: no setup opens Your setup
             if (result && result.setup === true) {
                 root.startAfterSave = true;
@@ -468,7 +472,9 @@ Item {
             // the plan below already answers this very brief: no second run, and the line beside the button says so
             // (round 23)
             if (result.current === true) {
-                root.report("plan", "actions", result.text, true);
+                root.report("plan", "actions", result.text, true, "", result.link, false, {
+                    "rewrite": true
+                });
                 return;
             }
             // the Plan tab's own line says the plan is on its way, and where (D187)

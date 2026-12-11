@@ -153,19 +153,21 @@ class WeightLossTest(unittest.TestCase):
         self.assertEqual(card["numbers"]["phase"], "maintain")
         self.assertEqual(card["body"]["notes"], [notes.WEIGHT_NOTE])
 
-    def test_6_percent_down_with_no_cut_gives_the_note(self):
-        """Round 28, review #10: a 20% body fat with no waist is no cut, so the line shows."""
+    def test_6_percent_down_with_fat_to_lose_gives_none_at_a_safe_pace(self):
+        """Round 63: a 20% body fat is fat to lose, and no weigh-in 4 weeks back shows a fast pace, so it is a cut and
+        the line stays away (round 28, review #10 showed it)."""
         card = self.maintain_then(94.0, 20.0)
         self.assertEqual(card["numbers"]["phase"], "cut")
-        self.assertEqual(card["body"]["notes"], [notes.WEIGHT_NOTE])
+        self.assertEqual(card["body"]["notes"], [])
 
-    def test_6_percent_down_with_the_waist_first_and_no_plan_gives_the_note(self):
-        """A waist priority is no plan: only loss under a plan he was given is no such loss (round 38, M12;
-        test_planned_cut holds a planned cut's case)."""
-        e = scenarios.height_only() + [helpers.entry("weight", 120.0, d(200))]
-        e += scenarios.weights({0: 112.0, 1: 112.0, 2: 112.0})
-        e += [helpers.entry("waist", 110.0, d(1))]
-        self.assertEqual(card_for(e)["body"]["notes"], [notes.WEIGHT_NOTE])
+    def test_6_percent_down_with_the_waist_over_gives_it_only_at_a_fast_pace(self):
+        """Round 63: the waist over its ideal has fat to lose; 120 to 112 kg shows the line only when the last 4 weeks
+        took off more than 1% a week (round 38, M12 showed it at any pace with no plan)."""
+        e = scenarios.height_only() + [helpers.entry("weight", 120.0, d(200)), helpers.entry("waist", 110.0, d(1))]
+        slow = e + scenarios.weights({28: 113.0, 0: 112.0, 1: 112.0, 2: 112.0})
+        fast = e + scenarios.weights({28: 118.0, 0: 112.0, 1: 112.0, 2: 112.0})
+        self.assertEqual(card_for(slow)["body"]["notes"], [])
+        self.assertEqual(card_for(fast)["body"]["notes"], [notes.WEIGHT_NOTE])
 
     def test_the_reviews_case_gives_the_note(self):
         """180 cm, 80 kg down to 72 kg in 190 days: no waist, and a waist under its ideal, both show it."""

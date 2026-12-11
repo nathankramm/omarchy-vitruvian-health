@@ -91,9 +91,23 @@
   "weight": {
    "change_check": {"rcv_99_9": "+3.4/−3.3%", "cvi_pct": "0.66 (day-to-day)", "cva_pct": "~0.3 (assumed)", "sources": [{"pmid": "15673099", "year": 2004}, {"pmid": "32353079", "year": 2020}, {"pmid": "24504358", "year": 2014}, {"pmid": "24341761", "year": 2013}], "confidence": "Medium"},
    "what": "Your body weight.",
-   "why": "With the waist it gives the body-fat estimate, and with body fat it splits into fat and lean mass.",
+   "why": "With the waist it gives the body-fat estimate, and with body fat it splits into fat and lean mass. A loss of more than 5% in 6 months shows \"Consider checking with your doctor.\" only with no fat to lose (your waist or body fat at or under its ideal), or while the last 4 weeks took off more than about 1% of your body weight a week.",
    "source": "Your ideal lean mass at 13.5% body fat.",
-   "units": ["kg", "lb"]
+   "units": ["kg", "lb"],
+   "citations": [
+    {
+     "cite": "Garthe I et al. Int J Sport Nutr Exerc Metab 2011;21:97–104. PMID 21558571",
+     "year": 2011,
+     "pmid": "21558571",
+     "finding": "24 athletes lifting 4 times a week: aiming to lose 0.7% of body weight a week, on 19% less food, raised lean mass 2.1%; aiming for 1.4% (1.0% achieved), on 30% less, left it unchanged"
+    },
+    {
+     "cite": "Aragon AA et al. J Int Soc Sports Nutr 2017;14:16. PMID 28630601",
+     "year": 2017,
+     "pmid": "28630601",
+     "finding": "ISSN position stand: slower weight loss can better preserve lean mass in leaner people"
+    }
+   ]
   },
   "body_fat_pct": {
    "what": "The share of your weight that is fat.",

@@ -56,7 +56,7 @@ class HoldOnALimitTest(unittest.TestCase):
         p = valid_plan(b, sessions=one_day(plank))
         self.assertEqual(plan.check(p, b), [])
         words = read_yourself.person_words(b["training_profile"])
-        self.assertEqual(read_yourself.line(words), f"{read_yourself.LEAD}Bad lower back.")
+        self.assertEqual(read_yourself.line(words), read_yourself.LEAD.format("Bad lower back"))
 
 
 class CutWordsTest(unittest.TestCase):

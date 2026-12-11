@@ -46,7 +46,7 @@ class NoteHeldTest(unittest.TestCase):
                 out, code = checked(note)
                 if code == 0:
                     first = note.split(".")[0].strip()
-                    self.assertTrue(out.get("read_yourself", "").startswith(read_yourself.LEAD), out)
+                    self.assertTrue(out.get("read_yourself", "").startswith("You wrote: "), out)
                     self.assertIn(first, out["read_yourself"])
 
     def test_the_surgeons_order_is_named_in_the_persons_words(self):

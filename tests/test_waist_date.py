@@ -3,13 +3,11 @@ everything from it carry the waist's date, and "Check-in due" follows the waist'
 site was measured since."""
 
 import datetime as dt
-import json
 import unittest
 
 import helpers
 from helpers import entry
 from test_coach import HOME_GYM, profile_save
-from vitruvian import verbs_coach
 
 TODAY = "2026-11-13"
 WAIST_DAY = "2026-05-03"
@@ -68,16 +66,17 @@ class CheckInDueFollowsTheWaistTest(unittest.TestCase):
         self.assertTrue(status["due"])
         self.assertEqual(status["text"], "Last check-in Nov 10 · Overdue since May 17")
 
-    def test_a_skipped_waist_still_asks_for_a_check_in(self):
-        """A check-in 3 days ago that skipped the waist no longer lets a six-month-old waist drive the plan (R27-#25's
-        gate part; round 37 supersedes D178's exemption): Make a plan asks for a check-in, as the weight's own limit
-        already did."""
+    def test_a_skipped_waist_still_names_its_day(self):
+        """A check-in 3 days ago that skipped the waist never hides a six-month-old waist (R27-#25's gate part; round 37
+        supersedes D178's exemption): the line under Make a plan names its day, and the plan runs on it (round 63)."""
         home = the_review_case()
         out, code = profile_save(home, HOME_GYM)
         self.assertEqual(code, 0, out)
+        coach = helpers.run(home, "card", today=TODAY)[0]["plan"]["coach"]
+        self.assertTrue(coach["nudges"], coach)
+        self.assertEqual(coach["nudges"][0]["text"], "Your waist is from May 3. A check-in would sharpen this plan")
         out, code = helpers.run(home, "coach", today=TODAY, check=False)
-        self.assertNotEqual(code, 0, out)
-        self.assertIn(verbs_coach.CHECK_IN_FIRST, json.dumps(out))
+        self.assertEqual(code, 0, out)
 
     def test_a_current_waist_after_a_skipped_one_plans(self):
         """The gate reads the waist's own age: a waist 20 days old, under its 28-day limit, plans."""

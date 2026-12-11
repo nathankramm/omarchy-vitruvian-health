@@ -162,7 +162,7 @@ class ViewTest(unittest.TestCase):
         self.assertIn("root.removeGear(exercise.modelData.gear_choices[0].key, exercise.slot)", qml)
         self.assertIn("model: exercise.modelData.gear_choices", qml)
         rewrite = qml.split('objectName: "setup-changed"', 1)[1].split("// a stop flag", 1)[0]
-        self.assertIn("onClicked: root.host.coach()", rewrite)
+        self.assertIn('onClicked: root.host.coach(false, "", true)', rewrite)
 
     def test_one_space_either_side_of_the_dot(self):
         """D173: "Your setup changed · Rewrite plan ›" with single spaces, not a Row's wider gap. Round 18: one

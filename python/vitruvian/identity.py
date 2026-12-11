@@ -94,5 +94,54 @@ def name_out(name):
     return "".join(out + [email_out(numbers_out(name[at:]))])
 
 
+# a patient's own name and birth date, as a visit note or a lab's header writes them (round 62, R62-7: an agent's note
+# kept "Patient: Marcus Ellery, DOB 03/15/1984" word for word and Review painted it). Only the agent's words pass this:
+# a doctor's name stays ("seen by Helena Voss, MD"), and so does a test's ("Test name: Glucose")
+MONTH = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?"
+    r"|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"
+)
+A_DATE = (
+    r"(?:\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}|" + MONTH + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{2,4}"
+    r"|\d{1,2}(?:st|nd|rd|th)?\s+" + MONTH + r",?\s+\d{2,4})"
+)
+BIRTH_DATE = re.compile(
+    r"\b(?:d\.?\s?o\.?\s?b\b\.?|date\s+of\s+birth|birth\s*date|birthday|born(?:\s+on)?)\s*[:#-]?\s*" + A_DATE,
+    re.IGNORECASE,
+)
+# a name's word ("Ellery", "O'Neil", "McDonald") and an initial ("Q", "Q.")
+NAME_WORD = r"[A-Z][a-z'’][A-Za-z'’-]*"
+NAME = r"(?:" + NAME_WORD + r"|[A-Z]\.?)(?:\s+(?:" + NAME_WORD + r"|[A-Z]\.?(?![a-z]))){0,3}"
+PERSON = re.compile(
+    # after the label that says so: "Patient: Jane Public", "Pt: …", "Patient name: …", "Name: …" (never "Test name:")
+    r"(?:\b(?i:patient|pt|member|subscriber|insured)(?:'s)?(?:\s+(?i:full\s+|legal\s+)?(?i:name))?"
+    r"|(?<![A-Za-z]\s)(?<![A-Za-z])(?i:full\s+|legal\s+)?(?i:name))\s*[:#]\s*"
+    + NAME
+    # after a title: "Mr. Ellery", "Ms. Jane Public"
+    + r"|\b(?:Mr|Mrs|Ms|Miss|Mx)\b\.?\s+"
+    + NAME
+    # a name with its middle initial: "Marcus D. Ellery", never "Vitamin D. Total"
+    + r"|\b(?!(?:Vitamin|Vit|Hepatitis|Hep|Type|Factor|Apo|Group|Stage|Grade|Class)\b)"
+    + NAME_WORD
+    + r"\s+[A-Z]\.\s+"
+    + NAME_WORD
+)
+
+
+def person_out(text):
+    """The text with a patient's name and birth date taken out: the date first, so "Date of birth:" is never read as a
+    name's label. What they leave between them goes too: "for , , seen" reads "for seen"."""
+    cut = PERSON.sub("", BIRTH_DATE.sub("", text))
+    return text if cut == text else _tidy(cut)
+
+
+def _tidy(text):
+    text = re.sub(r"([,;.])(?:\s*[,;.])+", r"\1", text)
+    text = re.sub(r"(?<=[(\s])[,;]\s*", "", text)
+    text = re.sub(r"\s+\.(?=\s|$)", ".", text)
+    text = re.sub(r"\(\s*\)", "", text)
+    return re.sub(r"\s{2,}", " ", text).lstrip(" ,;.").rstrip(" ,;")
+
+
 def has_number(text):
     return any(pattern.search(text) for pattern in NUMBERS)

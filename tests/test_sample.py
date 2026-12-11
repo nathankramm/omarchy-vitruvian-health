@@ -150,7 +150,9 @@ class SampleTest(unittest.TestCase):
             if g["id"] not in ("imports", "entries")
             for ln in g["lines"] + g["more"]
         ]
-        self.assertEqual(len(docs), 13)
+        # its 13 documents, and the one waiting in Review on its own line (round 63)
+        self.assertEqual(len(docs), 14)
+        self.assertEqual(sum(ln["review"] for ln in docs), 1)
         self.assertTrue(all(ln["remove"] for ln in docs))
         self.assertGreaterEqual(len(card["review"]["rows"]), 25)
         self.assertEqual(len(card["plan"]["sessions"]), 4)

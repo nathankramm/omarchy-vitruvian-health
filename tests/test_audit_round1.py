@@ -45,8 +45,9 @@ class AuditRoundOneTest(unittest.TestCase):
         self.assertNotIn("coach", self.card["dropdown"])
 
     def test_a_blocked_make_a_plan_keeps_its_name(self):
-        home = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "sample-review")
-        shutil.copytree(os.path.join(helpers.FIXTURES, "sample-review"), home)
+        # no waist yet: values waiting in Review no longer block it (round 63)
+        home = helpers.new_home()
+        helpers.write_index(home, scenarios.height_only())
         card, _ = helpers.run(home, "card")
         self.assertFalse(card["coach"]["enabled"])
         self.assertEqual(card["coach"]["label"], "Make a plan")
