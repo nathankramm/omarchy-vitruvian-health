@@ -11,20 +11,20 @@ def gather(ctx):
     # the bar's figure pulses while anything runs (round 26; D119 pulsed for an import only)
     out["running"] = out["importing"] or out["coaching"] or out["adding"]
     if ctx.store.has("proposal.json") and not jobs.stopped(ctx.store):
-        out["review_count"] = 1
+        out["held_count"] = 1
     return out
 
 
 def decorate(ctx, built, v, extra):
-    """Adds Health, Records, Review, Plan, the import status and the notes."""
+    """Adds Health, Records and the values that wait on its lines, Plan, the import status and the notes."""
     built["health"] = views_add.health_view(v)
     built["records"] = views_add.records_view(v)
-    built["review"] = views_add.review(v)
-    # "Added 7 values from your Oct 17 lab report · Undo" (D168)
-    built["intake"] = intake.banner(v)
-    if built["review"] is not None:
-        # what waits for review comes after the index (D119)
-        built["quick"]["lines"].append({"text": views_bar.extras_count(built["review"]), "attention": True})
+    built["held"] = views_add.held(v)
+    # "Added 7 values from your Oct 17 lab report · 1 to check · Undo" (D168, round 64)
+    built["intake"] = intake.banner(v, built["held"])
+    if built["held"] is not None:
+        # what waits to be checked comes after the index (D119)
+        built["quick"]["lines"].append({"text": views_bar.extras_count(built["held"]), "attention": True})
     built["import"] = jobs.import_status(ctx.store)
     built["job_notice"] = jobs.notice(ctx.store)
     if built["body"] is not None:

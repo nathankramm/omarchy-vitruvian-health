@@ -24,7 +24,7 @@ from .clock import day_of
 from .plan_text import numbers as numbers_in
 from .record import Record
 
-SCHEMA = 105
+SCHEMA = 108
 NEEDS_DATA = "Needs a weigh-in and a waist measurement"
 # the estimate's one line, in Definitions, the export and the README (D174)
 ESTIMATE_NOTE = "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise."
@@ -419,11 +419,11 @@ def checkin_view(v):
 
 def bar(v, extra):
     """The bar is the figure alone (D59) and shows only the index (D119): `attention` paints it
-    yellow for a review or a check-in due, `spinning` pulses it while anything runs: an import, an Add, a plan
+    yellow for a value to check or a check-in due, `spinning` pulses it while anything runs: an import, an Add, a plan
     (round 26). With it, the status line."""
     if v.body["height_cm"] is None:
         return {"attention": False, "spinning": False}, ""
-    attention = bool(extra.get("review_count")) or checkin.due(v.record, v.today)["due"] or bool(stops(v))
+    attention = bool(extra.get("held_count")) or checkin.due(v.record, v.today)["due"] or bool(stops(v))
     return {"attention": attention, "spinning": not attention and bool(extra.get("running"))}, lead_line(v)
 
 
@@ -560,13 +560,14 @@ def zoom_steps():
 
 
 def build(store, env, sysname, today, now, extra):
-    """`extra` carries what later phases add (review, import, plan, health, records)."""
+    """`extra` carries what later phases add (what waits, import, plan, health, records)."""
     v = View(store, env, sysname, today, now)
     start = "body"
     if v.body["height_cm"] is None:
         start = "onboarding"
-    elif extra.get("review_count"):
-        start = "review"
+    elif extra.get("held_count"):
+        # the values that wait are on their document's line (round 64)
+        start = "records"
     face, status = bar(v, extra)
     card = {
         "schema": SCHEMA,

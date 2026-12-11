@@ -141,7 +141,7 @@ class FixedLabTest(unittest.TestCase):
         write_proposal(home, rid, [row(1, "ldl_c", "LDL", "600", "mg/dL", date="10/20/2026")])
         helpers.run(home, "proposal-check")
         # Review shows the person the earlier value; the agent's answer leaves it out (round 28, review E4)
-        rows = helpers.run(home, "card")[0]["review"]["rows"]
+        rows = helpers.run(home, "card")[0]["held"]["rows"]
         self.assertIn("LDL-C 140 → 600 mg/dL since", rows[0]["status_text"])
 
     def test_a_fix_in_another_unit_keeps_that_unit(self):

@@ -35,7 +35,7 @@ DIRS = ("docs", "proposals", "plans", "imports")
 # lock Add and Make a plan for good (round 38, H7)
 WAITING = ("request.json", "request-name.json", "proposal-check.json")
 LEFT_OUT = (
-    "The values that waited in Review weren't whole in this backup, so they were left out: add that document again."
+    "The values that waited to be checked weren't whole in this backup, so they were left out: add that document again."
 )
 # a reading left waiting for Start check-in is one a person typed: it goes into a backup and comes back with it (round
 # 42, B4: a restore dropped it without a word); a check-in still open in a window is that window's to save

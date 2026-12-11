@@ -100,12 +100,13 @@ def either_way(text, today=None):
     return mdy, dmy
 
 
-def date(text, sysname, today, order=None):
+def date(text, sysname, today, order=None, fallback=None):
     """(date, None) or (None, reason). ISO first, then a month by name; else a slash date as the one real day it can be
-    by today, whatever Units says (14 is no month, so 10/14/2026 is Oct 14: round 50, R49b-5), or the order the person
-    said the document writes (`order`, "mdy" or "dmy", round 35, G-1). Held: a two-digit year, a date that is a real
-    day both ways as two different days and no order said, which Review asks about (`either_way`; round 25: never
-    guessed from Units), a future date, anything else."""
+    by today, whatever Units says (14 is no month, so 10/14/2026 is Oct 14: round 50, R49b-5), or the order the
+    document's own dates, its agent or the person said (`order`, "mdy" or "dmy", round 35, G-1; round 64). A date that
+    is a real day both ways as two different days reads by `fallback`, the computer's or the units' order (round 64);
+    with neither it is held, and its document asked (`either_way`). Held too: a two-digit year, a future date,
+    anything else."""
     if text is None or str(text).strip() == "":
         return None, "No date: add it with Fix."
     s = str(text).strip()
@@ -133,6 +134,8 @@ def date(text, sysname, today, order=None):
         return None, DATE_UNCLEAR
     # no document is dated on a day still to come, so a reading after today is none (M2)
     past = [d for d in real if d <= today]
+    if len(past) == 2 and fallback in ORDERS:
+        return past[0] if fallback == "mdy" else past[1], None
     if len(past) == 2:
         return None, DAY_MONTH_UNCLEAR
     return _not_future(past[0] if past else real[0], today)

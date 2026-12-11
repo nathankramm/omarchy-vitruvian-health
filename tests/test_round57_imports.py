@@ -35,7 +35,7 @@ class WatchModelTest(unittest.TestCase):
     def test_a_watch_its_person_renamed_is_known_by_its_model(self):
         home, _ = hh.imported([hh.watch(hh.DAYS[0], 46, source="Running buddy", device=RENAMED)])
         self.assertEqual(hh.hrv_values(home), [(hh.DAYS[0], 46.0)])
-        self.assertIsNone(hh.card(home)["review"])
+        self.assertIsNone(hh.card(home)["held"])
 
 
 def long_tag_zip():

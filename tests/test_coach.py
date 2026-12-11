@@ -566,9 +566,9 @@ class MakeAPlanTest(unittest.TestCase):
         out, code = helpers.run(home, "coach")
         self.assertEqual((code, out["error"]), (1, "A plan needs a weigh-in and a waist measurement first."))
 
-    def test_values_waiting_in_review_never_hold_it(self):
+    def test_values_waiting_to_be_checked_never_hold_it(self):
         """Round 63 (amends D178's family of gates): the plan runs on the record as it is, and the line under Make a
-        plan names what Review still holds."""
+        plan names what still waits to be checked."""
         import test_add
 
         home, rid = test_add.start_add(coach_home())
@@ -601,7 +601,7 @@ class IndexOnlyTest(unittest.TestCase):
         ):
             self.assertNotIn(word, shown)
         self.assertEqual((card["bar"]["attention"], card["bar"]["spinning"]), (False, False))
-        keys = {"setup", "status", "weight", "checkin", "review", "add", "open"}
+        keys = {"setup", "status", "weight", "checkin", "held", "add", "open"}
         self.assertEqual(set(card["dropdown"]), keys)
 
 

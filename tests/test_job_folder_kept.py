@@ -105,7 +105,7 @@ class OneJobFolderTest(unittest.TestCase):
         add, code = helpers.run(home, "add", path)
         self.assertEqual(code, 0, add)
         helpers.run(home, "add-stop")
-        helpers.run(home, "discard", add["request_id"])
+        helpers.drop_all(home, add["request_id"])
         helpers.run(home, "checkin-save", json.dumps(W230))
         plan, code = helpers.run(home, "coach")
         self.assertEqual(code, 0, plan)

@@ -32,7 +32,7 @@ def review_names(rows):
     home, rid = start_add()
     write_proposal(home, rid, rows)
     card, _ = helpers.run(home, "card")
-    return {r["row"]: r["name"] for r in card["review"]["rows"]}
+    return {r["row"]: r["name"] for r in card["held"]["rows"]}
 
 
 NOT_FASTING = "is not marked fasting by its name or a fasting field; leave it out"

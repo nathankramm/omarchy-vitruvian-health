@@ -60,7 +60,7 @@ class RewrittenRowTest(unittest.TestCase):
 
     def test_review_shows_it_and_says_why(self):
         home, _, _ = saved_then(REWRITTEN)
-        rows = card(home)["review"]["rows"]
+        rows = card(home)["held"]["rows"]
         self.assertEqual([r["row"] for r in rows], [1])
         self.assertEqual(rows[0]["status_text"], CHANGED)
         self.assertTrue(rows[0]["savable"])
@@ -82,7 +82,7 @@ class RewrittenRowTest(unittest.TestCase):
         home, rid, _ = saved_then(REWRITTEN)
         helpers.run(home, "approve", rid, "1")
         c = card(home)
-        self.assertIsNone(c["review"])
+        self.assertIsNone(c["held"])
         lab = next(x for x in c["health"]["labs"] if x["id"] == "ldl_c")
         self.assertIn("140", lab["text"])
         self.assertEqual(c["intake"]["text"], "Added 2 values from your Oct 14 lab report")
@@ -95,11 +95,11 @@ class RewrittenRowTest(unittest.TestCase):
         self.assertEqual((code, out["saved"], out["waiting"]), (0, 0, 0), out)
         self.assertEqual(values_of(home, "ldl_c"), [104, 140])
 
-    def test_discard_keeps_what_was_saved(self):
+    def test_dropping_the_rest_keeps_what_was_saved(self):
         home, rid, _ = saved_then(REWRITTEN)
-        helpers.run(home, "discard", rid)
+        helpers.drop_all(home, rid)
         self.assertEqual(values_of(home, "ldl_c"), [104])
-        self.assertIsNone(card(home)["review"])
+        self.assertIsNone(card(home)["held"])
 
     def test_a_new_date_is_a_change(self):
         rows = [row(1, "ldl_c", "LDL-CHOLESTEROL", "104", "mg/dL", date="10/15/2026"), FIRST[1]]
@@ -115,7 +115,7 @@ class RewrittenRowTest(unittest.TestCase):
         home, _, (out, code) = saved_then(FIRST)
         self.assertEqual((code, out["saved"], out["waiting"]), (0, 0, 0), out)
         self.assertEqual(values_of(home, "ldl_c"), [104])
-        self.assertIsNone(card(home)["review"])
+        self.assertIsNone(card(home)["held"])
 
     def test_a_row_the_person_confirmed_waits_no_longer(self):
         """A check row saved by Confirm is saved: another check of the same rows waits only for the rest."""
@@ -148,7 +148,7 @@ class RewrittenRowTest(unittest.TestCase):
         rows = [row(1, "ldl_c", "LDL-CHOLESTEROL", "n/a", "mg/dL"), FIRST[1]]
         home, _, (out, _) = saved_then(rows)
         self.assertEqual(by_row(out)[1]["status"], "held")
-        self.assertEqual([r["row"] for r in card(home)["review"]["rows"]], [1])
+        self.assertEqual([r["row"] for r in card(home)["held"]["rows"]], [1])
         self.assertEqual(values_of(home, "ldl_c"), [104])
 
     def test_a_fix_on_a_rewritten_row_replaces_it_too(self):

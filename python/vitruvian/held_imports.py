@@ -1,10 +1,11 @@
-"""Values an import holds for Review (round 29, review #26): Apple Health files every app's HRV as SDNN, and WHOOP,
-Oura, Garmin and Polar report RMSSD (D246), so a day another app wrote waits there with D246's words until one click
-saves it or Discard drops it. The held entries are whole import entries, kept out of the index in FILE."""
+"""Values an import holds for a look (round 29, review #26): Apple Health files every app's HRV as SDNN, and WHOOP,
+Oura, Garmin and Polar report RMSSD (D246), so a day another app wrote waits under its import's Records line with D246's
+words until ✓ keeps it or ✗ drops it (round 64). The held entries are whole import entries, kept out of the index in
+FILE."""
 
 import re
 
-from . import changelog, dictionary, hrv, import_runs, profile, proposal, units
+from . import dictionary, hrv, import_runs, profile, proposal, units
 from .clock import day_of
 
 FILE = "held-import.json"
@@ -124,12 +125,6 @@ def approve(store, wanted, rmssd=False):
     return new
 
 
-def discard(store):
-    """Every held day goes, and is remembered by its key: a later import of the same day never asks again."""
-    gone = discarded(store) | {e["key"] for e in rows(store) if isinstance(e.get("key"), str)}
-    store.write_json(FILE, {"document": "", "entries": [], "discarded": sorted(gone)})
-
-
 def park(store, run):
     """Remove of an import run takes its held days out of Review and keeps them with the run's own line, so Restore
     puts them back (round 30, B-6); they go with that line once Restore is no longer offered. A run with no line of its
@@ -173,31 +168,51 @@ def unpark(store, run, record):
     return len(fresh)
 
 
-def review(v):
-    """The Review for the held days, shaped as a document's (views_add.review), or None. A day the record holds already
-    (a Confirm stopped before it could rewrite the file) waits no more."""
+def held(v):
+    """The held days, shaped as a document's waiting values (views_add.held), painted under their import's source line,
+    or None. A day the record holds already (a Keep stopped before it could rewrite the file) waits no more."""
     saved = {e["id"] for e in v.record.all}
     held = [e for e in rows(v.store) if e["id"] not in saved]
     if not held:
         return None
     out = [_row(v, e[NUMBER], e) for e in held]
-    name = document(v.store)
     return {
         "id": ID,
-        "document": name,
+        "document": document(v.store),
+        # the source line it waits under: the run that brought the first of them
+        "source": _source(v, held[0].get("import")),
         "ok": True,
         "error_text": "",
         "notes": "",
         "rows": out,
         # an import's dates are its own and never either way round (round 35, G-1)
         "date_ask": None,
-        "empty": False,
-        "empty_text": "",
-        "count": len(out),
-        "all_label": f"Confirm all {len(out)}" if len(out) >= 2 else "",
-        "discard_ask": f"Discard {changelog.plural(len(out), 'value')}?",
-        "discard_done": f"Discarded {changelog.plural(len(out), 'value')} from {name}.",
+        "keep_all": "Keep all" if len(out) >= 2 else "",
     }
+
+
+def _source(v, run):
+    """The source a run came from, "apple_health" when it isn't known (Apple Health files HRV as SDNN)."""
+    found = import_runs.runs(v.record, v.store).get(run) if run else None
+    return (found or {}).get("source") or "apple_health"
+
+
+def drop(store, wanted):
+    """The held days numbered `wanted` go, each remembered by its key as Discard remembers them (round 64: ✗ drops one
+    day). Returns how many went."""
+    with store.locked():
+        held = rows(store)
+        going = [e for e in held if e[NUMBER] in wanted]
+        if not going:
+            return 0
+        keys = {e["key"] for e in going if isinstance(e.get("key"), str)}
+        gone = discarded(store) | keys
+        kept = [e for e in held if e[NUMBER] not in wanted]
+        if kept:
+            store.write_json(FILE, {"document": document(store), "entries": kept, "discarded": sorted(gone)})
+        else:
+            store.write_json(FILE, {"document": "", "entries": [], "discarded": sorted(gone)})
+    return len(going)
 
 
 def _row(v, n, e):
@@ -207,6 +222,7 @@ def _row(v, n, e):
         "row": n,
         "name": f"{LABEL.format(source=shown_source(e.get('source_name')))} · {m['label']}",
         "as_written": shown,
+        "value": shown,
         "value_as_written": units.num(e["value"], 0),
         "unit_as_written": m["canonical_unit"],
         "converted": "",
@@ -214,11 +230,10 @@ def _row(v, n, e):
         "lab_range": "",
         "status": "check",
         "status_text": hrv.HELD,
-        # one click saves it; its value is the app's own, so there is nothing to fix; or the person says it is RMSSD
+        # ✓ keeps it; its value is the app's own, so there is nothing to correct; or the person says it is RMSSD
         "savable": True,
-        # each day asks the one question the import's line says, so Confirm all saves them as the import brought them
-        "clean": True,
         "rmssd": RMSSD if e.get("metric") == "hrv_sdnn" else "",
         "fixable": False,
+        "date_waits": False,
         "units_text": "",
     }

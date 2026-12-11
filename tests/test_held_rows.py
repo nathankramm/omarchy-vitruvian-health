@@ -20,7 +20,7 @@ class OwnNumberTest(unittest.TestCase):
         self.home, _ = the_reviews_case()
 
     def test_a_second_click_on_a_saved_row_saves_nothing(self):
-        first = card(self.home)["review"]["rows"]
+        first = card(self.home)["held"]["rows"]
         self.assertEqual([r["row"] for r in first], [1, 2, 3])
         out, code = helpers.run(self.home, "approve", held_imports.ID, "1", "--via", "window")
         self.assertEqual((code, out["approved"]), (0, 1), out)
@@ -28,7 +28,7 @@ class OwnNumberTest(unittest.TestCase):
         self.assertNotEqual(code, 0, out)
         self.assertEqual(len(hrv_values(self.home)), 26)
         # the days left keep their numbers
-        self.assertEqual([r["row"] for r in card(self.home)["review"]["rows"]], [2, 3])
+        self.assertEqual([r["row"] for r in card(self.home)["held"]["rows"]], [2, 3])
 
     def test_the_number_never_reaches_the_index(self):
         helpers.run(self.home, "approve", held_imports.ID, "2", "--via", "window")
@@ -53,7 +53,7 @@ class WriteOrderTest(unittest.TestCase):
                 verbs_add._approve_held(ctx_for(self.home), ["1"])
         self.assertEqual(len(hrv_values(self.home)), 26)
         # Review no longer offers the day the record holds, and Confirm on it saves nothing twice
-        self.assertEqual([r["row"] for r in card(self.home)["review"]["rows"]], [2, 3])
+        self.assertEqual([r["row"] for r in card(self.home)["held"]["rows"]], [2, 3])
         out, code = helpers.run(self.home, "approve", held_imports.ID, "1", "--via", "window", check=False)
         self.assertNotEqual(code, 0, out)
         self.assertEqual(len(hrv_values(self.home)), 26)

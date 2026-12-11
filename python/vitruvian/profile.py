@@ -802,9 +802,15 @@ def _split(text):
     return checked, unchecked, stops
 
 
+def _listed(items):
+    """Items joined, then a period: none after a phrase cut on its "…" (round 64: "a little….")."""
+    joined = ", ".join(items)
+    return joined if joined.endswith("…") else joined + "."
+
+
 def not_checked_line(unchecked):
     """ "Not checked: stiff neck. Read your plan against this yourself.", or "" when everything was checked."""
-    return f"Not checked: {', '.join(unchecked)}. {READ_IT_YOURSELF}" if unchecked else ""
+    return f"Not checked: {_listed(unchecked)} {READ_IT_YOURSELF}" if unchecked else ""
 
 
 def limits_lines(profile):
@@ -817,8 +823,8 @@ def limits_lines(profile):
     checked, unchecked, stops = _split(text)
     # what the check reads in Limits, never a claim about a plan: no line claims a limit kept (D375)
     read = "Limits read: " + ", ".join(checked) if checked else ""
-    stopped = f"Stops the plan: {', '.join(stops)}." if stops else ""
-    unread = f"{CANT_READ} {', '.join(unchecked)}." if unchecked else ""
+    stopped = f"Stops the plan: {_listed(stops)}" if stops else ""
+    unread = f"{CANT_READ} {_listed(unchecked)}" if unchecked else ""
     return read, " ".join(t for t in (stopped, unread) if t)
 
 

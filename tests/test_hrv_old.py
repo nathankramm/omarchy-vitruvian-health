@@ -68,7 +68,7 @@ class WhereHrvComesFromTest(unittest.TestCase):
         out, code = run_import(home, z)
         self.assertEqual(code, 0, out)
         # round 29: no Apple Watch wrote it, so it waits in Review first, and Confirm saves it as SDNN
-        review = helpers.run(home, "card")[0]["review"]
+        review = helpers.run(home, "card")[0]["held"]
         out, code = helpers.run(home, "approve", review["id"], "1", "--via", "window")
         self.assertEqual(code, 0, out)
         metrics = {e["metric"] for e in store.Store(home).read_index()[0] if e["metric"].startswith("hrv")}

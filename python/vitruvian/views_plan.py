@@ -32,7 +32,7 @@ LABEL = "Make a plan"
 PDF_LINK = "Save plan as PDF"
 # the one reason with a way forward on the tab: "Check-in today · Start check-in ›" (D179)
 CHECK_IN_LINK = "Start check-in \u203a"
-REVIEW_LINK = "Review \u203a"
+RECORDS_LINK = "Records \u203a"
 # every gate says what Make a plan waits for, with its way forward (D187): reason, link, action
 GATES = {
     verbs_coach.NEEDS_WAIST: ("Make a plan waits for a weigh-in and a waist measurement.", CHECK_IN_LINK, "checkin"),
@@ -92,21 +92,21 @@ def stuck_text(v, minutes):
 
 
 def waiting_text(n):
-    """ "6 values waiting in Review aren't in this plan": what Review holds is not in the record a plan reads."""
+    """ "6 values to check aren't in this plan": what waits on a Records line is not in the record a plan reads."""
     if n == 1:
-        return "1 value waiting in Review isn't in this plan"
-    return f"{n} values waiting in Review aren't in this plan"
+        return "1 value to check isn't in this plan"
+    return f"{n} values to check aren't in this plan"
 
 
 def nudges(v):
-    """The lines under an enabled Make a plan: an old waist or weight, then values waiting in Review (round 63)."""
+    """The lines under an enabled Make a plan: an old waist or weight, then values to check (round 63)."""
     out = []
     old = verbs_coach.old_measure(v)
     if old:
         out.append({"text": OLD_MEASURE.format(old[0], v.date(old[1])), "link": CHECK_IN_LINK, "action": "checkin"})
-    waiting = views_add.review(v)
+    waiting = views_add.held(v)
     if waiting and waiting["rows"]:
-        out.append({"text": waiting_text(len(waiting["rows"])), "link": REVIEW_LINK, "action": "review"})
+        out.append({"text": waiting_text(len(waiting["rows"])), "link": RECORDS_LINK, "action": "records"})
     return out
 
 

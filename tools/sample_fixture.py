@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes a synthetic sample-data folder for screenshots (§5.1 sample mode, §13 P4).
 
-    python3 -B tools/sample_fixture.py OUT [--review | --estimate] [--cut] [--today YYYY-MM-DD]
+    python3 -B tools/sample_fixture.py OUT [--review | --estimate] [--cut | --near] [--today YYYY-MM-DD]
 
 Every value is invented: a 6'2" man twelve weeks into a cut with a saved home-gym
 setup (town only, D124) and a plan made through plan-brief (D118), six full tape
@@ -13,10 +13,12 @@ current on the day it is written. Nothing is stamped after the moment the folder
 is made (round 23): made on --today itself, a time of day still ahead (its
 weigh-in at 08:00, its plan at 09:30, both at -05:00) is stamped that moment
 instead. Made for another day, or past those times, the bytes are identical.
---review adds a pending proposal (the Review card and "N to review").
+--review adds a document read by its agent: three values saved, two waiting on its Records line.
 --estimate leaves out the DEXA body fat, so every gap is the tape estimate (D108).
 --cut starts him 5 kg heavier, so his weight stays over its ideal and his plan is a cut:
 the sample's weight is under its ideal, so his own plan holds it (round 25, D212).
+--near makes him close to his ideal: his waist 0.7 in over, 14.4 % body fat, every site at its ideal but his shoulders
+and chest, a little under (round 64's shots).
 --overflow makes every view taller than the window (D136): every lab and
 documents, a full downloads list, a long plan and a long pending review.
 --audit writes the maximal audit sample instead (tools/audit_fixture.py): every
@@ -27,6 +29,7 @@ The folder holds SAMPLE, so the window shows the SAMPLE DATA badge.
 import datetime as dt
 import json
 import os
+import subprocess
 import sys
 import zipfile
 
@@ -161,29 +164,38 @@ def archives(out, entries):
 
 START_KG = 101.0
 CUT_START_KG = 106.0
+WAIST_IN = (38.6, 38.1, 37.6, 37.2, 36.7, 36.3)
+# --near: a man close to his ideal, his waist 0.7 in over, every site at its ideal but the two his plan builds, a little
+# under (round 64's shots); his weight near steady, so no weight loss line
+NEAR_START_KG = 95.8
+NEAR_WEEKLY_LOSS = 0.002
+NEAR_WAIST_IN = (35.6, 35.2, 34.8, 34.4, 34.0, 33.6)
+NEAR_SHARE = {"shoulders": 0.985, "chest": 0.985}
 
 
-def body(w, measured=True, start_kg=START_KG):
+def body(w, measured=True, start_kg=START_KG, near=False):
     w.add("height", H, 90, "onboarding", "cm", orig={"value": "74", "unit": "in"})
     for ago in range(84, -1, -1):
-        kg = start_kg * (1 - 0.009) ** ((84 - ago) / 7)
+        kg = start_kg * (1 - (NEAR_WEEKLY_LOSS if near else 0.009)) ** ((84 - ago) / 7)
         w.add("weight", kg, ago, "quick", "kg")
-    for ago, waist_in in zip(TAPE_DAYS, (38.6, 38.1, 37.6, 37.2, 36.7, 36.3), strict=True):
+    for ago, waist_in in zip(TAPE_DAYS, NEAR_WAIST_IN if near else WAIST_IN, strict=True):
         w.add("waist", waist_in * 2.54, ago, "checkin", "cm", orig={"value": f"{waist_in:g}", "unit": "in"})
         for site, ratio in RATIOS.items():
-            now = ratio * H * SHARE[site]
-            w.add(site, now * (1 + DRIFT.get(site, 0.0) * (ago - 1) / 69), ago, "checkin", "cm")
+            now = ratio * H * (NEAR_SHARE.get(site, 1.0) if near else SHARE[site])
+            drift = 0.0 if near else DRIFT.get(site, 0.0)
+            w.add(site, now * (1 + drift * (ago - 1) / 69), ago, "checkin", "cm")
     if measured:
+        fat = 14.4 if near else 18.6
         w.add(
             "body_fat_pct",
-            18.6,
+            fat,
             9,
             "document",
             "%",
             doc={"sha256": "0" * 64, "name": "sample-dexa-scan.pdf"},
             approved_via="window",
             proposal=proposal_id(0),
-            orig={"value": "18.6", "unit": "%", "label": "Total body fat"},
+            orig={"value": f"{fat:g}", "unit": "%", "label": "Total body fat"},
         )
 
 
@@ -572,6 +584,35 @@ def review_files(w):
     return request, proposal
 
 
+def agent_check(out, w):
+    """The agent's own proposal-check, as it runs it at the end of its read: the values that pass every check save
+    themselves, and only the flagged ones wait on the document's Records line (round 64). The engine runs on this
+    folder alone, at the sample's own moment."""
+    engine = os.path.join(os.path.dirname(ENGINE), "bin", "vitruvian")
+    env = {**os.environ, "VITRUVIAN_HOME": out, "VITRUVIAN_TODAY": w.today.isoformat(), "VITRUVIAN_NOW": w.at(0, 9, 30)}
+    subprocess.run([engine, "proposal-check"], env=env, capture_output=True, check=False, timeout=120)
+    steady_ids(out)
+
+
+def steady_ids(out):
+    """The engine names each value it saves at random; a committed sample is the same at every run, so the values the
+    check saved are named in their order, and the lock file it left goes."""
+    path = os.path.join(out, "index.jsonl")
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines(keepends=True)
+    n = 0
+    for i, line in enumerate(lines):
+        e = json.loads(line)
+        if e.get("approved_via") == "auto":
+            n += 1
+            lines[i] = line.replace(f'"id":"{e["id"]}"', f'"id":"01SAMPLEAUTO{n:014d}"', 1)
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(lines)
+    lock = os.path.join(out, ".lock")
+    if os.path.exists(lock):
+        os.remove(lock)
+
+
 SAMPLE_LAB = """SYNTHETIC SAMPLE DOCUMENT - NOT A REAL PERSON
 Example Labs                      Collected: {day}
 LIPID PANEL
@@ -587,7 +628,8 @@ Blood pressure 122/78 mmHg   Weight 200 lb   Glucose, fasting 5.1 mmol/L
 
 def overflow_review(request, proposal):
     """A long pending review (D136): every overflow lab, at three collection dates, as one more
-    document's rows (the 17-lab dictionary, D163, is too short for one date to overflow)."""
+    document's rows (the 17-lab dictionary, D163, is too short for one date to overflow). Each is marked unsure, so it
+    waits on the document's Records line rather than saving itself (round 64)."""
     rows = list(proposal["rows"])
     dates = (rows[0]["date_as_written"], "2026-06-02", "2026-03-03")
     labs = [(lab, date) for date in dates for lab in OVERFLOW_LABS]
@@ -602,6 +644,7 @@ def overflow_review(request, proposal):
                 "unit_as_written": unit,
                 "lab_range_as_written": rng,
                 "date_as_written": date,
+                "unsure": True,
             }
         )
     return request, {**proposal, "rows": rows}
@@ -653,7 +696,7 @@ def dump(path, obj):
     os.chmod(path, 0o600)
 
 
-def write(out, today, review, estimate=False, many=False, audit=False, cut=False):
+def write(out, today, review, estimate=False, many=False, audit=False, cut=False, near=False):
     if os.path.realpath(out) == os.path.realpath(REAL_DATA):
         raise SystemExit("sample_fixture: refusing to write the real data folder")
     # the README's Sample data steps run this from an install: a record moved elsewhere is refused too (round 49)
@@ -664,7 +707,7 @@ def write(out, today, review, estimate=False, many=False, audit=False, cut=False
         return write_audit(out, w)
     os.makedirs(os.path.join(out, "plans"), mode=0o700, exist_ok=True)
     os.chmod(out, 0o700)
-    body(w, measured=not estimate, start_kg=CUT_START_KG if cut else START_KG)
+    body(w, measured=not estimate, start_kg=NEAR_START_KG if near else CUT_START_KG if cut else START_KG, near=near)
     health(w)
     if many:
         overflow(w)
@@ -694,6 +737,7 @@ def write(out, today, review, estimate=False, many=False, audit=False, cut=False
             request, proposal = overflow_review(request, proposal)
         dump(os.path.join(out, "request.json"), request)
         dump(os.path.join(out, "proposal.json"), proposal)
+        agent_check(out, w)
 
 
 def write_audit(out, w):
@@ -733,6 +777,7 @@ def write_audit(out, w):
     request, proposal = audit.review_files(w)
     dump(os.path.join(out, "request.json"), request)
     dump(os.path.join(out, "proposal.json"), proposal)
+    agent_check(out, w)
 
 
 def main(argv):
@@ -742,7 +787,8 @@ def main(argv):
     many = "--overflow" in args
     audit = "--audit" in args
     cut = "--cut" in args
-    args = [a for a in args if a not in ("--review", "--estimate", "--overflow", "--audit", "--cut")]
+    near = "--near" in args
+    args = [a for a in args if a not in ("--review", "--estimate", "--overflow", "--audit", "--cut", "--near")]
     today = os.environ.get("VITRUVIAN_TODAY") or dt.date.today().isoformat()
     if "--today" in args:
         i = args.index("--today")
@@ -751,11 +797,12 @@ def main(argv):
     if len(args) != 1:
         print(__doc__)
         return 2
-    write(os.path.abspath(args[0]), dt.date.fromisoformat(today), review, estimate, many, audit, cut)
+    write(os.path.abspath(args[0]), dt.date.fromisoformat(today), review, estimate, many, audit, cut, near)
     extra = " with a pending review" if review else " without measured body fat" if estimate else ""
     extra = " that overflows every view" if many else extra
     extra = ", the maximal audit sample" if audit else extra
     extra += ", heavier, on a cut" if cut else ""
+    extra += ", close to his ideal" if near else ""
     print(f"wrote {args[0]} for {today}{extra}")
     return 0
 

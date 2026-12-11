@@ -95,7 +95,7 @@ class TheReviewHoldsItTest(unittest.TestCase):
 
     def test_review_says_why_and_shows_no_range(self):
         card, _ = helpers.run(self.home, "card")
-        row = card["review"]["rows"][0]
+        row = card["held"]["rows"][0]
         self.assertEqual(row["status"], "check")
         self.assertIn("The lab's range has words in it", row["status_text"])
         self.assertEqual(row["lab_range"], "")
@@ -105,7 +105,7 @@ class TheReviewHoldsItTest(unittest.TestCase):
         home = person()
         out, _ = propose(home, INJECTED)
         card, _ = helpers.run(home, "card")
-        pid = card["review"]["id"]
+        pid = card["held"]["id"]
         got, code = helpers.run(home, "approve", pid, "1", "--via", "window")
         self.assertEqual(code, 0, got)
         rows = saved(home)

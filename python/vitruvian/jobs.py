@@ -187,8 +187,19 @@ def unanswered(store):
     return (req.get("document") or {}).get("name") or ""
 
 
+def ended_why(store):
+    """Why the local model's read ended without an answer, as its watcher said it (round 64), or ""."""
+    req = store.read_json("request.json")
+    if not isinstance(req, dict) or req.get("kind") != ADD_STOPPED:
+        return ""
+    return str(req.get("ended") or "")
+
+
 def notice(store):
     """The line a job that went quiet leaves in the window, or ""."""
+    why = ended_why(store)
+    if why:
+        return why
     name = unanswered(store)
     if name:
         return f"Your agent didn't answer about {name}. Add it again."

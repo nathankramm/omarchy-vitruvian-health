@@ -23,8 +23,7 @@ PAST_MODES = "run as root, which reads and writes past any file's mode"
 # the public repo is this one less what tools/release-leave-out.txt names (D203): a test that reads one
 # of those files runs here only
 DEV_REPO = os.path.exists(os.path.join(REPO, "tools", "release-leave-out.txt"))
-# a synthetic lab report with a text layer: a read of it saves its clean rows on its own, where a PDF with no
-# text to read is a scan whose rows wait for the person (round 63)
+# a synthetic lab report with a text layer, a PDF an agent reads
 TEXT_PDF = (
     b"%PDF-1.4\n1 0 obj\n<< /Length 38 >>\nstream\nBT /F1 12 Tf 72 712 Td (LDL 104) Tj ET\nendstream\nendobj\n%%EOF\n"
 )
@@ -147,13 +146,15 @@ def engine_env(home, today="2026-10-30", env=None):
     )
     full.pop("LC_ALL", None)
     full.pop("LC_MEASUREMENT", None)
+    # the date order reads LC_TIME before LANG (round 64): the machine's own never leaks into a run
+    full.pop("LC_TIME", None)
     full.pop("VITRUVIAN_NOW", None)
     if env:
         full.update(env)
     return full
 
 
-def run(home, *args, today="2026-10-30", env=None, check=True, raw=False):
+def run(home, *args, today="2026-10-30", env=None, check=True, raw=False, timeout=120):
     """Runs bin/vitruvian; returns (json, returncode). The suites compare words, so a non-breaking
     space reads as a space and a word joiner as nothing, unless `raw` (D183, D185: tests/test_keep_units.py)."""
     proc = subprocess.run(
@@ -161,7 +162,7 @@ def run(home, *args, today="2026-10-30", env=None, check=True, raw=False):
         capture_output=True,
         text=True,
         env=engine_env(home, today, env),
-        timeout=120,
+        timeout=timeout,
     )
     try:
         out = json.loads(proc.stdout if raw else proc.stdout.replace("\u00a0", " ").replace("\u2060", ""))
@@ -228,6 +229,13 @@ def write_index(home, entries):
         for e in entries:
             f.write(json.dumps(e, sort_keys=True) + "\n")
     os.chmod(path, 0o600)
+
+
+def drop_all(home, pid, **kw):
+    """✗ on every value of a document that waits, which ends it as Review's Discard did (round 64)."""
+    card, _ = run(home, "card", **kw)
+    rows = [str(r["row"]) for r in (card.get("held") or {}).get("rows", [])]
+    return run(home, "drop", pid, *rows, **kw)
 
 
 def request_name(home):

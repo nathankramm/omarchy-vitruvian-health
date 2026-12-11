@@ -34,6 +34,12 @@ def agent_command(prompt):
     return ["setsid", "bash", "-lc", 'exec omarchy-agent-prompt "$1"', "_", prompt]
 
 
+def local_command(recipe, prompt):
+    """A read by Omarchy's local model (round 64): omarchy-agent opens it in Pi, and starts the model first only when
+    it isn't running."""
+    return ["setsid", "bash", "-lc", 'exec omarchy-agent --local-model "$1" --prompt "$2"', "_", recipe, prompt]
+
+
 def start(env, argv, cwd=None, extra_env=None):
     """{"launched": bool, "command": argv, "cwd": its folder}; detached, own session, no stdio. An agent starts in the
     data folder: started in the home folder, Omarchy moves it to ~/Work, whose instruction files and settings it would

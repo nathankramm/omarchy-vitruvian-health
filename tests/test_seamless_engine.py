@@ -24,32 +24,32 @@ def sample(*flags, today=TODAY):
     return out
 
 
-class ReviewWordsTest(unittest.TestCase):
-    """Item 4: Confirm all names what it saves when held rows remain; Discard asks first."""
+class HeldWordsTest(unittest.TestCase):
+    """Item 4, on the Records line since round 64 (D497): Keep all is offered once two values can be kept as they read;
+    Review's Discard and its question are gone (✗ drops one value, and Remove asks for the whole document)."""
 
     @classmethod
     def setUpClass(cls):
         cls.home = sample("--review")
         card, _ = helpers.run(cls.home, "card", today=TODAY)
-        cls.review = card["review"]
+        cls.held = card["held"]
 
-    def test_confirm_all_says_how_many_of_how_many_when_some_are_held(self):
-        # rows 2 and 5 wait for a Fix; 1, 3 and 4 can be saved as they are
-        self.assertEqual(self.review.get("all_label"), "Confirm 3 of 5")
+    def test_no_keep_all_while_each_value_needs_a_correction(self):
+        # rows 2 and 5 wait for a correction; 1, 3 and 4 saved themselves
+        self.assertEqual([r["row"] for r in self.held["rows"]], [2, 5])
+        self.assertEqual(self.held["keep_all"], "")
 
-    def test_confirm_all_stays_when_every_row_can_be_saved(self):
+    def test_keep_all_once_two_can_be_kept(self):
         home = sample("--review")
         for row, value, unit in (("2", "2.9", "mmol/L"), ("5", "51", "mg/dL")):
-            out, code = helpers.run(home, "fix-row", self.review["id"], row, value, unit, today=TODAY)
+            out, code = helpers.run(home, "fix-row", self.held["id"], row, value, unit, today=TODAY)
             self.assertEqual(code, 0, out)
         card, _ = helpers.run(home, "card", today=TODAY)
-        self.assertEqual(card["review"].get("all_label"), "Confirm all 5")
+        self.assertEqual(card["held"]["keep_all"], "Keep all")
 
-    def test_discard_asks_with_the_count_it_drops(self):
-        self.assertEqual(self.review.get("discard_ask"), "Discard 5 values?")
-
-    def test_discard_says_what_it_did(self):
-        self.assertEqual(self.review.get("discard_done"), "Discarded 5 values from sample-visit-summary.pdf.")
+    def test_discard_and_its_words_are_gone(self):
+        for key in ("all_label", "discard_ask", "discard_done"):
+            self.assertNotIn(key, self.held)
 
 
 class GatesSayWhatTheyWaitForTest(unittest.TestCase):
@@ -74,7 +74,7 @@ class GatesSayWhatTheyWaitForTest(unittest.TestCase):
         self.assertEqual(coach["reason"], "Make a plan waits for a weigh-in and a waist measurement.")
         self.assertEqual((coach["link"], coach["action"]), ("Start check-in \u203a", "checkin"))
 
-    def test_values_in_review_lead_to_review(self):
+    def test_values_to_check_lead_to_records(self):
         """They never hold Make a plan back: the line under it says they aren't in the plan (round 63)."""
         home = sample("--review")
         # the document's read ended: its agent wrote the proposal more than 10 minutes ago
@@ -83,8 +83,8 @@ class GatesSayWhatTheyWaitForTest(unittest.TestCase):
         coach = helpers.run(home, "card", today=TODAY)[0]["plan"]["coach"]
         self.assertEqual((coach["enabled"], coach["reason"]), (True, ""))
         nudge = coach["nudges"][-1]
-        self.assertRegex(nudge["text"], r"^\d+ values waiting in Review aren't in this plan$")
-        self.assertEqual((nudge["link"], nudge["action"]), ("Review \u203a", "review"))
+        self.assertRegex(nudge["text"], r"^\d+ values to check aren't in this plan$")
+        self.assertEqual((nudge["link"], nudge["action"]), ("Records \u203a", "records"))
 
 
 class SavedNamesItsFolderTest(unittest.TestCase):

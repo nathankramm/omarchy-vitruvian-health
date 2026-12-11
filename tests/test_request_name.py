@@ -68,7 +68,7 @@ class NameTest(unittest.TestCase):
         test_add.write_proposal(home, rid, held)
         test_add.check(home)
         card, _ = helpers.run(home, "card")
-        self.assertEqual(card["review"]["document"], helpers.request_name(home))
+        self.assertEqual(card["held"]["document"], helpers.request_name(home))
 
     def test_delete_everything_takes_it_too(self):
         helpers.run(self.home, "add", dropped("lab.pdf"))

@@ -40,6 +40,21 @@ class LimitsReadTest(unittest.TestCase):
         self.assertEqual(setup["limits_read"], "")
         self.assertEqual(setup["limits_unread"], "Vitruvian can't read: Tired after long shifts.")
 
+    def test_a_cut_phrase_ends_on_its_ellipsis_alone(self):
+        """Round 64's shots: a phrase cut to its first words ended "a little…." on the Plan tab."""
+        for limits, start in (
+            ("Tired after long shifts at the warehouse most days of the week", "Vitruvian can't read: Tired after"),
+            ("Chest pain when I lift heavy boxes at the warehouse most days of the week", "Stops the plan: Chest pain"),
+        ):
+            with self.subTest(limits=limits):
+                got = setup_of(saved_home(limits=limits))["limits_unread"]
+                self.assertTrue(got.startswith(start), got)
+                self.assertTrue(got.endswith("…") and not got.endswith("…."), got)
+
+    def test_not_checked_ends_a_cut_phrase_on_its_ellipsis_alone(self):
+        got = profile.not_checked_line(["stiff neck", "Tired after…"])
+        self.assertEqual(got, f"Not checked: stiff neck, Tired after… {profile.READ_IT_YOURSELF}")
+
     def test_no_line_says_nothing(self):
         self.assertEqual(setup_of(saved_home(limits=""))["limits_read"], "")
 

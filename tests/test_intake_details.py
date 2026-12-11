@@ -172,7 +172,7 @@ class DuplicateTest(unittest.TestCase):
         self.assertEqual((out["saved"], out["waiting"]), (0, 0))
         self.assertFalse(os.path.exists(os.path.join(home, "proposal.json")))
         card, _ = helpers.run(home, "card")
-        self.assertIsNone(card["review"])
+        self.assertIsNone(card["held"])
 
 
 class ReadAgainTest(unittest.TestCase):
@@ -206,7 +206,7 @@ class ReadAgainTest(unittest.TestCase):
         write_proposal(home, rid, [row(1, "ldl_c", "LDL", "104", "mg/dL"), row(2, "hdl_c", "HDL", "bad", "mg/dL")])
         check(home)
         card, _ = helpers.run(home, "card")
-        self.assertNotIn(proposal.READ_DIFFERENTLY, json.dumps(card["review"]))
+        self.assertNotIn(proposal.READ_DIFFERENTLY, json.dumps(card["held"]))
 
     def test_its_own_saved_row_holds_no_other(self):
         """Two LDLs on one day in one document: the first saved, the second waits for its own reason."""

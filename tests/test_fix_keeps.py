@@ -9,12 +9,13 @@ import helpers
 from test_add import check, row, start_add, write_proposal
 from vitruvian.store import Store
 
-HELD_DATE = "11/05/2026"  # day and month unclear under US units
+HELD_DATE = "11/05/2026"  # day and month unclear: the document's own 10/14/2026 disagrees with its reader's "dmy"
+ONE_WAY = row(2, "total_cholesterol", "CHOL", "182", "mg/dL", "10/14/2026")
 
 
 def review_row(home, n):
     card, _ = helpers.run(home, "card", today="2026-11-13")
-    return next(r for r in card["review"]["rows"] if r["row"] == n)
+    return next(r for r in card["held"]["rows"] if r["row"] == n)
 
 
 def saved(home, metric):
@@ -24,7 +25,8 @@ def saved(home, metric):
 class FixKeepsTest(unittest.TestCase):
     def setUp(self):
         self.home, self.rid = start_add()
-        write_proposal(self.home, self.rid, [row(1, "vitamin_d_25oh", "Vitamin D, 25-OH", "31", "ng/mL", HELD_DATE)])
+        rows = [row(1, "vitamin_d_25oh", "Vitamin D, 25-OH", "31", "ng/mL", HELD_DATE), ONE_WAY]
+        write_proposal(self.home, self.rid, rows, date_order="dmy")
         # checked on the day the rest of the test runs: on Oct 30, Nov 5 is a day still to come, so the date reads one
         # way only (round 40, M2)
         helpers.run(self.home, "proposal-check", today="2026-11-13")
@@ -74,7 +76,7 @@ class UnitThenDateTest(unittest.TestCase):
 
 class WindowTest(unittest.TestCase):
     def test_the_boxes_read_the_last_fix(self):
-        with open(f"{helpers.REPO}/qml/views/Review.qml", encoding="utf-8") as f:
+        with open(f"{helpers.REPO}/qml/HeldValues.qml", encoding="utf-8") as f:
             text = f.read()
         for name, field in (("fix-value", "fix_value"), ("fix-unit", "fix_unit")):
             at = text.index(f'objectName: "{name}"')

@@ -70,7 +70,7 @@ class OnlyTheWindowConfirmsTest(unittest.TestCase):
     def test_under_an_agents_prompt_it_is_refused(self):
         out, code = self.approve_under("Vitruvian request 01TESTREQUEST. Read the brief.")
         self.assertEqual((code, out["ok"]), (1, False), out)
-        self.assertIn("Only the window confirms", out["error"])
+        self.assertIn("Only the window keeps a value there", out["error"])
 
     def test_no_way_round_it_from_the_agents_shell(self):
         """Round 35, D2-5: fix-row, then approve without --via, from the agent's own run, confirmed a held value."""
@@ -149,7 +149,7 @@ class CountBothWaysTest(unittest.TestCase):
         home, rid = start_add()
         write_proposal(home, rid, [row(1, metric, "Steps", value, "count", date="2026-10-20")])
         card, _ = helpers.run(home, "--units", units, "card")
-        return card["review"]["rows"][0]
+        return card["held"]["rows"][0]
 
     def test_metric_holds_it(self):
         r = self.review_row("8.500")

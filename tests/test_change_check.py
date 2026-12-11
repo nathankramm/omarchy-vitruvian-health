@@ -67,7 +67,7 @@ def verdicts(prior, rows):
     assert code == 0, out
     got = {r["row"]: r for r in out["rows"]}
     if any(r["reason"] == verbs_add.CHANGED_FOR_AGENT for r in got.values()):
-        shown = {r["row"]: r["status_text"] for r in helpers.run(home, "card")[0]["review"]["rows"]}
+        shown = {r["row"]: r["status_text"] for r in helpers.run(home, "card")[0]["held"]["rows"]}
         got = {
             n: {**r, "reason": shown[n]} if r["reason"] == verbs_add.CHANGED_FOR_AGENT else r for n, r in got.items()
         }
@@ -152,7 +152,7 @@ class FoldTest(unittest.TestCase):
         home, _, got = verdicts(old, rows)
         self.assertEqual((got[1]["status"], got[2]["status"]), ("ok", "check"))
         card, _ = helpers.run(home, "card")
-        (waiting,) = card["review"]["rows"]
+        (waiting,) = card["held"]["rows"]
         self.assertEqual(waiting["status_text"], "LDL-C 100 → 400 mg/dL since Oct 1: check it was read right.")
 
 
@@ -199,10 +199,10 @@ class WaitTest(unittest.TestCase):
             LDL, [row(1, "ldl_c", "LDL-C", "400", "mg/dL"), row(2, "hdl_c", "HDL", "51", "mg/dL")]
         )
         card, _ = helpers.run(home, "card")
-        (waiting,) = card["review"]["rows"]
+        (waiting,) = card["held"]["rows"]
         self.assertEqual((waiting["row"], waiting["savable"], waiting["fixable"]), (1, True, True))
         self.assertEqual(waiting["status"], "check")
-        self.assertEqual(card["intake"]["text"], "Added 1 value from your Oct 14 lab report")
+        self.assertEqual(card["intake"]["text"], "Added 1 value from your Oct 14 lab report · 1 to check")
         out, code = helpers.run(home, "approve", rid, "1", "--via", "window")
         self.assertEqual((code, out["approved"]), (0, 1), out)
 

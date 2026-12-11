@@ -2,6 +2,36 @@
 
 What changes for you, newest first.
 
+## 0.1.11 (2026-12-11)
+
+- Only a value that something is wrong with waits for you. Values read from a photo, a scanned PDF or by the local
+  model save on their own again, like a text PDF's, with Undo. A value still waits when it is outside what is
+  possible, isn't a number, has a unit that isn't its own, starts with a zero like "04", names someone else, was
+  marked unsure by its agent, or changed a lot since your last result.
+- Review is gone. The values that wait show in Records, under their document's own line ("12 saved, 1 to check"),
+  each with its date and why it waits. ✓ keeps a value as it reads, ✗ drops it, and a click on the value lets you
+  correct it. Keep all keeps every value on the line that can be kept as it reads, and View › opens the document.
+  The hover card, the dropdown and the Plan tab say "1 value to check" and open Records.
+- A date like 03/04/2026 is read without asking: by another date in the same document that reads only one way, by
+  what the agent that read it says, or by this computer's language and region (month first in the United States, day
+  first elsewhere). Vitruvian asks which way round only when the document or its agent disagree, once, on the
+  document's line in Records.
+- Records names every day a document's saved values are from: its newest day, then "Also from Jun 2 and Mar 3".
+- Add a document can read with the local model on this computer, where Omarchy has one installed: choose it under
+  "Read documents with:", and your documents never leave this computer. If the computer has less free memory than the
+  model needs, Add says both numbers and asks before reading, with Read anyway and Read with your default agent. If
+  memory runs short while it reads, Vitruvian stops the model and says so; it stops a model it started once the read
+  ends. Make a plan always uses your default agent.
+- On the Plan tab, "Nothing has changed since your plan was written. · Rewrite plan ›" gets its own line under the
+  buttons when it doesn't fit beside them. Before, it was squeezed into a narrow column over three lines.
+- The setup line never leaves its last piece, like "left shoulder", alone on a line of its own.
+- A long Limits phrase cut short on the Plan tab ends on "…", never "….".
+- The check-in's key hint keeps "Esc = save what's done and stop" together on one line.
+- The bar answers screenshot calls (`omarchy-shell io.github.nathankramm.vitruvian plan`, and one for each page, the
+  hover card, the dropdown and the menu) that open a page as a click would. They press nothing and change none of
+  your values.
+- The README's Plan picture, its plan PDF and its demo show the current words.
+
 ## 0.1.10 (2026-12-11)
 
 - Make a plan no longer waits for a check-in when your waist or weight is old, or for the values waiting in Review.

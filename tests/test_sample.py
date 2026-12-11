@@ -121,23 +121,15 @@ class SampleTest(unittest.TestCase):
     def test_the_review_variant(self):
         home = copy("sample-review")
         card, _ = helpers.run(home, "card")
-        names = [r["name"] for r in card["review"]["rows"]]
-        self.assertEqual(
-            names,
-            [
-                "GLUCOSE, FASTING · Fasting glucose (the test name says fasting)",
-                "LDL-C",
-                "Blood pressure (sys) · Systolic blood pressure",
-                "FERRITIN",
-                "HDL · HDL-C",
-            ],
-        )
-        self.assertEqual((card["quick"]["status"], card["start_view"]), ("Waist: 3.4 in to your ideal", "review"))
-        self.assertIn({"text": "5 values to check", "attention": True}, card["quick"]["lines"])
-        # what waits for review lights the bar, the check-in not yet due (Nov 23)
+        # the three that read right saved themselves at the agent's check; the two flagged wait (round 64)
+        names = [r["name"] for r in card["held"]["rows"]]
+        self.assertEqual(names, ["LDL-C", "HDL · HDL-C"])
+        self.assertEqual((card["quick"]["status"], card["start_view"]), ("Waist: 3.4 in to your ideal", "records"))
+        self.assertIn({"text": "2 values to check", "attention": True}, card["quick"]["lines"])
+        # what waits to be checked lights the bar, the check-in not yet due (Nov 23)
         self.assertTrue(card["bar"]["attention"])
-        statuses = [r["status"] for r in card["review"]["rows"]]
-        self.assertEqual((statuses.count("ok"), statuses.count("held"), len(statuses)), (3, 2, 5))
+        self.assertEqual({r["status"] for r in card["held"]["rows"]}, {"held"})
+        self.assertEqual(card["intake"]["text"], "Added 3 values from your Oct 27 lab report · 2 to check")
 
     def test_the_overflow_variant(self):
         """D136: every view taller than the window; the long plan still passes plan-check."""
@@ -150,11 +142,11 @@ class SampleTest(unittest.TestCase):
             if g["id"] not in ("imports", "entries")
             for ln in g["lines"] + g["more"]
         ]
-        # its 13 documents, and the one waiting in Review on its own line (round 63)
+        # its 13 documents, and the one whose values wait on its own line (round 63), each flagged (round 64)
         self.assertEqual(len(docs), 14)
-        self.assertEqual(sum(ln["review"] for ln in docs), 1)
+        self.assertEqual(sum(ln["waiting"] for ln in docs), 1)
         self.assertTrue(all(ln["remove"] for ln in docs))
-        self.assertGreaterEqual(len(card["review"]["rows"]), 25)
+        self.assertGreaterEqual(len(card["held"]["rows"]), 25)
         self.assertEqual(len(card["plan"]["sessions"]), 4)
         self.assertEqual(card["plan"]["state"], "active")
 
@@ -172,7 +164,7 @@ class SampleTest(unittest.TestCase):
         self.assertEqual(len(card["plan"]["progression"]), 4)
         self.assertTrue(all(len(line) >= 200 for line in card["plan"]["progression"]))
         self.assertNotEqual(card["plan"]["protein_note"], "")
-        statuses = {r["status"] for r in card["review"]["rows"]}
+        statuses = {r["status"] for r in card["held"]["rows"]}
         self.assertTrue({"held", "check"} <= statuses, statuses)
         with open(os.path.join(home, "plans", sorted(os.listdir(os.path.join(home, "plans")))[-1])) as f:
             self.assertEqual(json.load(f)["format"], 8)

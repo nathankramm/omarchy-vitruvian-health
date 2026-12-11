@@ -135,8 +135,8 @@ class WindowQmlTest(unittest.TestCase):
         self.assertRegex(panel, r"readonly property bool oneRow: width >= Zoom\.px\(parent, Style\.space\(\d+\)\)")
         self.assertIn("id: headerFlow", panel)
 
-    def test_review_rows_wrap_instead_of_cutting(self):
-        review = qml(os.path.join("views", "Review.qml"))
+    def test_held_rows_wrap_instead_of_cutting(self):
+        review = qml("HeldValues.qml")
         self.assertTrue(re.search(r"Flow \{\s+id: cells", review))
 
 

@@ -256,7 +256,7 @@ class AgentRuleTest(unittest.TestCase):
         out, code = self.propose([self.row(1, "2026-10-20", 58), self.row(2, "2026-10-21", 57, unsure=True)])
         self.assertEqual((code, out.get("saved"), out.get("waiting")), (0, 1, 1), out)
         card, _ = helpers.run(self.home, "card")
-        (waiting,) = card["review"]["rows"]
+        (waiting,) = card["held"]["rows"]
         self.assertEqual(waiting["status_text"], "Your agent wasn't sure of this value: check it was read right.")
 
     def test_a_data_zip_may_send_90_days(self):

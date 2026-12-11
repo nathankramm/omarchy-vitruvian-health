@@ -867,10 +867,10 @@ VScroll {
             }
         }
         // each " · " keeps its dot with the key before it, so no line starts with one, and a key stays with what
-        // it does: a line breaks only after a dot (round 18)
+        // it does: a line breaks only after a dot (round 18), never inside "save what's done and stop" (round 64)
         VText {
             width: Math.min(main.width, root.measure)
-            text: "↑\u00a0↓\u00a0=\u00a0move\u00a0· Enter\u00a0=\u00a0next\u00a0· ←\u00a0→\u00a0=\u00a0readings\u00a0· Tab\u00a0=\u00a0skip\u00a0· Esc\u00a0=\u00a0save what's done and stop"
+            text: "↑\u00a0↓\u00a0=\u00a0move\u00a0· Enter\u00a0=\u00a0next\u00a0· ←\u00a0→\u00a0=\u00a0readings\u00a0· Tab\u00a0=\u00a0skip\u00a0· Esc\u00a0=\u00a0save\u00a0what's\u00a0done\u00a0and\u00a0stop"
             dim: true
             font.pixelSize: Zoom.px(parent, Style.font.caption)
         }

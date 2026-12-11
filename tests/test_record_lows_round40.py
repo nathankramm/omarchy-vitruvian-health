@@ -59,7 +59,7 @@ class RestoreKeepsDiscardedTest(unittest.TestCase):
         first = [watch(day, 46) for day in DAYS[3:]] + [other(DAYS[0], 70)]
         out, code = ah.run_import(home, ah.make_zip(first))
         self.assertEqual(code, 0, out)
-        out, code = helpers.run(home, "discard", held_imports.ID)
+        out, code = helpers.drop_all(home, held_imports.ID)
         self.assertEqual(code, 0, out)
         gone = held_imports.discarded(store.Store(home))
         self.assertTrue(gone)

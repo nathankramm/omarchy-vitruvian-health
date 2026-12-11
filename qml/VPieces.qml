@@ -7,7 +7,7 @@ import "zoom.js" as Zoom
 // never inside one, and the dot between two pieces shows only while they share a line, so no line starts or ends
 // on one (round 20). A piece wider than the whole line wraps on lines of its own. `pieces` is the list, or `text`
 // the engine's joined line; `label` a soft word opening it and `softTail` soft pieces closing it ("Focus:", the sites,
-// "3 of your 4 days", D352).
+// "3 of your 4 days", D352). Its last piece never stands alone on a line after a line of two or more (round 64).
 Flow {
     id: root
 
@@ -25,6 +25,50 @@ Flow {
 
     visible: root.parts.length > 0
 
+    // the last piece never alone on its line after a line of two or more (round 64: "left shoulder"): the piece whose
+    // line ends early, so the one after it starts the last line, and the room left at its end, or {at: -1}. Worked out
+    // from the pieces' own widths and the room, as the Flow lays them, never from where they were laid (round 34b: a
+    // measure fed by its own layout froze the shell)
+    readonly property var widowBreak: {
+        const none = {
+            "at": -1,
+            "fill": 0
+        };
+        const n = root.parts.length;
+        const room = root.width - root.leftPadding - root.rightPadding;
+        if (n < 3 || pieceList.count !== n || room <= 0)
+            return none;
+        const widths = [];
+        for (let i = 0; i < n; i++) {
+            const it = pieceList.itemAt(i);
+            if (it === null)
+                return none;
+            widths.push(it.alone ? room : it.textWidth + it.dotRoom);
+        }
+        let x = label.visible ? label.implicitWidth : 0;
+        let line = 0;
+        const lineOf = [];
+        const endOf = [];
+        for (let i = 0; i < n; i++) {
+            if (x > 0 && x + widths[i] > room) {
+                line += 1;
+                x = 0;
+            }
+            lineOf.push(line);
+            x += widths[i];
+            endOf.push(x);
+        }
+        const before = lineOf[n - 2];
+        const shared = lineOf.filter(l => l === before).length;
+        if (lineOf[n - 1] === before || shared < 2 || widths[n - 2] + widths[n - 1] > room)
+            return none;
+        const fill = room - endOf[n - 3] - 0.5;
+        return fill > 0 ? {
+            "at": n - 3,
+            "fill": fill
+        } : none;
+    }
+
     // one space either side of the dot, as every " · " (D173), read once the font is set
     TextMetrics {
         id: space
@@ -41,6 +85,7 @@ Flow {
 
     // on the first piece's line, a space before it, soft as the setup's own labels
     VText {
+        id: label
         visible: root.label !== "" && root.parts.length > 0
         rightPadding: space.advanceWidth
         text: root.label
@@ -63,6 +108,9 @@ Flow {
             readonly property real dotRoom: piece.last ? 0 : dotWidth.advanceWidth + 2 * space.advanceWidth
             // a piece wider than the line wraps alone, and the next starts a line of its own
             readonly property bool alone: said.implicitWidth + piece.dotRoom > piece.room
+            readonly property real textWidth: said.implicitWidth
+            // the rest of its line, when the piece after it starts the last one (widowBreak)
+            rightPadding: root.widowBreak.at === piece.index ? root.widowBreak.fill : 0
             // the next piece on this line: read again once every piece is laid out
             readonly property bool nextShares: {
                 const next = pieceList.count > piece.index + 1 ? pieceList.itemAt(piece.index + 1) : null;

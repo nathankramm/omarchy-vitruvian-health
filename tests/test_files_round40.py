@@ -141,7 +141,7 @@ class PaintedWordsTest(unittest.TestCase):
         out, code = helpers.run(h, "proposal-check", "--request", rid)
         self.assertEqual((code, out["waiting"]), (0, 3), out)
         card, _ = helpers.run(h, "card")
-        painted = json.dumps(card["review"])
+        painted = json.dumps(card["held"])
         for words in ("evil", "curl", "7946", "terminal"):
             self.assertNotIn(words, painted)
 

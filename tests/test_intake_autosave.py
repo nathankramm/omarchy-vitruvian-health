@@ -35,7 +35,7 @@ class AutosaveTest(unittest.TestCase):
             archive = json.load(f)
         self.assertEqual((archive["action"], sorted(archive["entries"])), ("approved", sorted(e["id"] for e in mine)))
         c = card(home)
-        self.assertIsNone(c["review"])
+        self.assertIsNone(c["held"])
         self.assertEqual(c["intake"]["text"], "Added 5 values from your Oct 14 lab report")
         self.assertEqual(c["intake"]["proposal"], rid)
 
@@ -46,10 +46,10 @@ class AutosaveTest(unittest.TestCase):
         self.assertEqual((out["saved"], out["waiting"]), (5, 1))
         self.assertTrue(os.path.exists(os.path.join(home, "proposal.json")))
         c = card(home)
-        self.assertEqual([r["row"] for r in c["review"]["rows"]], [7])
-        self.assertEqual([r["status"] for r in c["review"]["rows"]], ["held"])
+        self.assertEqual([r["row"] for r in c["held"]["rows"]], [7])
+        self.assertEqual([r["status"] for r in c["held"]["rows"]], ["held"])
         self.assertIn({"text": "1 value to check", "attention": True}, c["quick"]["lines"])
-        self.assertEqual(c["intake"]["text"], "Added 5 values from your Oct 14 lab report")
+        self.assertEqual(c["intake"]["text"], "Added 5 values from your Oct 14 lab report · 1 to check")
 
     def test_a_second_check_saves_nothing_twice(self):
         home, rid = start_add()
@@ -81,7 +81,7 @@ class AutosaveTest(unittest.TestCase):
         write_proposal(home, rid, LIPIDS[:2])
         out, _ = check(home)
         self.assertEqual((out["saved"], out["waiting"]), (1, 0))
-        self.assertIsNone(card(home)["review"])
+        self.assertIsNone(card(home)["held"])
 
     def test_the_held_row_approved_later_joins_the_document(self):
         home, rid = start_add()
@@ -111,9 +111,14 @@ class AutosaveTest(unittest.TestCase):
         write_proposal(home, rid, [])
         out, code = check(home)
         self.assertEqual((code, out["saved"], out["waiting"]), (0, 0, 0))
+        # round 64: nothing waits; the banner says so, with no Undo, and the reply is archived at once
         c = card(home)
-        self.assertEqual(c["review"]["empty_text"], "Nothing Vitruvian tracks was found in this document.")
-        self.assertIsNone(c["intake"])
+        self.assertIsNone(c["held"])
+        self.assertEqual(
+            (c["intake"] or {}).get("text"), "Nothing Vitruvian tracks was found in synthetic-lab-report.txt."
+        )
+        self.assertEqual((c["intake"]["undo"], c["intake"]["ask"]), ("", ""))
+        self.assertFalse(os.path.exists(os.path.join(home, "proposal.json")))
 
 
 class BannerTest(unittest.TestCase):
@@ -162,7 +167,9 @@ class WindowTest(unittest.TestCase):
         self.assertIn('onClicked: root.ask(root.card.intake.proposal, "banner")', records)
         self.assertIn("onClicked: root.remove(root.card.intake.proposal)", records)
         self.assertIn('root.host.run(["intake-dismiss"], null)', records)
-        self.assertIn('root.go(card.review !== null ? "review" : "records");', panel)
+        # round 64: what waits is on its document's line in Records
+        at = panel.index("function finishJob(kind)")
+        self.assertIn('root.go("records");', panel[at : at + 400])
         with open(os.path.join(helpers.REPO, "qml", "Engine.qml"), encoding="utf-8") as f:
             self.assertIn('"proposal-check.json", "checkin-draft.json"]', f.read())
 

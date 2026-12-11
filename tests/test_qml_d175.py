@@ -96,11 +96,12 @@ class BehaviorTest(unittest.TestCase):
         self.assertNotIn("cardErr", rejection)
         self.assertNotIn("stderr", rejection)
 
-    def test_review_paints_error_text_not_errors(self):
-        """E12: one sentence from the engine; its format errors are never shown, not even in Details."""
-        qml = view("views", "Review.qml")
-        self.assertIn("text: root.review ? root.review.error_text", qml)
-        self.assertNotIn("root.review.errors", qml)
+    def test_the_values_that_wait_paint_error_text_not_errors(self):
+        """E12: one sentence from the engine; its format errors are never shown, not even in Details. On Records since
+        round 64."""
+        qml = view("HeldValues.qml")
+        self.assertIn("text: root.held ? root.held.error_text", qml)
+        self.assertNotIn("root.held.errors", qml)
         self.assertNotIn("has a problem", qml)
         self.assertNotIn("Details", qml)
 
@@ -133,7 +134,14 @@ class AccessibleNamesTest(unittest.TestCase):
     def test_the_shared_controls_name_themselves_without_the_arrow(self):
         button = view("VButton.qml")
         self.assertIn("Accessible.role: Accessible.Button", button)
-        self.assertIn('Accessible.name: root.text.replace(/^‹ | ›$/g, "")', button)
+        self.assertIn(
+            'Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.text.replace(/^‹ | ›$/g, "")',
+            button,
+        )
+        # ✓ and ✗ say what they do (round 64)
+        held = view("HeldValues.qml")
+        self.assertIn('accessibleName: "Keep"', held)
+        self.assertIn('accessibleName: "Drop"', held)
         link = view("VLink.qml")
         self.assertIn("Accessible.role: root.enabled ? Accessible.Link : Accessible.StaticText", link)
         self.assertIn('Accessible.name: root.text.replace(/ [›⌄]$/, "")', link)

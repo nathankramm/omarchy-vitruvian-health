@@ -25,10 +25,11 @@ def pending_id(home):
 class DiscardTest(unittest.TestCase):
     def test_discard_deletes_the_copy_and_its_archive(self):
         home = person()
-        propose(home, "Desirable <100")  # waits in Review: its range has words
+        propose(home, "Desirable <100")  # waits in Records: its range has words
         pid = pending_id(home)
         self.assertEqual(len(docs(home)), 1)
-        out, code = helpers.run(home, "discard", pid)
+        # ✗ on its one value ends it as Discard did (round 64)
+        out, code = helpers.drop_all(home, pid)
         self.assertEqual(code, 0, out)
         self.assertEqual(docs(home), [])
         self.assertFalse(os.path.exists(os.path.join(home, "proposals", f"{pid}.json")))
@@ -111,8 +112,8 @@ class InUseTest(unittest.TestCase):
     def test_discard_keeps_the_copy_of_a_saved_value(self):
         home = person()
         pid = two_rows(home)
-        out, code = helpers.run(home, "discard", pid)
-        self.assertEqual((code, out.get("forgotten")), (0, 0), out)
+        out, code = helpers.drop_all(home, pid)
+        self.assertEqual((code, out.get("open")), (0, False), out)
         self.assertEqual(len(docs(home)), 1)
 
     def test_a_removed_document_dropped_again_keeps_its_copy(self):

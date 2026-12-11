@@ -112,7 +112,7 @@ Column {
         visible: root.quick !== null && root.quick.lines.length > 0 && (root.status !== "" || root.hasTable)
     }
 
-    // the check-in and what waits for review, in the attention color when they ask for it
+    // the check-in and the values to check, in the attention color when they ask for it
     Repeater {
         model: root.quick ? root.quick.lines : []
         delegate: VText {

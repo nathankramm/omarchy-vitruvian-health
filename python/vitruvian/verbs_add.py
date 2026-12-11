@@ -1,5 +1,5 @@
-"""The Add verbs (§7): add, proposal-check, approve, discard, fix-row, date-order,
-import-apple-health, import-health-connect, import-whoop, recent-docs."""
+"""The Add verbs (§7): add, proposal-check, approve, drop, fix-row, date-order, view-doc,
+import-apple-health, import-health-connect, import-whoop, recent-docs, readers, reader-set, local-watch."""
 
 import hashlib
 import json
@@ -7,7 +7,9 @@ import os
 import posixpath
 import re
 import secrets
+import shutil
 import signal
+import subprocess
 import threading
 import time
 import zipfile
@@ -21,6 +23,7 @@ from . import (
     changelog,
     cli,
     clock,
+    date_order,
     failure,
     health_connect,
     held_imports,
@@ -30,15 +33,18 @@ from . import (
     intake,
     jobs,
     launch,
+    local_watch,
+    localmodel,
     parse,
+    prefs,
     proposal,
-    read_risk,
     runs,
     units,
     unzip,
     views_add,
     whoop,
 )
+from . import reader as reader_mod
 from . import store as store_mod
 from .clock import iso
 from .record import Record, gone
@@ -56,13 +62,17 @@ LINK_WHY = "it is a link, not the file"
 NOT_READ = "Vitruvian cannot read that file type. It reads PDF, PNG, JPG, WebP, GIF, TXT, MD, CSV and ZIP files."
 # a typed note (D138): one line or a short paragraph
 MAX_TYPED_CHARS = 2000
-NOT_WAITING = "Nothing is waiting in Review."
+NOT_WAITING = "Nothing from that document waits to be checked."
+# a second Add while values of the last wait (round 64: rare, since only a flagged value waits)
+KEEP_FIRST = "Keep or drop the values waiting in Records first."
+# ✓ on a value that can't be kept as it reads: it is corrected, or dropped
+CORRECT_FIRST = "Correct that value first: it can't be kept as it reads."
 # two jobs never overlap: a plan's brief would no longer match, and both would write one file (M-102)
 PLAN_FIRST = "Wait for your agent to finish your plan first."
 # one Add at a time: a second would take request.json from the first, whose values could be saved under it (review #1)
 ADD_FIRST = "Your agent is still reading {name}. Add this when it finishes."
 # a proposal-check run for an Add the window stopped waiting for, after another Add went (review #1)
-WINDOW_ONLY = "Only the window confirms a value there. Your agent proposes; you confirm in Review."
+WINDOW_ONLY = "Only the window keeps a value there. Your agent proposes; the person keeps or drops it in Records."
 LATE = "This proposal answers an earlier Add, and Vitruvian stopped waiting for it. Nothing was saved; add it again."
 
 
@@ -92,16 +102,64 @@ def verb_add(ctx, args):
     return _send(ctx, sha, rel, unzip.safe_name(os.path.basename(path)))
 
 
+def _reader_flags(ctx, args):
+    """An Add's own `--reader agent|local` and `--anyway`, after its first argument, kept on ctx for its send: the
+    memory warning's two buttons (round 64). A file the window passes is an absolute path, never a flag."""
+    rest, asked, anyway = args[:1], "", False
+    i = 1
+    while i < len(args):
+        if args[i] == "--anyway":
+            anyway, i = True, i + 1
+        elif args[i] == "--reader" and i + 1 < len(args) and args[i + 1] in prefs.READERS:
+            asked, i = args[i + 1], i + 2
+        else:
+            rest.append(args[i])
+            i += 1
+    ctx.reading = {"asked": asked, "anyway": anyway}
+    return rest
+
+
+def _reading(verb):
+    def run(ctx, args):
+        return verb(ctx, _reader_flags(ctx, args))
+
+    return run
+
+
+def _how(ctx):
+    """(reader, model row) for this Add, read once: the local model's list is a process of its own."""
+    reading = getattr(ctx, "reading", None) or {"asked": "", "anyway": False}
+    if "how" not in reading:
+        reading["how"], reading["row"] = reader_mod.chosen(ctx.env, ctx.store, reading["asked"])
+        ctx.reading = reading
+    return reading
+
+
+def _local_blocked(ctx):
+    """A local read with no model left is refused, nothing sent elsewhere in its place; short of memory, it warns
+    with both numbers and two ways on (round 64: warn, never block)."""
+    reading = _how(ctx)
+    if reading["row"] is None:
+        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.env)))
+    ask = None if reading["anyway"] else reader_mod.memory_ask(ctx.env, reading["row"])
+    return cli.refuse(ask["text"], memory_ask=ask) if ask else None
+
+
 def _send_blocked(ctx):
-    # a late answer to an Add the person stopped waiting for is no Review to finish first (round 35, F-2)
+    # a late answer to an Add the person stopped waiting for is nothing to finish first (round 35, F-2)
     if jobs.stopped(ctx.store):
         ctx.store.remove("proposal.json")
-    if ctx.store.has("proposal.json"):
-        return cli.refuse("Check the values waiting in Review first.")
     if jobs.plan_writing(ctx.store):
         return cli.refuse(jobs.waiting_line(ctx.store, "Add this") if jobs.unwatched(ctx.store) else PLAN_FIRST)
     if jobs.adding(ctx.store):
         return cli.refuse(ADD_FIRST.format(name=jobs.document_name(jobs.read_request(ctx.store))))
+    # a reply with nothing left to check (from before round 64, when Review's Done took it) waits for nothing
+    if ctx.store.has("proposal.json"):
+        _archive_if_done(ctx)
+    if ctx.store.has("proposal.json"):
+        return cli.refuse(KEEP_FIRST)
+    if _how(ctx)["how"] == reader_mod.LOCAL:
+        return _local_blocked(ctx)
     missing = launch.no_agent(ctx.env)
     if missing:
         return missing, cli.EXIT_REFUSED
@@ -111,6 +169,9 @@ def _send_blocked(ctx):
 def typed_name(ctx):
     """The typed note's name in Records: "Typed note · Oct 31, 2026"."""
     return "Typed note \u00b7 " + units.date_text(ctx.today, ctx.sys)
+
+
+LOCAL_BUTTON = "Read with the local model"
 
 
 def verb_add_ask(ctx, args):
@@ -125,6 +186,10 @@ def verb_add_ask(ctx, args):
     if len(exports) == len(paths) == 1:
         text = f"Import {said}? Vitruvian reads this export itself: the file never goes to your agent."
         return {"ok": True, "kind": "import", "text": text, "button": "Import"}, cli.EXIT_OK
+    how, row = reader_mod.chosen(ctx.env, ctx.store)
+    if how == reader_mod.LOCAL and row is not None:
+        text = f"Read {said} with the local model? It reads all of it here, and nothing leaves this computer."
+        return {"ok": True, "kind": "add", "text": text, "button": LOCAL_BUTTON}, cli.EXIT_OK
     who = agent.display_name(agent.default_agent(ctx.env) or "") or "your agent"
     reads = f"{who[:1].upper()}{who[1:]} reads all of it, including your name and anything else on it."
     text = f"Send {said} to {who}? {reads}"
@@ -248,7 +313,15 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
         "started": iso(ctx.now),
         # its run is watched by the id in its prompt (round 23)
         "watch": launch.watchable(ctx.env),
+        # the computer's own way round for a date like 03/04/2026, from its locale: "" leaves it to Units (round 64)
+        "date_order": date_order.computer(ctx.env),
     }
+    row = _how(ctx)["row"] if _how(ctx)["how"] == reader_mod.LOCAL else None
+    if row is not None:
+        # the model is started by this read only when it isn't running, and stopped after only if it was (round 64)
+        request["local"] = {"recipe": row["id"], "started": not localmodel.running(ctx.env, row["id"])}
+        # Pi's run isn't one Vitruvian watches by its command line: the timed wait and Stop waiting
+        request["watch"] = False
     key = secrets.token_hex(12)
     request["answer_key_sha256"] = proposal.answer_key_hash(key)
     if found:
@@ -256,9 +329,6 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
     # read once, now, while the document is here: does it say RMSSD or name a wearable that reports it (round 26)
     files = [os.path.join(found.folder, f) for f in found.files] if found else [doc_path]
     request["document"]["rmssd"] = hrv.named(name, files)
-    # a photo, a scan or the local model's read saves nothing on its own: each value waits for the person (round 63);
-    # a note the person typed is read as they wrote it
-    request["risky"] = "" if typed else read_risk.of(files, agent.default_agent(ctx.env))
     # checked again under the folder's lock as it is written: two Adds started together both passed the first check
     # and both launched (round 30, D1-10)
     with ctx.store.locked():
@@ -279,8 +349,20 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
         prompt = launch.add_prompt(doc_path, ctx.store.path, ctx.sys, request["request_id"], key)
     # a zip's job starts in its own copy, which holds only its files; one document's, in an empty folder of its own
     cwd = found.folder if found else _workspace(ctx, request)
-    started = launch.start(ctx.env, launch.agent_command(prompt), cwd=cwd)
-    return {"ok": True, "kind": "add", "request_id": request["request_id"], **started}, cli.EXIT_OK
+    if row is None:
+        started = launch.start(ctx.env, launch.agent_command(prompt), cwd=cwd)
+        return {"ok": True, "kind": "add", "request_id": request["request_id"], **started}, cli.EXIT_OK
+    started = launch.start(ctx.env, launch.local_command(row["id"], prompt), cwd=cwd)
+    out = {"ok": True, "kind": "add", "reader": reader_mod.LOCAL, "request_id": request["request_id"], **started}
+    return {**out, "watcher": _watch_local(ctx, request)}, cli.EXIT_OK
+
+
+def _watch_local(ctx, request):
+    """local-watch beside the read, in its own session: memory, the server, and the model's stop after."""
+    local = request["local"]
+    begun = "started" if local["started"] else "running"
+    verb = ["local-watch", request["request_id"], local["recipe"], begun]
+    return launch.start(ctx.env, [*launch.engine_argv(), "--data", ctx.store.path, *verb])
 
 
 def _workspace(ctx, request):
@@ -447,8 +529,8 @@ def verb_proposal_check(ctx, args):
     return out, cli.EXIT_OK if checked.ok else cli.EXIT_REFUSED
 
 
-# what the agent reads of a large change: never the value stored before, which Review shows the person (review E4)
-CHANGED_FOR_AGENT = "A large change since the last stored value: it waits in Review for the person to confirm."
+# what the agent reads of a large change: never the value stored before, which Records shows the person (review E4)
+CHANGED_FOR_AGENT = "A large change since the last stored value: it waits for the person to keep or correct."
 
 
 def _for_the_agent(out):
@@ -496,7 +578,8 @@ def _pending(ctx, pid):
     return request
 
 
-def _archive(ctx, pid, action, extra):
+def _archive(ctx, pid, action, extra, held=False):
+    """`held`: the caller holds the folder's lock already."""
     raw = ctx.store.read_json("proposal.json", agent_written=True)
     fixes_all = ctx.store.read_json("fixes.json") or {}
     archived = {
@@ -508,11 +591,12 @@ def _archive(ctx, pid, action, extra):
     archived.update(extra)
     ctx.store.write_json(os.path.join("proposals", f"{pid}.json"), archived)
     ctx.store.remove("proposal.json")
-    if pid in fixes_all:
-        ctx.store.update_json("fixes.json", lambda d: {k: v for k, v in (d or {}).items() if k != pid})
-
-
-WARNED_ALONE = "Confirm each value with a warning on its own."
+    if pid not in fixes_all:
+        return
+    if held:
+        ctx.store.write_json("fixes.json", {k: v for k, v in fixes_all.items() if k != pid})
+        return
+    ctx.store.update_json("fixes.json", lambda d: {k: v for k, v in (d or {}).items() if k != pid})
 
 
 def verb_approve(ctx, args):
@@ -522,8 +606,7 @@ def verb_approve(ctx, args):
     if "--via" in args:
         i = args.index("--via")
         args = args[:i] + args[i + 2 :]
-    # Confirm all: only rows with no warning of their own, as the card listed them (round 63)
-    every = "--all" in args
+    # Keep all says so: every value the line lists that can be kept as it reads, each kept as ✓ keeps it (round 64)
     args = [a for a in args if a != "--all"]
     if len(args) < 2:
         return cli.refuse("usage: approve <proposal-id> <row>... [--all]")
@@ -548,19 +631,19 @@ def verb_approve(ctx, args):
         record, request, raw, fixes = _context(ctx)
         checked = proposal.check(raw, request, fixes, record, ctx.sys, ctx.today)
         if not checked.ok:
-            return cli.refuse("This document could not be read. Discard it and add it again.", errors=checked.errors)
+            return cli.refuse("This document could not be read. Remove it and add it again.", errors=checked.errors)
         open_rows = {r["row"] for r in intake.unsaved(checked.rows, intake.saved_rows(record.all, pid))}
         wanted = [n for n in wanted if n in open_rows or n not in {r["row"] for r in checked.rows}]
-        if every and any(r["row"] in wanted and r["status"] != "ok" for r in checked.rows):
-            return cli.refuse(WARNED_ALONE)
         new, refused = proposal.entries(checked.rows, wanted, request, ctx.now, via)
         if refused:
-            return cli.refuse("Confirm or fix the values waiting in Review first.", refused=refused)
+            return cli.refuse(CORRECT_FIRST, refused=refused)
         ctx.store.append_index(new, held=True)
         # one row at a time (Confirm, D173): the review stays open while a row still waits
         done = {e["row"] for e in new}
         left = intake.still_open(
-            [r for r in checked.rows if r["row"] not in done], intake.saved_rows(record.all + new, pid)
+            [r for r in checked.rows if r["row"] not in done],
+            intake.saved_rows(record.all + new, pid),
+            intake.dropped(fixes),
         )
         if not left:
             # the archive lists every value of this document, those saved on their own too (D168)
@@ -682,26 +765,81 @@ def _forget_copy(ctx, sha, pid):
     return len(names)
 
 
-def verb_discard(ctx, args):
-    """Discard offers no Restore, so the copy and the archive go at once (round 25, review #23)."""
-    if len(args) != 1:
-        return cli.refuse("usage: discard <proposal-id>")
-    if args[0] == held_imports.ID and held_imports.rows(ctx.store):
-        held_imports.discard(ctx.store)
-        return {"ok": True, "forgotten": False}, cli.EXIT_OK
-    request = _pending(ctx, args[0])
-    if request is None:
-        return cli.refuse(NOT_WAITING)
-    _archive(ctx, args[0], "discarded", {})
+def _archive_if_done(ctx):
+    """Archives the waiting document once nothing of it waits: as approved when it saved a value, else discarded, its
+    copy forgotten, as Discard did (round 64: ✗ on its last value, or a reply from before with nothing left). Under the
+    folder's lock. Returns whether anything waits still."""
+    with ctx.store.locked():
+        record, request, raw, fixes = _context(ctx)
+        pid = (request or {}).get("request_id")
+        if not pid or not ctx.store.has("proposal.json"):
+            return False
+        checked = proposal.check(raw, request, fixes, record, ctx.sys, ctx.today)
+        saved = intake.saved_rows(record.all, pid)
+        if not checked.ok or intake.still_open(checked.rows, saved, intake.dropped(fixes)):
+            return True
+        if saved:
+            intake.archive_approved(ctx.store, pid, record.all, ctx.now, held=True)
+            return False
+        _archive(ctx, pid, "discarded", {}, held=True)
+    _ended_unsaved(ctx, request, pid)
+    return False
+
+
+def _ended_unsaved(ctx, request, pid):
+    """A document that saved nothing ends as Discard ended it: its request, its copy and its archive go."""
     _tidy(ctx, request)
-    ctx.store.remove(os.path.join("proposals", f"{args[0]}.json"))
-    # Discard (and Done, which is Discard with nothing left) ends the request: nothing reads on, and nothing is
-    # waited for (round 28, review #23)
+    ctx.store.remove(os.path.join("proposals", f"{pid}.json"))
     ctx.store.remove("request.json")
     ctx.store.remove(jobs.NAME_FILE)
     intake.drop_review_copy(ctx.store)
-    forgotten = _forget_copy(ctx, (request.get("document") or {}).get("sha256"), args[0])
-    return {"ok": True, "forgotten": forgotten}, cli.EXIT_OK
+    _forget_copy(ctx, (request.get("document") or {}).get("sha256"), pid)
+
+
+def verb_drop(ctx, args):
+    """drop <proposal-id> <row>...: ✗ on a value that waits: it is never saved, and is gone from the line (round 64).
+    Once nothing of the document waits, it is archived. Only the person drops a value, as only the person keeps one."""
+    if len(args) < 2:
+        return cli.refuse("usage: drop <proposal-id> <row>...")
+    if runs.under(launch.REQUEST_MARK):
+        return cli.refuse(WINDOW_ONLY)
+    pid = args[0]
+    try:
+        wanted = {int(a) for a in args[1:]}
+    except ValueError:
+        return cli.refuse("Row numbers must be numbers.")
+    if pid == held_imports.ID:
+        gone = held_imports.drop(ctx.store, wanted)
+        if not gone:
+            return cli.refuse(NOT_WAITING)
+        return {"ok": True, "dropped": gone, "open": bool(held_imports.rows(ctx.store))}, cli.EXIT_OK
+    with ctx.store.locked():
+        if _pending(ctx, pid) is None:
+            return cli.refuse(NOT_WAITING)
+        every = ctx.store.read_json("fixes.json")
+        every = every if isinstance(every, dict) and "__error__" not in every else {}
+        mine = every.setdefault(pid, {})
+        mine[intake.DROPPED] = sorted(intake.dropped(mine) | wanted)
+        ctx.store.write_json("fixes.json", every)
+    return {"ok": True, "dropped": len(wanted), "open": _archive_if_done(ctx)}, cli.EXIT_OK
+
+
+def verb_view_doc(ctx, args):
+    """view-doc <proposal-id>: opens the stored copy of the document whose values wait with the computer's own viewer
+    (round 64: View ›). Never in a test or a sample check, whose runs set VITRUVIAN_HOME: the path is said instead."""
+    if len(args) != 1:
+        return cli.refuse("usage: view-doc <proposal-id>")
+    request = ctx.store.read_json("request.json")
+    if not isinstance(request, dict) or request.get("request_id") != args[0]:
+        return cli.refuse(NOT_WAITING)
+    path = views_add.stored_copy(ctx.store, request)
+    if path is None:
+        return cli.refuse("Vitruvian keeps no copy of that document to open.")
+    opened = False
+    if not launch.dry(ctx.env) and shutil.which("xdg-open"):
+        subprocess.Popen(["xdg-open", path], stdin=subprocess.DEVNULL, start_new_session=True)
+        opened = True
+    return {"ok": True, "path": path, "opened": opened}, cli.EXIT_OK
 
 
 def verb_forget(ctx, args):
@@ -801,20 +939,21 @@ def verb_restore(ctx, args):
     if run and jobs.importing(ctx.store):
         return cli.refuse("An import is running. Restore this one when it finishes.")
     voids = changelog.restore_entries(record, args[0], ctx.now)
-    review, held = (held_imports.parked(ctx.store, args[0]), "") if run else _undone(ctx, args[0])
-    # its Review can't open while another document's holds the folder: nothing restored yet, nothing lost
+    waited, held = (held_imports.parked(ctx.store, args[0]), "") if run else _undone(ctx, args[0])
+    # what waited can't wait again while another document's values wait: nothing restored yet, nothing lost
     if held:
         return cli.refuse(held)
-    if not voids and not review:
+    if not voids and not waited:
         return cli.refuse(f"Nothing from that {'import' if run else 'document'} was removed.")
     ctx.store.append_index(voids)
-    back = held_imports.unpark(ctx.store, args[0], record) if run else _reopen(ctx, args[0], review)
-    return {"ok": True, "restored": len(voids), "review": bool(back)}, cli.EXIT_OK
+    back = held_imports.unpark(ctx.store, args[0], record) if run else _reopen(ctx, args[0], waited)
+    # `held`: values that waited wait on the document's line again (round 64)
+    return {"ok": True, "restored": len(voids), "held": bool(back)}, cli.EXIT_OK
 
 
 # Restore of a document whose Review another document's holds: the rows wait for it, said (round 38, B-7: they were
 # lost without a word)
-REVIEW_TAKEN = "Check the values waiting in Review first, then Restore this."
+REVIEW_TAKEN = "Keep or drop the values waiting in Records first, then Restore this."
 RESTORE_AGENT_OPEN = "Your agent's terminal is still open. Close it, then Restore this."
 
 
@@ -923,6 +1062,8 @@ def verb_add_stop(ctx, args):
             return {"ok": True, "stopped": False}, cli.EXIT_OK
         ctx.store.write_json("request.json", {**req, "kind": jobs.ADD_STOPPED, "stopped": iso(ctx.now)})
     jobs.tidy(ctx.store)
+    # the local model this read started stops now, not at the watcher's next look (round 64)
+    local_watch.release(ctx.env, req)
     return {"ok": True, "stopped": True}, cli.EXIT_OK
 
 
@@ -951,8 +1092,7 @@ def verb_date_order(ctx, args):
     checked = proposal.check(raw, request, fixes_now, record, ctx.sys, ctx.today)
     # the rows that waited only on the date and read right now: the window saves them, as it saves a fix (D187)
     ready = [r["row"] for r in checked.rows if r["row"] in waited and r["status"] == "ok"]
-    # a risky read's rows wait for Confirm, the date answered or not (round 63)
-    return {"ok": True, "ready": [] if intake.risky(request) else ready}, cli.EXIT_OK
+    return {"ok": True, "ready": ready}, cli.EXIT_OK
 
 
 # the way out of a running import (round 38, D2-8: a padded export kept "Importing" up, and every other import and
@@ -1043,7 +1183,6 @@ def done_message(result, name):
     """What an import did: "Imported 312 new values", or, with nothing new, why (round 26, the owner's words); and what
     waits in Review (round 29)."""
     held = result.get("held") or 0
-    waits = "waits" if held == 1 else "wait"
     # a height that differs scales every ideal: said beside what was added, never only when nothing was (round 35, G-6)
     height = f" \u00b7 {HEIGHT_LEFT_OUT}" if (result.get("reasons") or {}).get(imports.HEIGHT_DIFFERS) else ""
     if result["added"] or result["updated"]:
@@ -1052,9 +1191,9 @@ def done_message(result, name):
             if result["added"]
             else f"Updated {changelog.plural(result['updated'], 'value')}"
         )
-        return (f"{did} \u00b7 {held} {waits} in Review" if held else did) + height
+        return (f"{did} \u00b7 {held} to check" if held else did) + height
     if held:
-        return f"{changelog.plural(held, 'value')} {waits} in Review" + height
+        return f"{changelog.plural(held, 'value')} to check" + height
     skipped = _skipped(result)
     if skipped:
         n, why = skipped
@@ -1177,23 +1316,38 @@ def _write_import(ctx, reader, col, stats, run, fields):
     return {"ok": True, **result}, cli.EXIT_OK
 
 
+def verb_readers(ctx, args):
+    """What Add a document offers to read with (round 64): the default agent, and the local model where it can."""
+    if args:
+        return cli.refuse("usage: readers")
+    return {"ok": True, "offer": reader_mod.offer(ctx.env, ctx.store)}, cli.EXIT_OK
+
+
+def verb_reader_set(ctx, args):
+    if len(args) != 1 or args[0] not in prefs.READERS:
+        return cli.refuse("usage: reader-set agent|local")
+    prefs.set_reader(ctx.store, args[0])
+    return {"ok": True, "chosen": args[0]}, cli.EXIT_OK
+
+
 def verb_recent_docs(ctx, args):
     return views_add.recent_docs(ctx.env, ctx.store, ctx.sys, ctx.today), cli.EXIT_OK
 
 
 VERBS = {
-    "add": verb_add,
-    "add-text": verb_add_text,
-    "add-many": verb_add_many,
+    "add": _reading(verb_add),
+    "add-text": _reading(verb_add_text),
+    "add-many": _reading(verb_add_many),
     "add-ask": verb_add_ask,
     "proposal-check": verb_proposal_check,
     "approve": verb_approve,
     "forget": verb_forget,
-    "discard": verb_discard,
     "undo": verb_undo,
     "restore": verb_restore,
     "intake-dismiss": verb_intake_dismiss,
     "fix-row": verb_fix_row,
+    "drop": verb_drop,
+    "view-doc": verb_view_doc,
     "date-order": verb_date_order,
     "add-stop": verb_add_stop,
     "import-stop": verb_import_stop,
@@ -1201,4 +1355,7 @@ VERBS = {
     "import-health-connect": lambda ctx, args: _import(ctx, args, health_connect),
     "import-whoop": lambda ctx, args: _import(ctx, args, whoop),
     "recent-docs": verb_recent_docs,
+    "readers": verb_readers,
+    "reader-set": verb_reader_set,
+    "local-watch": local_watch.verb_local_watch,
 }

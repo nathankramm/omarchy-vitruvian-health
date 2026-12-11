@@ -27,8 +27,9 @@ def card(home):
 class DiscardEndsTest(unittest.TestCase):
     def discarded(self):
         home = person()
-        propose(home, "Desirable <100")  # waits in Review
-        out, code = helpers.run(home, "discard", pending_id(home))
+        propose(home, "Desirable <100")  # waits in Records
+        # ✗ on its one value ends it as Discard did (round 64)
+        out, code = helpers.drop_all(home, pending_id(home))
         assert code == 0, out
         return home
 

@@ -38,7 +38,7 @@ class DropdownTest(unittest.TestCase):
         self.assertEqual(dd["weight"]["label"], "Log weight")
         self.assertTrue(dd["weight"]["placeholder"].startswith("Last "))
         self.assertIsNone(dd["checkin"], "no check-in due: no check-in line (D65)")
-        self.assertIsNone(dd["review"])
+        self.assertIsNone(dd["held"])
         self.assertEqual(dd["add"], {"label": "Add a document"}, "never mistaken for adding a weight (D130)")
         self.assertEqual(dd["weight"]["save"], "Save")
         self.assertEqual(dd["open"], {"label": "Open Vitruvian ›"})
@@ -63,7 +63,7 @@ class DropdownTest(unittest.TestCase):
         card = card_of(home)
         dd = card["dropdown"]
         self.assertEqual(dd["status"], "Waist: 3.1 in to your ideal")
-        self.assertEqual(dd["review"], {"text": "5 values to check ›"})
+        self.assertEqual(dd["held"], {"text": "5 values to check ›"})
         self.assertTrue(card["bar"]["attention"])
 
     def test_a_stop_flag_changes_nothing_here(self):
@@ -80,7 +80,7 @@ class BothActionableTest(unittest.TestCase):
         test_add.write_proposal(home, rid, test_add.LIPIDS)
         dd = card_of(home)["dropdown"]
         self.assertEqual(dd["checkin"], {"text": "Measure your waist to start ›"})
-        self.assertEqual(dd["review"], {"text": "5 values to check ›"})
+        self.assertEqual(dd["held"], {"text": "5 values to check ›"})
 
 
 class MenuTest(unittest.TestCase):
@@ -115,7 +115,7 @@ class SampleLayersTest(unittest.TestCase):
         dst = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "s")
         shutil.copytree(os.path.join(helpers.FIXTURES, "sample-review"), dst)
         dd = card_of(dst)["dropdown"]
-        for key in ("status", "weight", "review", "add", "open"):
+        for key in ("status", "weight", "held", "add", "open"):
             self.assertIsNotNone(dd[key], key)
 
 

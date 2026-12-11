@@ -1,4 +1,35 @@
-# The card contract (schema 105)
+# The card contract (schema 108)
+
+Schema 108 (2026-12-11, round 64; the owner: "i don't like the dates = often"): a date like 03/04/2026 is read by the
+document's own one-way dates, then its agent's `date_order` in the proposal, then the computer's locale (the request's
+`date_order`, set when Add starts), then Units, and asked only when the document's own dates or its agent disagree.
+Every Records line gains `days`: "Also from Jun 2 and Mar 3", the other days its saved values are from, newest first,
+three named and then "and 2 more days"; "" when they share one day. A waiting line's `days` names its saved values'
+other days; each value that waits says its own date beneath.
+
+Schema 107 (2026-12-11, round 64; the owner: "just flagged show up"; retires the Review tab and screen, amends schema
+102): a value waits only for its own warning, on its document's Records line. `review` is now `held`, its `id`,
+`document`, `ok`, `error_text`, `notes` and `rows` as before, `source` the health export a held import's days came from
+("" for a document), and `keep_all`, "Keep all" when two or more of its values can be kept as they read, else "".
+`date_ask` is set only while a value waits for the date question, its `text` "This document writes dates like
+11/05/2026. Which is it?" with its two `choices`; `chosen` is gone. Each row gains `value` (what the line shows, the
+converted value or as written) and `date_waits` (true when only the date question holds it); `clean` is gone, as are
+`empty`, `empty_text`, `count`, `all_label`, `discard_ask` and `discard_done`. The Records line flag `review` is now
+`waiting`, and that line gains `view`, "View ›" when Vitruvian keeps the document's copy, else "" (a typed note, a zip);
+its `what` reads "12 saved, 1 to check", "1 to check", or "Not read" when the reply couldn't be read. `dropdown.review`
+is now `dropdown.held`, "1 value to check ›", and the hover card's line "1 value to check". `start_view` is `records`
+while a value waits. `intake.text` ends " · 1 to check" while values wait; with none saved it is "1 value from
+labs.pdf to check", or "Nothing Vitruvian tracks was found in labs.pdf." for a reply with no values, with `undo` and
+`ask` "". The coach nudge reads "1 value to check isn't in this plan" ("6 values to check aren't in this plan") with
+"Records ›" and `records`. New verbs: `drop <proposal-id> <row>...` (✗: never saved; the window only) and `view-doc
+<proposal-id>` (View ›: opens the stored copy with the computer's own viewer; with `VITRUVIAN_HOME` set it only names
+it). `discard` is gone: dropping every value that waits ends the document as Discard did. `approve`'s `--all` keeps
+every listed value that can be kept as it reads.
+
+Schema 106 (2026-12-11, round 64; the owner: "we trust the agents", "just flagged show up"; retires schema 101's
+risky reads): a photo, a scan or the local model's read saves every value that passes every check, as any document
+does. `review.risky` is gone, `request.json` no longer carries `risky`, and `date-order`'s `ready` lists the rows the
+answer readied whatever read them. A value waits only for its own warning.
 
 Schema 105 (2026-12-10, round 63, amends D375's wording): `plan.read_yourself` is plain sentences. The person's words
 lead, each sentence of Limits as written: "You wrote: Bad right knee; No running. Vitruvian refused any plan it read going
@@ -1265,7 +1296,7 @@ void no longer counts (the index is read newest first). The banner right after a
 ## Review (`review`, P2): the pending proposal
 
 ```json
-{"id":"01J…","document":"lab.pdf","risky":"","ok":true,"notes":"",
+{"id":"01J…","document":"lab.pdf","ok":true,"notes":"",
  "count":1,"empty":false,"empty_text":"","all_label":"",
  "rows":[{"row":2,"name":"LDL-CHOLESTEROL · LDL-C",
           "as_written":"104 mg/dL","value_as_written":"104","unit_as_written":"mg/dL","converted":"104 mg/dL → 104 mg/dL","date":"Oct 14","lab_range":"<100",
@@ -1330,6 +1361,10 @@ by their `id`) opens the view with that row open and scrolled into view (D149).
 | `import-whoop <zip>` | the same (D238), `"source":"whoop"`; physiological_cycles.csv and sleeps.csv only |
 | `import-health-connect <zip>` | the same (D140), `"source":"health_connect"`; a database without a table or column it reads fails the job: `status.json` `{"state":"failed","message":"Not an Android Health Connect.zip Vitruvian can read: no <table>.<column>"}` |
 | `recent-docs` | `{"ok":true,"folder":"…","docs":[{"name":"lab.pdf","path":"…","modified":"Oct 29"}]}`; `~/Downloads`, or in sample mode (the folder holds `SAMPLE`) the sample's own `downloads/`, never `~/Downloads` (D66) |
+| `readers` | what Add a document offers to read with (round 64): `{"ok":true,"offer":{"title":"Read documents with:","choices":[{"id":"agent","label":"Claude"},{"id":"local","label":"Local model on this computer"}],"chosen":"agent","note":"Your documents stay on this computer. The local model needs a lot of free memory (about 20 GB for Qwen3 30B); …"}}`; `offer` is null without Pi, without an installed Omarchy text model (`omarchy models list --json`), or when the default agent is the local model. Make a plan always uses the default agent. Under a test the model's commands are looked up only in `VITRUVIAN_MODELS_BIN` and the pinned model only in `VITRUVIAN_LOCAL_MODEL_FILE` |
+| `reader-set agent\|local` | keeps the choice in `preferences.json` (`reader`) |
+| `add`, `add-text`, `add-many` with `--reader agent\|local`, `--anyway` | a local read (the choice, or `--reader local`) runs `omarchy-agent --local-model <model> --prompt …`, adds `"reader":"local"` and `"watcher":{…}` (`local-watch`, started beside it) to the output and `"local":{"recipe":"…","started":bool}` to `request.json` (`started`: the model wasn't running, so this read stops it after). Short of memory (MemAvailable under the model's peak plus 3 GiB, or 3 GiB alone while it runs) it is refused with `"memory_ask":{"text":"This computer has 9 GB of memory free. Reading with the local model needs about 23 GB: …","anyway":"Read anyway","other":"Read with Claude"}`, and nothing is sent: `--anyway` reads anyway, `--reader agent` reads with the default agent. A local choice with no model left is refused, nothing sent elsewhere |
+| `local-watch <request-id> <model> started\|running` | beside a local read: every 15 s (`VITRUVIAN_WATCH_SECONDS` in a test), MemAvailable under 3 GiB stops the model (`omarchy models stop`) and ends the Add with `request.json` `"kind":"add-stopped","ended":"The local model was stopped: this computer ran short of memory. …"`, which `job_notice` and the activity line say; a server that was up and is down, or failed, ends it with "The local model stopped before it finished reading …". When the read ends (checked, stopped, past 10 minutes, another Add) the model stops only if this read started it; `add-stop` stops it at once |
 
 `agent_test`: `none` · `waiting` · `passed` (show ✓) · `failed` (P3).
 

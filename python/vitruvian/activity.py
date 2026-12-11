@@ -2,7 +2,7 @@
 how long it has run, then its result for a short while. The window paints it under the header on every tab; nothing
 here is a number the window works out."""
 
-from . import agent, held_imports, intake, jobs, views_plan
+from . import agent, intake, jobs, views_plan
 
 # a finished job's result stays on the card this long; the window shows it for 20 s of that
 RESULT_SECONDS = 2 * 60
@@ -11,6 +11,11 @@ RESULT_SECONDS = 2 * 60
 def _who(env):
     name = agent.default_agent(env)
     return agent.display_name(name) if name else "Your agent"
+
+
+def _reads(env, req):
+    """Who reads the document: the local model for a local read (round 64), else the default agent."""
+    return "the local model" if isinstance(req, dict) and req.get("local") else _who(env)
 
 
 def _minutes(store, name):
@@ -55,9 +60,8 @@ def adding_line(v):
     req = jobs.read_request(v.store)
     took = _minutes(v.store, "request.json")
     if jobs.unwatched(v.store):
-        return _line(
-            "add", f"Waiting for {_who(v.env)}'s answer about {jobs.document_name(req)}{took}", True, None, "add-stop"
-        )
+        waiting = f"Waiting for {_reads(v.env, req)}'s answer about {jobs.document_name(req)}{took}"
+        return _line("add", waiting, True, None, "add-stop")
     text = f"{_who(v.env)} is reading {jobs.document_name(req)} in a terminal window{took}"
     return _line("add", text, True)
 
@@ -79,11 +83,12 @@ def result_line(v, built):
         return _line("import", str((built.get("import") or status).get("message") or ""), False)
     if jobs.unanswered(store) and _wait_ended_lately(store):
         return _line("add", built["job_notice"], False)
+    # the local model stopped short of memory, or its server went: said at once (round 64)
+    if jobs.ended_why(store) and _fresh(store, "request.json"):
+        return _line("add", built["job_notice"], False)
     banner = built.get("intake")
     if banner and _fresh(store, intake.BANNER):
         return _line("add", banner["text"], False)
-    if (built.get("review") or {}).get("id") not in (None, held_imports.ID) and _fresh(store, intake.CHECKED):
-        return _line("add", f"Values from {jobs.document_name(jobs.read_request(store))} wait in Review.", False)
     if jobs.came_back(store) and _fresh(store, "plan-check.json"):
         return _line("coach", views_plan.ready_text(v), False)
     return _line("", "", False)

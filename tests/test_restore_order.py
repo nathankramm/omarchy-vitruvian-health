@@ -19,7 +19,7 @@ class AnsweredTest(unittest.TestCase):
         rid = waiting(home)
         restored(home, backed_up(home))
         card, _ = helpers.run(home, "card")
-        self.assertEqual(card["review"]["id"], rid, card["review"])
+        self.assertEqual(card["held"]["id"], rid, card["held"])
         self.assertFalse(card["waiting"]["add"], card["waiting"])
         self.assertNotIn("Waiting for", str((card.get("activity") or {}).get("text")))
         self.assertGreaterEqual(
@@ -55,7 +55,7 @@ class CutRestoreTest(unittest.TestCase):
         # the next verb finishes the restore
         card, _ = helpers.run(home, "card")
         self.assertFalse(os.path.isdir(os.path.join(home, backup.RESTORING)))
-        self.assertEqual((card["review"] or {}).get("id"), rid, card["review"])
+        self.assertEqual((card["held"] or {}).get("id"), rid, card["held"])
         self.assertTrue(os.path.exists(os.path.join(home, "request.json")))
 
 

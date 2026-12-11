@@ -273,91 +273,52 @@ class AgentExplainedTest(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_SHELL, NEEDS)
-class ReviewAsksAndCancelsTest(unittest.TestCase):
-    """Item 4: Discard asks in place as Remove does; Confirm all says what it saves; Fix has a Cancel and saves."""
+class HeldFixCancelsTest(unittest.TestCase):
+    """Item 4, on the Records line since round 64 (D497): a correction has a Cancel, Esc closes it, and one that reads
+    right is kept with no second confirm. Review's Discard and its question are gone: ✗ is one value, and Remove asks
+    for the whole document."""
 
     @classmethod
     def setUpClass(cls):
         cls.data = sample("--review")
-        discard = """
-        { wait: "Review:" },
-        function () { rig.say("all", rig.byName("confirm-all").text); rig.clickItem(rig.byName("discard")); }, 600,
-        function () {
-            var ask = rig.byName("discard-ask");
-            rig.say("asked", ask ? ask.children[0].text : "none");
-            rig.say("view_asked", panel.view);
-            rig.esc();
-        }, 600,
-        function () {
-            rig.say("esc_closes", rig.byName("discard-ask") === null);
-            rig.clickItem(rig.byName("discard"));
-        }, 5600,
-        function () {
-            rig.say("time_closes", rig.byName("discard-ask") === null);
-            rig.clickItem(rig.byName("discard"));
-        }, 600,
-        function () { rig.clickItem(rig.byName("discard-no")); }, 600,
-        function () {
-            rig.say("no_closes", rig.byName("discard-ask") === null);
-            rig.say("view_no", panel.view);
-            rig.clickItem(rig.byName("discard"));
-        }, 600,
-        function () { rig.clickItem(rig.byName("discard-yes")); }, 1500,
-        function () {
-            rig.say("end", panel.view);
-            rig.say("notice", panel.notice);
-            rig.say("result", rig.byName("records-result").children[0].text);
-        },
-        """
-        cls.discard = journey(cls.data, "review", discard)
         fix = """
-        { wait: "Review:" },
-        function () { rig.click("Fix", true); }, 600,
+        { until: function () { return rig.byName("held-value") !== null; } },
+        function () { rig.clickItem(rig.byName("held-value")); }, 600,
         function () {
             rig.say("cancel", rig.byName("fix-cancel") !== null);
             rig.clickItem(rig.byName("fix-cancel"));
         }, 600,
-        function () { rig.say("cancel_closes", rig.byName("fix-form") === null); rig.click("Fix", true); }, 600,
+        function () {
+            rig.say("cancel_closes", rig.byName("fix-form") === null);
+            rig.clickItem(rig.byName("held-value"));
+        }, 600,
         function () { rig.byName("fix-value").take(); rig.esc(); }, 600,
-        function () { rig.say("esc_closes", rig.byName("fix-form") === null); rig.click("Fix", true); }, 600,
+        function () {
+            rig.say("esc_closes", rig.byName("fix-form") === null);
+            rig.say("view_esc", panel.view);
+            rig.clickItem(rig.byName("held-value"));
+        }, 600,
         function () {
             rig.byName("fix-unit").take();
             rig.key(Qt.Key_A, Qt.ControlModifier);
             rig.type("mmol/L");
             rig.clickItem(rig.byName("fix-confirm"));
         }, 2000,
-        function () { rig.say("rows", rig.view().review.rows.length); rig.say("view", panel.view); },
+        function () { rig.say("rows", rig.view().held.rows.length); rig.say("view", panel.view); },
         """
-        cls.fix = journey(cls.data, "review", fix)
+        cls.fix = journey(cls.data, "records", fix)
 
-    def test_confirm_all_says_how_many_it_saves(self):
-        self.assertEqual(self.discard["all"], "Confirm 3 of 5")
-
-    def test_discard_asks_in_place_first(self):
-        self.assertEqual(self.discard["asked"], "Discard 5 values?")
-        self.assertEqual(self.discard["view_asked"], "review")
-
-    def test_esc_no_and_five_seconds_each_take_the_question_back(self):
-        for key in ("esc_closes", "time_closes", "no_closes"):
-            self.assertEqual(self.discard[key], "true", key)
-        self.assertEqual(self.discard["view_no"], "review")
-
-    def test_yes_discards_and_says_so(self):
-        self.assertEqual(self.discard["end"], "records")
-        # on Records, where the record now is, never the notice line (round 18)
-        self.assertEqual(self.discard["result"], "Discarded 5 values from sample-visit-summary.pdf.")
-        self.assertEqual(self.discard["notice"], "")
-        self.assertEqual(self.discard["saved_count"], "0")
-
-    def test_fix_has_a_cancel_and_esc_closes_it(self):
+    def test_a_correction_has_a_cancel_and_esc_closes_it(self):
         self.assertEqual(self.fix["cancel"], "true")
         self.assertEqual(self.fix["cancel_closes"], "true")
         self.assertEqual(self.fix["esc_closes"], "true")
+        self.assertEqual(self.fix["view_esc"], "records")
 
-    def test_a_fix_saves_with_no_second_confirm(self):
-        self.assertEqual(self.fix["rows"], "4")
+    def test_a_correction_is_kept_with_no_second_confirm(self):
+        self.assertEqual(self.fix["rows"], "1")
         self.assertEqual(self.fix["saved_count"], "1")
         self.assertIn("saved_ldl_c", self.fix)
+        self.assertEqual(self.fix["view"], "records")
 
 
 def waits(name):

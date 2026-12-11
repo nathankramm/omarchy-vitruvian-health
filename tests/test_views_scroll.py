@@ -100,7 +100,7 @@ class ScrollDistanceTest(unittest.TestCase):
         tool = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
         subprocess.run([sys.executable, "-B", tool, sample, "--overflow"], check=True, capture_output=True)
         bench = os.path.join(helpers.REPO, "tools", "scroll-bench.sh")
-        out = subprocess.run([bench, "review", sample], check=True, capture_output=True, text=True).stdout
+        out = subprocess.run([bench, "records", sample], check=True, capture_output=True, text=True).stdout
         cls.m = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
     def number(self, key):

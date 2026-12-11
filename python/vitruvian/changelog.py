@@ -125,6 +125,22 @@ def newest_day(entries):
     return max(day_of(e["date"]) for e in entries)
 
 
+# the other days a line names before "and 2 more days"
+OTHER_DAYS = 3
+
+
+def other_days(v, days):
+    """ "Also from Jun 2 and Mar 3": the other days a document's values are from, newest first, so every saved value's
+    date shows in Records, a date read one way round included (round 64). "" when they share one day."""
+    rest = sorted(set(days), reverse=True)[1:]
+    said = [v.date(d) for d in rest[:OTHER_DAYS]]
+    if len(rest) > OTHER_DAYS:
+        return f"Also from {', '.join(said)} and {plural(len(rest) - OTHER_DAYS, 'more day')}"
+    if len(said) > 1:
+        return f"Also from {', '.join(said[:-1])} and {said[-1]}"
+    return f"Also from {said[0]}" if said else ""
+
+
 def typed_values(v, entries, count):
     """A typed note's values after its count, so two notes on one day tell apart (round 33, M17)."""
     if kind_of(entries) != "typed":
@@ -145,6 +161,7 @@ def doc_line(v, key, entries, removed=False):
         "group": kind,
         # date · count · file name, in columns; the group's heading is the kind (D173)
         "date": v.date(day),
+        "days": other_days(v, [day_of(e["date"]) for e in entries]),
         "what": f"{other_kind(entries)} · {count}" if kind == "other" else typed_values(v, entries, count),
         # the file's name, dim; a typed note's name only repeats its date
         "name": "" if kind == "typed" else str((entries[0].get("doc") or {}).get("name") or ""),
@@ -160,10 +177,11 @@ def doc_line(v, key, entries, removed=False):
     }
 
 
-def waiting_line(v, request, rows, entries):
-    """The document waiting in Review on its own line, first in its kind's group: "6 to confirm", with Review beside
-    Remove (round 63: Records said only "A document has values to check in Review."). `rows` are its rows still
-    waiting, `entries` the values it saved already; once all are confirmed it is the document's own line again."""
+def waiting_line(v, request, rows, entries, view=""):
+    """The document whose values wait, on its own line, first in its kind's group: "12 saved, 1 to check", Keep all and
+    View beside Remove, and the values beneath it (round 64: no Review screen). `rows` are its rows still waiting,
+    `entries` the values it saved already; once none waits it is the document's own line again. A reply that could not
+    be read is "Not read", with why beneath. `view`: "View ›" when its stored copy can be opened."""
     doc = request.get("document") or {}
     shown = {"name": doc.get("name") or "", "typed": doc.get("typed") is True}
     if request.get("data") is True and all(str(f).lower().endswith(unzip.DATA) for f in request.get("files") or []):
@@ -175,23 +193,33 @@ def waiting_line(v, request, rows, entries):
     ]
     held = entries + waiting
     kind = kind_of(held) if held else "other"
-    count = f"{len(rows)} to confirm"
+    count = waiting_count(len(entries), len(rows))
     days = [day_of(e["date"]) for e in held if e.get("date")] or [day_of(request.get("started") or v.today.isoformat())]
     total = plural(len(rows) + len(entries), "value")
     return {
         "group": kind,
         "date": v.date(max(days)),
-        "what": f"{other_kind(held)} · {count}" if kind == "other" else count,
+        # the days its saved values are from: what waits says its own date beneath
+        "days": other_days(v, [day_of(e["date"]) for e in entries if e.get("date")] + [max(days)]),
+        "what": f"{other_kind(held)} \u00b7 {count}" if kind == "other" and held else count,
         "name": "" if kind == "typed" else shown["name"],
         "proposal": request.get("request_id") or "",
-        "review": True,
+        "waiting": True,
+        "view": view,
         "remove": True,
-        "remove_ask": f"Remove {total}?",
+        "remove_ask": f"Remove {total}?" if rows or entries else "Remove it?",
         "removed": False,
         "restorable": False,
         # first in its group while it waits: never behind Show all
         "sort": ("~",),
     }
+
+
+def waiting_count(saved, waiting):
+    """ "12 saved, 1 to check", "1 to check", or "Not read" for a reply with nothing to check."""
+    if not waiting:
+        return "Not read" if not saved else f"{saved} saved"
+    return f"{saved} saved, {waiting} to check" if saved else f"{waiting} to check"
 
 
 def removed_docs(record):
@@ -277,7 +305,7 @@ def hand_entry(record, key):
 
 
 def groups(v, waiting=None):
-    """`waiting`: the line of the document waiting in Review, in place of its own line until every row is confirmed."""
+    """`waiting`: the line of the document whose values wait, in place of its own line until none does."""
     shown = waiting["proposal"] if waiting else None
     lines = [doc_line(v, k, es) for k, es in adds(v.record).items() if k != shown] + ([waiting] if waiting else [])
     lines += [doc_line(v, pid, es, removed=True) for pid, es in removed_docs(v.record).items()]
@@ -320,7 +348,8 @@ def _split(lines):
 
 def _painted(line):
     keys = ("date", "what", "name", "proposal", "remove", "remove_ask", "removed", "restorable")
-    return {**{k: line[k] for k in keys}, "review": line.get("review", False)}
+    extra = {"waiting": line.get("waiting", False), "view": line.get("view", ""), "days": line.get("days", "")}
+    return {**{k: line[k] for k in keys}, **extra}
 
 
 # ---- Remove (Undo) and Restore ------------------------------------------------------------

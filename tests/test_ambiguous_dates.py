@@ -1,5 +1,6 @@
-"""Ambiguous dates go to Review (round 25, review #21): a document's date valid both ways as two different days
-(03/04/2026) is held, never guessed from Units. Before, it saved as Mar 4 under US units and Apr 3 under metric."""
+"""Ambiguous dates (round 25, review #21): a document's date valid both ways as two different days (03/04/2026) is
+held by the parser when nothing says which way round. Round 64 (the owner: "i don't like the dates = often") reads it
+by the computer's locale, then Units, when neither the document nor its agent says (tests/test_date_order.py)."""
 
 import datetime as dt
 import unittest
@@ -28,14 +29,15 @@ class TheDateTest(unittest.TestCase):
         self.assertEqual(parse.date("2026-03-04", "metric", TODAY)[0], dt.date(2026, 3, 4))
 
 
-class InReviewTest(unittest.TestCase):
-    def test_the_row_waits(self):
+class ReadByTheComputerTest(unittest.TestCase):
+    def test_a_us_computer_reads_it_month_first_in_either_units(self):
         from test_lab_range_data import person
 
         for units in ("us", "metric"):
             home = person()
             out, code = propose_dated(home, units)
-            self.assertEqual((code, out["saved"], out["waiting"]), (0, 0, 1), (units, out))
+            self.assertEqual((code, out["saved"], out["waiting"]), (0, 1, 0), (units, out))
+            self.assertEqual(out["rows"][0]["date"], "2026-03-04", units)
 
 
 def propose_dated(home, units):

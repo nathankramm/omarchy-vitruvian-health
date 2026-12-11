@@ -5,7 +5,7 @@ import qs.Commons
 import qs.Commons as Commons
 
 // The left-click dropdown (D63, D119): the index only — the waist line, today's
-// weight, a due check-in, a waiting review, Add a document, and the way into the window.
+// weight, a due check-in, a value to check, Add a document, and the way into the window.
 // Every string is the card's `dropdown` section; Esc closes it.
 PanelKeyCatcher {
     id: root
@@ -109,7 +109,7 @@ PanelKeyCatcher {
         }
 
         // ---- the full dropdown ---------------------------------------------
-        // the index only (D119): the waist line leads; the check-in and the review are links below
+        // the index only (D119): the waist line leads; the check-in and the values to check are links below
         VHeading {
             width: column.width
             visible: root.full && root.dropdown.status !== ""
@@ -171,7 +171,7 @@ PanelKeyCatcher {
         }
 
         Rule {
-            visible: root.full && (root.dropdown.checkin !== null || root.dropdown.review !== null)
+            visible: root.full && (root.dropdown.checkin !== null || root.dropdown.held !== null)
         }
 
         Link {
@@ -182,10 +182,11 @@ PanelKeyCatcher {
         }
 
         Link {
-            visible: root.full && root.dropdown.review !== null
-            text: root.full && root.dropdown.review ? root.dropdown.review.text : ""
+            visible: root.full && root.dropdown.held !== null
+            text: root.full && root.dropdown.held ? root.dropdown.held.text : ""
             loud: true
-            onClicked: root.openWindow("review")
+            // the values wait on their document's line (round 64)
+            onClicked: root.openWindow("records")
         }
 
         Rule {

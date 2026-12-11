@@ -35,7 +35,7 @@ class AnotherPersonTest(unittest.TestCase):
         "LDL, parents", "Grandfather's LDL", "Grandson LDL", "Stepmother's LDL",
     )  # fmt: skip
 
-    def test_a_label_naming_another_person_waits_and_is_left_out_of_confirm_all(self):
+    def test_a_label_naming_another_person_waits_and_says_why(self):
         rows = [row(i + 1, "ldl_c", label, "190", "mg/dL") for i, label in enumerate(self.WORDS)]
         rows.append(row(len(rows) + 1, "ldl_c", "LDL CHOLESTEROL", "131", "mg/dL", date="10/15/2026"))
         home, out = checked(rows)
@@ -43,13 +43,13 @@ class AnotherPersonTest(unittest.TestCase):
         self.assertEqual(len(held), len(self.WORDS), out["rows"])
         self.assertEqual([e["value"] for e in saved(home)], [131])
         card, _ = helpers.run(home, "card")
-        review = card["review"]
+        review = card["held"]
         self.assertEqual(len(review["rows"]), len(self.WORDS))
         for r in review["rows"]:
             self.assertIn("another person", r["status_text"])
-            self.assertFalse(r["clean"], r)
-        # Confirm all leaves every one of them out: each is confirmed, or fixed, alone
-        self.assertEqual(review["all_label"], "")
+            self.assertTrue(r["savable"], r)
+        # round 64: each waits with its warning, and Keep all, the person's one click, keeps every one as it reads
+        self.assertEqual(review["keep_all"], "Keep all")
 
     def test_a_persons_own_words_are_no_other_person(self):
         from vitruvian import label_names

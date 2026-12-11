@@ -678,10 +678,12 @@ SHOT = """
 
 
 def layout_tables(tree):
-    """test_layout's own views and sizes, read from the copy's module, so the shots are of what it measures."""
+    """test_layout's own views and sizes, read from the copy's module, so the shots are of what it measures. The
+    values that wait are HELD since round 64, on Records; a tree from before names them REVIEW."""
     script = (
         "import json; import test_layout as t; "
-        "print(json.dumps({'views': t.VIEWS, 'review': t.REVIEW, 'sizes': t.SIZES, 'full': t.FULL_VIEWS}))"
+        "held = getattr(t, 'HELD', None) or getattr(t, 'REVIEW', []); "
+        "print(json.dumps({'views': t.VIEWS, 'review': held, 'sizes': t.SIZES, 'full': t.FULL_VIEWS}))"
     )
     own = os.path.join(os.path.dirname(tree), "tables")
     os.makedirs(own, exist_ok=True)

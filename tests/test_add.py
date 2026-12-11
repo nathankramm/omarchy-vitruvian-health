@@ -85,10 +85,15 @@ class AddVerbTest(unittest.TestCase):
 
     def test_one_pending_at_a_time(self):
         home, rid = start_add()
-        write_proposal(home, rid, LIPIDS)
+        write_proposal(home, rid, LIPIDS + [row(7, "ldl_c", "LDL", "2.7", "mg/dL")])
         out, code = helpers.run(home, "add", LAB)
         self.assertEqual(code, 1)
-        self.assertIn("waiting in Review", out["error"])
+        self.assertIn("still reading", out["error"])
+        # once checked, a value waits on its Records line (round 64)
+        check(home)
+        out, code = helpers.run(home, "add", LAB)
+        self.assertEqual(code, 1)
+        self.assertEqual(out["error"], "Keep or drop the values waiting in Records first.")
 
     def test_unknown_file_type(self):
         bad = os.path.join(helpers.FIXTURES, "theme-dark", "colors.toml")
@@ -257,14 +262,14 @@ class TypedNoteTest(unittest.TestCase):
         ]
         write_proposal(home, request["request_id"], rows)
         card, _ = helpers.run(home, "card")
-        self.assertEqual(card["review"]["document"], "Typed note \u00b7 Oct 30, 2026")
+        self.assertEqual(card["held"]["document"], "Typed note \u00b7 Oct 30, 2026")
         # D168: the check saves both ready rows on its own; nothing waits
         out, code = check(home)
         self.assertEqual(code, 0, out)
         self.assertEqual([r["status"] for r in out["rows"]], ["ok", "ok"])
         self.assertEqual((out["saved"], out["waiting"]), (2, 0))
         card, _ = helpers.run(home, "card")
-        self.assertIsNone(card["review"])
+        self.assertIsNone(card["held"])
         self.assertEqual(card["intake"]["text"], "Added 2 values from your Oct 30 typed note")
         bp = next(r for r in card["health"]["daily"] if r["id"] == "bp")
         self.assertEqual((bp["date"], bp["mean30"]), ("Oct 30", "128/82 mmHg"))
@@ -312,14 +317,15 @@ class TypedNoteTest(unittest.TestCase):
         helpers.write_index(home, scenarios.height_only())
         request = typed(home, "Felt great after a long walk")
         write_proposal(home, request["request_id"], [])
-        card, _ = helpers.run(home, "card")
-        review = card["review"]
-        self.assertTrue(review["empty"])
-        self.assertEqual(review["empty_text"], "Nothing Vitruvian tracks was found in this document.")
-        self.assertEqual(card["start_view"], "review")
-        out, code = helpers.run(home, "discard", request["request_id"])
+        out, code = check(home)
         self.assertEqual(code, 0, out)
-        self.assertIsNone(helpers.run(home, "card")[0]["review"])
+        # round 64: nothing waits for it; the banner says so, with no Undo
+        card, _ = helpers.run(home, "card")
+        self.assertIsNone(card["held"])
+        self.assertEqual((card["intake"] or {}).get("text"), "Nothing Vitruvian tracks was found in your typed note.")
+        self.assertEqual(card["intake"]["undo"], "")
+        self.assertEqual(card["start_view"], "body")
+        self.assertFalse(os.path.exists(os.path.join(home, "proposal.json")))
 
     def test_an_empty_or_long_note_is_refused(self):
         home = helpers.new_home()
@@ -346,7 +352,7 @@ class AnyDocumentTest(unittest.TestCase):
         home, rid = start_add()
         write_proposal(home, rid, [row(1, "ferritin", "Ferritin", "88", "ng/mL", rng="30-400", page=7)])
         card, _ = helpers.run(home, "card")
-        self.assertFalse(card["review"]["empty"])
+        self.assertEqual(len(card["held"]["rows"]), 1)
         out, code = check(home)
         self.assertEqual((code, out["saved"], out["waiting"]), (0, 1, 0), out)
 
@@ -478,8 +484,8 @@ class ProposalCheckTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not valid JSON", out["errors"][0])
         card, _ = helpers.run(home, "card")
-        self.assertFalse(card["review"]["ok"])
-        self.assertIn({"text": "1 value to check", "attention": True}, card["quick"]["lines"])
+        self.assertFalse(card["held"]["ok"])
+        self.assertIn({"text": "A document to check", "attention": True}, card["quick"]["lines"])
 
     def test_wrong_request_id(self):
         home, rid = start_add()
@@ -500,8 +506,8 @@ class ProposalCheckTest(unittest.TestCase):
             ],
         )
         rows = by_row(check(home)[0])
-        self.assertEqual(rows[1]["status"], "held")
-        self.assertIn("read both ways", rows[1]["reason"])
+        # round 64: the document's own 14/10/2026 says it writes the day first, so 03/04/2026 is Apr 3
+        self.assertEqual((rows[1]["status"], rows[1]["date"]), ("ok", "2026-04-03"))
         self.assertEqual(rows[2]["status"], "ok")
         # round 50 (R49b-5): 14 is no month, so the date reads one way only, whatever Units says
         self.assertEqual((rows[3]["status"], rows[3]["date"]), ("ok", "2026-10-14"))
@@ -520,12 +526,12 @@ class ReviewTest(unittest.TestCase):
         home, rid = start_add()
         write_proposal(home, rid, LIPIDS + [row(7, "ldl_c", "LDL", "2.7", "mg/dL")])
         card, _ = helpers.run(home, "card")
-        self.assertEqual(card["start_view"], "review")
+        self.assertEqual(card["start_view"], "records")
         self.assertTrue(card["bar"]["attention"])
         # the index first, what waits for review after it (D119)
         self.assertEqual(card["quick"]["status"], "Measure your waist to start")
         self.assertIn({"text": "6 values to check", "attention": True}, card["quick"]["lines"])
-        rows = {r["row"]: r for r in card["review"]["rows"]}
+        rows = {r["row"]: r for r in card["held"]["rows"]}
         self.assertTrue(rows[1]["savable"])
         self.assertFalse(rows[7]["savable"])
         self.assertTrue(rows[7]["fixable"])
@@ -536,7 +542,7 @@ class ReviewTest(unittest.TestCase):
         """D91: no arrow when the unit does not change, and never a rounded value."""
         home, rid = start_add()
         write_proposal(home, rid, [row(1, "ldl_c", "LDL-C", "2.9", "mg/dL"), row(2, "ldl_c", "LDL-C", "112", "MG/DL")])
-        rows = {r["row"]: r for r in helpers.run(home, "card")[0]["review"]["rows"]}
+        rows = {r["row"]: r for r in helpers.run(home, "card")[0]["held"]["rows"]}
         self.assertEqual(rows[1]["converted"], "2.9 mg/dL")
         self.assertEqual(rows[2]["converted"], "112 MG/DL")
 
@@ -565,7 +571,7 @@ class ApproveTest(unittest.TestCase):
         # the label as written stays in the archive only (round 40, M5)
         self.assertEqual(ldl["orig"], {"value": "104", "unit": "mg/dL"})
         card, _ = helpers.run(home, "card")
-        self.assertIsNone(card["review"])
+        self.assertIsNone(card["held"])
         self.assertEqual(card["records"]["groups"][0]["lines"][0]["name"], "synthetic-lab-report.txt")
         labs = {r["id"]: r for r in card["health"]["labs"]}
         self.assertEqual((labs["ldl_c"]["text"], labs["ldl_c"]["lab_range"]), ("104 mg/dL", "< 100"))
@@ -599,10 +605,10 @@ class ApproveTest(unittest.TestCase):
         out, _ = helpers.run(home, "fix-row", rid, "1", "75", "nmol/L", "--metric", "lpa_molar", "--date", "2026-10-14")
         self.assertEqual(out["row"]["status"], "ok")
 
-    def test_discard(self):
+    def test_dropping_every_value_ends_it(self):
         home, rid = start_add()
         write_proposal(home, rid, LIPIDS)
-        out, code = helpers.run(home, "discard", rid)
+        out, code = helpers.drop_all(home, rid)
         self.assertEqual(code, 0)
         self.assertFalse(os.path.exists(os.path.join(home, "proposal.json")))
         # round 25: Discard offers no Restore, so the archive goes with the stored copy (tests/test_forget_copy.py)

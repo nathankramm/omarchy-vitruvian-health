@@ -1,9 +1,21 @@
-"""Add: the engine's checks of the agent's proposal.json, and approve/discard/fix (§6.10, §8.1)."""
+"""Add: the engine's checks of the agent's proposal.json, and approve/drop/fix (§6.10, §8.1)."""
 
 import hashlib
 import re
 
-from . import change_check, dictionary, hrv, ideal, identity, label_names, parse, profile, units, unzip
+from . import (
+    change_check,
+    date_order,
+    dictionary,
+    hrv,
+    ideal,
+    identity,
+    label_names,
+    parse,
+    profile,
+    units,
+    unzip,
+)
 from .clock import iso
 from .store import new_id
 
@@ -34,7 +46,7 @@ ROW_KEYS = {
     "page",
     "unsure",
 }
-TOP_KEYS = {"format", "request_id", "document", "rows", "notes", "answer_key"}
+TOP_KEYS = {"format", "request_id", "document", "rows", "notes", "answer_key", date_order.FIELD}
 NOT_THIS_ADD = "answer_key is not this Add's: write the answer key your prompt gives"
 STRING_OR_NULL = ("unit_as_written", "date_as_written", "lab_range_as_written", "fasting_as_written")
 # D153, D163: glucose is fasting only when the document says so, by the test name or its fasting
@@ -107,6 +119,7 @@ def check(proposal, request, fixes, record, sysname, today):
     elif "answer_key" in proposal and not keyed(proposal, request):
         c.errors.append(NOT_THIS_ADD)
     c.errors += notes_problems(proposal.get("notes"))
+    c.errors += date_order.problems(proposal)
     rows = proposal.get("rows")
     if not isinstance(rows, list):
         c.errors.append("rows must be a list")
@@ -119,6 +132,9 @@ def check(proposal, request, fixes, record, sysname, today):
     rid = request.get("request_id") if isinstance(request, dict) else None
     doc = (request.get("document") or {}) if isinstance(request, dict) else {}
     saved = saved_by_row(record, rid)
+    # which way round the document writes a date like 03/04/2026: read once for the document (round 64)
+    order, strong = date_order.resolve(proposal, request, fixes, sysname)
+    said, fallback = (order, None) if strong else (None, order)
     for raw in rows:
         problem = _row_shape(raw, seen)
         if problem:
@@ -126,8 +142,7 @@ def check(proposal, request, fixes, record, sysname, today):
             continue
         c.unknown_keys += [f"rows[].{k}" for k in raw if k not in ROW_KEYS]
         fix = (fixes or {}).get(str(raw["row"]))
-        order = (fixes or {}).get(DATE_ORDER)
-        verdict = _verdict(raw, fix, record, sysname, today, (rid, doc.get("sha256")), order)
+        verdict = _verdict(raw, fix, record, sysname, today, (rid, doc.get("sha256")), (said, fallback))
         verdict = _body_fat_basis(verdict, raw, fix, doc)
         # an SDNN from a document that says RMSSD or a wearable that reports it waits (round 26)
         verdict = hrv.held(verdict, raw, doc)
@@ -282,9 +297,10 @@ def _names_link(raw):
     return any(isinstance(raw.get(k), str) and LINK_OR_COMMAND.search(_kept(raw[k])) for k in WRITTEN)
 
 
-def _verdict(raw, fix, record, sysname, today, source=(None, None), order=None):
-    """One row: what was written, what it converts to, and ok | held | duplicate | check. `order` is the way round the
-    person said the document writes its dates, when one reads both ways (round 35, G-1)."""
+def _verdict(raw, fix, record, sysname, today, source=(None, None), orders=(None, None)):
+    """One row: what was written, what it converts to, and ok | held | duplicate | check. `orders`: the way round the
+    document writes its dates, said (by its own dates, its agent or the person) and as a fallback (the computer's or
+    the units'), for a date that reads both ways (round 35, G-1; round 64)."""
     metric = raw.get("metric")
     value_text = str(raw.get("value_as_written"))
     unit_text = raw.get("unit_as_written")
@@ -323,7 +339,7 @@ def _verdict(raw, fix, record, sysname, today, source=(None, None), order=None):
             return _held(out, ROW_WITHHELD)
     if fix:
         out["fixed_text"] = {"value": str(value_text), "unit": unit_text}
-    day, why = parse.date(date_text, sysname, today, order)
+    day, why = parse.date(date_text, sysname, today, *orders)
     if day is not None:
         out["date"] = day.isoformat()
     out = _mapped(out, (metric, value_text, unit_text), (day, why), record, (sysname, today, source))
@@ -370,10 +386,9 @@ DATE_ORDER = "date_order"
 
 
 def date_ask(raw, fixes, today=None):
-    """The first date written in the document that reads both ways, as ((month, day), (day, month)) dates, and the way
-    round the person chose ("" until then): asked until the rows are saved, so a choice can be changed before any row
-    is (round 40, M2); else None (round 35, G-1). By `today`, a date one way round in the future reads only the
-    other."""
+    """The first date written in the document that reads both ways, and its ((month, day), (day, month)) dates: asked
+    while a value waits on it, whose answer keeps at once the values it reads right (round 64, amending round 40's M2);
+    else None (round 35, G-1). By `today`, a date one way round in the future reads only the other."""
     if not isinstance(raw, dict):
         return None
     for row in raw.get("rows") or []:
@@ -382,9 +397,7 @@ def date_ask(raw, fixes, today=None):
         fixed = (fixes or {}).get(str(row.get("row"))) or {}
         both = parse.either_way(fixed.get("date", row.get("date_as_written")), today)
         if both:
-            chosen = (fixes or {}).get(DATE_ORDER)
-            written = str(fixed.get("date", row.get("date_as_written"))).strip()
-            return written, both, chosen if chosen in parse.ORDERS else ""
+            return str(fixed.get("date", row.get("date_as_written"))).strip(), both
     return None
 
 

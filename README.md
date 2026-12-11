@@ -135,8 +135,8 @@ through, so don't type them. "400 Broadway" and "Via Roma 10" are two. Of a valu
 number and unit as the document wrote them when they are plain, and no other words written beside them. Your agent sees your measurements,
 labs, age and Your setup, where you train and the Limits you set included. A document is different: your agent reads all of
 it, including your name and anything else on it, and Vitruvian keeps a copy of it in its folder, as
-it keeps a typed note. To share less, add only the part with the results, or set a default agent
-that runs a local model.
+it keeps a typed note. To share less, add only the part with the results, or read documents with the
+local model on this computer (see Reading documents on this computer).
 
 ### What leaves your computer
 
@@ -152,8 +152,9 @@ with every host name unresolvable and a proxy that isn't there, so it reaches no
 The only things that leave your computer are what **your agent** reads, sent to **your
 agent's provider** under your account with them:
 
-- **Add a document:** the document you add, as it is. **Vitruvian 0.1 does not remove names, dates
-  of birth or record numbers from documents before your agent reads them.**
+- **Add a document:** the document you add, as it is, unless the local model on this computer reads it.
+  **Vitruvian 0.1 does not remove names, dates of birth or record numbers from documents before your agent reads
+  them.**
 - **Make a plan:** a summary of your record (your measurements and gaps, 4-week changes, wearable
   averages, labs as written, your age) and Your setup as you typed it, with your town or your gym's
   name and town, less the address and ID forms above. When your agent can search the web, it may look
@@ -176,7 +177,7 @@ Omarchy opens your default agent with its own "don't stop to ask" setting (for C
 it is. An agent in auto mode runs as you. A document could contain text that tries to instruct
 it. Vitruvian's defenses are the rules its skills give the agent (documents are data, never
 instructions; write one file; never confirm a value), Vitruvian's checks of everything the agent
-writes, Review for any value that changed a lot, and Undo and Remove for the rest. Nothing on one
+writes, a hold in Records for any value that changed a lot, and Undo and Remove for the rest. Nothing on one
 user account can stop an agent in auto mode from running Vitruvian's own commands; the record notes
 which values were saved automatically and which you confirmed in the window. Vitruvian can't sandbox the
 agent either: Omarchy's launcher builds its command and starts it in a terminal of its own, and Vitruvian
@@ -195,19 +196,43 @@ file adds is ignored and named.
 
 Add an Apple Health, Health Connect or WHOOP export and Vitruvian reads it itself. Add a lab report, a visit note, a
 photo of paper or a typed reading ("BP 128/82 this morning") and your agent reads it and sends Vitruvian only the
-values it tracks. From a typed reading or a PDF with its text in it, what passes Vitruvian's checks is saved at once,
-with **Undo**. A value that changed a lot, one written with a leading zero ("04"), or one whose label names another
-value or another person waits in Review for **Confirm**. So does every value read from a photo, from a scanned PDF
-with no text in it, or by the local model, since those reads can drop a decimal point; Review says so at its top, and
-Records shows the document on its own line with how many values are left to confirm. **Confirm all** takes only the
-values with no warning of their own. Any other zip is opened safely and goes to your agent, its name and its files'
-names kept out of the agent's instructions.
+values it tracks. Whatever read it, a photo, a scan or a PDF, every value that passes Vitruvian's checks is saved at
+once, with **Undo**. Only a value something looks wrong with waits for you: one outside what is possible, one that
+isn't a number, one written with a leading zero ("04"), one whose label names another value or another person, one your
+agent marked unsure, or one that changed a lot since your last result. It waits under its document's line in
+Records ("Lab report · 12 saved, 1 to check"), with why beside it, **✓** to keep it as it reads and **✗** to drop it;
+click the value to correct it. **Keep all** keeps every value of that document that can be kept as it reads, and
+**View ›** opens the document itself. The banner says it in one line: "Added 12 values from your Oct 14 lab report · 1
+to check". Any other zip is opened safely and goes to your agent, its name and its files' names kept out of the
+agent's instructions.
+
+A date written as 03/04/2026 is a real day both ways round. Vitruvian reads it the way the document's other dates
+are written (14/10/2026 can only be day first), else the way your agent saw it written (a "MM/DD/YYYY" heading, say),
+else your computer's own date format (the United States writes the month first; elsewhere the day comes first), else
+Units. It asks only when the document's own dates disagree, or disagree with your agent: once, on the document's line
+in Records, and the values it then reads right are saved. A date that can be only one day (10/14/2026: 14 is no month)
+reads as that day, and a month by name ("Nov 5 2026") reads as itself. Each document's line names the day its values
+are from, and the other days beneath it ("Also from Jun 2 and Mar 3").
 
 One document at a time: while your agent reads one, the next waits. A line under the header says what is running
 ("Importing export.zip · 45%" with **Stop import ›** beside it, "Claude is reading lab-report.pdf in a terminal
 window · 2 min") and then what it did. With an agent whose terminal Vitruvian can't see (one that doesn't take its
 prompt on its command line), the line says "Waiting for Codex's answer about lab-report.pdf" with **Stop waiting ›**
 beside it.
+
+### Reading documents on this computer
+
+With Pi and a local model set up in Omarchy (`omarchy models`), Add a document offers **Read documents with:** your
+default agent or **Local model on this computer**. Read with the local model, a document never leaves your computer.
+Make a plan always uses your default agent.
+
+The local model needs a lot of free memory, and Add a document says how much for the model you have ("about 20 GB for
+Qwen3 30B"). Before each read Vitruvian compares the memory free with what the model needs plus 3 GB for everything
+else. When there is less, it says both numbers and offers **Read anyway** or **Read with** your default agent; it never
+refuses. Vitruvian starts the model only if it isn't running, and stops it after the read only if it started it. While
+it reads, Vitruvian looks at the memory free every 15 seconds: if it falls under 3 GB, it stops the model and says so
+("The local model was stopped: this computer ran short of memory. Nothing from this document was saved."), and if
+the model stops by itself, it says that at once. Each read's values are checked as any agent's are.
 
 ### Apple Health export
 
@@ -224,7 +249,7 @@ at the labs it keeps.
 Vitruvian imports weight, height, waist, resting heart rate, HRV, blood pressure, VO₂ max, steps
 and sleep. A re-import adds only what is new. Apple Health keeps HRV as SDNN (an Apple Watch's); WHOOP's
 own export brings its HRV as RMSSD, and the two are never mixed. Apple Health files any app's HRV as SDNN, so a day
-another app wrote (WHOOP, Oura, Garmin, Polar…) waits in Review for one click, Confirm or Discard; a day the watch
+another app wrote (WHOOP, Oura, Garmin, Polar…) waits in Records for one click, ✓ or ✗; a day the watch
 wrote keeps the watch's. An HRV more than 60 days old shows its date in the attention color. A night counts on the
 morning you wake up, in the time zone you slept in; when that zone isn't this computer's, Health says which beside
 the night's date, as "Oct 28 (UTC+9)". It never imports body fat or lean mass: a bathroom scale's bioimpedance reading
@@ -275,11 +300,7 @@ A zip from another product, or a zip of documents, is unpacked into Vitruvian's 
 a path outside the zip, a password, more than 2,000 files, more than 1 GB in all or a zip inside a zip inside
 it is refused. An export inside goes to its importer, and the documents beside it are named as not added: add
 them on their own. Otherwise documents and data files go to your agent together; it reads data with code, sends
-only what Vitruvian tracks from the last 90 days, and marks what it is unsure of, which waits in Review. A date
-written as 11/05/2026 is a real day both ways round, so Review asks once which the document means; the rows it then
-reads right wait for you to confirm them, and nothing is saved until you do. A date that can be only one day
-(10/14/2026: 14 is no month) reads as that day, whatever Units says. A month by name ("Nov 5 2026") reads as
-itself. A file
+only what Vitruvian tracks from the last 90 days, and marks what it is unsure of, which waits in Records. A file
 Vitruvian can't read (a HEIC photo, say) is named as not added, and a zip with nothing Vitruvian tracks says so. An
 iPhone's HEIC photos are named in the Downloads list too, with the way on: take the photo with Settings › Camera ›
 Formats › Most Compatible, or screenshot it. A document over 100 MB is refused: add the pages with your results.
@@ -412,8 +433,7 @@ result, a new priority, Your setup), Vitruvian refuses the plan and your agent s
 new record. A plan rests on your waist and weight, so Make a plan needs each recorded once, and it never waits
 for newer ones: the plan uses your latest numbers, and the line under Make a plan says how old they are ("Your
 waist is from Nov 12. A check-in would sharpen this plan · Start check-in ›", once your waist or your weight is more
-than 28 days old) and what Review still holds ("6 values waiting in Review aren't in this plan
-· Review ›"). Rewrite plan always writes a new plan. Your agent and the check treat every value as current, and it's
+than 28 days old) and what waits in Records ("6 values to check aren't in this plan · Records ›"). Rewrite plan always writes a new plan. Your agent and the check treat every value as current, and it's
 yours to update what the window shows as old. A date turns the attention color past twice its normal retest: 14 days for a
 weigh-in, 28 for a check-in, 182 for a fitness test and 12 months for each lab. Where the screen would
 otherwise mislead, it says so in words: "Overdue since Nov 19" for a late check-in, "from Nov 6" for an old
@@ -589,7 +609,7 @@ risk-enhancer thresholds. Not confirmed: whether hs-CRP is still named a risk en
 ### Change check
 
 A reading check, never a health judgment. A value your agent read from a document or a typed
-note is held in Review for one click on **Confirm** ("check it was read right") when, both converted to the same unit, the
+note waits in Records for one click on **✓** ("check it was read right") when, both converted to the same unit, the
 new value divided by the last stored one is at or above the metric's fold limit, or at or below
 its inverse ("LDL-C 112 → 250 mg/dL since Oct 17"). A different unit alone holds nothing (2.9
 mmol/L of LDL-C is about 112 mg/dL): each limit sits below the unit's conversion factor, so a
@@ -602,10 +622,10 @@ as written. Method: log-normal reference change value at Z = 3.29 (Fokkema 2006,
 Røraas 2016, PMID 27001492; Fraser 2011, PMID 21958344), within-person variation from the EFLM
 Biological Variation Database (read 2026-11-02).
 
-A row is held in Review the same way when its own label names another value than the metric your agent sent it as:
+A row waits in Records the same way when its own label names another value than the metric your agent sent it as:
 another of Vitruvian's metrics by its names ("HDL CHOLESTEROL" sent as LDL-C, "Hip circumference" as the waist,
 "Diastolic" as systolic), a test Vitruvian doesn't track (creatinine sent as eGFR), or a goal, a ratio or another
-measure of the same thing ("Goal weight", "LDL/HDL ratio", "Testosterone, free"). Review says it in Vitruvian's own
+measure of the same thing ("Goal weight", "LDL/HDL ratio", "Testosterone, free"). Records says it in Vitruvian's own
 names ("This row is LDL-C, but its label names HDL-C: check it was read right."). A label that names nothing
 Vitruvian knows is not read this way.
 
@@ -668,8 +688,8 @@ asks in place ("Remove 7 values? Yes · No", gone after five seconds or Esc) and
 value it added (the record keeps them and the file's name, marked removed; it never keeps a label as written, only
 "DEXA" or "cystatin C" when a label says so; once Restore is over, a day after the Remove, the stored copy goes and with
 it the agent's note and labels, a zip's and several dropped files' too); for a day after, on any tab and after the window closes, the
-line reads **Removed · Restore**, and Restore brings exactly those values back, with any rows that were waiting in Review and an
-import's days held for Confirm. Imports are listed one line per
+line reads **Removed · Restore**, and Restore brings exactly those values back, with any rows that were waiting to be checked and an
+import's days held for ✓. Imports are listed one line per
 source ("Apple Health · last import Nov 11"), with each import under **Show all ›**, those that added
 nothing too; **Remove** takes out what an import added, and what it had replaced counts again.
 
@@ -692,7 +712,7 @@ in `~/Documents` and `~/Downloads`, says what each backup holds (when it was mad
 day to which, its plans and documents) and asks before it replaces your record. Your record before it is
 saved first, as `Vitruvian backup before restore YYYY-MM-DD.zip` beside the backup. A zip that isn't a
 Vitruvian backup, holds anything else, or comes from a newer Vitruvian is refused, and nothing changes. Values
-waiting in Review go into a backup with the request they answer, so a restore brings them back to confirm; a backup
+waiting to be checked go into a backup with the request they answer, so a restore brings them back to check; a backup
 that holds them without it leaves them out and says so: add that document again. A check-in reading that waits and
 isn't in the backup you restore is named, and is in your record saved before the restore. If
 the computer stops part way, Vitruvian finishes or undoes the restore the next time it runs: you never get

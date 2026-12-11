@@ -145,9 +145,10 @@ def visits(w, proposal_id):
         )
 
 
-def review_rows(day):
-    """A full Review queue: ready rows, held rows (no unit, outside the bounds, an unknown unit), a large change,
-    long labels, three dates (D168-D170)."""
+def review_rows(day, one_way):
+    """A full queue of values to check: ready rows, held rows (no unit, outside the bounds, an unknown unit), a large
+    change, long labels, three dates (D168-D170), and one on `one_way`, a date only month first can be, against its
+    agent's day first, so the document is asked which way round it writes them (round 64)."""
     rows = [
         ("glucose_fasting", "GLUCOSE, FASTING, PLASMA (REFERENCE LAB)", "6.4", "mmol/L", "3.9-5.5", day),
         ("ldl_c", "LDL CHOLESTEROL CALCULATED (MARTIN-HOPKINS)", "4.9", "mmol/L", "<2.6", day),
@@ -158,7 +159,7 @@ def review_rows(day):
         ("hemoglobin", "HEMOGLOBIN", "41", "g/dL", "13.0-17.7", day),
         ("tsh", "TSH", "5.2", "furlongs", "0.45-4.5", day),
         ("weight", "Body weight (clinic scale, clothed, shoes off)", "312.4", "lb", None, day),
-        ("bp_systolic", "Blood pressure (systolic), seated, left arm", "142", "mmHg", None, day),
+        ("bp_systolic", "Blood pressure (systolic), seated, left arm", "142", "mmHg", None, one_way),
     ]
     for date in ("06/02/2026", "03/03/2026"):
         for metric, label, value, unit, rng, _ in LABS_FOR_DATES:
@@ -189,6 +190,8 @@ def review_files(w):
         "started": w.at(0, 9),
     }
     day = (today - dt.timedelta(days=3)).strftime("%m/%d/%Y")
+    # the last day of last month: 28 and up is no month, so it reads month first only
+    one_way = (today.replace(day=1) - dt.timedelta(days=1)).strftime("%m/%d/%Y")
     rows = [
         {
             "row": n,
@@ -200,15 +203,17 @@ def review_files(w):
             "lab_range_as_written": r,
             "page": 1 + n // 8,
         }
-        for n, (m, label, v, u, r, date) in enumerate(review_rows(day), 1)
+        for n, (m, label, v, u, r, date) in enumerate(review_rows(day, one_way), 1)
     ]
     proposal = {
         "format": 1,
         "request_id": request["request_id"],
         "document": {"sha256": "9" * 64, "kind": "discharge summary"},
         "rows": rows,
+        # its agent read the day first, which the blood pressure's date can't be: the date question shows
+        "date_order": "dmy",
         "notes": "A long discharge summary of 6 pages. Page 4 is a scan at an angle; the units on two rows were "
-        "hard to read, so check the hemoglobin and the TSH rows against the paper before you confirm them.",
+        "hard to read, so check the hemoglobin and the TSH rows against the paper before you keep them.",
     }
     return request, proposal
 

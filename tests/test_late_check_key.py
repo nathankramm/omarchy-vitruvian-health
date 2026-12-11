@@ -80,8 +80,8 @@ class LateCheckTest(unittest.TestCase):
                     out, code = helpers.run(self.home, "proposal-check", "--request", first, check=False)
                     self.assertNotEqual(code, 0, out)
                 card, _ = helpers.run(self.home, "card")
-                self.assertEqual((card["review"] or {}).get("id"), second, card["review"])
-                self.assertEqual([r["row"] for r in card["review"]["rows"]], [3])
+                self.assertEqual((card["held"] or {}).get("id"), second, card["held"])
+                self.assertEqual([r["row"] for r in card["held"]["rows"]], [3])
                 self.assertFalse(card["waiting"]["add"], card["waiting"])
 
     def test_the_review_copy_goes_with_the_review(self):
@@ -91,7 +91,7 @@ class LateCheckTest(unittest.TestCase):
         stamp = os.path.join(self.home, "proposal-check.json")
         with open(stamp, encoding="utf-8") as f:
             self.assertIn("review", json.load(f))
-        helpers.run(self.home, "discard", rid)
+        helpers.drop_all(self.home, rid)
         with open(stamp, encoding="utf-8") as f:
             self.assertNotIn("review", json.load(f))
 

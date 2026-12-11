@@ -291,8 +291,10 @@ Item {
     function go(name) {
         root.leaveCheckin(name);
         // a drop's question belongs to the Add view: leaving it is a no
-        if (name !== "add")
+        if (name !== "add") {
             root.dropAsk = null;
+            root.memoryAsk = null;
+        }
         root.notice = "";
         root.result = null;
         root.checkinFitness = name === "fitness";
@@ -329,7 +331,6 @@ Item {
             "checkin": "CheckIn",
             "health": "Health",
             "records": "Records",
-            "review": "Review",
             "add": "AddPicker",
             "plan": "Plan",
             "details": "Details",
@@ -382,6 +383,8 @@ Item {
     // a drop asks first (round 35, M12): a file dropped anywhere went to the agent at once, and what leaves the
     // computer can't be taken back. {paths, kind, text, button} while the Add view asks it
     property var dropAsk: null
+    // a local read short of memory (round 64): {args, slot, text, anyway, other} while the Add view asks it
+    property var memoryAsk: null
 
     function dropped(paths) {
         if (paths.length === 0)
@@ -413,6 +416,19 @@ Item {
 
     function sendToAgent(verbArgs, slot) {
         engine.run(verbArgs, function (result, code) {
+            // short of memory, a local read asks: read anyway, or with the default agent; never refused (round 64)
+            if (result && result.memory_ask) {
+                root.memoryAsk = {
+                    "args": verbArgs,
+                    "slot": slot,
+                    "text": result.memory_ask.text,
+                    "anyway": result.memory_ask.anyway,
+                    "other": result.memory_ask.other
+                };
+                if (root.view !== "add")
+                    root.go("add");
+                return;
+            }
             if (!result || !result.ok) {
                 if (root.view !== "add")
                     root.go("add");
@@ -427,8 +443,16 @@ Item {
             if (result.kind === "import")
                 root.report("records", "top", "Importing your " + result.name + " export. You can keep using Vitruvian." + left, left === "");
             else
-                root.report("records", "top", "Sent to " + root.card.onboarding.agent_name + " in a terminal. Its values appear here when it finishes." + left, left === "");
+                root.report("records", "top", "Sent to " + (result.reader === "local" ? "the local model" : root.card.onboarding.agent_name) + " in a terminal. Its values appear here when it finishes." + left, left === "");
         });
+    }
+
+    // the memory warning's answer: the same Add again, with --anyway or --reader agent
+    function answerMemory(extra) {
+        const ask = root.memoryAsk;
+        root.memoryAsk = null;
+        if (ask !== null)
+            root.sendToAgent(ask.args.concat(extra), ask.slot);
     }
 
     // Make a plan: with no saved setup, Your setup opens first and its Save starts the plan
@@ -572,8 +596,8 @@ Item {
             return;
         if (kind === "add") {
             root.notice = "";
-            // the ready rows saved themselves (D168): the review holds only what waits
-            root.go(card.review !== null ? "review" : "records");
+            // the values that pass saved themselves (D168), and what waits is on the document's line (round 64)
+            root.go("records");
         } else if (kind === "coach") {
             root.notice = "";
             // a plan passed: one line beside Make a plan says so, and that the agent's window may close; it goes
@@ -767,7 +791,7 @@ Item {
                     }
 
                     Repeater {
-                        model: root.card && root.card.body && !root.onboarding ? root.tabs.concat(root.card.review ? ["Review"] : []) : []
+                        model: root.card && root.card.body && !root.onboarding ? root.tabs : []
                         delegate: Item {
                             id: tab
                             required property var modelData

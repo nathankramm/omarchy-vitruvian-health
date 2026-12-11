@@ -1,7 +1,9 @@
-"""The Health, Records and Review views of the card (§9.4), built from the record."""
+"""The Health and Records views of the card (§9.4), built from the record, and the values that wait on their Records
+line (round 64)."""
 
 import datetime as dt
 import os
+import re
 
 from . import (
     changelog,
@@ -14,8 +16,8 @@ from . import (
     jobs,
     night_zone,
     notes,
+    parse,
     proposal,
-    read_risk,
     retest,
     units,
     xdg,
@@ -27,14 +29,13 @@ from .record import PRIORITY, priority, written
 
 DAILY = ("resting_hr", "hrv_sdnn", "hrv_rmssd", "sleep_total", "steps")
 # a row says its status only when it needs a look: held or already recorded (D102)
-# an empty proposal: the agent read the document and found nothing to propose (D132)
-NOTHING_FOUND = "Nothing Vitruvian tracks was found in this document."
 STATUS_TEXT = {"ok": "", "held": "", "duplicate": "Already in your record", "check": ""}
-# a review row Confirm saves as it is; Confirm all when two or more can (D173, D174)
+# a waiting value ✓ keeps as it is; Keep all when two or more can (D173, D174; round 64: every one of them)
 SAVABLE = ("ok", "check")
-CONFIRM_ALL = "Confirm all"
+KEEP_ALL = "Keep all"
+VIEW = "View \u203a"
 # a proposal that is not readable: the engine's reasons stay with the agent (D175)
-UNREADABLE = "Your agent's reply could not be read. Discard it and add the document again."
+UNREADABLE = "Your agent's reply could not be read. Remove it and add the document again."
 
 
 def daily_rows(v):
@@ -372,7 +373,7 @@ def health_view(v):
     }
 
 
-# ---- Records and Review ---------------------------------------------------------
+# ---- Records, and what waits on its line ------------------------------------------
 
 
 def unread_text(n):
@@ -383,8 +384,8 @@ def unread_text(n):
 
 
 def records_view(v):
-    """What was added, as a changelog grouped by kind, each document with Remove (D167, D173), and the one waiting in
-    Review on its own line (round 63)."""
+    """What was added, as a changelog grouped by kind, each document with Remove (D167, D173), and the one whose values
+    wait on its own line, with them beneath it (round 64)."""
     groups = changelog.groups(v, _waiting_line(v))
     return {
         "groups": groups,
@@ -400,8 +401,8 @@ def records_view(v):
 
 
 def _pending(v):
-    """(the agent's proposal, its request, its fixes, the check, the rows still waiting) for the Add waiting in Review,
-    or None."""
+    """(the agent's proposal, its request, its fixes, the check, the rows still waiting) for the Add whose values wait,
+    or None. A row the person dropped waits no more."""
     if not v.store.has("proposal.json") or jobs.stopped(v.store):
         return None
     raw = v.store.read_json("proposal.json", agent_written=True)
@@ -410,80 +411,82 @@ def _pending(v):
     checked = proposal.check(raw, request, fixes, v.record, v.sys, v.today)
     # rows saved on their own are in the record already; the rest wait here (D168)
     saved = intake.saved_rows(v.record.all, (request or {}).get("request_id", ""))
-    return raw, request, fixes, checked, intake.unsaved(checked.rows, saved)
+    left = [r for r in intake.unsaved(checked.rows, saved) if r["row"] not in intake.dropped(fixes)]
+    return raw, request, fixes, checked, left
 
 
 def _waiting_line(v):
-    """The document waiting in Review as its Records line, or None: with rows to confirm, and only an Add's."""
+    """The document whose values wait, as its Records line, or None: with values to check, or a reply that could not
+    be read, and only an Add's."""
     pending = _pending(v)
     if pending is None:
         return None
     _, request, _, checked, left = pending
-    if not checked.ok or not left or not isinstance(request, dict) or not request.get("request_id"):
+    if (checked.ok and not left) or not isinstance(request, dict) or not request.get("request_id"):
         return None
     saved = changelog.adds(v.record).get(request["request_id"], [])
-    return changelog.waiting_line(v, request, left, saved)
+    return changelog.waiting_line(v, request, left, saved, view_text(v.store, request))
 
 
-def review(v):
-    """The review card for the pending proposal, else for the days an import holds (round 29), or None."""
+def stored_copy(store, request):
+    """The stored copy of the document an Add sent, docs/<sha256>.<ext>, found by its sha256 wherever the folder is now,
+    or None: a typed note has none to view, and a zip's files are gone once its job ends."""
+    doc = (request.get("document") if isinstance(request, dict) else None) or {}
+    sha = str(doc.get("sha256") or "")
+    folder = store.p("docs")
+    if doc.get("typed") or not COPY_SHA.match(sha) or not os.path.isdir(folder):
+        return None
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        if name.startswith(sha + ".") and os.path.isfile(path) and not os.path.islink(path):
+            return path
+    return None
+
+
+COPY_SHA = re.compile(r"^[0-9a-f]{64}$")
+
+
+def view_text(store, request):
+    return VIEW if stored_copy(store, request) else ""
+
+
+def held(v):
+    """The values that wait, painted under their document's Records line, else the days an import holds under its
+    source's line (round 29), or None (round 64: no screen of their own)."""
     pending = _pending(v)
     if pending is None:
-        return held_imports.review(v)
+        return held_imports.held(v)
     raw, request, fixes, checked, left = pending
+    if checked.ok and not left:
+        return None
     doc = (request or {}).get("document") or {}
-    rows = [_review_row(v, r) for r in left]
+    rows = [_held_row(v, r) for r in left]
     return {
         "id": (request or {}).get("request_id", ""),
         "document": doc.get("name", ""),
-        # why nothing was saved on its own: "Read from a photo: check each value against your paper, then confirm."
-        "risky": read_risk.line((request or {}).get("risky")) if rows else "",
+        "source": "",
         "ok": checked.ok,
         "error_text": "" if checked.ok else UNREADABLE,
         "notes": intake.shown_note(raw.get("notes")) if isinstance(raw, dict) and "__error__" not in raw else "",
         "rows": rows,
-        "date_ask": date_question(v, raw, fixes) if rows else None,
-        "empty": checked.ok and not rows,
-        "empty_text": NOTHING_FOUND if checked.ok and not rows else "",
-        "count": max(1, len(rows)),
-        "all_label": all_label(sum(r["clean"] for r in rows), len(rows)) if checked.ok else "",
-        # Discard asks in place first, as Remove does, and says what it did (D187)
-        "discard_ask": f"Discard {changelog.plural(len(rows), 'value')}?",
-        "discard_done": f"Discarded {changelog.plural(len(rows), 'value')} from {doc.get('name', '')}.",
+        # asked only while a value waits on it: the answer reads them, and those that then read right are kept
+        "date_ask": date_question(v, raw, fixes) if any(r["date_waits"] for r in rows) else None,
+        "keep_all": KEEP_ALL if checked.ok and sum(r["savable"] for r in rows) >= 2 else "",
     }
 
 
 def date_question(v, raw, fixes):
-    """Asked once for the document: a date like 11/05/2026 is a real day both ways round, so every row held on it (132
-    days of the year, for US lab reports) waits on one answer, never a typed date per row (round 35, G-1)."""
+    """Asked once for the document: a date like 11/05/2026 is a real day both ways round, so every row held on it waits
+    on one answer, never a typed date per row (round 35, G-1)."""
     asked = proposal.date_ask(raw, fixes, v.today)
     if asked is None:
         return None
-    written, (mdy, dmy), chosen = asked
+    written, (mdy, dmy) = asked
     said = [units.date_text(d, v.sys) for d in (mdy, dmy)]
-    text = f"This document writes dates like {written}. Which is it?"
-    # the choice saves nothing: the rows it readies wait for Confirm, and the other way round can still be chosen
-    # (round 40, M2: one click saved every row, with no Undo)
-    if chosen:
-        read = said[0 if chosen == "mdy" else 1]
-        text = f"This document writes dates like {written}, read as {read}. Confirm the rows to save them, or choose "
-        text += "the other."
     return {
-        "text": text,
-        "chosen": chosen,
+        "text": f"This document writes dates like {written}. Which is it?",
         "choices": [{"order": "mdy", "label": said[0]}, {"order": "dmy", "label": said[1]}],
     }
-
-
-def all_label(clean, total):
-    """Saves every row with no warning of its own, when two or more have none (D173), and says how many: "Confirm all
-    6". With rows left that wait for their own look or a Fix it says how many of how many, since it leaves those (D187,
-    narrows D174 B3). A row with a warning is confirmed alone (round 63: Confirm all saved round 62's misreads)."""
-    if clean < 2:
-        return ""
-    if clean == total:
-        return f"{CONFIRM_ALL} {clean}"
-    return f"Confirm {clean} of {total}"
 
 
 def _same_name(a, b):
@@ -492,7 +495,7 @@ def _same_name(a, b):
     return squash(a) == squash(b)
 
 
-def review_name(label, m):
+def held_name(label, m):
     """The row's name (D110): the label as written, and the mapped name only when it differs."""
     if m is None or _same_name(label, m["label"]):
         return label
@@ -517,33 +520,36 @@ def fix_boxes(r, written_unit):
     }
 
 
-def _review_row(v, r):
+def _held_row(v, r):
     written_unit = r["unit_as_written"] or ""
     m = dictionary.get(r["metric"])
-    name = review_name(r["label"], m)
+    name = held_name(r["label"], m)
     # a fasting glucose row says what makes it fasting (D153)
     if r["metric"] in proposal.GLUCOSE:
         name = f"{r['label']} \u00b7 {m['label']} ({glucose_why(r)})"
+    as_written = units.with_unit(r["value_as_written"], written_unit)
     return {
         "row": r["row"],
         "name": name,
-        "as_written": units.with_unit(r["value_as_written"], written_unit),
+        "as_written": as_written,
         "value_as_written": r["value_as_written"],
         "unit_as_written": written_unit,
         # the Fix boxes start from the last fix, never the misread value it corrected (round 30, H7)
         **fix_boxes(r, written_unit),
         "converted": r["converted"],
+        # what the line paints: the value as converted where it was, else as written
+        "value": r["converted"] or as_written,
         "date": v.date(r["date"]) if r["date"] else (r["date_as_written"] or ""),
         "lab_range": units.range_text(units.lab_range(r["metric"], r["lab_range"])),
         "status": r["status"],
         "status_text": _status_text(r),
-        # one click saves it (Confirm, D173): a row to check, or one fixed to ok; a held row
-        # (unit unclear, out of bounds, no date) has only Fix
+        # ✓ keeps it as it is: a value to check, or one fixed to ok; a held one (unit unclear, out of bounds, no date)
+        # is corrected or dropped
         "savable": r["status"] in SAVABLE,
-        # no warning of its own: Confirm all takes it; one with a warning is confirmed, or fixed, alone (round 63)
-        "clean": r["status"] == "ok",
-        # a change-check row is one click to confirm, or a fix (D169)
+        # a change-check row is one click to keep, or a correction (D169)
         "fixable": r["status"] in ("held", "check"),
+        # waits on the document's one date question
+        "date_waits": r["status"] == "held" and r["reason"] == parse.DAY_MONTH_UNCLEAR,
         # the Fix box's hint: one display spelling per unit, "mg/dL or mmol/L" (D174)
         "units_text": " or ".join(dict.fromkeys(units.lab_unit(u) for u in m["accept_units"])) if m else "",
     }

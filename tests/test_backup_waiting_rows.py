@@ -12,18 +12,18 @@ from test_add import LAB, row, write_proposal
 from test_backup import a_record, backed_up
 from vitruvian import backup
 
-HELD = [row(1, "ldl_c", "LDL", "104", "mg/dL", date="03/04/2026")]
+HELD = [row(1, "ldl_c", "LDL", "104", "mg/dL", unsure=True)]
 
 
 def waiting(home):
-    """A lab whose date reads both ways waits in Review: (the request's id)."""
+    """A lab value its reader was unsure of waits on its document's line: (the request's id)."""
     out, code = helpers.run(home, "add", LAB)
     assert code == 0, out
     rid = out["request_id"]
     write_proposal(home, rid, HELD)
     helpers.run(home, "proposal-check", "--request", rid)
     card, _ = helpers.run(home, "card")
-    assert card["review"] and card["review"]["id"], card["review"]
+    assert card["held"] and card["held"]["id"], card["held"]
     return rid
 
 
@@ -47,8 +47,8 @@ class WaitingRowsTest(unittest.TestCase):
         got = restored(home, path)
         self.assertNotIn(backup.LEFT_OUT, got["text"])
         card, _ = helpers.run(home, "card")
-        self.assertEqual((card["review"]["id"], card["review"]["ok"]), (rid, True), card["review"])
-        out, code = helpers.run(home, "discard", rid)
+        self.assertEqual((card["held"]["id"], card["held"]["ok"]), (rid, True), card["held"])
+        out, code = helpers.drop_all(home, rid)
         self.assertEqual(code, 0, out)
         out, code = helpers.run(home, "add", LAB)
         self.assertEqual(code, 0, out)
@@ -65,7 +65,7 @@ class WaitingRowsTest(unittest.TestCase):
             self.assertTrue({"proposal.json", "request.json"} <= set(zf.namelist()), zf.namelist())
         restored(home, got["before"])
         card, _ = helpers.run(home, "card")
-        self.assertEqual(card["review"]["id"], rid, card["review"])
+        self.assertEqual(card["held"]["id"], rid, card["held"])
 
     def test_a_proposal_without_its_request_is_left_out_never_a_lock(self):
         """A backup that kept the proposal alone, as one made before round 39 did: it is left out, and said."""

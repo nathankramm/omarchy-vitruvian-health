@@ -28,11 +28,11 @@ class RestoreAfterAnotherAddTest(unittest.TestCase):
     def test_the_rows_come_back_once_the_other_is_done(self):
         self.another_add_done()
         out, code = helpers.run(self.home, "restore", self.rid)
-        self.assertEqual((code, out["restored"], out["review"]), (0, 1, True), out)
+        self.assertEqual((code, out["restored"], out["held"]), (0, 1, True), out)
         card, _ = helpers.run(self.home, "card")
-        self.assertEqual([r["row"] for r in card["review"]["rows"]], [7])
-        self.assertEqual(card["review"]["id"], self.rid)
-        # and Review works under its own request: the row is fixed and confirmed
+        self.assertEqual([r["row"] for r in card["held"]["rows"]], [7])
+        self.assertEqual(card["held"]["id"], self.rid)
+        # and the line works under its own request: the row is corrected and kept
         out, code = helpers.run(self.home, "fix-row", self.rid, "7", "107", "mg/dL")
         self.assertEqual(code, 0, out)
         out, code = helpers.run(self.home, "approve", self.rid, "7")
@@ -45,7 +45,7 @@ class RestoreAfterAnotherAddTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.home, "proposal.json")))
         out, code = helpers.run(self.home, "restore", self.rid, check=False)
         self.assertNotEqual(code, 0, out)
-        self.assertEqual(out["error"], "Check the values waiting in Review first, then Restore this.")
+        self.assertEqual(out["error"], "Keep or drop the values waiting in Records first, then Restore this.")
 
 
 if __name__ == "__main__":

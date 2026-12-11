@@ -9,7 +9,7 @@ import os
 import shutil
 import unittest
 
-from test_layout import PLAN_RULES, PLAN_TAGS, REVIEW, RULES, SIZES, VIEWS, measured, visit
+from test_layout import HELD, PLAN_RULES, PLAN_TAGS, RULES, SIZES, VIEWS, measured, visit
 from test_seamless import HAS_SHELL, NEEDS, journey, sample
 
 # the window zooms in steps of 10% (D297): 125% was no step, so it measured 100% (round 33, M22)
@@ -61,7 +61,8 @@ class ZoomMatrixTest(unittest.TestCase):
 class BesideATerminalTest(unittest.TestCase):
     """Round 33, M22: in a 630 px window, the width beside an agent's terminal, zoom above 100% cut Remove, the tables'
     columns and Confirm. Every real step from 110% to 150% now holds the layout rules there: the zoom is held to what
-    the width shows whole. Review's Fix form wraps at 630 px and Enter confirms it (M23)."""
+    the width shows whole. A value's correction wraps at 630 px and Enter confirms it (M23;
+    on Records since round 64)."""
 
     @classmethod
     def setUpClass(cls):
@@ -70,14 +71,14 @@ class BesideATerminalTest(unittest.TestCase):
 
         def one(run):
             z, data = run
-            return z, measured(data, visit(VIEWS + REVIEW), 630, 700)
+            return z, measured(data, visit(VIEWS + HELD), 630, 700)
 
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             cls.m = dict(pool.map(one, runs))
 
     def test_the_layout_rules_hold_at_every_step(self):
         for z, m in self.m.items():
-            for tag, _, _ in VIEWS + REVIEW:
+            for tag, _, _ in VIEWS + HELD:
                 rules = RULES + (PLAN_RULES if tag in PLAN_TAGS else ())
                 with self.subTest(zoom=z, view=tag):
                     found = [i for i in m["issues"] if i.startswith(tag + " ")]
@@ -87,12 +88,15 @@ class BesideATerminalTest(unittest.TestCase):
     def test_enter_confirms_a_fix(self):
         """Enter in a box does what Confirm does: the fix is saved and the form closes, or the row says why not."""
         steps = """
-        function () { rig.click("Fix", true); }, 700,
+        function () { rig.clickItem(rig.byName("held-value")); }, 700,
         function () { rig.byName("fix-value").take(false); }, 300,
         function () { rig.enter(); }, 1500,
-        function () { var v = rig.view(); rig.say("acted", rig.byName("fix-form") === null || v.message !== ""); },
+        function () {
+            var held = rig.byName("records-held");
+            rig.say("acted", rig.byName("fix-form") === null || held.message !== "");
+        },
         """
-        m = journey(sample("--audit"), "review", steps, width=630)
+        m = journey(sample("--audit"), "records", steps, width=630)
         self.assertEqual(m.get("acted"), "true", m)
 
 

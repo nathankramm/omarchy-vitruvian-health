@@ -48,7 +48,7 @@ class ReadVerbsTest(unittest.TestCase):
 
 def helpers_extra_read_verbs():
     """Read verbs added by later phases (P2, P3)."""
-    return [["recent-docs"], ["proposal-check"], ["agent-test", "status"]]
+    return [["recent-docs"], ["readers"], ["proposal-check"], ["agent-test", "status"]]
 
 
 class ModesTest(unittest.TestCase):
@@ -81,9 +81,9 @@ class ModesTest(unittest.TestCase):
             self.assertEqual(json.load(f)["state"], "done")
         home, rid = test_add.start_add(home)
         test_add.write_proposal(home, rid, test_add.LIPIDS)
-        out, code = helpers.run(home, "discard", rid)
+        out, code = helpers.drop_all(home, rid)
         self.assertEqual(code, 0, out)
-        self.assertEqual(modes(home), [], "discard")
+        self.assertEqual(modes(home), [], "drop")
 
     def test_modes_after_the_coach_verbs(self):
         import test_coach

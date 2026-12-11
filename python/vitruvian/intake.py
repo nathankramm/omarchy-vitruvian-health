@@ -1,9 +1,9 @@
 """Intake saves on its own (D168): when a proposal passes proposal-check, its ready rows are
-saved at once; held rows wait in the review, and a banner says what was added."""
+saved at once; a flagged row waits on its document's Records line, and a banner says what was added (round 64)."""
 
 import os
 
-from . import changelog, identity, profile, proposal
+from . import changelog, identity, jobs, profile, proposal
 from .clock import day_of, iso
 
 # the banner's document, until it is dismissed or the next document is sent
@@ -26,38 +26,42 @@ def unsaved(rows, saved):
     return [r for r in rows if r["row"] not in saved or r.get("replaces")]
 
 
-def still_open(rows, saved):
-    """After the user saves rows (D173): the rows that keep the review open, held or to check. A
-    row already in the record ("duplicate") never does on its own."""
-    return [r for r in unsaved(rows, saved) if r["status"] != "duplicate"]
+def still_open(rows, saved, gone=()):
+    """After the user saves rows (D173): the rows that still wait, held or to check. A row already in the record
+    ("duplicate") never does on its own, nor one the person dropped (`gone`)."""
+    return [r for r in unsaved(rows, saved) if r["status"] != "duplicate" and r["row"] not in gone]
 
 
-def risky(request):
-    """A photo, a scan or the local model's read: every value waits for the person (round 63, round 62's misreads)."""
-    return isinstance(request, dict) and bool(request.get("risky"))
+# beside a proposal's row fixes in fixes.json: the rows the person dropped (✗), which never save (round 64)
+DROPPED = "dropped"
+
+
+def dropped(fixes):
+    """The row numbers the person dropped from this proposal's fixes."""
+    rows = (fixes or {}).get(DROPPED) if isinstance(fixes, dict) else None
+    return {n for n in rows if isinstance(n, int) and not isinstance(n, bool)} if isinstance(rows, list) else set()
 
 
 def autosave(store, checked, request, now):
     """Saves every ok row not saved yet (approved_via "auto"); returns (saved now, still waiting).
-    With nothing left to wait for, the proposal is archived as approved. The record is read and the rows saved under
-    one lock: two checks at once both read it before either saved, and saved every row twice (round 38, B-4)."""
+    With nothing left to wait for, the proposal is archived as approved: one with no rows too, whose banner says nothing
+    was found (round 64: Review's Done is gone). The record is read and the rows saved under one lock: two checks at
+    once both read it before either saved, and saved every row twice (round 38, B-4)."""
     pid = request["request_id"]
     with store.locked():
         entries, _ = store.read_index()
         already = saved_rows(entries, pid)
-        ready = (
-            []
-            if risky(request)
-            else [r["row"] for r in checked.rows if r["status"] == "ok" and r["row"] not in already]
-        )
+        gone = dropped((store.read_json("fixes.json") or {}).get(pid))
+        # every value that passes every check saves, whatever read it: only a flagged one waits (round 64)
+        ready = [r["row"] for r in checked.rows if r["status"] == "ok" and r["row"] not in already | gone]
         new, _ = proposal.entries(checked.rows, ready, request, now, "auto")
         store.append_index(new, held=True)
-        # a row already in the record waits for nothing, so a duplicates-only review closes itself (M-92)
-        left = still_open(checked.rows, already | set(ready))
-        if new:
-            store.write_json(BANNER, {"proposal": pid, "at": iso(now)})
+        # a row already in the record waits for nothing, so a duplicates-only document closes itself (M-92)
+        left = still_open(checked.rows, already | set(ready), gone)
+        # the banner says what this document did, values added or not: one to check is said there too (round 64)
+        store.write_json(BANNER, {"proposal": pid, "at": iso(now)})
         # a second check at once finds the proposal archived by the first, and leaves that archive whole
-        if checked.rows and not left and store.has("proposal.json"):
+        if not left and store.has("proposal.json"):
             archive_approved(store, pid, entries + new, now, held=True)
     return len(new), len(left)
 
@@ -178,40 +182,68 @@ def checked_for(store, pid):
     return isinstance(c, dict) and c.get("request_id") == pid and c.get("ok") is True
 
 
-def banner(v):
-    """ "Added 7 values from your Oct 17 lab report", with Undo, or None (D168)."""
+# an empty proposal: the agent read the document and found nothing to propose (D132)
+NOTHING_FOUND = "Nothing Vitruvian tracks was found in {name}."
+
+
+def banner(v, held=None):
+    """ "Added 7 values from your Oct 17 lab report", with Undo, and " · 1 to check" when one waits on its line;
+    "1 value from labs.pdf to check" when none saved; "Nothing Vitruvian tracks was found in labs.pdf."; or None (D168,
+    round 64). `held`: the card's values that wait."""
     b = v.store.read_json(BANNER)
     if not isinstance(b, dict) or not b.get("proposal"):
         return None
-    mine = [e for e in v.record.entries if e.get("proposal") == b["proposal"] and e.get("source") == "document"]
+    pid = b["proposal"]
+    mine = [e for e in v.record.entries if e.get("proposal") == pid and e.get("source") == "document"]
+    waiting = len(held["rows"]) if isinstance(held, dict) and held.get("id") == pid else 0
+    to_check = f" \u00b7 {waiting} to check" if waiting else ""
+    note = agent_note(v.store, pid)
     if not mine:
-        return None
+        text = _unsaved_text(v.store, pid, waiting)
+        return {"text": text, "proposal": pid, "undo": "", "ask": "", "note": note} if text else None
     kind = changelog.in_sentence(changelog.kind_name(mine))
     day = max(day_of(e["date"]) for e in mine)
     return {
-        "text": f"Added {changelog.plural(len(mine), 'value')} from your {v.date(day)} {kind}",
-        "proposal": b["proposal"],
+        "text": f"Added {changelog.plural(len(mine), 'value')} from your {v.date(day)} {kind}{to_check}",
+        "proposal": pid,
         "undo": "Undo",
         # Undo asks first and is restorable, as Remove is (review B3, round 25)
         "ask": f"Remove {changelog.plural(len(mine), 'value')}?",
-        "note": agent_note(v.store, b["proposal"]),
+        "note": note,
     }
 
 
+def _unsaved_text(store, pid, waiting):
+    """A document none of whose values saved: what waits from it, or that it held nothing Vitruvian tracks."""
+    name = jobs.document_name(jobs.read_request(store)) if _requested(store, pid) else ""
+    if waiting:
+        return f"{changelog.plural(waiting, 'value')} from {name or 'your document'} to check"
+    archived = store.read_json(os.path.join("proposals", f"{pid}.json"))
+    raw = archived.get("proposal") if isinstance(archived, dict) else None
+    found_none = isinstance(raw, dict) and raw.get("rows") == [] and archived.get("action") == "approved"
+    return NOTHING_FOUND.format(name=name or "this document") if found_none else ""
+
+
+def _requested(store, pid):
+    req = store.read_json("request.json")
+    return isinstance(req, dict) and req.get("request_id") == pid
+
+
 def agent_note(store, pid):
-    """The agent's note on a document, once nothing waits in Review to show it: its one chance to say
-    what was left out (M-94)."""
+    """The agent's note on a document, once nothing of it waits to show it: its one chance to say what was left out
+    (M-94)."""
     archived = store.read_json(os.path.join("proposals", f"{pid}.json"))
     raw = archived.get("proposal") if isinstance(archived, dict) else None
     notes = shown_note(raw.get("notes")) if isinstance(raw, dict) else ""
     return f"Your agent's note: {notes}" if notes else ""
 
 
-# as Review shows it (round 33, D1-12: a 2,569-character note with a phone number came back whole in the banner)
+# as its waiting values show it (round 33, D1-12: a 2,569-character note with a phone number came back whole in the
+# banner)
 NOTE_CHARS = 200
 
 
-# a note that names a link or a command is never painted, in Review or the banner (round 38, D1-10)
+# a note that names a link or a command is never painted, under a document's line or in the banner (round 38, D1-10)
 NOTE_WITHHELD = "Vitruvian doesn't show this note: it holds a link or a command."
 
 

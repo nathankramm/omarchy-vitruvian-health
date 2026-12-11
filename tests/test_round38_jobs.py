@@ -53,7 +53,7 @@ class WorkspaceTest(unittest.TestCase):
 class HrvTest(unittest.TestCase):
     def test_m23_a_held_day_can_be_saved_as_rmssd(self):
         home, _ = the_reviews_case()
-        rows = card(home)["review"]["rows"]
+        rows = card(home)["held"]["rows"]
         self.assertEqual({r["rmssd"] for r in rows}, {held_imports.RMSSD})
         out, code = helpers.run(home, "approve", held_imports.ID, "1", "--rmssd")
         self.assertEqual(code, 0, out)
@@ -61,12 +61,12 @@ class HrvTest(unittest.TestCase):
 
     def test_m23_a_discard_is_remembered_at_the_next_import(self):
         home, _ = the_reviews_case()
-        out, code = helpers.run(home, "discard", held_imports.ID)
+        out, code = helpers.drop_all(home, held_imports.ID)
         self.assertEqual(code, 0, out)
-        self.assertIsNone(card(home)["review"])
+        self.assertIsNone(card(home)["held"])
         again, code = ah.run_import(home, ah.make_zip([other(DAYS[0], 70), other(DAYS[1], 71), other(DAYS[2], 72)]))
         self.assertEqual(code, 0, again)
-        self.assertIsNone(card(home)["review"], again)
+        self.assertIsNone(card(home)["held"], again)
 
 
 class LowsTest(unittest.TestCase):

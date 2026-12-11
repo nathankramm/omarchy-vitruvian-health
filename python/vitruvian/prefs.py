@@ -9,6 +9,9 @@ ZOOM_KEY = "zoom_percent"
 SETUP_KEY = "setup_done"
 ZOOMS = (80, 90, 100, 110, 120, 130, 140, 150)
 NO_ZOOM = 100
+# what reads a document: the default agent, or Omarchy's local model on this computer (round 64)
+READER_KEY = "reader"
+READERS = ("agent", "local")
 
 
 def forget_test_choices(store):
@@ -52,6 +55,20 @@ def zoom_step(store, how):
     kept = {k: v for k, v in _saved(store).items() if k != ZOOM_KEY}
     store.write_json(FILE, kept | ({ZOOM_KEY: new} if new != NO_ZOOM else {}))
     return new
+
+
+def _kept(d):
+    return d if isinstance(d, dict) and "__error__" not in d else {}
+
+
+def reader(store):
+    """ "agent" unless the person chose "local" under Add a document."""
+    value = _saved(store).get(READER_KEY)
+    return value if value in READERS else READERS[0]
+
+
+def set_reader(store, value):
+    store.update_json(FILE, lambda d: {**_kept(d), READER_KEY: value})
 
 
 def setup_done(store):

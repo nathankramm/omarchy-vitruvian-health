@@ -12,7 +12,8 @@ from test_seamless import HAS_SHELL, NEEDS, journey, sample
 HINT = "\\u00a0".join(
     ["↑", "↓", "=", "move", "· Enter", "=", "next", "· ←", "→", "=", "readings", "· Tab", "=", "skip", "· Esc", "="]
 )
-HINT += "\\u00a0save what's done and stop"
+# and the last key's action whole: at 760 px "save what's" ended a line and "done and stop" started the next (round 64)
+HINT += "\\u00a0save\\u00a0what's\\u00a0done\\u00a0and\\u00a0stop"
 
 MOVES = """
         { until: function () { return rig.ci() !== null && rig.ci().site !== null; } },

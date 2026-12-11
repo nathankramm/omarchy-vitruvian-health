@@ -118,15 +118,15 @@ class WaitingInReviewTest(unittest.TestCase):
     def test_values_waiting_never_hold_the_plan_back(self):
         coach = coach_of(self.home)
         self.assertTrue(coach["enabled"])
-        waiting = {"text": "3 values waiting in Review aren't in this plan", "link": "Review ›", "action": "review"}
+        waiting = {"text": "3 values to check aren't in this plan", "link": "Records ›", "action": "records"}
         self.assertEqual(coach["nudges"], [waiting])
         out, code = helpers.run(self.home, "coach")
         self.assertEqual(code, 0, out)
 
     def test_one_value_waiting_says_so(self):
-        out, code = helpers.run(self.home, "approve", helpers.run(self.home, "card")[0]["review"]["id"], "1", "2")
+        out, code = helpers.run(self.home, "approve", helpers.run(self.home, "card")[0]["held"]["id"], "1", "2")
         self.assertEqual(code, 0, out)
-        self.assertEqual(coach_of(self.home)["nudges"][0]["text"], "1 value waiting in Review isn't in this plan")
+        self.assertEqual(coach_of(self.home)["nudges"][0]["text"], "1 value to check isn't in this plan")
 
 
 class RunningJobTest(unittest.TestCase):

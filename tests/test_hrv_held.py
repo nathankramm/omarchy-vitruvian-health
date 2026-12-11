@@ -60,12 +60,12 @@ class HeldTest(unittest.TestCase):
         self.assertEqual(len(hrv_values(self.home)), 25)
         self.assertEqual({v for _, v in hrv_values(self.home)}, {46.0})
 
-    def test_the_other_days_wait_in_review(self):
-        review = card(self.home)["review"]
+    def test_the_other_days_wait_in_records(self):
+        review = card(self.home)["held"]
         self.assertEqual(len(review["rows"]), 3)
         self.assertEqual({r["status_text"] for r in review["rows"]}, {hrv.HELD})
         self.assertTrue(all(r["savable"] and not r["fixable"] for r in review["rows"]), review["rows"])
-        self.assertEqual(review["all_label"], "Confirm all 3")
+        self.assertEqual(review["keep_all"], "Keep all")
         self.assertIn("WHOOP", review["rows"][0]["name"])
 
     def test_the_average_is_the_watchs(self):
@@ -76,28 +76,28 @@ class HeldTest(unittest.TestCase):
         self.assertEqual(self.out["held"], 3)
         self.assertEqual(self.out["added"], 25)
         status = store.Store(self.home).read_json("status.json")
-        self.assertEqual(status["message"], "Imported 25 new values · 3 wait in Review")
+        self.assertEqual(status["message"], "Imported 25 new values · 3 to check")
 
     def test_confirm_all_is_one_click(self):
-        review = card(self.home)["review"]
+        review = card(self.home)["held"]
         rows = [str(r["row"]) for r in review["rows"]]
         out, code = helpers.run(self.home, "approve", review["id"], *rows, "--via", "window")
         self.assertEqual(code, 0, out)
         self.assertEqual(len(hrv_values(self.home)), 28)
-        self.assertIsNone(card(self.home)["review"])
+        self.assertIsNone(card(self.home)["held"])
 
-    def test_discard_drops_them(self):
-        review = card(self.home)["review"]
-        out, code = helpers.run(self.home, "discard", review["id"])
+    def test_drop_drops_them(self):
+        review = card(self.home)["held"]
+        out, code = helpers.drop_all(self.home, review["id"])
         self.assertEqual(code, 0, out)
         self.assertEqual(len(hrv_values(self.home)), 25)
-        self.assertIsNone(card(self.home)["review"])
+        self.assertIsNone(card(self.home)["held"])
 
     def test_removing_the_import_drops_its_held_days(self):
         run = next(e["import"] for e in store.Store(self.home).read_index()[0] if e.get("import"))
         out, code = helpers.run(self.home, "undo", run)
         self.assertEqual(code, 0, out)
-        self.assertIsNone(card(self.home)["review"])
+        self.assertIsNone(card(self.home)["held"])
 
     def test_delete_everything_takes_it(self):
         self.assertIn("held-import.json", store.KNOWN_FILES)
@@ -107,12 +107,12 @@ class WhichIsTheWatchTest(unittest.TestCase):
     def test_a_day_the_watch_wrote_keeps_the_watchs_value(self):
         home, _ = imported([watch(DAYS[0], 46), other(DAYS[0], 70), other(DAYS[1], 71), other(DAYS[2], 72)])
         self.assertEqual(hrv_values(home), [(DAYS[0], 46.0)])
-        self.assertEqual(len(card(home)["review"]["rows"]), 2)
+        self.assertEqual(len(card(home)["held"]["rows"]), 2)
 
     def test_a_renamed_watch_is_known_by_its_device(self):
         home, _ = imported([watch(DAYS[0], 46, source="Running buddy")])
         self.assertEqual(hrv_values(home), [(DAYS[0], 46.0)])
-        self.assertIsNone(card(home)["review"])
+        self.assertIsNone(card(home)["held"])
 
     def test_a_watch_by_its_name_alone(self):
         home, _ = imported([watch(DAYS[0], 46, device="")])
@@ -121,7 +121,7 @@ class WhichIsTheWatchTest(unittest.TestCase):
     def test_an_oura_ring_is_held(self):
         home, _ = imported([other(DAYS[0], 60, source="Oura")])
         self.assertEqual(hrv_values(home), [])
-        self.assertEqual(len(card(home)["review"]["rows"]), 1)
+        self.assertEqual(len(card(home)["held"]["rows"]), 1)
 
 
 if __name__ == "__main__":
@@ -130,16 +130,17 @@ if __name__ == "__main__":
 
 @unittest.skipUnless(test_seamless.HAS_SHELL, test_seamless.NEEDS)
 class TheWindowTest(unittest.TestCase):
-    """Review in the real window: the held days show with D246's words, and Confirm all is one click."""
+    """Records in the real window: the held days show with D246's words under their source, and Keep all is one click
+    (round 64)."""
 
-    def test_confirm_all(self):
+    def test_keep_all(self):
         home, _ = the_reviews_case()
         steps = """
         1500,
-        function () { rig.say("texts", rig.texts()); rig.click("Confirm all 3", true); },
+        function () { rig.say("texts", rig.texts()); rig.clickItem(rig.byName("held-keep-all")); },
         2000,
         """
-        m = test_seamless.journey(home, "review", steps)
+        m = test_seamless.journey(home, "records", steps)
         self.assertIn(hrv.HELD, m["texts"])
         self.assertIn("HRV from WHOOP", m["texts"])
         self.assertEqual(m["saved_count"], "3")

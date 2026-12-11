@@ -31,7 +31,9 @@ differs from the blueprint, they win.
   in code (`tests/scenarios.py`, `tests/fixtures/`).
 - **Never launch a real agent from a test.** With `VITRUVIAN_HOME` or
   `VITRUVIAN_DRY_LAUNCH` set, `launch.py` prints the command instead of
-  running it.
+  running it, and the local model's `omarchy` and `pi` are looked up only in
+  `VITRUVIAN_MODELS_BIN`, the stand-ins' folder (`tests/standin_models.py`):
+  no test asks, starts or stops the real local model.
 - **The engine makes no network calls** (`tests/test_engine_rules.py` checks
   the imports) and uses the Python standard library only.
 - **The record is append-only.** `index.jsonl` is written by the engine only;
@@ -68,7 +70,8 @@ differs from the blueprint, they win.
 │   ├── VPieces.qml        # a line joined by " · " (the setup line, rest and reserve): it breaks only between its pieces (D196)
 │   ├── VActivity.qml      # whatever runs, one line under the header: "Importing export.zip · 45%", its share painted (D241)
 │   ├── palette.js         # the card's theme colors for a box, a button or a link, found up its window (D204)
-│   └── views/             # Onboarding, CheckIn, Body, Health, Plan, Records, Review, …
+│   ├── HeldValues.qml     # the values that wait, under their document's Records line: ✓, ✗, a correction, Keep all (D497)
+│   └── views/             # Onboarding, CheckIn, Body, Health, Plan, Records, …
 ├── python/vitruvian/      # the engine (stdlib only); cli.py lists every verb
 │                          # brief.py = plan-brief.json (D121), profile.py = the training profile (D122)
 │                          # dose.py = each exercise's dose and session time (D137), reference.py = Definitions (D135)
@@ -91,6 +94,9 @@ differs from the blueprint, they win.
 │                          # face_widths.py = the print face's widths, made by tools/print_widths.py: where a piece of a line fits (D459)
 │                          # retest.py = when a value reads as old: every limit, for the display (D185)
 │                          # jobs.py = what an import, an Add and a plan are doing: no overlap, a way out, no silence (D180)
+│                          # reader.py = what reads a document: the default agent, or the local model; the memory warning (D499)
+│                          # localmodel.py = Omarchy's local model via `omarchy models`: which one, its peak memory, running, stop
+│                          # local_watch.py = beside a local read: the 3 GiB floor, a server gone, stopped after only if started
 │                          # runs.py = whether a run is still going: its request's id on a command line, an import's pid (D207)
 │                          # own_runs.py = a print's own processes, noted by number and start: only they and theirs are ended (D482)
 │                          # views_plan.py = the Plan tab, "Not at my gym" and "Your setup changed" (D172)
@@ -150,6 +156,12 @@ differs from the blueprint, they win.
 │                          # rig.spawn() starts tests/standin_agent.py where a click would open the agent (D206);
 │                          # a number waits, then until the window settles, never a fixed time alone (D461)
 ├── tools/journey-layout.js # rig.layout(): the layout rules measured on what is painted; tests/test_layout.py (D194)
+├── tools/ipc-bench.sh      # offscreen: the bar's screenshot aids (its IpcHandler) called as live_shots.sh calls them, every page's
+│                          # picture, the record unchanged; tools/ipc-rig/ stands in for KeyboardPanel and PopupCard (D500)
+├── tools/live_shots.sh     # the owner's live shots of the installed plugin through its IPC, into ~/Work/vitruvian-design/live;
+│                          # never run by a test or a round; not shipped (D500)
+├── tools/every-view.sh     # offscreen: every view of three synthetic people (first-run, mid-journey, near-ideal) at 1100 and
+│                          # 760 px, through ipc-bench.sh, the local model a stand-in short of memory (D501)
 ├── tools/figure_from_ideal.py  # the engine figure as SVG, for a later "you vs ideal" (D80)
 ├── tools/readme_hero.py   # the README's hero, light and dark: the figure in each ink, every line on its baseline (D463)
 ├── tools/plan-bench/      # not shipped: people, headless runs, scorer, judge, cause labels, adversarial set; work stays under ~/.local/state (D177)
@@ -180,7 +192,7 @@ python3 -B tools/golden.py diff BEFORE AFTER [--fields FILE]   # identical, or o
 tools/release.sh --dry-run # lists exactly the runtime files
 tools/release.sh [--stage] PUBLIC                  # a release on PUBLIC, a clone of the public repo; local only (D445)
 tools/release-snapshot.sh COMMIT OUTDIR | --tree TREEISH OUTDIR  # the public tree, after the privacy sweep (D203)
-python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit] [--cut]   # a synthetic sample folder dated today (D54, D194)
+python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit] [--cut|--near]   # a synthetic sample folder dated today (D54, D194, D501)
 tools/render.sh VIEW DATA OUT.png [units]          # one window view, offscreen, nothing installed (D26)
 python3 -B tools/readme_hero.py [--any-font] OUT | --check | --strip IN OUT   # the README's hero: needs Inter; --check compares pixels (D463)
 tools/scroll-bench.sh VIEW DATA                     # px per notch and swipe, frame time, offscreen (D148)
@@ -195,6 +207,9 @@ tools/wrap-bench.sh VIEW DATA [WIDTH]               # a number and its unit, or 
 tools/journey-bench.sh DATA VIEW JOURNEY.js [WIDTH] # any journey through the window, real clicks and keys; tests/test_seamless.py (D187)
                                                     # a number step settles: no engine run in flight, no card due (D461)
                                                     # a step calling rig.layout("tag") measures the view's layout rules (D194)
+tools/ipc-bench.sh DATA [OUT [WIDTH [HEIGHT]]]      # the bar's screenshot aids offscreen: each IPC function's page, the menu's rows,
+                                                    # status, and the record unchanged; with OUT a picture of each (D500)
+tools/every-view.sh OUT                             # every view, three people, two widths and one light, into OUT/<person>-<width>/ (D501)
 tools/sample-mode.sh on|review|estimate|overflow|off   # point the installed bar at a fresh sample, or back (D87, D136)
 tools/audit-shots.sh [OUT]                         # live shots of only the plugin into docs/audit/<date>/ (D87)
 bin/vitruvian --data DIR plan-brief | profile-save JSON | plan-check   # the Make a plan verbs (D121–D124)
@@ -253,7 +268,7 @@ as it is (D467). A test must fail on its mutant, not raise.
 - Every file is written atomically (a temp file in the same folder, then
   `os.replace`), folder 0700, files 0600, `umask 077`. An agent-written file
   is re-chmodded to 0600 when the engine reads it.
-- Read verbs (`card`, `report`, `recent-docs`, `agent-test status`,
+- Read verbs (`card`, `report`, `recent-docs`, `readers`, `agent-test status`,
   `open-folder`) never create the folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the
   folder if it is empty.

@@ -1,8 +1,9 @@
 """Round 35, G-1 (= R30-M20): with Units set to US, a lab report dated 10/05/2026 held every row ("Day and month
 unclear"), 132 days of the year; each row needed Fix and a typed ISO date, and typing the date as the report prints
 it, or "Oct 5 2026", held it again. Now the document is asked once which way round it writes its dates, the rows that
-waited only on that are saved, and a month by name reads as itself. Never guessed from Units (round 25, review #21).
-Every value is synthetic."""
+waited only on that are saved, and a month by name reads as itself. Round 64: asked only when the document's own dates
+or its agent disagree, as here (its agent says day first, its 10/14/2026 can only be month first); otherwise read
+(tests/test_date_order.py). Every value is synthetic."""
 
 import datetime as dt
 import json
@@ -41,7 +42,23 @@ def rows(n, date="10/05/2026"):
     ]
 
 
-def propose(home, row_list):
+def disagreeing(n):
+    """`n` rows on 10/05/2026 and one on 10/14/2026, which reads only month first: with its agent's "dmy" the
+    document disagrees with itself, and is asked (round 64)."""
+    one_way = {
+        "row": n + 1,
+        "page": 1,
+        "metric": "total_cholesterol",
+        "label_as_written": "CHOL",
+        "value_as_written": "182",
+        "unit_as_written": "mg/dL",
+        "date_as_written": "10/14/2026",
+        "lab_range_as_written": None,
+    }
+    return rows(n) + [one_way]
+
+
+def propose(home, row_list, said=None):
     out, code = helpers.run(home, "--units", "us", "add-text", "Lipids from my lab, collected 10/05/2026")
     assert code == 0, out
     req = read(home, "request.json")
@@ -52,6 +69,8 @@ def propose(home, row_list):
         "rows": row_list,
         "notes": "",
     }
+    if said:
+        proposal["date_order"] = said
     with open(os.path.join(home, "proposal.json"), "w", encoding="utf-8") as f:
         json.dump(proposal, f)
     out, code = helpers.run(home, "--units", "us", "proposal-check")
@@ -77,14 +96,14 @@ class MonthByNameTest(unittest.TestCase):
 class AskedOnceTest(unittest.TestCase):
     def setUp(self):
         self.home = person()
-        self.rid, out = propose(self.home, rows(3))
-        self.assertEqual((out["saved"], out["waiting"]), (0, 3), out)
+        self.rid, out = propose(self.home, disagreeing(3), said="dmy")
+        self.assertEqual((out["saved"], out["waiting"]), (1, 3), out)
 
     def card(self):
         return helpers.run(self.home, "--units", "us", "card")[0]
 
     def test_the_document_is_asked_once(self):
-        ask = self.card()["review"]["date_ask"]
+        ask = self.card()["held"]["date_ask"]
         self.assertEqual(ask["text"], "This document writes dates like 10/05/2026. Which is it?")
         self.assertEqual([c["order"] for c in ask["choices"]], ["mdy", "dmy"])
         self.assertEqual([c["label"] for c in ask["choices"]], ["Oct 5, 2026", "May 10, 2026"])
@@ -92,15 +111,11 @@ class AskedOnceTest(unittest.TestCase):
     def test_the_answer_readies_every_row_it_held(self):
         out, code = helpers.run(self.home, "--units", "us", "date-order", self.rid, "mdy")
         self.assertEqual((code, out["ready"]), (0, [1, 2, 3]), out)
-        # it saves nothing: asked until the rows are saved, the choice said and the other still to choose (round 40, M2)
-        ask = self.card()["review"]["date_ask"]
-        self.assertEqual(ask["chosen"], "mdy")
-        self.assertEqual(
-            ask["text"],
-            "This document writes dates like 10/05/2026, read as Oct 5, 2026. Confirm the rows to save them, or "
-            "choose the other.",
-        )
-        self.assertTrue(all(r["savable"] for r in self.card()["review"]["rows"]))
+        # the verb saves nothing itself: the window keeps the rows it readies at once (round 64), and the question is
+        # gone once no value waits on it
+        held = self.card()["held"]
+        self.assertIsNone(held["date_ask"])
+        self.assertTrue(all(r["savable"] for r in held["rows"]))
         index = os.path.join(self.home, "index.jsonl")
         saved = ""
         if os.path.exists(index):
@@ -136,7 +151,7 @@ class AskedOnceTest(unittest.TestCase):
         proc = subprocess.run(["bash", "-c", script, BIN, self.rid, marker], capture_output=True, text=True, env=env)
         out = json.loads(proc.stdout)
         self.assertEqual((proc.returncode, out["ok"]), (1, False), out)
-        self.assertIsNotNone(self.card()["review"]["date_ask"])
+        self.assertIsNotNone(self.card()["held"]["date_ask"])
 
     def test_a_day_still_to_come_is_never_offered(self):
         """Round 40, M2: on Nov 20, 01/12/2026 was offered as Dec 1, 2026, and choosing it held every row with the
@@ -150,27 +165,27 @@ class AskedOnceTest(unittest.TestCase):
         home = person()
         _, out = propose(home, rows(1, date="09/25/2026"))
         self.assertEqual(out["saved"], 1, out)
-        self.assertIsNone((helpers.run(home, "--units", "us", "card")[0].get("review") or {}).get("date_ask"))
+        self.assertIsNone((helpers.run(home, "--units", "us", "card")[0].get("held") or {}).get("date_ask"))
 
 
 STEPS = """
         { until: function () { return rig.byName("date-mdy") !== null && rig.shownChain(rig.byName("date-mdy")); } },
         function () { rig.say("asked", rig.byName("date-ask").visible); rig.clickItem(rig.byName("date-mdy")); },
         3000,
-        function () { rig.say("view", panel.view); rig.say("waiting", panel.card.review !== null);
-                      rig.say("chosen", rig.byName("date-mdy").primary); },
+        function () { rig.say("view", panel.view); rig.say("waiting", panel.card.held !== null); },
 """
 
 
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class WindowTest(unittest.TestCase):
-    def test_one_click_saves_nothing(self):
-        """Round 40, M2: the click chooses; Confirm saves (it saved every row at once, with no Undo)."""
+    def test_one_click_answers_and_keeps_what_it_readies(self):
+        """Round 64 (amends round 40, M2): the click answers, and the rows that then read right are kept at once, as
+        any value that passes every check is; the document's Remove still takes them back."""
         home = person()
-        propose(home, rows(3))
-        m = journey(home, "review", STEPS)
-        self.assertEqual((m.get("asked"), m.get("view"), m.get("waiting")), ("true", "review", "true"), m)
-        self.assertEqual((m.get("chosen"), m.get("saved_count")), ("true", "0"), m)
+        propose(home, disagreeing(3), said="dmy")
+        m = journey(home, "records", STEPS)
+        self.assertEqual((m.get("asked"), m.get("view"), m.get("waiting")), ("true", "records", "false"), m)
+        self.assertEqual(m.get("saved_count"), "3", m)
 
 
 if __name__ == "__main__":

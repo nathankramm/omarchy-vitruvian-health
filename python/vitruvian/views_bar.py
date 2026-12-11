@@ -7,17 +7,20 @@ CHECKIN_DUE = "Check-in today \u00b7 Start \u203a"
 FIRST_WAIST = "Measure your waist to start \u203a"
 
 
-def extras_count(review):
-    """ "2 values to check": what waits in Review, in the hover and the dropdown."""
-    return changelog.plural(review["count"], "value") + " to check"
+def extras_count(held):
+    """ "2 values to check": what waits on its Records line, in the hover and the dropdown."""
+    if not held["rows"]:
+        # a reply that could not be read has no value to count
+        return "A document to check"
+    return changelog.plural(len(held["rows"]), "value") + " to check"
 
 
 def dropdown(card, v):
-    """The index only (D119): the waist line, the weight box, a due check-in, a waiting
-    review, Add a document (D130), Open Vitruvian. No plan, phase or actions. With no height: only setup."""
+    """The index only (D119): the waist line, the weight box, a due check-in, a value to
+    check, Add a document (D130), Open Vitruvian. No plan, phase or actions. With no height: only setup."""
     if card["body"] is None:
         return {"setup": True, "setup_label": SETUP}
-    review = card["review"]
+    held = card["held"]
     due = checkin.due(v.record, v.today)["due"]
     first = v.record.current("waist") is None
     return {
@@ -31,7 +34,8 @@ def dropdown(card, v):
             "save": "Save",
         },
         "checkin": {"text": FIRST_WAIST if first else CHECKIN_DUE} if due else None,
-        "review": {"text": f"{extras_count(review)} \u203a"} if review is not None else None,
+        # it opens Records, where the values wait (round 64)
+        "held": {"text": f"{extras_count(held)} \u203a"} if held is not None else None,
         "add": {"label": "Add a document"},
         "open": {"label": "Open Vitruvian \u203a"},
     }

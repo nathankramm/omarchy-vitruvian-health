@@ -57,13 +57,13 @@ class PatientDetailsTest(unittest.TestCase):
             stamp = f.read()
         self.assertIn('"review"', stamp)
         card, _ = helpers.run(home, "card")
-        shown = json.dumps(card["review"], ensure_ascii=False)
+        shown = json.dumps(card["held"], ensure_ascii=False)
         for secret in SECRETS:
             with self.subTest(secret=secret):
                 self.assertNotIn(secret, stamp)
                 self.assertNotIn(secret, shown)
         # what is left of the note still reads
-        self.assertIn("seen by Helena Voss, MD", card["review"]["notes"])
+        self.assertIn("seen by Helena Voss, MD", card["held"]["notes"])
 
     def test_the_scrub_by_its_forms(self):
         for text, gone in (

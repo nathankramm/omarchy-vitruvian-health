@@ -6,8 +6,8 @@ import ".."
 import "../zoom.js" as Zoom
 
 // Records (§9.4, D167, D173): what was added as a changelog, date · count · file name in columns,
-// each document and each import run with Remove (asked in place) and Restore; the pending review, the data folder,
-// and Delete everything (type "delete" to confirm). What an Add, an import or an export did sits here,
+// each document and each import run with Remove (asked in place) and Restore; the values that wait, under their
+// document's line (round 64), the data folder, and Delete everything (type "delete" to confirm). What an Add, an import or an export did sits here,
 // beside the line or the button it is about (round 18), and so does the last document's "Added" line (D168).
 VScroll {
     id: root
@@ -30,8 +30,23 @@ VScroll {
     property string askedFrom: ""
     property var removedHere: ({})
     readonly property real dateWidth: Zoom.px(parent, Style.space(110))
-    // as wide as "Visit note · 1 value" and a space: the name gets the rest (round 18)
-    readonly property real whatWidth: Zoom.px(parent, Style.space(180))
+    // as wide as the widest line's count ("Visit note · 1 value", "12 saved, 1 to check") and a space, and never less
+    // than "Visit note · 1 value": the name gets the rest (round 18, round 64)
+    readonly property real whatWidth: Math.max(Zoom.px(parent, Style.space(180)), root.widestWhat + Zoom.px(parent, Style.spacing.lg) * 2)
+    readonly property real widestWhat: {
+        let widest = 0;
+        for (const group of (root.records ? root.records.groups : []))
+            for (const line of group.lines.concat(group.more))
+                widest = Math.max(widest, whatMetrics.advanceWidth(line.what));
+        return widest;
+    }
+    FontMetrics {
+        id: whatMetrics
+        font.family: Style.font.family
+        font.pixelSize: Zoom.px(root, Style.font.body)
+    }
+    // the values that wait, from the card, painted under their document's line or their import's source line
+    readonly property var held: root.card ? root.card.held : null
     // the name's column: what the row's widest action at rest leaves (round 18)
     readonly property real nameWidth: Math.max(Zoom.px(parent, Style.space(120)), Math.min(Zoom.px(parent, Style.space(300)), column.width - root.dateWidth - root.whatWidth - restAction.advanceWidth - 4 * Zoom.px(parent, Style.spacing.sm) - 4 * Zoom.px(parent, Style.spacing.lg)))
     TextMetrics {
@@ -113,6 +128,14 @@ VScroll {
             const next = Object.assign({}, root.removedHere);
             next[proposalId] = true;
             root.removedHere = next;
+        });
+    }
+
+    // View ›: the stored copy of the document, in the computer's own viewer; the engine opens it (round 64)
+    function view(proposalId) {
+        root.host.run(["view-doc", proposalId], function (result, code) {
+            if (!result || !result.ok)
+                root.host.report("records", proposalId, result ? result.error : "Vitruvian could not open that document.", false);
         });
     }
 
@@ -289,7 +312,8 @@ VScroll {
                 // Undo asks first, as Remove does, and Yes leaves the line as Removed · Restore (round 25)
                 VButton {
                     objectName: "banner-undo"
-                    visible: !root.bannerAsking
+                    // a document that saved nothing has nothing to undo: Remove on its line takes back what waits
+                    visible: !root.bannerAsking && text !== ""
                     text: root.card && root.card.intake ? root.card.intake.undo : ""
                     onClicked: root.ask(root.card.intake.proposal, "banner")
                 }
@@ -316,7 +340,7 @@ VScroll {
                     onClicked: root.host.run(["intake-dismiss"], null)
                 }
             }
-            // the agent's note on a document that left nothing waiting in Review (M-94)
+            // the agent's note on a document that left nothing waiting (M-94)
             VText {
                 visible: text !== ""
                 width: root.measure
@@ -362,25 +386,36 @@ VScroll {
                             link: item.modelData.header === true && root.expanded[item.modelData.source] !== true ? item.modelData.show_all : ""
                             onClicked: root.showAll(item.modelData.source)
                         }
+                        // the days an import holds, under their source's line, with their own Keep all (round 64)
+                        HeldValues {
+                            objectName: "records-held-import"
+                            visible: item.modelData.header === true && root.held !== null && root.held.source === item.modelData.source
+                            x: root.dateWidth
+                            width: root.measure - root.dateWidth
+                            host: root.host
+                            held: visible ? root.held : null
+                            ownKeepAll: true
+                        }
                         // the columns a space apart, and every cell on the row's one baseline beside the
                         // row-high buttons (round 18)
                         Row {
                             id: entry
                             readonly property var modelData: item.modelData
                             readonly property bool removedNow: entry.modelData.removed === true
+                            readonly property bool waitsHere: entry.modelData.waiting === true && root.held !== null && root.held.id === entry.modelData.proposal
                             objectName: "records-line"
                             visible: item.modelData.header !== true
                             spacing: Zoom.px(parent, Style.spacing.lg)
                             VText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: root.dateWidth - Zoom.px(parent, Style.spacing.lg)
-                                text: entry.modelData.date
+                                text: entry.modelData.date || ""
                                 dim: entry.removedNow
                             }
                             VText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: root.whatWidth - Zoom.px(parent, Style.spacing.lg)
-                                text: entry.modelData.what
+                                text: entry.modelData.what || ""
                                 dim: entry.removedNow
                             }
                             // the name takes what Remove (or "Removed · Restore") leaves it; while its row asks, the
@@ -390,38 +425,46 @@ VScroll {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: root.asking === "" || root.asking !== entry.modelData.proposal
                                 width: root.nameWidth
-                                text: entry.modelData.name
+                                text: entry.modelData.name || ""
                                 dim: true
                                 wrapMode: Text.NoWrap
                                 elide: Text.ElideMiddle
                             }
-                            // the document waiting in Review: its own way there, beside its Remove (round 63)
+                            // the document whose values wait: Keep all and View beside its Remove, the values beneath (round 64)
                             VButton {
-                                objectName: "records-review"
+                                objectName: "records-keep-all"
                                 anchors.verticalCenter: parent.verticalCenter
                                 compact: true
                                 primary: true
-                                visible: entry.modelData.review === true && root.asking !== entry.modelData.proposal
-                                text: "Review"
-                                onClicked: root.host.go("review")
+                                visible: entry.waitsHere && root.held.keep_all !== "" && root.asking !== entry.modelData.proposal
+                                text: entry.waitsHere ? root.held.keep_all : ""
+                                onClicked: heldHere.keepAll()
+                            }
+                            VLink {
+                                objectName: "records-view"
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: (entry.modelData.view || "") !== "" && root.asking !== entry.modelData.proposal
+                                text: entry.modelData.view || ""
+                                activeFocusOnTab: true
+                                onClicked: root.view(entry.modelData.proposal)
                             }
                             // an action looks like one at rest: the outlined button, at the row's height (D187)
                             VButton {
                                 objectName: "records-remove"
                                 anchors.verticalCenter: parent.verticalCenter
                                 compact: true
-                                visible: entry.modelData.remove && (root.asking !== entry.modelData.proposal || root.bannerAsking)
+                                visible: entry.modelData.remove === true && (root.asking !== entry.modelData.proposal || root.bannerAsking)
                                 text: "Remove"
                                 onClicked: root.ask(entry.modelData.proposal)
                             }
                             Row {
                                 objectName: "records-ask"
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: entry.modelData.remove && root.asking === entry.modelData.proposal && !root.bannerAsking
+                                visible: entry.modelData.remove === true && root.asking === entry.modelData.proposal && !root.bannerAsking
                                 spacing: Zoom.px(parent, Style.spacing.lg)
                                 VText {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: entry.modelData.remove_ask
+                                    text: entry.modelData.remove_ask || ""
                                 }
                                 // the one that removes: urgent, as Delete everything (round 18)
                                 VButton {
@@ -442,7 +485,7 @@ VScroll {
                                 room: root.actionWidth
                                 host: root.host
                                 view: "records"
-                                slot: entry.modelData.proposal
+                                slot: entry.modelData.proposal || ""
                             }
                             Row {
                                 objectName: "records-removed"
@@ -461,6 +504,25 @@ VScroll {
                                     onClicked: root.restore(entry.modelData.proposal)
                                 }
                             }
+                        }
+                        // the other days its values are from, so every saved value's date shows (round 64)
+                        VText {
+                            objectName: "records-days"
+                            visible: item.modelData.header !== true && (item.modelData.days || "") !== ""
+                            x: root.dateWidth
+                            width: root.measure - root.dateWidth
+                            text: item.modelData.days || ""
+                            dim: true
+                        }
+                        // its values that wait, each with why, ✓ and ✗, under the count they make (round 64)
+                        HeldValues {
+                            id: heldHere
+                            objectName: "records-held"
+                            visible: entry.waitsHere && item.modelData.header !== true
+                            x: root.dateWidth
+                            width: root.measure - root.dateWidth
+                            host: root.host
+                            held: visible ? root.held : null
                         }
                     }
                 }

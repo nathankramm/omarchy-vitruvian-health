@@ -307,6 +307,89 @@ BarWidget {
         }
     }
 
+    // ---- screenshot aids (round 64, item 4a; Worldpoint's shape): `omarchy-shell io.github.nathankramm.vitruvian
+    // <function>`. Each opens one page as a click would: none presses an action, starts a job or writes a file.
+    // tools/live_shots.sh calls them; the person runs it, never a test or a round
+    IpcHandler {
+        target: "io.github.nathankramm.vitruvian"
+
+        // the hover card, as the pointer over the figure opens it
+        function open(): void {
+            root.closeAll();
+            barEngine.refresh();
+            quickPopup.open = true;
+        }
+        function close(): void {
+            root.closeAll();
+        }
+        function hover(): void {
+            open();
+        }
+        // left-click
+        function dropdown(): void {
+            root.closeAll();
+            root.open();
+        }
+        // right-click: Omarchy's own menu; picking nothing does nothing
+        function menu(): void {
+            root.closeAll();
+            root.openMenu();
+        }
+        // the window's pages, each as its tab, link or menu row opens it
+        function body(): void {
+            root.openWindow("body");
+        }
+        function health(): void {
+            root.openWindow("health");
+        }
+        function plan(): void {
+            root.openWindow("plan");
+        }
+        function setup(): void {
+            root.openWindow("setup");
+        }
+        function records(): void {
+            root.openWindow("records");
+        }
+        function add(): void {
+            root.openWindow("add");
+        }
+        function definitions(): void {
+            root.openWindow("reference");
+        }
+        function checkin(): void {
+            root.openWindow("checkin");
+        }
+        function onboarding(): void {
+            root.openWindow("onboarding");
+        }
+        function details(): void {
+            root.openWindow("details");
+        }
+        // one JSON line, never a value of the record: is the card there, how many times it was read, what is open
+        function status(): string {
+            return JSON.stringify({
+                "plugin": root.pluginId,
+                "schema": root.card ? root.card.schema : 0,
+                "card": root.card !== null,
+                "card_runs": barEngine.cardRuns,
+                "error": barEngine.error !== "",
+                "sample": root.card !== null && root.card.sample === true,
+                "hover": quickPopup.open,
+                "dropdown": root.dropdownOpen
+            });
+        }
+    }
+
+    // the hover card, the dropdown and the window, all closed: what each screenshot aid starts from
+    function closeAll() {
+        root.closeQuickView();
+        root.close();
+        var shell = root.bar ? root.bar.shell : null;
+        if (shell && typeof shell.hide === "function")
+            shell.hide(root.pluginId);
+    }
+
     // on a theme that paints the attention color as its text (a gray theme), a dot under the figure says it too
     // (round 37, R30-F-5)
     Rectangle {

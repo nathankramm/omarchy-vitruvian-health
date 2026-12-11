@@ -17,6 +17,8 @@ Rectangle {
     property bool selected: false
     property bool urgent: false
     property bool compact: false
+    // what a screen reader says for a button whose label is a mark (✓ is "Keep"); else its label
+    property string accessibleName: ""
     // the engine's colors where the theme's own fall short (D204)
     readonly property var paint: Palette.of(root)
 
@@ -33,7 +35,7 @@ Rectangle {
     border.color: root.activeFocus && root.primary ? Commons.Color.foreground : (root.selected || root.activeFocus ? Commons.Color.accent : (root.paint ? root.paint.border : Style.normalBorderColor))
 
     Accessible.role: Accessible.Button
-    Accessible.name: root.text.replace(/^‹ | ›$/g, "")
+    Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.text.replace(/^‹ | ›$/g, "")
     Accessible.focusable: true
     Accessible.onPressAction: {
         if (root.enabled)

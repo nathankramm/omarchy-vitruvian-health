@@ -2,7 +2,7 @@
 (round 50, R49b-5; D12, D230). Under metric units 10/14/2026 was held with "Day and month read both ways: say which
 above." and nothing was asked above it: 14 is no month, so it reads only as Oct 14. A date that is a real day both ways
 round as two different days (03/04/2026) is held, never guessed from Units, and Review asks once which the document
-means; the answer is saved, and Confirm saves the rows it readies. Every value is synthetic."""
+means; the answer is saved, and the rows it readies are kept at once (round 64). Every value is synthetic."""
 
 import datetime as dt
 import json
@@ -107,7 +107,12 @@ def lab_rows(date):
     ]
 
 
-def propose(home, units, date):
+def propose(home, units, date, said=None, against=None):
+    """The lipid rows on `date`; `said`, the agent's `date_order`; `against`, a third row on a date that reads only the
+    other way round, so the document disagrees with its agent and is asked (round 64)."""
+    sent_rows = lab_rows(date)
+    if against:
+        sent_rows.append({**lab_rows(against)[0], "row": 3, "metric": "total_cholesterol", "label_as_written": "CHOL"})
     out, code = helpers.run(home, "--units", units, "add-text", f"Lipids from my lab, collected {date}")
     assert code == 0, out
     req = read(home, "request.json")
@@ -115,9 +120,11 @@ def propose(home, units, date):
         "format": 1,
         "request_id": req["request_id"],
         "document": {"sha256": req["document"]["sha256"], "kind": "lab report"},
-        "rows": lab_rows(date),
+        "rows": sent_rows,
         "notes": "",
     }
+    if said:
+        sent["date_order"] = said
     with open(os.path.join(home, "proposal.json"), "w", encoding="utf-8") as f:
         json.dump(sent, f)
     out, code = helpers.run(home, "--units", units, "proposal-check")
@@ -149,12 +156,13 @@ class DocumentTest(unittest.TestCase):
         self.assertEqual(saved_days(home), {"2026-10-14"})
 
     def test_a_date_both_ways_asks_and_the_answer_saves(self):
+        """Asked when the document disagrees with its agent (round 64): its 10/14/2026 can only be month first."""
         for units, order, day in (("metric", "dmy", "2026-04-03"), ("us", "mdy", "2026-03-04")):
             with self.subTest(units=units):
                 home = person()
-                rid, out = propose(home, units, "03/04/2026")
-                self.assertEqual((out["saved"], out["waiting"]), (0, 2), out)
-                review = helpers.run(home, "--units", units, "card")[0]["review"]
+                rid, out = propose(home, units, "03/04/2026", said="dmy", against="10/14/2026")
+                self.assertEqual((out["saved"], out["waiting"]), (1, 2), out)
+                review = helpers.run(home, "--units", units, "card")[0]["held"]
                 self.assertEqual(review["date_ask"]["text"], "This document writes dates like 03/04/2026. Which is it?")
                 for row in review["rows"]:
                     self.assertEqual(row["status_text"], parse.DAY_MONTH_UNCLEAR)
@@ -167,12 +175,12 @@ class DocumentTest(unittest.TestCase):
 
     def test_a_held_date_is_always_asked_above_it(self):
         """No row says "say which above" with nothing above it, in either Units, for a date like each case."""
-        for units in UNITS:
+        for units, said in ((u, s) for u in UNITS for s in (None, "dmy")):
             for date in ("10/14/2026", "14/10/2026", "03/04/2026", "05/05/2026", "11/12/2026"):
-                with self.subTest(units=units, date=date):
+                with self.subTest(units=units, date=date, said=said):
                     home = person()
-                    propose(home, units, date)
-                    review = helpers.run(home, "--units", units, "card")[0].get("review") or {}
+                    propose(home, units, date, said, "10/14/2026" if said else None)
+                    review = helpers.run(home, "--units", units, "card")[0].get("held") or {}
                     held = [r for r in review.get("rows") or [] if r["status_text"] == parse.DAY_MONTH_UNCLEAR]
                     if held:
                         self.assertIsNotNone(review.get("date_ask"), (units, date))
@@ -181,8 +189,6 @@ class DocumentTest(unittest.TestCase):
 STEPS = """
         { until: function () { return rig.byName("date-dmy") !== null && rig.shownChain(rig.byName("date-dmy")); } },
         function () { rig.say("asked", rig.byName("date-ask").visible); rig.clickItem(rig.byName("date-dmy")); },
-        { until: function () { return rig.byName("date-dmy").primary; } },
-        function () { rig.say("chosen", rig.byName("date-dmy").primary); rig.clickItem(rig.byName("confirm-all")); },
         3000,
         function () { rig.click("Health", true); }, 1500,
         function () { rig.say("dates", rig.texts().indexOf("Apr 3") >= 0); },
@@ -192,11 +198,12 @@ STEPS = """
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class WindowTest(unittest.TestCase):
     def test_the_window_asks_and_saves_the_answer(self):
-        """The real window: the question shows, a click on Apr 3 saves the answer, Confirm all saves both rows."""
+        """The real window: the question shows on the document's Records line, and a click on Apr 3 saves the answer
+        and keeps both rows (round 64). Its agent said month first; its 14/10/2026 can only be day first."""
         home = person()
-        propose(home, "us", "03/04/2026")
-        m = journey(home, "review", STEPS)
-        self.assertEqual((m.get("asked"), m.get("chosen")), ("true", "true"), m)
+        propose(home, "us", "03/04/2026", said="mdy", against="14/10/2026")
+        m = journey(home, "records", STEPS)
+        self.assertEqual(m.get("asked"), "true", m)
         self.assertEqual(m.get("saved_count"), "2", m)
         self.assertEqual(m.get("dates"), "true", m)
 

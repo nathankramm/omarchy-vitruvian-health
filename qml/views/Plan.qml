@@ -891,8 +891,8 @@ VScroll {
     function coachLink(action) {
         if (action === "checkin")
             root.host.goAfterClick("checkin");
-        else if (action === "review")
-            root.host.go("review");
+        else if (action === "records")
+            root.host.go("records");
         else if (action === "reset")
             root.host.run(["coach-reset"], function () {});
         else
@@ -988,13 +988,25 @@ VScroll {
                         onClicked: root.host.go("setup")
                     }
                     VResult {
+                        id: besideActions
                         objectName: "plan-result"
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: besideActions.text !== "" && besideActions.oneLine
                         room: setupCol.width - (makePlan.visible ? makePlan.width + Zoom.px(parent, Style.spacing.lg) : 0) - (planPdf.visible ? planPdf.width + Zoom.px(parent, Style.spacing.lg) : 0) - (editSetup.visible ? editSetup.width + Zoom.px(parent, Style.spacing.lg) : 0)
                         host: root.host
                         view: "plan"
                         slot: "actions"
                     }
+                }
+                // a result too long for one line beside the buttons takes its own line under them, never a narrow
+                // column at their side (round 64: "Nothing has changed since your plan was written. · Rewrite plan ›")
+                VResult {
+                    objectName: "plan-result-below"
+                    visible: besideActions.text !== "" && !besideActions.oneLine
+                    room: setupCol.room
+                    host: root.host
+                    view: "plan"
+                    slot: "actions"
                 }
                 VText {
                     width: setupCol.room
@@ -1013,7 +1025,7 @@ VScroll {
                     link: root.plan ? root.plan.coach.link : ""
                     onClicked: root.coachLink(root.plan.coach.action)
                 }
-                // how old the plan's numbers are, and what waits in Review: never in Make a plan's way (round 63)
+                // how old the plan's numbers are, and what waits to be checked: never in Make a plan's way (round 63)
                 Repeater {
                     model: root.plan !== null ? root.plan.coach.nudges : []
                     delegate: VLinkedLine {

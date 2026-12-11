@@ -176,7 +176,7 @@ class AddAndImport(unittest.TestCase):
         home, _ = start_add()
         with open(os.path.join(home, "proposal.json"), "w", encoding="utf-8") as f:
             f.write("not json")
-        review = helpers.run(home, "card")[0]["review"]
+        review = helpers.run(home, "card")[0]["held"]
         self.assertEqual(review["error_text"], views_add.UNREADABLE)
         self.assertFalse(review["ok"])
 
@@ -453,7 +453,7 @@ class Schema51Migration(unittest.TestCase):
         with open(os.path.join(home, "index.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(old_note) + "\n")
         card = helpers.run(home, "card")[0]
-        self.assertEqual(card["schema"], 105)
+        self.assertEqual(card["schema"], 108)
         self.assertNotIn("reasons", card["plan"])
         self.assertEqual(card["plan"]["failed"]["passed"], "The plan below is your last plan that passed.")
         typed = next(g for g in card["records"]["groups"] if g["id"] == "typed")
@@ -462,7 +462,7 @@ class Schema51Migration(unittest.TestCase):
 
     def test_the_window_paints_this_schema(self):
         with open(os.path.join(helpers.REPO, "qml", "Engine.qml"), encoding="utf-8") as f:
-            self.assertIn("schema: 105", f.read().replace("property int ", "").replace("readonly ", ""))
+            self.assertIn("schema: 108", f.read().replace("property int ", "").replace("readonly ", ""))
 
 
 if __name__ == "__main__":

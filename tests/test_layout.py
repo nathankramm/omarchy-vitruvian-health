@@ -9,7 +9,6 @@ a line, a path breaks only after a "/" and is elided only in its middle (round 4
 sections. Then feedback: every result sits beside the control that caused it, and the page above it doesn't move."""
 
 import concurrent.futures
-import json
 import os
 import subprocess
 import sys
@@ -17,13 +16,16 @@ import tempfile
 import unittest
 
 import helpers
+from test_add import row
+from test_held_inline import read
+from test_only_flagged import ROWS
 from test_seamless import BENCH, HAS_SHELL, NEEDS, sample
 
 RULES = ("empty", "links", "long", "widths", "baseline", "clip", "dot", "columns", "gaps", "accent", "pieces", "path")
 # round 20: the Plan tab as its PDF sets the plan, measured where a plan shows
 PLAN_TAGS = ("plan", "plan_ask", "plan_hover")
 # the pages with a title of their own: one heading outranks the rest
-TITLED = ("setup", "details", "add", "review", "reference")
+TITLED = ("setup", "details", "add", "reference")
 
 
 def empty_record():
@@ -47,7 +49,8 @@ def visit(views):
 
 FIRST_REMOVE = 'function () { var b = rig.allNamed("records-remove"); if (b.length) rig.clickItem(b[0]); }, 700,'
 FIRST_GEAR = 'function () { var l = rig.allNamed("gear-link"); if (l.length) rig.clickItem(l[0]); }, 700,'
-FIRST_FIX = 'function () { rig.click("Fix", true); }, 700,'
+# a value that waits, its correction open under its document's Records line (round 64)
+FIRST_FIX = 'function () { rig.clickItem(rig.byName("held-value")); }, 700,'
 A_THIRD = """
         { until: function () { return rig.ci() !== null && rig.ci().site !== null; } },
         function () { rig.type("199.8"); rig.enter(); }, 900,
@@ -99,7 +102,7 @@ VIEWS = [
     ("reference_open", "body", OPEN_ENTRY),
     ("checkin", "checkin", A_THIRD),
 ]
-REVIEW = [("review", "review", ""), ("review_fix", "review", FIRST_FIX)]
+HELD = [("records_fix", "records", FIRST_FIX)]
 
 
 def counts(m, tag):
@@ -267,7 +270,7 @@ class NewRecordWideTest(NewRecordNarrowTest):
 
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class SampleNarrowTest(Measured, unittest.TestCase):
-    views = VIEWS + REVIEW
+    views = VIEWS + HELD
     make = staticmethod(lambda: sample("--review"))
     # the sample's rows fit even at 760 px; the audit sample's longest don't
     plan_form = "oneline"
@@ -280,7 +283,7 @@ class SampleWideTest(SampleNarrowTest):
 
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class AuditNarrowTest(Measured, unittest.TestCase):
-    views = VIEWS + REVIEW
+    views = VIEWS + HELD
     make = staticmethod(lambda: sample("--audit"))
     plan_form = "stacked"
 
@@ -294,14 +297,14 @@ class AuditWideTest(AuditNarrowTest):
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class TileWidthTest(unittest.TestCase):
     """Round 40, F-6: under 504 px (630 px held at 80%) Body's % column and Review's Fix and Confirm ran past the edge;
-    a narrow window holds a smaller step now, one a person never sets."""
+    a narrow window holds a smaller step now, one a person never sets. Round 64: the values that wait, on Records."""
 
     def test_nothing_is_cut_in_a_narrow_tile(self):
-        views = [("body", "body", ""), ("review", "review", ""), ("records", "records", "")]
+        views = [("body", "body", ""), ("records", "records", "")]
         for width in (440, 500):
             with self.subTest(width=width):
                 m = measured(sample("--audit"), visit(views), width)
-                for tag in ("body", "review"):
+                for tag in ("body", "records"):
                     found = [i for i in m["issues"] if i.startswith(f"{tag} clip:")]
                     self.assertEqual(int(m.get(f"layout_{tag}_clip", "-1")), 0, found[:6])
                 # round 46b: the data folder's path, longer than the line here, is never broken inside a name
@@ -406,8 +409,9 @@ if __name__ == "__main__":
 # where a named item sits: its top and its first baseline, in the window
 WHERE = """
         function () {
-            ["plan-pdf", "plan-result", "export-pdf", "export-result", "start-checkin", "checkin-result",
-             "add-send", "add-typed-result", "records-result", "notice", "plan-actions"].forEach(function (n) {
+            ["plan-pdf", "plan-result", "plan-result-below", "export-pdf", "export-result", "start-checkin",
+             "checkin-result", "add-send", "add-typed-result", "records-result", "notice", "plan-actions"
+            ].forEach(function (n) {
                 var it = rig.byName(n);
                 if (!it) return;
                 rig.say(TAG + n.replace(/-/g, "_") + "_y", Math.round(it.mapToItem(rig.win.contentItem, 0, 0).y));
@@ -415,7 +419,8 @@ WHERE = """
                 rig.say(TAG + n.replace(/-/g, "_") + "_base", rig.baselineOf(first));
                 rig.say(TAG + n.replace(/-/g, "_") + "_x", Math.round(it.mapToItem(rig.win.contentItem, 0, 0).x));
             });
-            var r = rig.byName("plan-result") || rig.byName("export-result") || rig.byName("checkin-result")
+            var r = rig.byName("plan-result") || rig.byName("plan-result-below") || rig.byName("export-result")
+                || rig.byName("checkin-result")
                 || rig.byName("add-typed-result") || rig.byName("records-result");
             rig.say(TAG + "result", r ? rig.plainOf(r.text) + (r.link ? " · " + r.link : "") : "");
             rig.say(TAG + "notice", "[" + panel.notice + "]");
@@ -494,20 +499,23 @@ class FeedbackBesideItsControlTest(unittest.TestCase):
         self.beside(m, "start_checkin", "checkin_result")
         self.assertEqual(m["before_start_checkin_y"], m["after_start_checkin_y"])
 
-    def test_confirm_all_says_what_it_saved_on_records(self):
-        """The saved count was set before the move to Records, which cleared it: it never showed."""
-        home = sample("--review")
-        path = os.path.join(home, "proposal.json")
-        with open(path, encoding="utf-8") as f:
-            proposal = json.load(f)
-        # the rows that read right: Confirm all saves every one and the review closes
-        proposal["rows"] = [r for r in proposal["rows"] if r["row"] in (1, 3, 4)]
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(proposal, f)
-        steps = 'function () { rig.clickItem(rig.byName("confirm-all")); }, 2500,' + where("after")
-        m = measured_env(home, "review", steps, {})
+    def test_keep_all_says_what_it_saved_on_its_line(self):
+        """The saved count was set before the move to Records, which cleared it: it never showed. Round 64: Keep all
+        on the document's own line says it there."""
+        rows = ROWS[:1] + [
+            row(2, "hdl_c", "HDL CHOLESTEROL", "52", "mg/dL", unsure=True),
+            row(3, "triglycerides", "TRIGLYCERIDES", "88", "mg/dL", unsure=True),
+        ]
+        home, _ = read(rows)
+        steps = (
+            'function () { rig.clickItem(rig.byName("records-keep-all")); }, 2500,'
+            + where("after")
+            + 'function () { rig.say("after_texts", rig.texts()); },'
+        )
+        m = measured_env(home, "records", steps, {})
         self.assertEqual(m["after_notice"], "[]")
-        self.assertTrue(m["after_result"].startswith("Saved"), m["after_result"])
+        # beside the document's own line, where Keep all was (round 64)
+        self.assertIn("Saved 2 values to your record.", m["after_texts"].split(" | "))
 
 
 def measured_env(data, view, steps, env):

@@ -29,10 +29,10 @@ class DocumentTest(unittest.TestCase):
     def test_restore_opens_the_review_again_with_its_fix(self):
         out, code = helpers.run(self.home, "undo", self.rid)
         self.assertEqual((code, out["undone"]), (0, 5), out)
-        self.assertIsNone(card(self.home)["review"])
+        self.assertIsNone(card(self.home)["held"])
         out, code = helpers.run(self.home, "restore", self.rid)
-        self.assertEqual((code, out["restored"], out["review"]), (0, 5, True), out)
-        review = card(self.home)["review"]
+        self.assertEqual((code, out["restored"], out["held"]), (0, 5, True), out)
+        review = card(self.home)["held"]
         self.assertEqual([r["row"] for r in review["rows"]], [7])
         self.assertEqual(review["rows"][0]["fix_value"], "107")
         self.assertFalse(os.path.exists(os.path.join(self.home, "proposals", f"{self.rid}.json")))
@@ -57,10 +57,10 @@ class ImportRunTest(unittest.TestCase):
     def test_restore_returns_its_held_days(self):
         out, code = helpers.run(self.home, "undo", self.run_id)
         self.assertEqual(code, 0, out)
-        self.assertIsNone(card(self.home)["review"])
+        self.assertIsNone(card(self.home)["held"])
         out, code = helpers.run(self.home, "restore", self.run_id)
-        self.assertEqual((code, out["review"]), (0, True), out)
-        review = card(self.home)["review"]
+        self.assertEqual((code, out["held"]), (0, True), out)
+        review = card(self.home)["held"]
         self.assertIsNotNone(review, "the held days are back, and Review shows nothing")
         self.assertEqual(len(review["rows"]), 3)
         self.assertEqual(len(hrv_values(self.home)), 25)
@@ -72,7 +72,7 @@ class ImportRunTest(unittest.TestCase):
         out, code = helpers.run(self.home, "forget", self.run_id)
         self.assertEqual(code, 0, out)
         self.assertEqual(held_imports.parked(store.Store(self.home), self.run_id), [])
-        self.assertIsNone(card(self.home)["review"])
+        self.assertIsNone(card(self.home)["held"])
 
 
 if __name__ == "__main__":

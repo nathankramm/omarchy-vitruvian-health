@@ -18,7 +18,7 @@ import helpers
 from test_seamless import HAS_SHELL, NEEDS, sample
 
 TOOLS = os.path.join(helpers.REPO, "tools")
-BENCHES = ("add", "gear", "health", "link", "plan-pdf", "records", "reference", "scroll", "wrap")
+BENCHES = ("add", "gear", "health", "ipc", "link", "plan-pdf", "records", "reference", "scroll", "wrap")
 SETTLED = (*BENCHES, "checkin", "journey")
 
 

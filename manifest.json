@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.nathankramm.vitruvian",
   "name": "Vitruvian",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "author": "nathankramm",
   "license": "MIT",
   "description": "The perfect male body for your height, your measurements against it, and a training plan your own AI agent writes from your record.",

@@ -25,7 +25,7 @@ class AgentSeesLessTest(unittest.TestCase):
         home = person()
         propose(home, "<100", value="250")
         propose(home, "<100", value="40")
-        review = helpers.run(home, "card")[0]["review"]
+        review = helpers.run(home, "card")[0]["held"]
         self.assertIn("250", json.dumps(review))
 
 

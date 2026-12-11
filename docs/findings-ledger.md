@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **419** | **418** | **1** | **0** | **103** |
+| **436** | **435** | **1** | **0** | **103** |
 
 By round of first sighting:
 
@@ -47,6 +47,9 @@ By round of first sighting:
 | R62 (documents read by the local model, round 62's proposals) | 5 | 5 | 0 | 0 |
 | R63 (the owner's own use) | 7 | 7 | 0 | 0 |
 | R63 own runs (its screenshots and its report) | 2 | 2 | 0 | 0 |
+| R62 (the owner's local-model rows, taken up in round 64) | 3 | 3 | 0 | 0 |
+| R64 (the owner's items) | 6 | 6 | 0 | 0 |
+| R64 own runs (its pictures of every view and its mutant run) | 8 | 8 | 0 | 0 |
 
 ## How to read it
 
@@ -794,6 +797,31 @@ owner met using Vitruvian for real.
 the local-model choice, and R62-5 (a value equal to its own printed range bound) on the owner's call; R62-9 (a
 document's other dates reading month first) was weighed against R62-6, which now holds a photo's or scan's rows for
 the person, and left. None is a row here until the owner takes it up.
+
+## Round 64: v0.1.11 (2026-12-11)
+
+No review: the owner's round 64 items (his own use, and round 62's rows he took up) and this round's own pictures of
+every view and its mutant run (item 6).
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R62-1 | No way to choose the local model for a document | R62 (the local model read documents only as the default agent) | — | medium | other | FIXED a564ac8 (test_local_reader.py; all 28 fail on d3ca828): Add offers "Read documents with:" the default agent or the local model on this computer, where Pi and an installed Omarchy text model are; the choice is kept; Make a plan always uses the default agent | D499 |
+| R62-8 | Add said nothing when the local model died mid-read | R62 (the model's server stopped, the Add waited its 10 minutes) | — | medium | other | FIXED a564ac8 (test_local_reader.py): a watcher beside the read says a server gone or failed at its next look, "The local model stopped before it finished reading …", and stops the model at the 3 GiB floor; short of memory before a read, the window warns with both numbers and sends nothing until Read anyway or Read with the default agent | D499 |
+| R62-9 | A document's other dates read month first were never shown | R62 (dates beyond a document's newest) | — | low | other | FIXED 5fdf9bf (test_date_order.py): each Records line names its saved values' other days, "Also from Jun 2 and Mar 3"; a date that reads both ways is read by the document, its agent or the computer, and asked only when they disagree | D498 |
+| R64-1 | Every row of a photo, scan or local read waited | R64 (the owner: "we trust the agents", "just flagged show up") | class of R62-6 (its fix, D484) | medium | other | FIXED b7ff26e (test_only_flagged.py; 7 failures on d3c63f1): every read saves each value that passes every check; only a flagged value waits | D496 |
+| R64-2 | A trip to Review for one or two flagged values | R64 (the owner: no separate Review screen) | — | medium | other | FIXED 55d3a61 (test_held_inline.py, test_held_once.py; failing on d3c63f1): the values that wait sit under their document's Records line with ✓, ✗, a correction, Keep all and View ›; Review is gone | D497 |
+| R64-3 | A date like 03/04/2026 asked too often | R64 (the owner: "i don't like the dates = often") | — | medium | other | FIXED 5fdf9bf (test_date_order.py; 19 of 21 fail on 55d3a61): read by a one-way date in the document, its agent's `date_order`, or the computer's locale; asked once only when the document or its agent disagree | D498 |
+| R64-4 | The Plan tab's result squeezed into a column beside three buttons | R64 (the owner) | class of R63-8 | low | other | FIXED 23fe18e (test_result_wraps.py; 2 failures on 00526ae): it takes its own line under the buttons when it doesn't fit beside them on one line | D502 |
+| R64-5 | "left shoulder" alone on the setup line's last line | R64 (the owner) | — | low | other | FIXED 6c770db (test_pieces_widow.py; 32 failures on 00526ae): the last piece never starts a line alone after a line of two or more; worked out from widths, never positions | D503 |
+| R64-6 | The README's Plan picture, PDF and demo showed retired words | R64 (the owner) | — | low | other | FIXED 26c02af (test_readme_images.py, the sweep's hashes): re-made offscreen on the README's synthetic person | D504 |
+| R64-7 | Records' Imports header rows assigned undefined (warnings) | R64 own runs (ipc-bench's no-warning check; since 454d8d1, round 26) | — | low | other | FIXED c0abd09 (test_records_changelog.py): a source's line leaves its Remove and columns empty | D500 |
+| R64-8 | Add's memory warning broke "23" from "GB" | R64 own runs (every-view's 760 px shot) | — | low | other | FIXED 4df8bbf (test_local_reader.py; fails on 00526ae): each figure and its GB joined by a no-break space | D505 |
+| R64-9 | Add's privacy sentence ignored the new local choice | R64 own runs (every-view's Add shot) | — | low | other | FIXED 7c8bd10 (test_local_reader.py; 2 fail on 00526ae): "or read it with the local model on this computer." where it is offered | D505 |
+| R64-10 | A cut Limits phrase ended "a little…." | R64 own runs (`mid-journey-*/plan.png`) | — | low | other | FIXED 425291b (test_plan_setup_lines.py; 3 failures without it): the can't-read, stops-the-plan and not-checked lines end a cut phrase on its "…" alone; one mutant | D507 |
+| R64-11 | The check-in's key hint broke inside "save what's done and stop" | R64 own runs (`*-760/checkin.png`) | — | low | other | FIXED 02778b3 (test_checkin_arrows.py; fails without it): the last action's words joined by no-break spaces, as every other key's | D508 |
+| R64-12 | A converted value's date sat alone under a long name | R64 own runs (`mid-journey-*/records.png`) | — | low | other | FIXED aa94895 (test_held_dates.py; fails on 656d12e): a value and its date share one cell, the date under the value when both don't fit | D509 |
+| R64-13 | Five page pictures and the memory warning came out transparent | R64 own runs (every-view's first run) | — | low | other | FIXED 2152e63, 656d12e (test_live_kit.py, 5 failures on baa64a1; test_every_view.py): the window's color laid under the content before a grab | D506 |
+| R64-14 | Six watcher mutants got no verdict: the tests hung, never failed | R64 own runs (its item 3 mutant run) | — | low | other | FIXED baa64a1, c5c4573, c49776d: a watcher that never ends fails its test after 30 s; four of the six then killed, the other two once c49776d's tests failed on them instead of raising or passing | D510 |
 
 ## Unsure
 

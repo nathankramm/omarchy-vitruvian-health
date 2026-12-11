@@ -91,7 +91,7 @@ class ReviewTest(unittest.TestCase):
         return home, rid
 
     def review(self, home):
-        return helpers.run(home, "card")[0]["review"]
+        return helpers.run(home, "card")[0]["held"]
 
     def test_looks_right_on_rows_to_check_and_fix_on_a_held_one(self):
         home, _ = self.held_home()
@@ -102,19 +102,19 @@ class ReviewTest(unittest.TestCase):
         )
         self.assertNotIn("ticked", rows[1])
 
-    def test_confirm_all_from_two_rows(self):
+    def test_keep_all_from_two_rows(self):
         home, rid = self.held_home()
-        # each of the two rows that can be saved carries a warning of its own (a large change), so each is confirmed
-        # alone and Confirm all is not offered (round 63; D187 said "Confirm 2 of 3")
-        self.assertEqual(self.review(home)["all_label"], "")
+        # each of the two rows that can be kept carries a warning of its own (a large change); Keep all keeps both in
+        # one click (round 64, the owner: one click for every held value; round 63 offered none)
+        self.assertEqual(self.review(home)["keep_all"], "Keep all")
         out, code = helpers.run(home, "approve", rid, "1", "--via", "window")
         self.assertEqual(
             (code, out["approved"], out["open"], out["text"]), (0, 1, True, "Saved 1 value to your record.")
         )
         review = self.review(home)
         self.assertEqual([r["row"] for r in review["rows"]], [2, 4])
-        # one row left that can be saved: no "Confirm all"
-        self.assertEqual(review["all_label"], "")
+        # one row left that can be kept: its own ✓ is enough
+        self.assertEqual(review["keep_all"], "")
 
     def test_saving_every_row_closes_the_review(self):
         from test_add import row, start_add, write_proposal
@@ -123,7 +123,7 @@ class ReviewTest(unittest.TestCase):
         helpers.write_index(home, scenarios.height_only())
         home, rid = start_add(home)
         write_proposal(home, rid, [row(1, "ldl_c", "LDL", "104", "mg/dL"), row(2, "hdl_c", "HDL", "52", "mg/dL")])
-        self.assertEqual(self.review(home)["all_label"], "Confirm all 2")
+        self.assertEqual(self.review(home)["keep_all"], "Keep all")
         out, code = helpers.run(home, "approve", rid, "1", "2", "--via", "window")
         self.assertEqual((code, out["open"], out["text"]), (0, False, "Saved 2 values to your record."))
         self.assertIsNone(self.review(home))
@@ -138,15 +138,16 @@ class ReviewTest(unittest.TestCase):
         rows = [{"row": 1, "status": "duplicate"}, {"row": 2, "status": "check"}]
         self.assertEqual(intake.still_open(rows, {2}), [])
 
-    def test_the_view_has_no_tick_boxes(self):
-        with open(os.path.join(helpers.REPO, "qml", "views", "Review.qml"), encoding="utf-8") as f:
+    def test_each_value_has_its_own_keep_and_drop_and_no_tick_box(self):
+        """Round 64: ✓ keeps one value as it reads, ✗ drops it, Keep all keeps every one that can be kept; never a tick
+        box and a button that saves the ticked rows."""
+        with open(os.path.join(helpers.REPO, "qml", "HeldValues.qml"), encoding="utf-8") as f:
             qml = f.read()
-        for gone in ("Approve ticked rows", "ticked", "\u2713", "✓"):
+        for gone in ("Approve ticked rows", "ticked", "Confirm", "Discard"):
             self.assertNotIn(gone, qml)
-        self.assertIn('text: "Confirm"', qml)
-        self.assertIn("onClicked: root.save([line.modelData])", qml)
-        self.assertIn('root.save(root.review.rows.filter(r => r.clean), ["--all"])', qml)
-        self.assertIn('text: "Discard"', qml)
+        self.assertIn("onClicked: root.keep([line.modelData])", qml)
+        self.assertIn("onClicked: root.drop(line.modelData)", qml)
+        self.assertIn('root.keep(root.held.rows.filter(r => r.savable), ["--all"])', qml)
 
 
 if __name__ == "__main__":

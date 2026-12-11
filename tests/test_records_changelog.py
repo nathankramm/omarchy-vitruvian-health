@@ -211,11 +211,25 @@ class SampleTest(unittest.TestCase):
             docs = [e for e in entries if e["source"] == "document"]
             self.assertTrue(docs and all(e.get("proposal") for e in docs), name)
             for pid in {e["proposal"] for e in docs}:
+                if pid == waiting_request(folder):
+                    # what passed is saved while the rest wait: the proposal stays open, no archive yet (round 64)
+                    self.assertFalse(os.path.exists(os.path.join(folder, "proposals", f"{pid}.json")), name)
+                    continue
                 with open(os.path.join(folder, "proposals", f"{pid}.json"), encoding="utf-8") as f:
                     archive = json.load(f)
                 self.assertEqual(
                     sorted(archive["entries"]), sorted(e["id"] for e in docs if e["proposal"] == pid), name
                 )
+
+
+def waiting_request(folder):
+    import json
+
+    try:
+        with open(os.path.join(folder, "proposal.json"), encoding="utf-8") as f:
+            return json.load(f)["request_id"]
+    except FileNotFoundError:
+        return None
 
 
 class KindTest(unittest.TestCase):
@@ -332,7 +346,8 @@ class RecordsViewTest(unittest.TestCase):
         self.assertIn("text: entry.modelData.remove_ask", self.qml)
         # round 25: while the banner asks for the same document, the line keeps its Remove and asks nothing
         self.assertIn(
-            "visible: entry.modelData.remove && (root.asking !== entry.modelData.proposal || root.bannerAsking)",
+            "visible: entry.modelData.remove === true"
+            " && (root.asking !== entry.modelData.proposal || root.bannerAsking)",
             self.qml,
         )
         # an outlined button at the row's height, as every action looks at rest, and no dialog (D187)
