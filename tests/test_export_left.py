@@ -4,6 +4,7 @@ now removes this user's own scratch folders that no print could still be using, 
 leaves a fresh one alone. Every value is synthetic."""
 
 import os
+import shutil
 import tempfile
 import time
 import unittest
@@ -26,6 +27,7 @@ def folder(base, name, age):
 class LeftTest(unittest.TestCase):
     def test_an_old_scratch_folder_goes_and_the_rest_stay(self):
         base = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+        self.addCleanup(shutil.rmtree, base, True)
         old = folder(base, "vitruvian-export-old12345", verbs_export.LEFT_SECONDS + 60)
         fresh = folder(base, "vitruvian-export-new12345", 5)
         other = folder(base, "someone-elses-folder", verbs_export.LEFT_SECONDS + 60)
@@ -42,6 +44,7 @@ class LeftTest(unittest.TestCase):
         from unittest import mock
 
         base = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+        self.addCleanup(shutil.rmtree, base, True)
         old = folder(base, "vitruvian-export-old67890", verbs_export.LEFT_SECONDS + 60)
         with mock.patch.object(tempfile, "tempdir", base), mock.patch.object(verbs_export, "BROWSER_TMP_MAX", 4096):
             made = verbs_export._scratch()
@@ -58,6 +61,10 @@ class DeleteEverythingTest(unittest.TestCase):
         base = tempfile.gettempdir()
         own = folder(base, verbs_export.SCRATCH_PREFIX + verbs_export.folder_tag(home) + "abc", 5)
         other = folder(base, verbs_export.SCRATCH_PREFIX + verbs_export.folder_tag(home + "-other") + "abc", 5)
+        # another data folder's scratch stays by design, and an engine that fails here leaves its own: the test takes
+        # both away itself
+        for made in (own, other):
+            self.addCleanup(shutil.rmtree, made, True)
         out, code = helpers.run(home, "delete-all", "--confirm", "delete")
         self.assertEqual(code, 0, out)
         self.assertFalse(os.path.exists(own))
@@ -67,6 +74,7 @@ class DeleteEverythingTest(unittest.TestCase):
         home = helpers.new_home()
         helpers.write_index(home, scenarios.height_only())
         left = folder(tempfile.gettempdir(), "vitruvian-export-killed1", verbs_export.LEFT_SECONDS + 60)
+        self.addCleanup(shutil.rmtree, left, True)
         helpers.run(home, "card")
         self.assertFalse(os.path.exists(left))
 

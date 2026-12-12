@@ -9,7 +9,8 @@
                                      status answer's state is logged in DIR/answered.log
     standin_models.py systemctl ARGS `systemctl --user show <unit> --property=…`, as systemd answers it for Omarchy's
                                      unit of an installed model: its ActiveState, and its InvocationID, new for each
-                                     server served (round 66)
+                                     server served (round 66), every call logged in DIR/systemctl.log. Vitruvian asks
+                                     systemd nothing since round 68; a computer has it all the same
 
 DIR is $STANDIN_MODELS. list.json there is what `omarchy models list --json` prints."""
 
@@ -128,6 +129,8 @@ def systemctl(folder, args):
     """`systemctl --user show <unit> --property=…`: a unit systemd doesn't know reads inactive with no id, as systemd's
     own answer does; Omarchy's unit of an installed model reads its server's state and its last server's id, kept
     after that server ends, as systemd may keep a stopped unit's last InvocationID."""
+    with open(os.path.join(folder, "systemctl.log"), "a", encoding="utf-8") as f:
+        f.write(" ".join(args) + "\n")
     if args[:2] != ["--user", "show"] or len(args) < 3:
         print(f"standin systemctl: not stood in for: {' '.join(args)}", file=sys.stderr)
         return 2

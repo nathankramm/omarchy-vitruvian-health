@@ -96,10 +96,10 @@ differs from the blueprint, they win.
 │                          # retest.py = when a value reads as old: every limit, for the display (D185)
 │                          # jobs.py = what an import, an Add and a plan are doing: no overlap, a way out, no silence (D180)
 │                          # reader.py = what reads a document: the default agent, or the local model; the memory warning (D499)
-│                          # localmodel.py = Omarchy's local model via `omarchy models`: which one, its peak memory, running, stop;
-│                          # which start of its server runs (systemd's InvocationID, read-only)
-│                          # local_watch.py = beside a local read: the 3 GiB floor, a server gone; it stops only the start of the
-│                          # server its read made, never one that ran before or started again since (D522)
+│                          # localmodel.py = Omarchy's local model via `omarchy models`: which one, its peak memory, running, stop
+│                          # local_watch.py = beside a local read: the 3 GiB floor, a server gone; it never stops the model (D529)
+│                          # local_offer.py = Stop the local model ›: the offer once a local read ends while the model runs, at
+│                          # the floor too, and the person's click, the only stop in Vitruvian (D530)
 │                          # runs.py = whether a run is still going: its request's id on a command line, an import's pid (D207)
 │                          # own_runs.py = a print's own processes, noted by number and start: only they and theirs are ended (D482)
 │                          # views_plan.py = the Plan tab, "Not at my gym" and "Your setup changed" (D172)
@@ -116,6 +116,11 @@ differs from the blueprint, they win.
 │                          # plan_flags.py = when the Plan tab asks for a rewrite: only when a plan written now would differ (D511)
 │                          # health_files.py = what Add lists from Downloads: exports, WHOOP's files, a PDF whose own text
 │                          # reads as a report, a recent photo or scan; the rest behind Show all files (D512)
+│                          # verbs_ask.py = Ask your agent: `ask` opens the default agent on ask-brief.json, one terminal at a
+│                          # time, in its own folder (D524, D528); ask_brief.py = ask-brief.json, the whole record (D525)
+│                          # ask_history.py = a metric's days, where each came from, its Monday weeks (D525, D526)
+│                          # ask_trends.py = the trends the brief quotes: the weight's pace, each tape site, each lab,
+│                          # the plan's age (D525); ask_read.py = ask-values, ask-weekly, ask-change: they only read (D526)
 ├── data/dictionary.json   # the 46 metrics (17 labs, D163): units, bounds, aliases, ratios
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)
@@ -126,6 +131,7 @@ differs from the blueprint, they win.
 ├── preview.png            # the marketplace preview (D79); the README opens with docs/readme/hero-*.png (D463)
 ├── bin/vitruvian          # the CLI entry point (bash → python3 -I -B)
 ├── agents/skills/         # vitruvian-intake, vitruvian-coach (Make a plan: plan.json from the brief), vitruvian-rules.md
+│                          # vitruvian-ask (Ask your agent: questions from ask-brief.json, D527)
 ├── tests/                 # unittest + oracle + scenarios + fixtures
 ├── tools/check.sh         # every suite and linter, in order
 ├── tools/mutants.py       # every engine-math mutant must fail the oracle; tools/first_failure.py stops each at its first failed assertion (dev repo only, D480)
@@ -222,6 +228,7 @@ tools/every-view.sh OUT                             # every view, three people, 
 tools/sample-mode.sh on|review|estimate|overflow|off   # point the installed bar at a fresh sample, or back (D87, D136)
 tools/audit-shots.sh [OUT]                         # live shots of only the plugin into docs/audit/<date>/ (D87)
 bin/vitruvian --data DIR plan-brief | profile-save JSON | plan-check   # the Make a plan verbs (D121–D124)
+bin/vitruvian --data DIR ask-brief | ask-values M | ask-weekly M | ask-change M --from DATE   # Ask your agent's (D525, D526)
 python3 -B tools/plan_pack.py WORK OUT [--report]  # the plan review pack: six people through the real Make a plan
 PLAN_BENCH_SRC=$PWD python3 -B tools/plan-bench/adversarial/run.py  # the adversarial plans through plan-check (D177, D186)
 ```
@@ -278,7 +285,7 @@ as it is (D467). A test must fail on its mutant, not raise.
   `os.replace`), folder 0700, files 0600, `umask 077`. An agent-written file
   is re-chmodded to 0600 when the engine reads it.
 - Read verbs (`card`, `report`, `recent-docs`, `readers`, `agent-test status`,
-  `open-folder`) never create the folder.
+  `open-folder`, `ask-values`, `ask-weekly`, `ask-change`) never create the folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the
   folder if it is empty.
 

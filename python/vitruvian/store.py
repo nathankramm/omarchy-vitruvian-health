@@ -30,6 +30,8 @@ KNOWN_FILES = (
     "proposal.json",
     "fixes.json",
     "plan-brief.json",
+    "ask-brief.json",
+    "ask.json",
     "training-profile.json",
     "details.json",
     "plan.json",

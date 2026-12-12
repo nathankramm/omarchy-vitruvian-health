@@ -157,7 +157,7 @@ def _job_folders(store):
     takes it, never swept under a running agent (round 40, M18: a plan's folder went 15 minutes in, and the agent's
     plan-check then failed in a folder that was gone)."""
     out = set()
-    for name, agent_written in (("request.json", False), ("agent-test.json", True)):
+    for name, agent_written in (("request.json", False), ("agent-test.json", True), (ASK_FILE, False)):
         req = store.read_json(name, agent_written=agent_written)
         if isinstance(req, dict):
             out |= {req[k] for k in ("unpacked", "workspace") if isinstance(req.get(k), str)}
@@ -173,7 +173,7 @@ def stable_free(store):
         return True
     test = store.read_json("agent-test.json", agent_written=True)
     testing = isinstance(test, dict) and runs.carried(test.get("request_id")) is True
-    return not (importing(store) or adding(store) or plan_writing(store) or agent_open(store) or testing)
+    return not (importing(store) or adding(store) or plan_writing(store) or request_open(store) or testing)
 
 
 def unanswered(store):
@@ -221,9 +221,30 @@ def coaching(store):
 
 def agent_open(store):
     """The terminal of the agent last asked is still open: a plan's agent is told to stay once its plan passes, and a
-    reply there writes into the folder again (round 33, E-6)."""
+    reply there writes into the folder again (round 33, E-6); or Ask your agent's, which may rewrite the plan (D528)."""
+    return request_open(store) or asking(store)
+
+
+def request_open(store):
+    """The terminal of the agent request.json last asked, for an Add or a plan, is still open."""
     req = store.read_json("request.json")
     return isinstance(req, dict) and runs.carried(req.get("request_id")) is True
+
+
+# Ask your agent's job (D528): its request's id, whether its run can be watched, and its folder
+ASK_FILE = "ask.json"
+
+
+def asking(store):
+    """Ask your agent's terminal may still be open: its first minute, while its agent starts, or after it while a
+    watched agent's run still carries the request's id. One Vitruvian can't watch counts only that first minute."""
+    req = store.read_json(ASK_FILE)
+    age = age_of(store, ASK_FILE)
+    if not isinstance(req, dict) or age is None:
+        return False
+    if age < runs.GONE_SECONDS:
+        return True
+    return alive(req)
 
 
 def _passed_since(store, asked):

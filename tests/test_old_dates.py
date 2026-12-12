@@ -3,6 +3,7 @@ in the attention color, and nothing else changes: no new words, no banners, no b
 
 import os
 import re
+import shutil
 import tempfile
 import unittest
 
@@ -179,7 +180,9 @@ class ExportTest(unittest.TestCase):
         cls.home = home_of(body() + [ldl(10), hdl(400), entry("pushups", 30.0, d(200), unit="count")])
 
     def page(self):
-        env = {"VITRUVIAN_BROWSERS": FAKE_BROWSER, "VITRUVIAN_EXPORT_DIR": tempfile.mkdtemp()}
+        saved = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, saved, True)
+        env = {"VITRUVIAN_BROWSERS": FAKE_BROWSER, "VITRUVIAN_EXPORT_DIR": saved}
         out, _ = helpers.run(self.home, "export-pdf", env=env)
         with open(out["pdf"], encoding="utf-8") as f:
             return f.read()

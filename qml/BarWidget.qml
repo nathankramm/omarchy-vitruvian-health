@@ -35,7 +35,7 @@ BarWidget {
     }
 
     // `notice`: a refusal the window says beside Make a plan once it is up (round 27, F12: the menu's dropped it)
-    function openWindow(view, notice, pick) {
+    function openWindow(view, notice, pick, noticeAt) {
         root.closeQuickView();
         root.close();
         var shell = root.bar ? root.bar.shell : null;
@@ -45,7 +45,8 @@ BarWidget {
                 "dataPath": barEngine.dataPath,
                 "units": barEngine.units,
                 "notice": notice || "",
-                "pick": pick === true
+                "pick": pick === true,
+                "noticeAt": noticeAt || ""
             }));
     }
 
@@ -154,6 +155,8 @@ BarWidget {
             root.openForWeight();
         else if (id === "coach")
             root.coachFromMenu();
+        else if (id === "ask")
+            root.askFromMenu();
         else if (id === "folder")
             root.openFolder();
     }
@@ -168,6 +171,16 @@ BarWidget {
                 root.openWindow(result.setup ? "setup" : "details");
             else
                 root.openWindow("plan", result ? result.error : "Vitruvian could not ask your agent for a plan. Try again.", result !== null && result.pick !== undefined);
+        });
+    }
+
+    // Ask your agent (D524): one click opens the default agent on the ask brief; a refusal opens the window, which
+    // says why under its header
+    function askFromMenu() {
+        barEngine.run(["ask"], function (result, code) {
+            if (result && result.ok)
+                return;
+            root.openWindow("", result ? result.error : "Vitruvian could not open your agent. Try again.", result !== null && result.pick !== undefined, "header");
         });
     }
 

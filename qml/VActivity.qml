@@ -18,13 +18,16 @@ Column {
     readonly property bool running: root.activity !== null && root.activity.running === true
     readonly property string text: root.activity !== null && root.kinds.indexOf(root.activity.kind) >= 0 ? root.activity.text : ""
     readonly property bool hasShare: root.running && typeof root.activity.progress === "number"
+    // the job notice the view paints beside this line: a result that says the same is left to it, never said twice
+    // (round 68: the memory floor's sentence, painted plain here and in the attention color below)
+    property string said: ""
     // Stop waiting, for a run whose agent Vitruvian can't watch (round 35, F-2): the verb it runs, else ""
     readonly property string action: root.running && root.text !== "" && root.activity.action ? root.activity.action : ""
 
     // the host runs the verb: this only paints
     signal acted(string action)
 
-    visible: root.text !== "" && (root.running || resultTimer.running)
+    visible: root.text !== "" && (root.running || (resultTimer.running && root.text !== root.said))
     spacing: Zoom.px(parent, Style.spacing.xs)
 
     // a result shows for 20 seconds from when it first shows, then the line goes

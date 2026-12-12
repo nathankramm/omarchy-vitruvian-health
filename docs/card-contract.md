@@ -1,4 +1,11 @@
-# The card contract (schema 113)
+# The card contract (schema 114)
+
+Schema 114 (2026-12-12, round 68, D530): `local_model` is new, the window's offer to stop the local model once a local
+read has ended while the model still runs, and at the memory floor: `{"text":"The local model is still running and
+holding about 20 GB of memory. If you stop it, it stops for every app that uses it.","link":"Stop the local model
+›","action":"local-model-stop","attention":false}`, or null. Vitruvian never stops the model on its own (D529): the
+link's verb, run by the window at the person's click, is the only stop. While the floor's offer shows, `job_notice` is
+"" (the offer says it).
 
 Schema 113 (2026-12-12, round 66, D523): `plan.checked`'s two claims are set apart by "; " in place of " · ": "Checked by
 Vitruvian: each exercise's equipment is in your setup; the calorie and protein figures stated are in your ranges" ("…;
@@ -1119,6 +1126,7 @@ and `--units auto|us|metric` (the widget's `units`). Tests pin today with
 | `menu` | object | see Menu | the right-click menu (D63) |
 | `waiting` | object | `{"agent_test":false,"add":true,"import":false,"coach":false}` | jobs still waiting for their result (D112) |
 | `checkin_draft` | object\|null | `{"id":"mx1-k2","state":"kept","draft":{…},"taken_on":{}}` | the check-in's draft on disk (schema 81): `open` while one runs, `kept` when leaving it saved nothing; `taken_on` (schema 98) `{site: "Taken on Oct 15: it is saved under that day."}` for each reading taken on an earlier day |
+| `local_model` | object\|null | `{"text":"The local model is still running and holding about 20 GB of memory. If you stop it, it stops for every app that uses it.","link":"Stop the local model ›","action":"local-model-stop","attention":false}` | schema 114 (D530): while the model the last local read used still runs once that read has ended (checked, stopped, past its wait or at the floor), never during a read, once the model has stopped, or for a document the default agent read; the window paints it under the header on every tab, its link running `action`. At the floor: "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. The local model is still running. If you stop it, it stops for every app that uses it.", `attention` true (and `job_notice` ""). Without Omarchy's measure of the model: "The local model is still running. If you stop it, …". The card asks `omarchy models status --json` only in that case, for at most 5 s |
 | `window_notice` | object\|null | `{"id":3,"text":"Your check-in so far is saved.","good":true}` | what leaving a check-in saved, shown once (schema 81) |
 | `numbers` | object | | raw values for the oracle; **the QML never reads it** (D23) |
 
@@ -1183,13 +1191,16 @@ the dropdown shows the refusal reason and Open Vitruvian only.
 
 ```json
 {"title":"Vitruvian","items":[{"id":"log_weight","label":"Log weight"},{"id":"checkin","label":"Start check-in"},
- {"id":"add","label":"Add a document"},{"id":"coach","label":"Make a plan"},{"id":"open","label":"Open Vitruvian"},
- {"id":"folder","label":"Open data folder"}]}
+ {"id":"add","label":"Add a document"},{"id":"coach","label":"Make a plan"},{"id":"ask","label":"Ask your agent"},
+ {"id":"details","label":"Your details"},{"id":"open","label":"Open Vitruvian"},{"id":"folder","label":"Open data folder"}]}
 ```
 Shown with `omarchy-menu-select <title> <label>…`; the chosen label maps back to its `id`.
 `log_weight` opens the dropdown with the weight box focused; `checkin`, `add`, `open` open the
-window there; `coach` runs `coach`, Make a plan (a refusal opens the window's Plan tab, which says why); `folder` opens
-the data folder. With no height the only row is `{"id":"setup","label":"Set up Vitruvian"}`.
+window there; `coach` runs `coach`, Make a plan (a refusal opens the window's Plan tab, which says why); `ask` runs
+`ask`, Ask your agent (D524: a refusal opens the window with its words under the header); `folder` opens the data
+folder. With no height the only row is `{"id":"setup","label":"Set up Vitruvian"}`. The window's header offers Ask your
+agent, beside Add a document, exactly when this menu holds the `ask` row: the row is its content, with no field of its
+own and no schema change (round 67).
 
 ## Body (`body`)
 
@@ -1399,8 +1410,10 @@ by their `id`) opens the view with that row open and scrolled into view (D149).
 | `recent-docs` | `{"ok":true,"folder":"…","title":"In ~/Downloads","docs":[{"name":"lab.pdf","path":"…","modified":"Oct 29"}],"others":[…],"none":"","unlisted":""}`; `docs`, the ten newest health files (D512: an export Vitruvian reads, a PDF whose own text reads as a health report or a scan, a photo from the last 14 days, never a .txt or .md), `others`, the 20 newest of the rest, shown under Show all files, `none`, "Nothing to add yet." or "No health files here yet." when `docs` is empty; `~/Downloads`, or in sample mode (the folder holds `SAMPLE`) the sample's own `downloads/`, never `~/Downloads` (D66) |
 | `readers` | what Add a document offers to read with (round 64): `{"ok":true,"offer":{"title":"Read documents with:","choices":[{"id":"agent","label":"Claude"},{"id":"local","label":"Local model on this computer"}],"chosen":"agent","note":"The local model keeps your documents on this computer. It needs a lot of free memory (about 20 GB for Qwen3 30B); …"}}`; `offer` is null without Pi, without an installed Omarchy text model (`omarchy models list --json`), or when the default agent is the local model. Make a plan always uses the default agent. Under a test the model's commands are looked up only in `VITRUVIAN_MODELS_BIN` and the pinned model only in `VITRUVIAN_LOCAL_MODEL_FILE` |
 | `reader-set agent\|local` | keeps the choice in `preferences.json` (`reader`) |
-| `add`, `add-text`, `add-many` with `--reader agent\|local`, `--anyway` | a local read (the choice, or `--reader local`) runs `omarchy-agent --local-model <model> --prompt …`, adds `"reader":"local"` and `"watcher":{…}` (`local-watch`, started beside it) to the output and `"local":{"recipe":"…","started":bool}` to `request.json` (`started`: the model wasn't running, so this read stops it after; `local-watch` adds `"server"`, systemd's InvocationID for the start it first saw up, keeping the file's time). Short of memory (MemAvailable under the model's peak plus 3 GiB, or 3 GiB alone while it runs) it is refused with `"memory_ask":{"text":"This computer has 9 GB of memory free. Reading with the local model needs about 23 GB: …","anyway":"Read anyway","other":"Read with Claude"}`, and nothing is sent: `--anyway` reads anyway, `--reader agent` reads with the default agent. A local choice with no model left is refused, nothing sent elsewhere |
-| `local-watch <request-id> <model> started\|running` | beside a local read: every 15 s (`VITRUVIAN_WATCH_SECONDS` in a test). Round 66: Vitruvian stops only the start of the model's server this read made, told by systemd's InvocationID (`systemctl --user show omarchy-agent-local-model-<model>.service`): the first one seen up after a `started` read began, kept as `local.server`; a model that ran before the read, one started again since, or one whose id can't be read is never stopped. MemAvailable under 3 GiB ends the Add with `request.json` `"kind":"add-stopped"` and `"ended"`: that start stopped (`omarchy models stop`), "The local model was stopped: this computer ran short of memory. …", else left on, "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. <why> Try again with fewer apps open, or read it with Claude.", <why> "The local model was already running before this read, so Vitruvian left it on.", "The local model running now isn't the one this read started, so Vitruvian left it on." or "Vitruvian couldn't tell that the local model is the one this read started, so it didn't stop it."; `job_notice` and the activity line say it. A server that was up and is down, or failed, ends it with "The local model stopped before it finished reading …". When the read ends (checked, stopped, past 10 minutes, another Add) only that start is stopped; `add-stop` stops it at once |
+| `add`, `add-text`, `add-many` with `--reader agent\|local`, `--anyway` | a local read (the choice, or `--reader local`) runs `omarchy-agent --local-model <model> --prompt …`, adds `"reader":"local"` and `"watcher":{…}` (`local-watch`, started beside it) to the output and `"local":{"recipe":"…","ram_gib":19.2}` to `request.json` (`ram_gib`: the model's peak memory as `omarchy models list --json` measures it, null without one, for `local_model`'s "about 20 GB"). Omarchy's launcher starts the model when it isn't running; Vitruvian never stops it on its own (round 68). Short of memory (MemAvailable under the model's peak plus 3 GiB, or 3 GiB alone while it runs) it is refused with `"memory_ask":{"text":"This computer has 9 GB of memory free. Reading with the local model needs about 23 GB: …","anyway":"Read anyway","other":"Read with Claude"}`, and nothing is sent: `--anyway` reads anyway, `--reader agent` reads with the default agent. A local choice with no model left is refused, nothing sent elsewhere |
+| `local-watch <request-id> <model>` | beside a local read: every 15 s (`VITRUVIAN_WATCH_SECONDS` in a test). Round 68 (the marketplace review of 0.1.13): it never stops the model, in any path: Omarchy's launcher starts it, so no read can tell a server is its own. MemAvailable under 3 GiB ends the Add with `request.json` `"kind":"add-stopped"`, `"short_of_memory":true` and `"ended"`: "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. Try again with fewer apps open, or read it with Claude."; the model is left running, and while it runs `local_model` says the floor with its stop (D530), else `job_notice` and the activity line say `ended`. A server that was up and is down, or failed, ends it with "The local model stopped before it finished reading …". When the read ends (checked, stopped, past 10 minutes, another Add) the watcher ends and stops nothing; `add-stop` ends the wait only |
+
+| `local-model-stop` | the person's click on `local_model`'s link (D530): `omarchy models stop <model>` once, at that moment, for the model the last local read used: `{"ok":true,"stopped":true,"text":"Stopped the local model."}`; a model already stopped is not stopped again: `{"stopped":false,"text":"The local model had already stopped."}`. Refused (exit 1) from anything but the window's own call ("Only Stop the local model in Vitruvian's window stops it.": an agent's run, a terminal), during a read ("The local model is still reading a document. Wait for it, or stop waiting first."), with no local read ("No document was read with the local model.") and when Omarchy says no ("Vitruvian couldn't stop the local model. Try again."). The only call of Omarchy's stop in Vitruvian |
 
 `agent_test`: `none` · `waiting` · `passed` (show ✓) · `failed` (P3).
 
@@ -1493,8 +1506,30 @@ still show, and a format-7 plan's one progression line shows as it was.
 ## Window payloads (`shell.summon(id, payload)`, D3)
 
 `{"view":"body"|"health"|"plan"|"records"|"onboarding"|"checkin"|"review"|"add"|"", "dataPath":"…", "units":"auto"}`.
-An empty `view` opens `card.start_view`. The bar widget always sends its settings; a payload
+An empty `view` opens `card.start_view`. The bar's refusals add `"notice"`, `"pick"` (true when "Choose an agent ›"
+belongs after it) and `"noticeAt"`: `"header"` for Ask your agent's, said under the header; else Make a plan's, beside
+its button on the Plan tab. The bar widget always sends its settings; a payload
 without them keeps the last ones.
+
+## Ask your agent verbs (D524–D528)
+
+| Verb | Output |
+|---|---|
+| `ask` | Ask your agent: writes `ask-brief.json` and `ask.json` (`format`, `request_id`, `started`, `watch`, `workspace`), launches the default agent in `unpacked/zip-agentask`; `{"ok":true,"kind":"ask","text":"Claude is open in a terminal with your record. Ask it anything there.","launched":…}`; refusals (exit 1, `error`): no height ("Add your height in Your details first."), a document being read, a plan being made (Make a plan's own words), an Ask still open ("Claude is already open for your questions. Ask there, or close its terminal to start again."), no agent set (with `pick`) |
+| `ask-brief` | writes `ask-brief.json`: `{"ok":true,"path":"…"}`; refused with no height |
+| `ask-values METRIC [--from D] [--to D]` | read-only: `{"ok":true,"metric","label","from","to","columns","values":[[date, value, from(, the lab's range)]],"count"}` |
+| `ask-weekly METRIC [--weeks N \| --from D] [--to D]` | read-only: `{"ok":true,"metric","label","from","to","columns","weeks":[[week of, average, lowest, highest, days]]}` |
+| `ask-change METRIC --from D [--to D]` | read-only: `{"ok":true,"metric","label","from","to","earlier","latest","change"}` (`{date, value}` each), a tape site's `beyond_measuring_error` and `measuring_error`, or `why` with no value to compare |
+
+`ask-brief.json` (format 1), written for an agent to read top to bottom (a short row on one line): `format`,
+`read_me`, `today`, `units`, `person` (`height`, `age_years`), `health_notes`, `stop_flags`, `trends` (`weight_pace`:
+4 and 12 weeks of weekly averages, `latest`, `earlier`, `change`, `per_week`, `per_week_share`, or `why`; `tape`: each
+site's `first`, `last_but_one`, `latest`, `since_first`, `since_last_but_one` as `{change, beyond_measuring_error}` and
+its `measuring_error`; `labs`: the last two results and `change`; `plan_age`: `start_date`, `check_ins_since`), `body`
+and `health` (the card's own), `ideals` (the plan brief's), `plan` (the Plan tab's, sessions trimmed), `setup`,
+`record` (every metric with values: `[date, value, from]` a day, a daily metric's days before the Monday 30 days back
+as `weekly` rows), `definitions`. Every change is its two shown values subtracted. Sources are named by kind, never by
+a file's name.
 
 ## Other verbs
 

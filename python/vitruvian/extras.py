@@ -1,6 +1,18 @@
 """What the Add and plan phases add to the card."""
 
-from . import activity, checkin, details, intake, jobs, prefs, verbs_coach, views_add, views_bar, views_plan
+from . import (
+    activity,
+    checkin,
+    details,
+    intake,
+    jobs,
+    local_offer,
+    prefs,
+    verbs_coach,
+    views_add,
+    views_bar,
+    views_plan,
+)
 
 
 def gather(ctx):
@@ -26,7 +38,9 @@ def decorate(ctx, built, v, extra):
         # what waits to be checked comes after the index (D119)
         built["quick"]["lines"].append({"text": views_bar.extras_count(built["held"]), "attention": True})
     built["import"] = jobs.import_status(ctx.store)
-    built["job_notice"] = jobs.notice(ctx.store)
+    # the local model still running after a local read, with the person's way to stop it (round 68)
+    built["local_model"] = local_offer.offer(ctx)
+    built["job_notice"] = local_offer.job_notice(ctx, built["local_model"])
     if built["body"] is not None:
         built["body"]["notes"] += views_add.line_text(views_add.health_lines(v), "weight_loss")
     coach = views_plan.coach_block(v)

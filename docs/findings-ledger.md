@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **452** | **451** | **1** | **0** | **106** |
+| **466** | **465** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -55,6 +55,12 @@ By round of first sighting:
 | R65 own runs (its full suite and its pictures of every view) | 4 | 4 | 0 | 0 |
 | R65 (left by round 65, taken up in round 66) | 1 | 1 | 0 | 0 |
 | R66 (the marketplace review of #17946) | 1 | 1 | 0 | 0 |
+| R67 (the owner's Ask your agent, its six parts) | 6 | 6 | 0 | 0 |
+| R67 own runs (its final checks) | 1 | 1 | 0 | 0 |
+| R66 own runs (left in its notes, taken up in round 67) | 1 | 1 | 0 | 0 |
+| R68 (the marketplace review of #17946, and the owner's answer to it) | 3 | 3 | 0 | 0 |
+| R68 own runs (its mutant runs' TMPDIR, its pictures) | 2 | 2 | 0 | 0 |
+| R62 (left for the owner, decided in round 68) | 1 | 1 | 0 | 0 |
 
 ## How to read it
 
@@ -861,6 +867,40 @@ report's item 6, left for the owner then.
 |---|---|---|---|---|---|---|---|
 | R66-1 | The memory watchdog stopped a model server Vitruvian didn't start | marketplace review #17946 (HANCORE-linux, at d9609cb) | — | medium | other | FIXED abd5da0 (test_local_reader.py; 9 fail and 3 raise on a718a5b): only the start of the server its read made is stopped, told by systemd's InvocationID; a model that ran before the read, one started again since, or one whose id can't be read is left on, at the floor too, where the read ends and says so; 12 mutants | D522 |
 | R66-2 | Wrapped, the Checked line's two claims read as one sentence | R65 own runs (its report, item 6; `*/plan.png`) | R66 (the owner, item 2) | low | other | FIXED 74a353a (test_checked_apart.py; 5 of 5 fail on a718a5b): "; " sets the claims apart in the engine's line, painted as one wrapped text; schema 113 | D523 |
+
+## Round 67: Ask your agent (2026-12-12, dev only)
+
+No review: the six parts of the owner's round 67 feature (his design of 2026-12-11, v011-items item 56; his rule over
+all of it: "seamless. One click, then ask anything"), a row each, with no severity. This round's pictures (every view,
+and the line under the header after Ask's click) found nothing to fix; its final checks found round 66's open leak
+again (R67-7) and a flaky test of its own (R67-8).
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R67-1 | No one click from the window or the bar to ask an agent | R67 (the owner, part 1) | — | — | other | FIXED 614c288 (test_ask_journey.py; 8 of 9 fail on c1b5a20, the ninth held there already): "Ask your agent" beside Add a document on every tab, Add's second row at 760 px, and after Make a plan in the bar's menu; one click runs `ask`; a plan, a read or an open Ask says so and opens nothing; not offered before a height; the menu row's mutant killed | D524 |
+| R67-2 | An agent had no whole record, and no trends the engine computed | R67 (the owner, part 2) | — | — | other | FIXED d9a2f38 (test_ask_brief.py; all fail on c1b5a20): ask-brief.json, every saved value with its date and source, a daily metric's last 30 days whole and weekly rows before, the weight's pace over 4 and 12 weeks, each tape site against its measuring error, each lab's last change, the plan's age in check-ins; 22 mutants killed | D525 |
+| R67-3 | No read-only command for a metric's days, weeks or change | R67 (the owner, part 3) | — | — | other | FIXED d8c7276 (test_ask_verbs.py, test_store.py; all fail on c1b5a20): ask-values, ask-weekly, ask-change print numbers from the record in the person's units, never write and never create the folder; 14 mutants killed | D526 |
+| R67-4 | No skill for answering questions from the record | R67 (the owner, part 4) | — | — | other | FIXED c4d9faf, 7c7ee81 (test_ask_skill.py; all fail on c1b5a20): vitruvian-ask greets, quotes Vitruvian's numbers, says within measuring error, keeps the doctor lines, uses the web without the person's numbers (a gym by its name and town only), never writes the record, changes a plan only through plan-check; the rules' new rule 6 | D527 |
+| R67-5 | No launch prompt for Ask, for every agent Vitruvian opens | R67 (the owner, part 5) | — | — | other | FIXED a9864e7 (test_ask_launch.py; fails on c1b5a20): `ask` writes the brief and ask.json under the lock, opens the default agent in its own folder with a prompt of paths and verbs only; Delete everything waits for an open Ask; 17 mutants killed | D528 |
+| R67-6 | The README said nothing of Ask your agent or what it sends | R67 (the owner, part 6) | — | — | privacy | FIXED efa8cb1 (test_ask_readme.py; all fail on 7c7ee81): its own section, What it does, and What leaves your computer: the whole record, the web without your numbers, a gym's name and town to the search service, a plan change through the check | D524–D528 |
+| R67-7 | Export tests left folders in the caller's TMPDIR under mutants.py | R66 own runs (its notes: test_old_dates.py:182) | R67 own runs (its final check's TMPDIR) | low | other | FIXED c19c0a9, a142b0d (test_tmp_left.py; both modules fail on e55b190): test_export_left's two scratch bases and another data folder's page, test_old_dates' PDF folder, and the fixtures the engine removes, left when a mutant fails the test, each removed by the test that made it; test-only | — |
+| R67-8 | Ask's prompt test failed when a temporary path held "lb" | R67 own runs (its third final check, /tmp/vh2chlbk2) | — | low | other | FIXED 5d7b1a2 (test_ask_launch.py; under a data folder named lb198-waist-LDL the old test fails, the new one passes): the record's words are looked for in the prompt's own words, its paths taken out; test-only | — |
+
+## Round 68: v0.1.14 (2026-12-12)
+
+The marketplace review of 0.1.13 (#17946, HANCORE-linux, a second Medium at 7c053b2), the owner's answer to it (the
+local model stops only when the person clicks), R62-5, left for the owner since round 62 and decided now, a
+folder its own mutant runs found left in their TMPDIR (R68-4), and a sentence its pictures found painted twice
+(R68-5).
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R68-1 | The watcher claimed a server it couldn't prove its read started | marketplace review #17946 (HANCORE-linux, at 7c053b2) | — | medium | other | FIXED b0cde8a (test_local_reader.py; 14 of 42 fail on 25552ba, none raise, the review's replaced server stopped among them): Vitruvian never stops the local model on its own, in any path (the floor, the end of a read, its 10 minutes, Stop waiting, another Add); the InvocationID claim is deleted; three mutants put a stop back, all killed | D529 |
+| R68-2 | No way to stop a local model left running after a read | R68 (the owner, item 2) | — | — | other | FIXED 91f3f2f (test_stop_offer.py; 13 of 17 fail on 25552ba and on b0cde8a, none raise; the other four say the offer never shows, which holds where there is none): "Stop the local model ›" under the header once a local read ends while the model runs, and at the floor, saying the stop is for every app using it; the click stops it once, at that moment, from the window only; schema 114; 14 mutants, all killed | D530 |
+| R68-3 | The README described stops Vitruvian no longer makes | R68 (the owner, item 3) | — | low | other | FIXED fb97f5d (test_local_readme.py; all 4 fail on 91f3f2f): Vitruvian never stops the local model by itself, and offers Stop the local model | D529, D530 |
+| R68-4 | The offline print test left its print in the caller's TMPDIR | R68 own runs (its mutant runs' TMPDIR) | class of R67-7 | low | other | FIXED 12459b8 (test_tmp_left.py; fails on 91f3f2f, test_print_offline's folder left): its page, net log, PDF and profile, removed once the log is read; test-only | — |
+| R68-5 | A job's ending painted twice on Records and Add a document | R68 own runs (its pictures of the stop offer at the floor) | — | low | other | FIXED 0973e32 (test_stop_offer.py; 2 != 1 on bf4139c, both views): the activity line's result gives way to the job notice its view paints, since round 64 said plain and in the attention color for 2 minutes | D532 |
+| R62-5 | A value equal to its own printed range bound saves unheld | R62 (its engine-only check: "200" with "<200") | R68 (the owner's call) | medium | record | FIXED by decision 49819ad (test_range_bound.py pins it, and passes on 25552ba: nothing changed): such a value is not held, and saves with its range | D531 |
 
 ## Unsure
 

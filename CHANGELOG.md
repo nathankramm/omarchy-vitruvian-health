@@ -2,6 +2,22 @@
 
 What changes for you, newest first.
 
+## 0.1.14 (2026-12-12)
+
+- Ask your agent, beside Add a document on every tab and beside Make a plan in the bar's menu, opens your default
+  agent with your whole record, your trends and your plan, ready for any question. It answers in Vitruvian's own
+  numbers, says when a change is within the tape's measuring error, and sends anything clinical to your doctor. When
+  your agent can use the web, it can look up equipment, prices, a gym or a study, and it never puts your numbers in a
+  search. Ask it to change your plan and it rewrites the plan through the same check as Make a plan; the new plan is
+  on the Plan tab.
+- While a plan is being made, a document is read or your last Ask is still open, Ask your agent says so and opens
+  nothing new.
+- Vitruvian no longer stops the local model on its own. When a read ends, or memory runs short, while the model is
+  still running, the window says so, with how much memory it holds, and offers Stop the local model. It stops the
+  model only when you click it, and says before you click that it stops for every app that uses it.
+- On Records and Add a document, the reason a document's read ended (your agent didn't answer, or memory ran short)
+  is said once, not twice.
+
 ## 0.1.13 (2026-12-12)
 
 - When memory runs short while the local model reads a document, Vitruvian stops the model only if it started it for

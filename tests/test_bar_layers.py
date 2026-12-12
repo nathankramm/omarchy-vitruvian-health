@@ -93,6 +93,7 @@ class MenuTest(unittest.TestCase):
                 "Start check-in",
                 "Add a document",
                 "Make a plan",
+                "Ask your agent",
                 "Your details",
                 "Open Vitruvian",
                 "Open data folder",

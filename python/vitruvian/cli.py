@@ -370,10 +370,10 @@ VERBS = {
 
 
 def verbs():
-    """Every verb: these, then the Add, Coach and export phases' own."""
-    from . import backup, verbs_add, verbs_coach, verbs_export
+    """Every verb: these, then the Add, Coach, Ask and export phases' own."""
+    from . import backup, verbs_add, verbs_ask, verbs_coach, verbs_export
 
-    return {**VERBS, **verbs_add.VERBS, **verbs_coach.VERBS, **verbs_export.VERBS, **backup.VERBS}
+    return {**VERBS, **verbs_add.VERBS, **verbs_coach.VERBS, **verbs_ask.VERBS, **verbs_export.VERBS, **backup.VERBS}
 
 
 def main(argv):

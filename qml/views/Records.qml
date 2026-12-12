@@ -278,6 +278,7 @@ VScroll {
             room: root.measure
             card: root.card
             kinds: ["import", "add"]
+            said: jobNotice.visible ? jobNotice.text : ""
             onActed: action => root.host.run([action], function () {})
         }
 
@@ -291,6 +292,7 @@ VScroll {
 
         // a job that went quiet says so until it is added again (U10), here where documents are added
         VText {
+            id: jobNotice
             visible: text !== "" && (root.host === null || root.host.resultFor("records", "top") === "")
             width: root.measure
             text: root.card && root.card.job_notice ? root.card.job_notice : ""

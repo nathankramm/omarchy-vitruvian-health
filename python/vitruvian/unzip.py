@@ -336,17 +336,19 @@ def is_scratch(folder, parent):
 # every Add and plan (round 40's open question). A scratch folder's name, so a job's end, a sweep and Delete
 # everything take it as they take one
 AGENT_FOLDER = "zip-agentjob"
+# Ask your agent's own stable folder (D528): an agent trusts it once, and no Add or plan ever empties it under an Ask
+ASK_FOLDER = "zip-agentask"
 
 
-def workspace(parent, stable=False):
+def workspace(parent, stable=False, name=AGENT_FOLDER):
     """An empty folder of a job's own, where its agent starts: beside nothing of the record (round 38, M20: every job
     ran in the data folder, beside every earlier document, plan and proposal, and one harness project kept them all).
-    `stable`: the one AGENT_FOLDER, emptied; otherwise a new one."""
+    `stable`: the one folder `name`, emptied; otherwise a new one."""
     os.makedirs(parent, mode=0o700, exist_ok=True)
     os.chmod(parent, 0o700)
     if not stable:
         return tempfile.mkdtemp(prefix=PREFIX, dir=parent)
-    folder = os.path.join(parent, AGENT_FOLDER)
+    folder = os.path.join(parent, name)
     if os.path.lexists(folder):
         if not is_scratch(folder, parent):
             return tempfile.mkdtemp(prefix=PREFIX, dir=parent)

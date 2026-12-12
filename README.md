@@ -33,6 +33,8 @@ your computer.
   it against its rules before you see it: it refuses what it reads breaking them, names what it couldn't read and,
   wherever you set Limits, asks you to read the plan against them yourself. **Save plan as PDF** gives you one narrow
   page for your phone.
+- **Ask your agent.** One click opens your agent with your whole record, your trends and your plan, ready for any
+  question. A change to your plan goes through Vitruvian's check like any other.
 - **On the bar.** Hover the figure for your waist against its ideal and your latest readings; click it to log a
   weigh-in, add a document or open the window.
 - **Your record, on your computer.** **Back up** saves it as one zip, **Restore from a backup** puts one back, and **Copy for
@@ -160,6 +162,11 @@ agent's provider** under your account with them:
   name and town, less the address and ID forms above. When your agent can search the web, it may look
   up your gym's own website for its equipment, so the gym's name and town also go to the search
   service your agent uses.
+- **Ask your agent:** your whole record (every saved value with its date and where it came from, your trends, your
+  plan, your age) and Your setup as you typed it, with your town or your gym's name and town, less the address and ID
+  forms above, and whatever you type in its terminal. When your agent can search the web, it searches the general
+  question, never with your numbers or health details. To look up your gym's website, it sends the gym's name and town
+  to the search service your agent uses.
 - **Copy for your agent:** your record goes only to the clipboard, and from there wherever you
   paste it.
 
@@ -167,7 +174,7 @@ Your Apple Health export (`export.zip`), Health Connect export (`Health Connect.
 never goes to your agent; Vitruvian reads it itself. Any other zip does: your agent reads every document
 (PDF, image, text) and data file (CSV, JSON, XML) in it; Vitruvian unpacks it into its own folder first,
 refuses a zip that would break out of it or unpack to more than 1 GB, and deletes that copy when the job ends: the agent answers, you stop waiting, or a day passes with no answer. Its values (weekly weight, daily averages) do appear in
-what Make a plan sends. Android saves `Health Connect.zip` to a cloud drive app you pick, so
+what Make a plan and Ask your agent send. Android saves `Health Connect.zip` to a cloud drive app you pick, so
 that copy is kept by that service under your account with them.
 
 ### Your agent runs in auto mode
@@ -182,7 +189,8 @@ user account can stop an agent in auto mode from running Vitruvian's own command
 which values were saved automatically and which you confirmed in the window. Vitruvian can't sandbox the
 agent either: Omarchy's launcher builds its command and starts it in a terminal of its own, and Vitruvian
 hands it only a prompt. Every job's agent starts in one empty folder of Vitruvian's, `unpacked/zip-agentjob`, emptied
-for each job, so an agent that asks whether to trust its folder (Claude Code does) asks once, the first time. What the
+for each job (Ask your agent's is its own, `unpacked/zip-agentask`), so an agent that asks whether to trust its folder
+(Claude Code does) asks once, the first time. What the
 job needs is a copy in Vitruvian's folder: a document under its hash,
 several dropped files as "document 1.pdf" and on; their names stay in Vitruvian's own record. And a plan
 the agent writes straight into that folder earns nothing: the Plan tab holds every plan it shows to the check
@@ -236,12 +244,15 @@ Make a plan always uses your default agent.
 The local model needs a lot of free memory, and Add a document says how much for the model you have ("about 20 GB for
 Qwen3 30B"). Before each read Vitruvian compares the memory free with what the model needs plus 3 GB for everything
 else. When there is less, it says both numbers and offers **Read anyway** or **Read with** your default agent; it never
-refuses. Vitruvian starts the model only if it isn't running, and it only ever stops a model it started itself for
-the read: never one that was already running, or one started again during the read by someone else. While it reads,
-Vitruvian looks at the memory free every 15 seconds. If it falls under 3 GB, Vitruvian stops waiting for the read and
-saves nothing from it; it stops the model if it started it ("The local model was stopped: this computer ran short of
-memory. Nothing from this document was saved."), and otherwise leaves it on and says so. If the model stops by itself,
-it says that at once. Each read's values are checked as any agent's are.
+refuses. The model starts for the read if it isn't running already. While it reads, Vitruvian looks at the memory
+free every 15 seconds. If it falls under 3 GB, Vitruvian stops waiting for the read and saves nothing from it ("This
+computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved."). If the model
+stops by itself, it says that at once. Each read's values are checked as any agent's are.
+
+Vitruvian never stops the local model by itself. When a read ends, or memory runs short, while the model is still
+running, the window says so, with how much memory it holds ("The local model is still running and holding about 20 GB
+of memory."), and offers **Stop the local model**. It stops the model only when you click it, at that moment, and for
+every app that uses the model, as the window says before you click.
 
 ### Apple Health export
 
@@ -505,6 +516,40 @@ make a 7-day average: a week of readings, on at least 3 days. One lower reading 
 fainting, shortness of breath, palpitations) or a heart condition stops a plan as the blood pressure does, until you
 remove it. Vitruvian keeps
 measuring.
+
+### Ask your agent
+
+**Ask your agent** sits beside **Add a document** on every tab, and in the right-click menu beside **Make a plan**. One
+click opens your default agent in a terminal with your whole record, and it greets you with "What would you like to
+know?" There is no list of questions and no box to type in: ask anything there.
+
+- **What your agent gets.** Before it opens, Vitruvian writes your record for it: every value it counts, each with its
+  date and where it came from (a check-in, a weigh-in, Apple Health, a lab report: a document by its kind, never its
+  file's name); Body and Health as the window shows them; each ideal and gap; your plan with Vitruvian's check; Your
+  setup and its Limits; and Definitions with their sources. A wearable's last 30 days or so are there day by day, and
+  each week before them as its average, lowest and highest, so years of data stay short enough to read whole. The
+  trends are Vitruvian's, never your agent's arithmetic: your weekly weight pace over 4 and 12 weeks, each tape site's
+  change since its first and its last-but-one reading and whether that is more than the site's measuring error, each
+  lab's change between its last two results, and how many check-ins your plan has seen. For more (a day shown as a
+  week, the weekly averages between two dates, a change between two dates), your agent runs Vitruvian's read-only
+  commands, which print numbers from your record and change nothing.
+- **What it says.** It quotes Vitruvian's numbers and never makes one up, and says when a change is within a tape
+  site's measuring error. Anything clinical goes to your doctor, as in a plan: it never diagnoses, and it never argues
+  with a line Vitruvian shows.
+- **The web, without your numbers.** When your agent can search the web, it may look up equipment and prices, your gym
+  or a study. It never puts your numbers or health details in a search: it searches the general question and applies
+  the answer to your record itself. It finds your gym's website by the gym's name and town. Asked about equipment, it
+  may name products, and it says prices and availability come from the web as of today. Pi and the local model run
+  without the web, so they say when they can't look something up.
+- **A plan change goes through the check.** Ask for a change ("swap the lunges", "a shorter Tuesday") and your agent
+  writes a new plan as Make a plan does, from a fresh summary of your record and the same rules, until Vitruvian's
+  check passes; then it is on the Plan tab. A change to Your setup (equipment, days, minutes, Limits) is yours to make
+  on the Plan tab first.
+- **It never writes your record.** To add a value, use Add a document or a check-in.
+
+What your agent reads goes to its provider under your account with them, as for Make a plan (see What leaves your
+computer). While a plan is being made, a document is being read or your Ask terminal is still open, Ask your agent
+says so and opens nothing new: close that terminal to start again. Before you enter your height, it isn't offered.
 
 ## Definitions
 

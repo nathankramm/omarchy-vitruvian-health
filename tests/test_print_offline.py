@@ -5,6 +5,7 @@ nothing: every request ends at a host name that doesn't resolve or a proxy that 
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -21,8 +22,16 @@ SENDS = ("TCP_CONNECT", "SSL_CONNECT", "HTTP_TRANSACTION_SEND_REQUEST", "SOCKET_
 
 
 def sent(flags):
-    """The print's net log, read for every event that sends."""
+    """The print's net log, read for every event that sends. Its folder goes when it is read: the caller's TMPDIR is
+    tools/mutants.py's own (round 68)."""
     work = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+    try:
+        return _sent(flags, work)
+    finally:
+        shutil.rmtree(work, True)
+
+
+def _sent(flags, work):
     page = os.path.join(work, "page.html")
     with open(page, "w", encoding="utf-8") as f:
         f.write("<html><body><p>Weight 80 kg</p></body></html>")

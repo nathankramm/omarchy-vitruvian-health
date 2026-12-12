@@ -50,6 +50,9 @@ def last_weight(v):
     return f"Last {number}"
 
 
+ASK = "Ask your agent"
+
+
 def menu(card):
     """Right-click: Omarchy's own menu (omarchy-menu-select) with these rows, in order."""
     if card["body"] is None:
@@ -61,6 +64,8 @@ def menu(card):
             {"id": "checkin", "label": "Start check-in"},
             {"id": "add", "label": "Add a document"},
             {"id": "coach", "label": card["coach"]["label"]},
+            # beside Make a plan: one click opens the default agent on the whole record (D524)
+            {"id": "ask", "label": ASK},
             {"id": "details", "label": "Your details"},
             # a menu row opens what it names, as every row does: no "›" on one alone (round 18)
             {"id": "open", "label": "Open Vitruvian"},

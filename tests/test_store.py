@@ -48,7 +48,12 @@ class ReadVerbsTest(unittest.TestCase):
 
 def helpers_extra_read_verbs():
     """Read verbs added by later phases (P2, P3)."""
-    return [["recent-docs"], ["readers"], ["proposal-check"], ["agent-test", "status"]]
+    ask = [
+        ["ask-values", "weight"],
+        ["ask-weekly", "weight", "--weeks", "4"],
+        ["ask-change", "waist", "--from", "2026-10-01"],
+    ]
+    return [["recent-docs"], ["readers"], ["proposal-check"], ["agent-test", "status"], *ask]
 
 
 class ModesTest(unittest.TestCase):

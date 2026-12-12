@@ -33,6 +33,7 @@ from . import (
     intake,
     jobs,
     launch,
+    local_offer,
     local_watch,
     localmodel,
     parse,
@@ -318,8 +319,9 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
     }
     row = _how(ctx)["row"] if _how(ctx)["how"] == reader_mod.LOCAL else None
     if row is not None:
-        # the model is started by this read only when it isn't running, and stopped after only if it was (round 64)
-        request["local"] = {"recipe": row["id"], "started": not localmodel.running(ctx.env, row["id"])}
+        # Omarchy's launcher starts the model when it isn't running; Vitruvian never stops it on its own, only at the
+        # person's click, which the window offers once the read ends with the memory the model holds (round 68)
+        request["local"] = {"recipe": row["id"], "ram_gib": localmodel.peak_gib(row)}
         # Pi's run isn't one Vitruvian watches by its command line: the timed wait and Stop waiting
         request["watch"] = False
     key = secrets.token_hex(12)
@@ -358,10 +360,8 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
 
 
 def _watch_local(ctx, request):
-    """local-watch beside the read, in its own session: memory, the server, and the model's stop after."""
-    local = request["local"]
-    begun = "started" if local["started"] else "running"
-    verb = ["local-watch", request["request_id"], local["recipe"], begun]
+    """local-watch beside the read, in its own session: memory and the server, never the model's stop."""
+    verb = ["local-watch", request["request_id"], request["local"]["recipe"]]
     return launch.start(ctx.env, [*launch.engine_argv(), "--data", ctx.store.path, *verb])
 
 
@@ -1052,7 +1052,8 @@ def verb_fix_row(ctx, args):
 def verb_add_stop(ctx, args):
     """Stop waiting for the document an agent Vitruvian can't watch was sent (round 35, F-2: a closed Codex terminal
     locked Add for 10 minutes behind "is reading"). The wait ends now, the agent's answer is refused if it ever comes,
-    and the files a zip was opened into go."""
+    and the files a zip was opened into go. The local model is left running: only the person's click stops it (round
+    68)."""
     if args:
         return cli.refuse("usage: add-stop")
     with ctx.store.locked():
@@ -1062,8 +1063,6 @@ def verb_add_stop(ctx, args):
             return {"ok": True, "stopped": False}, cli.EXIT_OK
         ctx.store.write_json("request.json", {**req, "kind": jobs.ADD_STOPPED, "stopped": iso(ctx.now)})
     jobs.tidy(ctx.store)
-    # the local model this read started stops now, not at the watcher's next look (round 64)
-    local_watch.release(ctx.env, req)
     return {"ok": True, "stopped": True}, cli.EXIT_OK
 
 
@@ -1358,4 +1357,5 @@ VERBS = {
     "readers": verb_readers,
     "reader-set": verb_reader_set,
     "local-watch": local_watch.verb_local_watch,
+    "local-model-stop": local_offer.verb_local_model_stop,
 }

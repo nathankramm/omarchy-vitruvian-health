@@ -20,6 +20,8 @@ Item {
     property string pendingView: ""
     property string pendingNotice: ""
     property bool pendingPick: false
+    // where the bar's refusal is said: "header" for Ask your agent's, else beside Make a plan
+    property string pendingNoticeAt: ""
     // Your setup shown in place of the Plan tab's content (D124); Save starts the plan when
     // Make a plan opened it
     property bool setupEditing: false
@@ -40,12 +42,19 @@ Item {
     property bool onboarding: false
     property string onboardingStep: ""
     property bool wantStart: false
+    // Ask your agent is offered where the card's right-click menu offers it: once a height is saved (D524)
+    readonly property bool askOffered: root.card !== null && root.card.menu !== undefined && root.card.menu.items.some(i => i.id === "ask")
     property string notice: ""
     // good news ("Saved", "Copied", "Imported"): the normal color, never the attention color, which
     // stays for problems (D187)
     property bool noticeGood: false
-    // a notice set anew is a problem until its good news is said after the text
-    onNoticeChanged: root.noticeGood = false
+    // "Choose an agent ›" after the notice: Ask your agent with no agent set (D524)
+    property bool noticePick: false
+    // a notice set anew is a problem until its good news is said after the text, and has no link until one is set
+    onNoticeChanged: {
+        root.noticeGood = false;
+        root.noticePick = false;
+    }
     // what a control just did, for the view to paint beside that control (round 18): {view, slot, text,
     // good, link, file, pick}. The notice line under the header keeps only what the header's own controls
     // and the window caused; leaving a view drops it.
@@ -176,6 +185,7 @@ Item {
         root.pendingView = typeof p.view === "string" ? p.view : "";
         root.pendingNotice = typeof p.notice === "string" ? p.notice : "";
         root.pendingPick = p.pick === true;
+        root.pendingNoticeAt = typeof p.noticeAt === "string" ? p.noticeAt : "";
         root.wantStart = true;
         root.painted = false;
         window.visible = true;
@@ -204,9 +214,14 @@ Item {
         root.wantStart = false;
         root.go(root.startView());
         root.showWindowNotice();
-        // the bar menu's Make a plan, refused: its words beside Make a plan, with the way on when no agent is set
-        if (root.pendingNotice !== "")
+        // the bar menu's Make a plan, refused: its words beside Make a plan, with the way on when no agent is set;
+        // Ask your agent's under the header, where its button is
+        if (root.pendingNotice !== "" && root.pendingNoticeAt === "header") {
+            root.notice = root.pendingNotice;
+            root.noticePick = root.pendingPick;
+        } else if (root.pendingNotice !== "") {
             root.report("plan", "actions", root.pendingNotice, false, "", root.pendingPick ? "Choose an agent ›" : "", root.pendingPick);
+        }
         root.pendingNotice = "";
     }
 
@@ -503,6 +518,28 @@ Item {
         root.memoryAsk = null;
         if (ask !== null)
             root.sendToAgent(ask.args.concat(extra), ask.slot);
+    }
+
+    // Ask your agent (D524): one click writes the ask brief and opens the default agent on it. What happened, or why
+    // nothing opened, is said under the header, with the way on when no agent is set
+    function askAgent() {
+        engine.run(["ask"], function (result, code) {
+            root.notice = result ? (result.ok ? result.text : result.error) : "Vitruvian could not open your agent. Try again.";
+            root.noticeGood = result !== null && result.ok === true;
+            root.noticePick = result !== null && result.pick !== undefined;
+        });
+    }
+
+    // Stop the local model ›, the person's click and the only way Vitruvian ever stops it (round 68): what it did is
+    // said under the header, where the offer was
+    function stopLocalModel() {
+        const offer = root.card ? root.card.local_model : null;
+        if (!offer)
+            return;
+        engine.run([offer.action], function (result, code) {
+            root.notice = result ? (result.ok ? result.text : result.error) : "Vitruvian couldn't stop the local model. Try again.";
+            root.noticeGood = result !== null && result.ok === true;
+        });
     }
 
     // Make a plan: with no saved setup, Your setup opens first and its Save starts the plan
@@ -863,12 +900,20 @@ Item {
                     x: header.oneRow ? header.width - width : 0
                     y: header.oneRow ? 0 : headerFlow.height + Zoom.px(parent, Style.spacing.md)
                     height: header.cell
+                    spacing: Zoom.px(parent, Style.spacing.md)
                     VButton {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.card !== null && root.card.body !== null && !root.onboarding
                         text: "Add a document"
                         selected: root.view === "add"
                         onClicked: root.go("add")
+                    }
+                    // beside Add a document on every tab, offered when the card's menu offers it: a height saved (D524)
+                    VButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.askOffered && !root.onboarding
+                        text: "Ask your agent"
+                        onClicked: root.askAgent()
                     }
                     // Make a plan lives on the Plan tab only (D122)
                 }
@@ -881,15 +926,37 @@ Item {
                 width: parent.width
                 visible: noticeText.text !== ""
                 height: visible ? implicitHeight : 0
-                VText {
+                VLinkedLine {
                     id: noticeText
                     objectName: "notice"
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, viewLoader.item && viewLoader.item.measure ? viewLoader.item.measure : noticeLine.width)
+                    width: viewLoader.item && viewLoader.item.measure ? Math.min(viewLoader.item.measure, noticeLine.width) : noticeLine.width
                     // the header's own feedback and the engine's failure; a quiet job says so on Records and
                     // Add a document, where documents are added (U10, round 18)
                     text: root.notice !== "" ? root.notice : engine.error
+                    link: root.notice !== "" && root.noticePick ? "Choose an agent ›" : ""
                     color: root.notice !== "" && root.noticeGood ? Commons.Color.foreground : engine.attentionColor
+                    onClicked: root.pickAgent()
+                }
+            }
+
+            // the local model still running once a local read has ended, or at the memory floor, with the person's
+            // way to stop it, on every tab: Vitruvian never stops it on its own (round 68)
+            Row {
+                id: localModelLine
+                anchors.top: noticeLine.bottom
+                anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
+                width: parent.width
+                visible: root.card !== null && !!root.card.local_model && !root.onboarding
+                height: visible ? implicitHeight : 0
+                VLinkedLine {
+                    objectName: "local-model"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: noticeText.width
+                    text: localModelLine.visible ? root.card.local_model.text : ""
+                    link: localModelLine.visible ? root.card.local_model.link : ""
+                    color: localModelLine.visible && root.card.local_model.attention ? engine.attentionColor : Commons.Color.foreground
+                    onClicked: root.stopLocalModel()
                 }
             }
 
@@ -898,13 +965,15 @@ Item {
             VActivity {
                 id: activityLine
                 objectName: "activity"
-                anchors.top: noticeLine.bottom
+                anchors.top: localModelLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
                 height: visible ? implicitHeight : 0
                 card: root.card
                 onActed: action => root.run([action], function () {})
                 room: viewLoader.item && viewLoader.item.measure ? viewLoader.item.measure : parent.width
                 kinds: root.view === "records" ? ["coach"] : (root.view === "plan" ? ["import", "add"] : ["import", "add", "coach"])
+                // Add a document paints the job notice itself (AddPicker): never twice
+                said: root.view === "add" && root.card && root.card.job_notice ? root.card.job_notice : ""
             }
 
             DropArea {
