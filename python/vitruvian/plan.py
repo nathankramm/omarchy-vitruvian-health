@@ -44,11 +44,12 @@ MAX_SUMMARY_WORDS = 120
 # what the check can state exactly, and nothing more (D375, superseding D323's limits ✓): every exercise in the days is
 # a catalog id whose equipment is in Your setup, or an item of its "other" line; every calorie and protein figure the
 # plan states is in the brief's ranges. No line claims a limit, a cap or a hold: free text can't prove one is kept. In
-# words, on the tab as on the PDF, whose bundled face has no ✓
+# words, on the tab as on the PDF, whose bundled face has no ✓; two claims set apart by "; ", which no wrap drops, where
+# a " · " between them vanished at the tab's line break and ran them together (round 66)
 EQUIPMENT_CLAIM = "each exercise's equipment is in your setup"
-CHECKED_LINE = f"Checked by Vitruvian: {EQUIPMENT_CLAIM} · the calorie and protein figures stated are in your ranges"
+CHECKED_LINE = f"Checked by Vitruvian: {EQUIPMENT_CLAIM}; the calorie and protein figures stated are in your ranges"
 # where the brief names no calorie figure (16 and 17, an eating disorder, a BMI under 18.5), plan-check refuses one
-CHECKED_PROTEIN = f"Checked by Vitruvian: {EQUIPMENT_CLAIM} · the protein figures stated are in your range"
+CHECKED_PROTEIN = f"Checked by Vitruvian: {EQUIPMENT_CLAIM}; the protein figures stated are in your range"
 # a name the check doesn't read whole may say gear no rule reads ("seated on a bench" with no bench): the equipment
 # claim is left out and those names are counted in Not checked, so the line stays exactly true (round 42, A1; D375)
 CHECKED_FIGURES = "Checked by Vitruvian: the calorie and protein figures stated are in your ranges"

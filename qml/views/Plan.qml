@@ -1137,7 +1137,8 @@ VScroll {
                         }
                     }
                 }
-                VPieces {
+                // one text: its claims stand apart by the engine's "; " on whichever line they fall (round 66)
+                VText {
                     objectName: "plan-checked"
                     visible: root.active && root.content !== null && root.content.checked !== ""
                     width: ownLines.room

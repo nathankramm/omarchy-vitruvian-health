@@ -7,12 +7,16 @@
                                      logged in DIR/calls.log: a model is "active" while the stand-in server answers
                                      GET /v1/models, "failed" when DIR/failed exists, else "inactive"; each
                                      status answer's state is logged in DIR/answered.log
+    standin_models.py systemctl ARGS `systemctl --user show <unit> --property=…`, as systemd answers it for Omarchy's
+                                     unit of an installed model: its ActiveState, and its InvocationID, new for each
+                                     server served (round 66)
 
 DIR is $STANDIN_MODELS. list.json there is what `omarchy models list --json` prints."""
 
 import http.server
 import json
 import os
+import secrets
 import signal
 import sys
 import urllib.request
@@ -45,19 +49,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def serve(folder):
     server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    # each start has its own id, as systemd gives each start of a unit its own InvocationID
     with open(os.path.join(folder, "port.tmp"), "w", encoding="utf-8") as f:
-        f.write(f"{server.server_address[1]} {os.getpid()}")
+        f.write(f"{server.server_address[1]} {os.getpid()} {secrets.token_hex(16)}")
     os.replace(os.path.join(folder, "port.tmp"), os.path.join(folder, "port"))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     server.serve_forever()
 
 
 def _server(folder):
-    """(port, pid) of the stand-in server, or None."""
+    """(port, pid, invocation id) of the stand-in server, or None."""
     try:
         with open(os.path.join(folder, "port"), encoding="utf-8") as f:
-            port, pid = f.read().split()
-        return int(port), int(pid)
+            port, pid, invocation = f.read().split()
+        return int(port), int(pid), invocation
     except (OSError, ValueError):
         return None
 
@@ -116,6 +121,26 @@ def _answered(folder, body):
         f.write(" ".join(units) + "\n")
 
 
+UNIT = "omarchy-agent-local-model-{}.service"
+
+
+def systemctl(folder, args):
+    """`systemctl --user show <unit> --property=…`: a unit systemd doesn't know reads inactive with no id, as systemd's
+    own answer does; Omarchy's unit of an installed model reads its server's state and its last server's id, kept
+    after that server ends, as systemd may keep a stopped unit's last InvocationID."""
+    if args[:2] != ["--user", "show"] or len(args) < 3:
+        print(f"standin systemctl: not stood in for: {' '.join(args)}", file=sys.stderr)
+        return 2
+    known = args[2] in {UNIT.format(rid) for rid in installed(folder)}
+    found = _server(folder) if known else None
+    up = known and state(folder) == "active"
+    values = {"ActiveState": "active" if up else "inactive", "InvocationID": found[2] if found else ""}
+    for prop in args[3:]:
+        name = prop.removeprefix("--property=")
+        print(f"{name}={values.get(name, '')}")
+    return 0
+
+
 def omarchy(folder, args):
     with open(os.path.join(folder, "calls.log"), "a", encoding="utf-8") as f:
         f.write(" ".join(args) + "\n")
@@ -145,6 +170,8 @@ def main(argv):
         return 0
     if argv[:1] == ["omarchy"]:
         return omarchy(folder, argv[1:])
+    if argv[:1] == ["systemctl"]:
+        return systemctl(folder, argv[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

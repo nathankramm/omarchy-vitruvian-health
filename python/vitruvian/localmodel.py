@@ -1,6 +1,6 @@
 """Omarchy's local model, asked through `omarchy models` (round 64, item 3): which installed model a local read uses,
-its peak memory as Omarchy measured it, whether it runs, and Omarchy's own stop. Free memory is read from
-/proc/meminfo. Nothing here talks to the model itself."""
+its peak memory as Omarchy measured it, whether it runs, and Omarchy's own stop; which start of its server runs, from
+systemd (round 66). Free memory is read from /proc/meminfo. Nothing here talks to the model itself."""
 
 import json
 import os
@@ -16,14 +16,16 @@ ASK_SECONDS = 30
 STOP_SECONDS = 60
 # a systemd unit's states while its server is up or coming up, as `omarchy models status --json` names them
 RUNNING = ("active", "activating", "reloading")
+# the systemd unit Omarchy runs a model's server as (agent_local.py's unit_name)
+UNIT = "omarchy-agent-local-model-{recipe}.service"
 LABEL = "Local model on this computer"
 # the kind of model that reads text: Omarchy lists image and music models too
 KIND = "text"
 
 
 def command(env, name):
-    """`omarchy` or `pi` as found on the PATH, or None. Under a test (launch.dry) only in VITRUVIAN_MODELS_BIN, the
-    stand-ins' folder: no test ever asks, starts or stops the real local model."""
+    """`omarchy`, `pi` or `systemctl` as found on the PATH, or None. Under a test (launch.dry) only in
+    VITRUVIAN_MODELS_BIN, the stand-ins' folder: no test ever asks, starts or stops the real local model."""
     if launch.dry(env):
         return shutil.which(name, path=env.get("VITRUVIAN_MODELS_BIN") or "")
     return shutil.which(name, path=env.get("PATH"))
@@ -127,6 +129,36 @@ def state(env, recipe):
 
 def running(env, recipe):
     return state(env, recipe) in RUNNING
+
+
+def server(env, recipe):
+    """This start of the model's server, as systemd names it (its InvocationID), or "": not up, or not read. A server
+    started again, by anyone, has a new one, so Vitruvian stops only the start its read made (round 66)."""
+    found = command(env, "systemctl")
+    if found is None or not recipe:
+        return ""
+    argv = [found, "--user", "show", UNIT.format(recipe=recipe), "--property=ActiveState", "--property=InvocationID"]
+    try:
+        done = subprocess.run(
+            argv,
+            capture_output=True,
+            text=True,
+            timeout=ASK_SECONDS,
+            env=dict(env),
+            stdin=subprocess.DEVNULL,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if done.returncode != 0:
+        return ""
+    props = {}
+    for line in done.stdout.splitlines():
+        key, _, value = line.partition("=")
+        props[key] = value.strip()
+    if props.get("ActiveState") not in RUNNING:
+        return ""
+    return props.get("InvocationID", "")
 
 
 def stop(env, recipe):

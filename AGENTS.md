@@ -96,8 +96,10 @@ differs from the blueprint, they win.
 │                          # retest.py = when a value reads as old: every limit, for the display (D185)
 │                          # jobs.py = what an import, an Add and a plan are doing: no overlap, a way out, no silence (D180)
 │                          # reader.py = what reads a document: the default agent, or the local model; the memory warning (D499)
-│                          # localmodel.py = Omarchy's local model via `omarchy models`: which one, its peak memory, running, stop
-│                          # local_watch.py = beside a local read: the 3 GiB floor, a server gone, stopped after only if started
+│                          # localmodel.py = Omarchy's local model via `omarchy models`: which one, its peak memory, running, stop;
+│                          # which start of its server runs (systemd's InvocationID, read-only)
+│                          # local_watch.py = beside a local read: the 3 GiB floor, a server gone; it stops only the start of the
+│                          # server its read made, never one that ran before or started again since (D522)
 │                          # runs.py = whether a run is still going: its request's id on a command line, an import's pid (D207)
 │                          # own_runs.py = a print's own processes, noted by number and start: only they and theirs are ended (D482)
 │                          # views_plan.py = the Plan tab, "Not at my gym" and "Your setup changed" (D172)

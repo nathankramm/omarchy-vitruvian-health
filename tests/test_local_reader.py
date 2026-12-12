@@ -19,6 +19,7 @@ from test_lab_range_data import person
 from test_plan_never_waits import home_of
 from test_plan_never_waits import person as planned
 from test_seamless import HAS_SHELL, NEEDS, journey
+from vitruvian import localmodel
 
 STANDIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "standin_models.py")
 PYTHON = "/usr/bin/python3"
@@ -57,18 +58,31 @@ GONE = (
     "The local model stopped before it finished reading your typed note. Nothing from it was saved. Try again, or "
     "read it with Claude."
 )
+# round 66: at the floor, a model this read didn't start is left on and the read ends
+LEFT_ON = (
+    "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. {} Try "
+    "again with fewer apps open, or read it with Claude."
+)
+WAS_RUNNING = LEFT_ON.format("The local model was already running before this read, so Vitruvian left it on.")
+NOT_ITS_OWN = LEFT_ON.format("The local model running now isn't the one this read started, so Vitruvian left it on.")
+CANT_TELL = LEFT_ON.format(
+    "Vitruvian couldn't tell that the local model is the one this read started, so it didn't stop it."
+)
 LOCAL_LAUNCH = 'exec omarchy-agent --local-model "$1" --prompt "$2"'
 
 
 class Models:
-    """The stand-ins in a scratch folder: `omarchy` and `pi` in bin/, list.json, and the server once started."""
+    """The stand-ins in a scratch folder: `omarchy`, `systemctl` and `pi` in bin/, list.json, and the server once
+    started."""
 
-    def __init__(self, test, rows=LIST, pi=True):
+    def __init__(self, test, rows=LIST, pi=True, systemd=True):
         self.dir = tempfile.mkdtemp()
         test.addCleanup(self.close)
         self.bin = os.path.join(self.dir, "bin")
         os.mkdir(self.bin)
         self._script("omarchy", f'#!/bin/sh\nexec {PYTHON} -I {STANDIN} omarchy "$@"\n')
+        if systemd:
+            self._script("systemctl", f'#!/bin/sh\nexec {PYTHON} -I {STANDIN} systemctl "$@"\n')
         if pi:
             self._script("pi", "#!/bin/sh\nexit 0\n")
         with open(os.path.join(self.dir, "list.json"), "w", encoding="utf-8") as f:
@@ -76,6 +90,7 @@ class Models:
         self.meminfo = os.path.join(self.dir, "meminfo")
         self.free(64)
         self.server = None
+        self.earlier = []
 
     def _script(self, name, text):
         path = os.path.join(self.bin, name)
@@ -97,7 +112,7 @@ class Models:
         }
 
     def start(self):
-        """The model's server comes up, as omarchy-agent's warm-up brings it."""
+        """The model's server comes up, as omarchy-agent's warm-up brings it: up once its port file names it."""
         self.server = subprocess.Popen(
             [PYTHON, "-I", STANDIN, "serve"],
             env={**os.environ, "STANDIN_MODELS": self.dir},
@@ -105,10 +120,31 @@ class Models:
             stderr=subprocess.DEVNULL,
         )
         deadline = time.time() + 20
-        while not os.path.exists(os.path.join(self.dir, "port")):
+        while self.served()[:1] != [str(self.server.pid)]:
             if time.time() > deadline or self.server.poll() is not None:
                 raise AssertionError("the stand-in server never came up")
             time.sleep(0.05)
+
+    def served(self):
+        """[pid, invocation id] of the server the port file names, or []."""
+        try:
+            with open(os.path.join(self.dir, "port"), encoding="utf-8") as f:
+                return f.read().split()[1:]
+        except OSError:
+            return []
+
+    def invocation(self):
+        return (self.served() or ["", ""])[1]
+
+    def replace(self):
+        """Someone else starts the model again: a new server takes its port file before the old one ends, so no look
+        ever sees it down between them."""
+        old = self.server
+        self.start()
+        self.earlier.append(old)
+        if old.poll() is None:
+            old.terminate()
+            old.wait(timeout=10)
 
     def kill(self):
         if self.server is not None and self.server.poll() is None:
@@ -116,6 +152,10 @@ class Models:
             self.server.wait(timeout=10)
 
     def close(self):
+        for old in self.earlier:
+            if old.poll() is None:
+                old.kill()
+                old.wait(timeout=10)
         self.kill()
         shutil.rmtree(self.dir, ignore_errors=True)
 
@@ -401,12 +441,64 @@ class WatchTest(unittest.TestCase):
         card = helpers.run(self.home, "card", env=self.models.env())[0]
         self.assertEqual((card["activity"]["text"], card["activity"]["running"]), (MEMORY_STOPPED, False))
 
-    def test_at_the_floor_a_model_it_didnt_start_is_stopped_too(self):
+    def test_at_the_floor_a_model_it_didnt_start_is_left_on(self):
         self.models.start()
         rid = self.sent()
         self.models.free(2.5)
         watch(self.home, rid, self.models, started=False)
-        self.assertEqual(self.models.stops(), [BIG])
+        self.assertEqual(self.models.stops(), [])
+        self.assertTrue(self.models.answers())
+        self.assertEqual(read(self.home, "request.json")["kind"], "add-stopped")
+        self.assertEqual(self.notice(), WAS_RUNNING)
+        card = helpers.run(self.home, "card", env=self.models.env())[0]
+        self.assertEqual((card["activity"]["text"], card["activity"]["running"]), (WAS_RUNNING, False))
+
+    def test_stop_waiting_leaves_a_model_that_was_running(self):
+        self.models.start()
+        rid = self.sent()
+        out, code = helpers.run(self.home, "add-stop", env=self.models.env())
+        self.assertEqual((code, out["stopped"]), (0, True), out)
+        watch(self.home, rid, self.models, started=False)
+        self.assertEqual(self.models.stops(), [])
+        self.assertTrue(self.models.answers())
+
+    def test_past_its_wait_a_model_that_was_running_is_left_on(self):
+        self.models.start()
+        rid = self.sent()
+        then = time.time() - 11 * 60
+        os.utime(os.path.join(self.home, "request.json"), (then, then))
+        watch(self.home, rid, self.models, started=False)
+        self.assertEqual(self.models.stops(), [])
+        self.assertTrue(self.models.answers())
+
+    def test_a_model_that_was_running_and_failed_is_never_stopped(self):
+        self.models.start()
+        rid = self.sent()
+        with open(os.path.join(self.models.dir, "failed"), "w", encoding="utf-8"):
+            pass
+        watch(self.home, rid, self.models, started=False)
+        self.assertEqual((self.notice(), self.models.stops()), (GONE, []))
+
+    def test_another_add_in_its_place_leaves_a_model_that_was_running(self):
+        self.models.start()
+        rid = self.sent()
+        helpers.run(self.home, "add-stop", env=self.models.env())
+        out, code = send(self.home, self.models, "--reader", "agent")
+        self.assertEqual(code, 0, out)
+        watch(self.home, rid, self.models, started=False)
+        self.assertEqual(self.models.stops(), [])
+        self.assertTrue(self.models.answers())
+
+    def test_without_systemds_id_a_model_it_started_is_left_on(self):
+        models = Models(self, systemd=False)
+        choose_local(self.home, models)
+        out, code = send(self.home, models)
+        assert code == 0, out
+        models.start()
+        models.free(2.5)
+        watch(self.home, out["request_id"], models)
+        self.assertEqual(models.stops(), [])
+        self.assertEqual(helpers.run(self.home, "card", env=models.env())[0]["job_notice"], CANT_TELL)
 
     def test_a_server_that_goes_away_is_said_at_once(self):
         rid = self.sent()
@@ -468,6 +560,130 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         watch(self.home, rid, self.models)
         self.assertEqual(self.models.stops(), [BIG])
+
+
+class StartedAgainTest(unittest.TestCase):
+    """Round 66 (the marketplace review of 0.1.12): a server started again after the read began, by someone else, is
+    never stopped. The read's own is the one its watcher saw first, by systemd's id for that start."""
+
+    def setUp(self):
+        self.home, self.models = person(), Models(self)
+        choose_local(self.home, self.models)
+        out, code = send(self.home, self.models)
+        assert code == 0, out
+        self.rid = out["request_id"]
+        self.models.start()
+
+    def watching(self):
+        """The watcher, beside the read, once it has named the server it saw first: the read's own."""
+        env = helpers.engine_env(self.home, env=self.models.env())
+        argv = [os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian"), "local-watch", self.rid, BIG, "started"]
+        self.watcher = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL)
+        self.addCleanup(self.end_watcher)
+        deadline = time.time() + 30
+        while (read(self.home, "request.json").get("local") or {}).get("server") != self.models.invocation():
+            if time.time() > deadline:
+                self.fail("the watcher never named the server it saw")
+            time.sleep(0.05)
+
+    def end_watcher(self):
+        if self.watcher.poll() is None:
+            self.watcher.kill()
+            self.watcher.wait(timeout=10)
+
+    def ended(self):
+        try:
+            self.assertEqual(self.watcher.wait(timeout=30), 0)
+        except subprocess.TimeoutExpired:
+            self.fail("the watcher never ended")
+
+    def notice(self):
+        return helpers.run(self.home, "card", env=self.models.env())[0]["job_notice"]
+
+    def test_naming_its_server_keeps_the_requests_time(self):
+        path = os.path.join(self.home, "request.json")
+        then = time.time() - 3 * 60
+        os.utime(path, (then, then))
+        self.watching()
+        self.assertAlmostEqual(os.stat(path).st_mtime, then, places=3)
+
+    def test_at_the_floor_it_is_left_on(self):
+        self.watching()
+        self.models.replace()
+        self.models.free(2.5)
+        self.ended()
+        self.assertEqual((self.models.stops(), self.models.answers()), ([], True))
+        self.assertEqual(self.notice(), NOT_ITS_OWN)
+
+    def test_stop_waiting_leaves_it_on(self):
+        self.watching()
+        self.models.replace()
+        out, code = helpers.run(self.home, "add-stop", env=self.models.env())
+        self.assertEqual((code, out["stopped"]), (0, True), out)
+        self.ended()
+        self.assertEqual((self.models.stops(), self.models.answers()), ([], True))
+
+    def test_after_the_check_it_is_left_on(self):
+        self.watching()
+        self.models.replace()
+        check(self.home, self.rid, self.models)
+        self.ended()
+        self.assertEqual((self.models.stops(), self.models.answers()), ([], True))
+
+    def test_past_its_wait_it_is_left_on(self):
+        self.watching()
+        self.models.replace()
+        then = time.time() - 11 * 60
+        os.utime(os.path.join(self.home, "request.json"), (then, then))
+        self.ended()
+        self.assertEqual((self.models.stops(), self.models.answers()), ([], True))
+
+    def test_stopped_and_started_again_it_is_left_on(self):
+        self.watching()
+        self.models.kill()
+        self.models.start()
+        check(self.home, self.rid, self.models)
+        self.ended()
+        self.assertEqual((self.models.stops(), self.models.answers()), ([], True))
+
+    def test_its_own_server_still_stops_at_the_floor(self):
+        self.watching()
+        self.models.free(2.5)
+        self.ended()
+        self.assertEqual(self.models.stops(), [BIG])
+        self.assertEqual(self.notice(), MEMORY_STOPPED)
+
+    def test_stop_waiting_after_its_server_went_away_stops_nothing(self):
+        self.models.kill()
+        out, code = helpers.run(self.home, "add-stop", env=self.models.env())
+        self.assertEqual((code, out["stopped"]), (0, True), out)
+        self.assertEqual(self.models.stops(), [])
+
+
+class ServerTest(unittest.TestCase):
+    """localmodel.server: systemd's id for the start of the model's server that runs, asked only of the stand-in."""
+
+    def setUp(self):
+        self.models = Models(self)
+
+    def server(self, recipe=BIG):
+        return localmodel.server({"VITRUVIAN_DRY_LAUNCH": "1", **self.models.env()}, recipe)
+
+    def test_each_start_has_its_own(self):
+        self.models.start()
+        first = self.server()
+        self.models.replace()
+        self.assertEqual((len(first), self.server()), (32, self.models.invocation()))
+        self.assertNotEqual(first, self.server())
+
+    def test_none_while_it_is_down(self):
+        self.models.start()
+        self.models.kill()
+        self.assertEqual(self.server(), "")
+
+    def test_none_for_a_model_omarchy_doesnt_run(self):
+        self.models.start()
+        self.assertEqual(self.server("llama-70b"), "")
 
 
 WINDOW = """

@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **450** | **449** | **1** | **0** | **105** |
+| **452** | **451** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -53,6 +53,8 @@ By round of first sighting:
 | R64 (left by round 64, taken up in round 65) | 2 | 2 | 0 | 0 |
 | R65 (the owner's items and his live pictures) | 8 | 8 | 0 | 0 |
 | R65 own runs (its full suite and its pictures of every view) | 4 | 4 | 0 | 0 |
+| R65 (left by round 65, taken up in round 66) | 1 | 1 | 0 | 0 |
+| R66 (the marketplace review of #17946) | 1 | 1 | 0 | 0 |
 
 ## How to read it
 
@@ -849,6 +851,16 @@ round's own runs (its full suite, and its pictures of every view, item 6).
 | R65-12 | The sample's visit summary PDF was unreviewed by the privacy sweep | R65 own runs (its full suite) | — | low | privacy | FIXED 150255c: its sha256 reviewed in tools/release-sweep.txt after reading it back (synthetic, says so, no Info dictionary); every snapshot refused until then | D512 |
 | R65-13 | Before setup, the bar's "body" call painted Body half drawn | R65 own runs (`first-run-*/body.png`; the same in round 64's pictures) | — | low | other | FIXED d04a3a2 (test_first_run_pages.py; 2 of 3 fail on b0cc8a6): a call for Body, Health, Plan or Records opens setup until there is a Body, as the hidden tabs would | D520 |
 | R65-14 | "Your documents stay on this computer." showed with Claude chosen | R65 own runs (`near-ideal-1100/add.png`) | — | low | false claim | FIXED 14fd23f (test_local_reader.py; 4 fail on b0cc8a6): "The local model keeps your documents on this computer." | D521 |
+
+## Round 66: v0.1.13 (2026-12-12)
+
+The marketplace review of 0.1.12 (#17946, HANCORE-linux, a Medium at d9609cb, the same code at ba390c9), and round 65's
+report's item 6, left for the owner then.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R66-1 | The memory watchdog stopped a model server Vitruvian didn't start | marketplace review #17946 (HANCORE-linux, at d9609cb) | — | medium | other | FIXED abd5da0 (test_local_reader.py; 9 fail and 3 raise on a718a5b): only the start of the server its read made is stopped, told by systemd's InvocationID; a model that ran before the read, one started again since, or one whose id can't be read is left on, at the floor too, where the read ends and says so; 12 mutants | D522 |
+| R66-2 | Wrapped, the Checked line's two claims read as one sentence | R65 own runs (its report, item 6; `*/plan.png`) | R66 (the owner, item 2) | low | other | FIXED 74a353a (test_checked_apart.py; 5 of 5 fail on a718a5b): "; " sets the claims apart in the engine's line, painted as one wrapped text; schema 113 | D523 |
 
 ## Unsure
 

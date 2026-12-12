@@ -2,6 +2,16 @@
 
 What changes for you, newest first.
 
+## 0.1.13 (2026-12-12)
+
+- When memory runs short while the local model reads a document, Vitruvian stops the model only if it started it for
+  that read. A model that was already running, or one started again during the read by someone else, is left on:
+  Vitruvian stops waiting for the read, saves nothing from it, and says why the model is still on. Stop waiting, a
+  read that runs out of time and the end of every read stop only the model the read started, too.
+- On the Plan tab, the Checked line's two claims are set apart by a semicolon ("each exercise's equipment is in your
+  setup; the calorie and protein figures stated are in your ranges"), so they no longer run together when the line
+  wraps.
+
 ## 0.1.12 (2026-12-11)
 
 - The Plan tab asks you to rewrite your plan only when a plan written now would come out different, and says why on

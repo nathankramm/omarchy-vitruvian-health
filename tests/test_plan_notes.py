@@ -280,13 +280,13 @@ class PaintedInTheWindowTest(unittest.TestCase):
             self.assertNotIn(own, sections)
 
     def test_an_empty_checked_line_takes_no_room(self):
-        """Round 20: a line of pieces, which shows only with a piece to show."""
+        """Round 20: it shows only with a claim to show. Round 66: one text, its claims set apart by the engine's "; "
+        (test_checked_apart), no longer a line of pieces whose dot a wrap dropped."""
         with open(os.path.join(helpers.REPO, "qml", "views", "Plan.qml"), encoding="utf-8") as f:
             qml = f.read()
         line = qml.split("text: root.content !== null ? root.content.checked", 1)[0].rsplit("{", 1)
-        self.assertTrue(line[0].endswith("VPieces "), line[0][-40:])
-        with open(os.path.join(helpers.REPO, "qml", "VPieces.qml"), encoding="utf-8") as f:
-            self.assertIn("visible: root.parts.length > 0", f.read())
+        self.assertTrue(line[0].endswith("VText "), line[0][-40:])
+        self.assertIn('root.content.checked !== ""', line[1])
 
 
 class CheckedLineTest(unittest.TestCase):

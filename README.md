@@ -236,10 +236,12 @@ Make a plan always uses your default agent.
 The local model needs a lot of free memory, and Add a document says how much for the model you have ("about 20 GB for
 Qwen3 30B"). Before each read Vitruvian compares the memory free with what the model needs plus 3 GB for everything
 else. When there is less, it says both numbers and offers **Read anyway** or **Read with** your default agent; it never
-refuses. Vitruvian starts the model only if it isn't running, and stops it after the read only if it started it. While
-it reads, Vitruvian looks at the memory free every 15 seconds: if it falls under 3 GB, it stops the model and says so
-("The local model was stopped: this computer ran short of memory. Nothing from this document was saved."), and if
-the model stops by itself, it says that at once. Each read's values are checked as any agent's are.
+refuses. Vitruvian starts the model only if it isn't running, and it only ever stops a model it started itself for
+the read: never one that was already running, or one started again during the read by someone else. While it reads,
+Vitruvian looks at the memory free every 15 seconds. If it falls under 3 GB, Vitruvian stops waiting for the read and
+saves nothing from it; it stops the model if it started it ("The local model was stopped: this computer ran short of
+memory. Nothing from this document was saved."), and otherwise leaves it on and says so. If the model stops by itself,
+it says that at once. Each read's values are checked as any agent's are.
 
 ### Apple Health export
 
@@ -389,7 +391,7 @@ breath). It refuses any plan these rules catch, though no list catches every wor
 for each kind of exercise: Vitruvian checks that it names its step and holds it to your weights, and reads it with
 every other rule (food, calories, protein, age and every number), never which step it is; Definitions says what
 "reps in reserve" means. Only when all of it passes does the plan show, with "Checked by
-Vitruvian: each exercise's equipment is in your setup · the calorie and protein figures stated are in your ranges". That line claims exactly that
+Vitruvian: each exercise's equipment is in your setup; the calorie and protein figures stated are in your ranges". That line claims exactly that
 and nothing more: every exercise in the days is one from Vitruvian's list whose equipment is in Your setup, or an item
 of your own "other" line, and each calorie and protein figure the plan writes, in any field, is in your ranges, whatever
 its other sentences ask of you. A protein figure said at a meal, by its name too ("at dinner"), is held to your range
