@@ -206,13 +206,20 @@ click the value to correct it. **Keep all** keeps every value of that document t
 to check". Any other zip is opened safely and goes to your agent, its name and its files' names kept out of the
 agent's instructions.
 
+The list in Add a document shows your health files only, newest first: Apple Health, Health Connect and WHOOP exports,
+PDFs whose own text reads as a health report (a value in a lab unit such as mg/dL, a reference range, a lab's name), a
+scan, and photos from the last two weeks. Vitruvian reads a PDF's text on this computer to tell, and it goes nowhere.
+Everything else, a payslip or a text file say, waits behind **Show all files ›**, and a drop on the window takes any
+file.
+
 A date written as 03/04/2026 is a real day both ways round. Vitruvian reads it the way the document's other dates
 are written (14/10/2026 can only be day first), else the way your agent saw it written (a "MM/DD/YYYY" heading, say),
 else your computer's own date format (the United States writes the month first; elsewhere the day comes first), else
 Units. It asks only when the document's own dates disagree, or disagree with your agent: once, on the document's line
 in Records, and the values it then reads right are saved. A date that can be only one day (10/14/2026: 14 is no month)
 reads as that day, and a month by name ("Nov 5 2026") reads as itself. Each document's line names the day its values
-are from, and the other days beneath it ("Also from Jun 2 and Mar 3").
+are from, and the other days beneath it ("Also from Jun 2 and Mar 3"), or past three of them their range ("From May 2
+to Oct 14, 166 days").
 
 One document at a time: while your agent reads one, the next waits. A line under the header says what is running
 ("Importing export.zip · 45%" with **Stop import ›** beside it, "Claude is reading lab-report.pdf in a terminal
@@ -302,8 +309,9 @@ it is refused. An export inside goes to its importer, and the documents beside i
 them on their own. Otherwise documents and data files go to your agent together; it reads data with code, sends
 only what Vitruvian tracks from the last 90 days, and marks what it is unsure of, which waits in Records. A file
 Vitruvian can't read (a HEIC photo, say) is named as not added, and a zip with nothing Vitruvian tracks says so. An
-iPhone's HEIC photos are named in the Downloads list too, with the way on: take the photo with Settings › Camera ›
-Formats › Most Compatible, or screenshot it. A document over 100 MB is refused: add the pages with your results.
+iPhone's HEIC photos from the last two weeks are named in the Downloads list too, with the way on: take the photo
+with Settings › Camera › Formats › Most Compatible, or screenshot it. A document over 100 MB is refused: add the
+pages with your results.
 
 ### Measuring guide
 
@@ -460,8 +468,10 @@ bullets and Food is two lines, protein then energy. Progression's kinds stand in
 pointer on an exercise's row, or Tab on it, and only then, **Not at my gym** (or **Don't have this** at home) shows
 past its sets and reps and takes that equipment out of Your setup; for an exercise that needs two items (a bench press needs a barbell and rack
 and a flat bench), it asks which one. Whenever Your setup no longer matches the setup the plan was written
-for, the Plan tab says **Your setup changed · Rewrite plan ›**: one click runs Make a plan. When your
-height or another number a plan rests on changes, it says **Your numbers changed · Rewrite plan ›**.
+for, the Plan tab says **Your setup changed · Rewrite plan ›**: one click runs Make a plan. It asks for a
+rewrite only when a plan written now would come out different, and says why: a cut starts or ends, a doctor line
+appears or clears, a site joins or leaves your focus, your waist moves 1 in, or your 7-day average weight moves 5%
+(**Your waist moved 1.2 in since this plan · Rewrite plan ›**). A weigh-in or a night's sleep asks for nothing.
 Nothing launches on its own.
 
 **Save plan as PDF**, beside Make a plan once a plan has passed, puts it in `~/Documents/Vitruvian` (the notice
@@ -535,7 +545,8 @@ Each daily metric has one ideal for every adult, from at least two independent p
 (at least one from 2016 or later; verified 2026-11-02 through NCBI E-utilities or Europe PMC, or the
 publisher or AASM page). Daily values are noisy, so an ideal is judged only on your **30-day average**,
 never on one day; Health › Daily shows the 30-day average first, then the date of your newest reading,
-then the ideal, marked ✓ when the average meets it. An ideal is a wellness reference from these studies, not a diagnosis.
+then the ideal, marked ✓ when the average meets it; with no reading in the last 30 days it says "No data in 30 days". An
+ideal is a wellness reference from these studies, not a diagnosis.
 
 | Metric | Ideal | Direction | Sources | Note for the plan |
 |---|---|---|---|---|

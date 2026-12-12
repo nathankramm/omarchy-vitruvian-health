@@ -15,6 +15,9 @@ from vitruvian import views_add
 def downloads(*names):
     folder = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
     for name in names:
+        if name.endswith(".pdf"):
+            helpers.write_pdf(os.path.join(folder, name))
+            continue
         with open(os.path.join(folder, name), "wb") as f:
             f.write(b"x")
     return folder

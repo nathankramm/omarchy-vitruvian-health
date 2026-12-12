@@ -1,7 +1,9 @@
 """Records as a changelog (D167): what was added, grouped and dated, and Remove by document
 (D173: Undo on a line is Remove, and Restore brings a removed document back)."""
 
-from . import dictionary, import_runs, units, unzip, whoop
+import posixpath
+
+from . import apple_health, dictionary, health_connect, import_runs, units, unzip, whoop
 from .clock import day_of, iso, time_order
 from .record import gone, voided
 from .store import new_id
@@ -68,8 +70,18 @@ def kind_of(entries):
     return "other"
 
 
-# a product's export added as a document, named by the product: WHOOP's by its own file name, a zip named for it, or a
-# data file carrying its own column names (round 63)
+# a product's export added as a document, named by the product: by a word of its name or one of its own file names
+# (round 65, D515: a WHOOP sleeps.csv read "Data file"), or a data file carrying WHOOP's own column names (round 63).
+# Records' name only: what Add takes or refuses reads the file itself (whoop.is_own)
+PRODUCTS = (
+    ("WHOOP export", ("whoop",), whoop.OWN_FILES),
+    ("Health Connect export", ("health connect", "health_connect", "healthconnect"), (health_connect.MEMBER,)),
+    (
+        "Apple Health export",
+        ("apple health", "apple_health"),
+        (posixpath.basename(apple_health.MEMBER), "export_cda.xml"),
+    ),
+)
 WHOOP_COLUMNS = {c.lower() for c in (whoop.RHR, whoop.HRV, whoop.ASLEEP)}
 
 
@@ -84,18 +96,20 @@ def data_file(entries):
     )
 
 
-def whoop_export(entries):
-    names = _names(entries)
-    if any(name in whoop.OWN_BY_NAME or "whoop" in name.lower() for name in names):
-        return True
+def product_export(entries):
+    """ "WHOOP export", "Health Connect export" or "Apple Health export" for a file of its export, else ""."""
+    names = {name.lower() for name in _names(entries)}
+    for product, words, files in PRODUCTS:
+        if any(name in files or any(w in name for w in words) for name in names):
+            return product
     labels = {str((e.get("orig") or {}).get("label") or "").strip().lower() for e in entries}
-    return data_file(entries) and bool(labels & WHOOP_COLUMNS)
+    return "WHOOP export" if data_file(entries) and labels & WHOOP_COLUMNS else ""
 
 
 def other_kind(entries):
     """ "DEXA scan" when the document says so, "Body scan" for another body-composition report, a product's export by
-    its name ("WHOOP export"), "Data file" for any other data file (round 63: a wearable's CSV read "Visit note"), else
-    "Visit note": the readings a visit takes (D173)."""
+    its name ("WHOOP export", D515), "Data file" for any other data file (round 63: a wearable's CSV read "Visit note"),
+    else "Visit note": the readings a visit takes (D173)."""
     words = " ".join(
         f"{(e.get('doc') or {}).get('name') or ''} {(e.get('orig') or {}).get('label') or ''}" for e in entries
     ).lower()
@@ -103,8 +117,9 @@ def other_kind(entries):
         return "DEXA scan"
     if any(e["metric"] in SCAN_METRICS for e in entries):
         return "Body scan"
-    if whoop_export(entries):
-        return "WHOOP export"
+    product = product_export(entries)
+    if product:
+        return product
     if data_file(entries):
         return "Data file"
     return "Visit note"
@@ -117,25 +132,30 @@ def kind_name(entries):
 
 
 def in_sentence(kind):
-    """ "lab report", "DEXA scan": a lower-case first letter, an acronym kept (D175)."""
-    return kind if kind[:2].isupper() else kind[:1].lower() + kind[1:]
+    """ "lab report", "DEXA scan": a lower-case first letter, an acronym or a product's name kept (D175, D515)."""
+    if kind[:2].isupper() or kind in {product for product, _, _ in PRODUCTS}:
+        return kind
+    return kind[:1].lower() + kind[1:]
 
 
 def newest_day(entries):
     return max(day_of(e["date"]) for e in entries)
 
 
-# the other days a line names before "and 2 more days"
+# the most other days a line names one by one; past them it names the range (D516)
 OTHER_DAYS = 3
 
 
 def other_days(v, days):
     """ "Also from Jun 2 and Mar 3": the other days a document's values are from, newest first, so every saved value's
-    date shows in Records, a date read one way round included (round 64). "" when they share one day."""
-    rest = sorted(set(days), reverse=True)[1:]
-    said = [v.date(d) for d in rest[:OTHER_DAYS]]
+    date shows in Records, a date read one way round included (round 64). Past OTHER_DAYS of them, the range and the
+    count of days with values, "From May 2 to Oct 14, 166 days" (D516): a date read a year off is still one of its
+    ends. "" when they share one day."""
+    ordered = sorted(set(days), reverse=True)
+    rest = ordered[1:]
     if len(rest) > OTHER_DAYS:
-        return f"Also from {', '.join(said)} and {plural(len(rest) - OTHER_DAYS, 'more day')}"
+        return f"From {v.date(ordered[-1])} to {v.date(ordered[0])}, {plural(len(ordered), 'day')}"
+    said = [v.date(d) for d in rest]
     if len(said) > 1:
         return f"Also from {', '.join(said[:-1])} and {said[-1]}"
     return f"Also from {said[0]}" if said else ""

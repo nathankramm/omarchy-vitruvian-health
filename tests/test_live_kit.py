@@ -31,12 +31,16 @@ PAGES = {
     "details": ("details", "details"),
     "onboarding": ("onboarding", "onboarding"),
 }
-FUNCTIONS = {"open", "close", "hover", "dropdown", "menu", "status", *PAGES}
+FUNCTIONS = {"open", "close", "hover", "dropdown", "menu", "closeMenu", "status", *PAGES}
 STATUS_KEYS = {"plugin", "schema", "card", "card_runs", "error", "sample", "hover", "dropdown"}
+STATUS_KEYS |= {"menu", "rect", "screen"}
+PANEL = os.path.join(helpers.REPO, "qml", "Panel.qml")
+KIT = os.path.join(helpers.REPO, "tools", "live_shots.sh")
+PLACE = os.path.join(helpers.REPO, "tools", "live_place.py")
 
 
-def handler():
-    with open(BAR, encoding="utf-8") as f:
+def handler(path=BAR):
+    with open(path, encoding="utf-8") as f:
         text = f.read()
     start = text.index("    IpcHandler {")
     return text[start : text.index("\n    }\n", start)]
@@ -66,6 +70,96 @@ class HandlerTest(unittest.TestCase):
         for name, body in functions(handler()).items():
             with self.subTest(name):
                 self.assertNotRegex(body, r"\.run\(|startJob|Process|command|save|write")
+
+    def test_the_window_says_only_what_it_shows(self):
+        """Round 65, K4: the window's own handler, status alone: the page shown and whether it is painted."""
+        block = handler(PANEL)
+        self.assertIn(f'target: "{TARGET}.window"', block)
+        self.assertEqual(set(functions(block)), {"status"})
+        self.assertNotRegex(block, r"\.run\(|startJob|Process|command|save|write|card\.")
+
+
+# the kit stays in the dev repo (tools/release-leave-out.txt): the public tree runs the rest
+@unittest.skipUnless(os.path.isfile(KIT), "tools/live_shots.sh is the dev repo's")
+class KitTest(unittest.TestCase):
+    """Round 65: what tools/live_shots.sh does, read from it (it is the person's to run, never a test's)."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(KIT, encoding="utf-8") as f:
+            cls.kit = f.read()
+
+    def test_the_menu_closes_by_its_own_call_never_a_key_to_the_desktop(self):
+        self.assertNotIn("sendshortcut", self.kit)
+        self.assertNotIn("Escape,", self.kit)
+        self.assertIn('omarchy-shell "$W" closeMenu', self.kit)
+        self.assertIn('until_status "$W" menu false', self.kit)
+
+    def test_it_works_on_an_empty_workspace_and_goes_back(self):
+        self.assertIn("place free-workspace", self.kit)
+        self.assertIn('hyprctl dispatch workspace "$back"', self.kit)
+        self.assertIn("trap finish EXIT", self.kit)
+
+    def test_every_picture_is_cropped(self):
+        grabs = re.findall(r"^\s*(?:if [^;]*; then )?(grim [^\n]*)", self.kit, re.M)
+        self.assertTrue(grabs)
+        self.assertTrue(all(g.startswith('grim -g "$box"') for g in grabs), grabs)
+
+    def test_the_window_floats_at_a_fixed_size_and_is_put_back(self):
+        for part in ("setfloating", "resizewindowpixel", "movewindowpixel", "settiled"):
+            self.assertIn(part, self.kit)
+
+    def test_a_page_waits_for_its_own_painted_never_a_clock(self):
+        self.assertIn('until_status "$WIN" painted true', self.kit)
+        self.assertNotRegex(self.kit, r"sleep 1\.2")
+
+
+def place(*args, given):
+    done = subprocess.run(
+        ["/usr/bin/python3", "-I", "-B", PLACE, *args], input=json.dumps(given), capture_output=True, text=True
+    )
+    return done.returncode, done.stdout.strip()
+
+
+class PlaceTest(unittest.TestCase):
+    """tools/live_place.py on Hyprland's JSON, every value synthetic."""
+
+    MONITORS = [
+        {"name": "DP-1", "x": 0, "y": 0, "width": 2560, "height": 1440, "scale": 1, "focused": False},
+        {"name": "eDP-1", "x": 2560, "y": 0, "width": 2560, "height": 1600, "scale": 2, "focused": True},
+    ]
+
+    def test_the_lowest_workspace_with_no_window(self):
+        spaces = [{"id": 1, "windows": 3}, {"id": 2, "windows": 1}, {"id": 3, "windows": 0}, {"id": 4, "windows": 2}]
+        self.assertEqual(place("free-workspace", given=spaces), (0, "3"))
+
+    def test_none_free_is_refused(self):
+        self.assertEqual(place("free-workspace", given=[{"id": n, "windows": 1} for n in range(1, 11)])[0], 1)
+
+    def test_the_vitruvian_window_alone(self):
+        clients = [
+            {"title": "notes", "class": "kitty", "address": "0x1", "floating": False, "at": [0, 0], "size": [9, 9]},
+            {
+                "title": "Vitruvian",
+                "class": "org.quickshell",
+                "address": "0x2",
+                "floating": False,
+                "at": [2730, 100],
+                "size": [1100, 760],
+            },
+        ]
+        self.assertEqual(place("window", given=clients), (0, "0x2 0 2730,100 1100x760"))
+
+    def test_a_popup_on_its_screen(self):
+        status = {"rect": [1000, 34, 452, 213], "screen": "eDP-1"}
+        self.assertEqual(place("popup", json.dumps(status), given=self.MONITORS), (0, "3560,34 452x213"))
+
+    def test_the_menu_is_its_whole_screen(self):
+        status = {"rect": [], "screen": "eDP-1"}
+        self.assertEqual(place("popup", json.dumps(status), given=self.MONITORS), (0, "2560,0 1280x800"))
+
+    def test_the_window_centered_on_its_screen(self):
+        self.assertEqual(place("center", "1100", "760", "eDP-1", given=self.MONITORS), (0, "2650 20"))
 
 
 def bench(data, keep, out):
@@ -167,6 +261,28 @@ class OffscreenTest(unittest.TestCase):
                 # a first row's first pixel is stored as itself whatever the row's filter: its alpha is the 4th byte
                 first = zlib.decompressobj().decompress(head[head.index(b"IDAT") + 4 :], 5)
                 self.assertTrue(kind == 2 or (kind == 6 and first[4] == 255), (kind, list(first)))
+
+    def test_the_menu_is_closed_before_the_next_page(self):
+        """Round 65, K1: the menu's own call closes it, its picker ends with nothing chosen, and status says so."""
+        self.assertEqual((self.step("menu")["menu"], self.step("closeMenu")["menu"]), ("true", "false"))
+        self.assertEqual(self.said("menu_hidden"), ["1"])
+        after = [s for n, s in self.steps[[n for n, _ in self.steps].index("closeMenu") :]]
+        self.assertTrue(all(s["menu"] == "false" for s in after))
+
+    def test_a_popup_says_its_rectangle(self):
+        """Round 65, K2: the hover card and the dropdown each give their place and size; nothing else does."""
+        for name in ("hover", "dropdown"):
+            with self.subTest(name):
+                rect = [int(n) for n in self.step(name)["rect"].split(",")]
+                self.assertEqual(len(rect), 4)
+                self.assertTrue(rect[2] > 0 and rect[3] > 0, rect)
+        self.assertEqual(self.step("body")["rect"], "")
+
+    def test_every_page_waits_for_its_own_painted(self):
+        """Round 65, K4: asked for, a page is not yet painted; its picture waits until the window says it is."""
+        for name in PAGES:
+            with self.subTest(name):
+                self.assertEqual((self.step(name)["painted_at_call"], self.step(name)["painted"]), ("false", "true"))
 
     def test_the_window_logs_no_warning(self):
         self.assertEqual(self.said("warning"), [])

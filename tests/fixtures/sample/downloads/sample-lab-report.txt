@@ -1,6 +1,0 @@
-SYNTHETIC SAMPLE DOCUMENT - NOT A REAL PERSON
-Example Labs                      Collected: 10/27/2026
-LIPID PANEL
-  CHOLESTEROL, TOTAL    188  mg/dL   100-199
-  LDL CHOL CALC (NIH)   112  mg/dL   0-99
-  HDL CHOLESTEROL        51  mg/dL   >39

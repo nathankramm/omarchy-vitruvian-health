@@ -285,7 +285,7 @@ def verb_plan_check(ctx, args):
     if reasons:
         ctx.store.write_json("plan-check.json", {"ok": False, "reasons": reasons, "at": iso(ctx.now)})
         return {"ok": False, "reasons": reasons}, cli.EXIT_REFUSED
-    plan.save(ctx.store, plan.accept(raw, current, ctx.today, ctx.now, brief.index_id(v), brief.gates(v)))
+    plan.save(ctx.store, plan.accept(raw, current, ctx.today, ctx.now, brief.gates(v)))
     ctx.store.write_json("plan-check.json", {"ok": True, "reasons": [], "at": iso(ctx.now)})
     # under a stop the plan is only the doctor line: nothing was checked (D177)
     stopped = current.get("stop_flags")

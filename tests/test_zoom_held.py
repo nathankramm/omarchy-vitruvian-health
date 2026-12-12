@@ -83,5 +83,38 @@ class ShortTileTest(unittest.TestCase):
         self.assertTrue(m["short_line"].startswith("Zoom held at "), m)
 
 
+FOOTER = """
+        { until: function () { var l = rig.byName("zoom-held"); return l !== null && l.visible; }, tries: 100 },
+        function () {
+            var held = rig.byName("zoom-held");
+            var link = rig.byName("footer-link");
+            // before it had a name: the link by its words
+            rig.each(rig.win.contentItem, function (it) {
+                if (!link && it.text === "Definitions \u203a" && it.visible) link = it;
+            });
+            var a = held.mapToItem(null, 0, 0), b = link.mapToItem(null, 0, 0);
+            var across = a.x >= b.x + link.width || b.x >= a.x + held.width;
+            var apart = across || a.y >= b.y + link.height || b.y >= a.y + held.height;
+            rig.say("apart", apart);
+            rig.say("inside", a.x + held.width <= rig.win.width + 1);
+        },
+"""
+
+
+@unittest.skipUnless(HAS_SHELL, NEEDS)
+class FooterTest(unittest.TestCase):
+    """Round 65, A1: at a small window "Definitions ›" and the held zoom's line were drawn one over the other."""
+
+    def test_the_link_and_the_held_zoom_never_overlap(self):
+        data = sample()
+        with open(os.path.join(data, "preferences.json"), "w", encoding="utf-8") as f:
+            json.dump({"zoom_percent": 150}, f)
+        # a short Plan tile held the zoom and drew the two over each other (560 x 346, as a quarter of a small screen)
+        for view, width, height in (("body", 640, None), ("plan", 560, 346)):
+            with self.subTest(view=view, width=width):
+                m = journey(data, view, FOOTER, width=width, height=height)
+                self.assertEqual((m.get("apart"), m.get("inside")), ("true", "true"), m)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,6 +7,7 @@ service wrote in the profile while it went (round 56's run on this machine). A s
 same way: a helper that carries it only as its TMPDIR writes in it every 50 ms, and puts it back if it goes while the
 helper runs. Every value is synthetic."""
 
+import contextlib
 import os
 import shutil
 import signal
@@ -25,6 +26,8 @@ HOLDS = os.path.join(helpers.FIXTURES, "fake-browser-holds")
 ENGINE = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
 # the helper writes every 50 ms: a folder still gone after this many is gone for good
 SETTLE_S = 0.4
+# a print in this process that has not ended by then never will
+BOUND_S = 60
 
 
 def working_in(pid, folder):
@@ -45,6 +48,28 @@ def start_of(pid):
     """When process `pid` started, read here and not by the engine's own code."""
     with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
         return f.read().rsplit(")", 1)[1].split()[19]
+
+
+class NeverEnded(BaseException):
+    """Raised in this process when a print outlives BOUND_S, past any `except Exception` of the engine's."""
+
+
+@contextlib.contextmanager
+def bounded(seconds):
+    """A print in this process that hangs fails the test, and its cleanup ends what it started (round 65: an engine
+    that waited on a hanging browser first hung the test until the mutant run killed it outright, and the stand-in and
+    its helper ran on, writing in /tmp)."""
+
+    def ring(_signum, _frame):
+        raise NeverEnded(f"the print did not end in {seconds} s")
+
+    before = signal.signal(signal.SIGALRM, ring)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, before)
 
 
 def zombie(pid):
@@ -138,9 +163,13 @@ class EveryEndTest(HeldCase):
             mock.patch.dict(os.environ, env, clear=True),
             mock.patch.object(verbs_export, "PRINT_SECONDS", 1),
             mock.patch.object(tempfile, "tempdir", self.tmpdir),
+            bounded(BOUND_S),
         ):
             ctx = cli.Ctx(os.environ, "", "auto")
-            out, code = verbs_export.verb_export_pdf(ctx, [])
+            try:
+                out, code = verbs_export.verb_export_pdf(ctx, [])
+            except NeverEnded as gone:
+                self.fail(str(gone))
         self.assertEqual((code, out.get("error")), (cli.EXIT_REFUSED, "The browser did not print the PDF."), out)
         self.assert_all_gone()
         self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_DFL, "the engine's own handler is put back")
@@ -212,6 +241,54 @@ class EngineEndedTest(HeldCase):
         out, code = helpers.run(helpers.new_home(), "theme", env={"TMPDIR": self.tmpdir})
         self.assertEqual(code, 0, out)
         self.assert_all_gone()
+
+
+class TheHelperStaysInItsFolderTest(unittest.TestCase):
+    """Round 65: the stand-in's helper writes only under the folder that holds its print's, the test's own, and ends
+    once that goes: one a killed test left made its folder in /tmp again every 50 ms until it was ended by hand."""
+
+    def start(self, own, profile):
+        """The stand-in, hanging, its print's folder in `own`: (its helper's pid, the folder)."""
+        folder = os.path.join(own, verbs_export.SCRATCH_PREFIX + "x")
+        os.mkdir(folder, 0o700)
+        page = os.path.join(folder, "export.html")
+        with open(page, "w", encoding="utf-8") as f:
+            f.write("<p>synthetic</p>")
+        seen = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "seen")
+        env = {"PATH": os.environ["PATH"], "TMPDIR": folder, "FAKE_BROWSER_DOES": "hang", "FAKE_BROWSER_SEEN": seen}
+        quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        argv = [HOLDS, f"--user-data-dir={profile}", "--dump-dom", "file://" + page]
+        browser = subprocess.Popen(argv, env=env, start_new_session=True, **quiet)
+        self.addCleanup(browser.wait)
+        self.addCleanup(self.end_session, browser.pid)
+        self.assertTrue(helpers.wait_for(lambda: os.path.isfile(seen), timeout=30), "the stand-in never started")
+        with open(seen, encoding="utf-8") as f:
+            return int(f.read().split()[1]), folder
+
+    def end_session(self, sid):
+        try:
+            os.killpg(sid, signal.SIGKILL)
+        except OSError:
+            pass
+
+    def test_once_the_tests_folder_goes_the_helper_ends_and_never_makes_it_again(self):
+        own = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
+        helper, folder = self.start(own, os.path.join(own, verbs_export.SCRATCH_PREFIX + "x", "profile"))
+        state = os.path.join(folder, "profile", "Default", "state.tmp")
+        self.assertTrue(helpers.wait_for(lambda: os.path.isfile(state), timeout=30), "the helper never wrote")
+        # the helper may put a folder back between a removal's steps: removed until it stays gone
+        self.assertTrue(helpers.wait_for(lambda: shutil.rmtree(own, True) or not os.path.lexists(own), timeout=10))
+        time.sleep(SETTLE_S)
+        self.assertFalse(os.path.lexists(own), "the helper made the test's folder again")
+        self.assertTrue(helpers.wait_for(lambda: not working_in(helper, folder), timeout=10), "the helper runs on")
+
+    def test_a_profile_outside_the_tests_folder_is_never_written(self):
+        own = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
+        elsewhere = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "profile")
+        helper, folder = self.start(own, elsewhere)
+        time.sleep(SETTLE_S)
+        self.assertTrue(working_in(helper, folder), "it still holds its print's folder")
+        self.assertFalse(os.path.lexists(elsewhere), "the helper wrote outside the test's folder")
 
 
 class StartedTest(unittest.TestCase):

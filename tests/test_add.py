@@ -626,8 +626,10 @@ class RecentDocsTest(unittest.TestCase):
         home = helpers.new_home()
         out, _ = helpers.run(home, "recent-docs")
         names = [d["name"] for d in out["docs"]]
-        self.assertIn("synthetic-lab-report.txt", names)
-        self.assertNotIn(".keep", names)
+        self.assertEqual(names, ["synthetic-lab-report.pdf"])
+        # a text file is never a health file the list offers: Show all files has it (D512)
+        self.assertEqual([d["name"] for d in out["others"]], ["synthetic-lab-report.txt"])
+        self.assertNotIn(".keep", names + [d["name"] for d in out["others"]])
         self.assertFalse(os.path.exists(home))
 
 

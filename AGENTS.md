@@ -58,7 +58,8 @@ differs from the blueprint, they win.
 │   ├── BarWidget.qml      # the figure; hover = glance, left-click = Dropdown, right-click = Omarchy menu (D63)
 │   ├── BarDropdown.qml    # the left-click dropdown's content (KeyboardPanel)
 │   ├── Engine.qml         # runs bin/vitruvian card and verbs; watches the data folder
-│   ├── Panel.qml          # Item + FloatingWindow; open(payload) picks the view; DropArea for Add
+│   ├── Panel.qml          # Item + FloatingWindow; open(payload) picks the view; DropArea for Add; its own IpcHandler
+│   │                      # (…vitruvian.window): status() says the view and when it has painted (D513)
 │   ├── VScroll.qml        # every view's root: the wheel and touchpad distances, once (D148)
 │   ├── VHeading.qml       # a section's or a day's heading: one size, bold (D196)
 │   ├── VLink.qml          # every link's click target: role Link, a name without "›", a press action (D176); the accent under the pointer, never an underline (D180)
@@ -110,6 +111,9 @@ differs from the blueprint, they win.
 │                          # plan_rows.py = one plan, one way: a day's band words, a dose's parts, the gear a name doesn't say, progression's kinds (D196)
 │                          # symptoms.py = a symptom in Limits is never a body part, and it stops the plan (D255)
 │                          # limit_rules.py = what Limits rules out by name, and every load cap, each held to what it names (D256)
+│                          # plan_flags.py = when the Plan tab asks for a rewrite: only when a plan written now would differ (D511)
+│                          # health_files.py = what Add lists from Downloads: exports, WHOOP's files, a PDF whose own text
+│                          # reads as a report, a recent photo or scan; the rest behind Show all files (D512)
 ├── data/dictionary.json   # the 46 metrics (17 labs, D163): units, bounds, aliases, ratios
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)
@@ -131,13 +135,15 @@ differs from the blueprint, they win.
 │                          # CI's shards (--shard K/N) and their time projected onto GitHub (--ci-budget, D456);
 │                          # check.sh's run with the shell ordered by tests/durations-shell.json (--durations, D462)
 ├── tools/pinned.py        # a run on the CPUs it asks for where the kernel allows them, else unpinned and said so: check.sh's CI step (D469)
-├── tools/qs-left.sh       # the offscreen Quickshells a run left, by the mark it gave what it started; check.sh's last look (D469)
+├── tools/qs-left.sh       # the offscreen Quickshells and test stand-ins a run left, by the mark it gave what it started;
+│                          # check.sh's last look (D469, D518)
 ├── tools/lint-imports.sh  # qmllint's import folder
 ├── tools/golden.py        # the golden capture and its diff: every engine run the suite drives (its output, its record's files),
 │                          # both PDFs by word and by page, every view's shot, light and dark; a cut that moves any is wrong (D465);
 │                          # it clears only a scratch folder it made, and ends only what its run started (D483)
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
+├── tools/synthetic_pdf.py  # a synthetic PDF with a text layer (or a font map, or none): the tests' and the sample's documents (D512)
 ├── tools/audit_fixture.py  # the maximal audit sample, sample_fixture.py --audit: every surface at its fullest (D194)
 ├── tools/scroll-bench.sh, tools/reference-bench.sh   # offscreen scroll and Definitions measures (D148, D149, D152)
 ├── tools/checkin-bench.sh  # offscreen check-in: fix a site already entered, then save (D152)
@@ -159,7 +165,8 @@ differs from the blueprint, they win.
 ├── tools/ipc-bench.sh      # offscreen: the bar's screenshot aids (its IpcHandler) called as live_shots.sh calls them, every page's
 │                          # picture, the record unchanged; tools/ipc-rig/ stands in for KeyboardPanel and PopupCard (D500)
 ├── tools/live_shots.sh     # the owner's live shots of the installed plugin through its IPC, into ~/Work/vitruvian-design/live;
-│                          # never run by a test or a round; not shipped (D500)
+│                          # never run by a test or a round; not shipped (D500); tools/live_place.py reads Hyprland's JSON
+│                          # for it: a free workspace, the window, a popup's box, the centered place (D513)
 ├── tools/every-view.sh     # offscreen: every view of three synthetic people (first-run, mid-journey, near-ideal) at 1100 and
 │                          # 760 px, through ipc-bench.sh, the local model a stand-in short of memory (D501)
 ├── tools/figure_from_ideal.py  # the engine figure as SVG, for a later "you vs ideal" (D80)
@@ -175,7 +182,7 @@ differs from the blueprint, they win.
 ```bash
 tools/check.sh             # all of the below, in order (MUTANTS=0 skips the slow step; MUTANTS_SINCE=<commit> runs the changed files' mutants)
                            # its CI step's HOME stands outside every temporary folder, a run the kernel refuses its CPUs runs unpinned,
-                           # and its last look ends, and fails on, an offscreen Quickshell it left (D469)
+                           # and its last look ends, and fails on, an offscreen Quickshell or a test's stand-in it left (D469, D518)
                            # the suite a process per module, JOBS (8) at a time, with the shell, at a short data folder (D462)
                            # with the shell, every layout module again at a long data folder (D454, D462)
                            # CI's command on 4 CPUs, both Pythons side by side: 3.12 from uv, its engine on 3.12.3 (D450);

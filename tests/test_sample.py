@@ -239,12 +239,13 @@ class SampleNeverReadsDownloadsTest(unittest.TestCase):
     def names(self, folder, home, **env):
         env = {"HOME": home, "VITRUVIAN_DOWNLOADS": "", **env}
         out, _ = helpers.run(folder, "recent-docs", env=env)
-        return out, [d["name"] for d in out["docs"]]
+        # every name the list shows, health files and the rest behind Show all files (D512)
+        return out, [d["name"] for d in out["docs"] + out["others"]]
 
     def test_sample_mode_lists_only_the_sample(self):
         home = self.fake_home()
         out, names = self.names(copy("sample"), home)
-        self.assertEqual(names, ["sample-visit-summary.txt", "sample-lab-report.txt", "export.zip"])
+        self.assertEqual(names, ["sample-visit-summary.pdf", "sample-lab-report.pdf", "export.zip"])
         self.assertTrue(out["folder"].endswith(os.path.join("sample", "downloads")))
         self.assertNotIn("CANARY-real-tax-return.pdf", names)
 

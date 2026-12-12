@@ -11,6 +11,7 @@
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -19,6 +20,7 @@ from unittest import mock
 import helpers
 
 TOOLS = os.path.join(helpers.REPO, "tools")
+STANDIN = os.path.join(helpers.REPO, "tests", "standin_models.py")
 CHECK = os.path.join(TOOLS, "check.sh")
 
 
@@ -257,7 +259,60 @@ class QuickshellLeftTest(unittest.TestCase):
         text = check_text()
         self.assertIn("VITRUVIAN_CHECK=$scratch\n", text)
         self.assertIn('\ntools/qs-left.sh "VITRUVIAN_CHECK=$scratch" --stop\n', text)
-        self.assertLess(text.index("step validate"), text.index("step no offscreen Quickshell left"))
+        self.assertLess(text.index("step validate"), text.index("step no offscreen Quickshell or stand-in left"))
+
+    def run_as(self, argv, mark, stdin=subprocess.DEVNULL, **env):
+        """A process as a test starts it, with the check's mark or without, once it runs as `argv`."""
+        full = {"PATH": os.environ["PATH"], **env, **({"VITRUVIAN_CHECK": self.work} if mark else {})}
+        quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        proc = subprocess.Popen(argv, env=full, stdin=stdin, start_new_session=True, **quiet)
+        self.started.append(proc)
+        if proc.stdin:
+            self.addCleanup(proc.stdin.close)
+        self.assertTrue(helpers.wait_for(lambda: argv[-1] in self.cmdline(proc.pid), timeout=30), argv)
+        return proc
+
+    def cmdline(self, pid):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                return f.read().decode("utf-8", "replace").split("\0")
+        except OSError:
+            return []
+
+    def stand_ins(self, mark):
+        """A browser of tests/fixtures, the holding one's helper, and the local model's stand-in server."""
+        fixtures = os.path.join(scratch(), "tests", "fixtures")
+        os.makedirs(fixtures)
+        browser = os.path.join(fixtures, "fake-browser-left")
+        with open(browser, "w", encoding="utf-8") as f:
+            f.write("#!/usr/bin/python3 -I\nimport time\n\ntime.sleep(300)\n")
+        os.chmod(browser, 0o755)
+        served = scratch()
+        return [
+            self.run_as([browser], mark),
+            # bash's own read waits, so no child outlives it
+            self.run_as(["/usr/bin/bash", "-c", 'read -t 300 _; : "$HELPER_PROFILE"'], mark, stdin=subprocess.PIPE),
+            self.run_as([sys.executable, "-I", STANDIN, "serve", served], mark, STANDIN_MODELS=served),
+        ]
+
+    def test_the_check_ends_a_stand_in_it_left_and_no_other(self):
+        """Round 65: a stand-in browser and its helper outlived a test the mutant run killed outright."""
+        mark = "VITRUVIAN_CHECK=" + self.work
+        ours, theirs = self.stand_ins(mark=True), self.stand_ins(mark=False)
+        sleeper = self.run_as(["/usr/bin/sleep", "300"], mark=True)
+        tool = os.path.join(TOOLS, "qs-left.sh")
+        seen = subprocess.run([tool, mark], capture_output=True, text=True)
+        self.assertEqual(seen.returncode, 1)
+        for proc in ours:
+            self.assertIn(f"stand-in left running: pid {proc.pid} ", seen.stdout)
+        self.assertEqual(seen.stdout.count("left running"), 3, seen.stdout)
+        stopped = subprocess.run([tool, mark, "--stop"], capture_output=True, text=True)
+        self.assertEqual(stopped.returncode, 1, "they were left: the check fails")
+        for proc in ours:
+            self.assertTrue(self.gone(proc))
+        for proc in [*theirs, sleeper]:
+            self.assertTrue(self.alive(proc), "only a stand-in with the check's mark is ended")
+        self.assertEqual(subprocess.run([tool, mark, "--stop"], capture_output=True).returncode, 0)
 
 
 if __name__ == "__main__":

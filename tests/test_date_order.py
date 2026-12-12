@@ -252,9 +252,10 @@ class EveryDateShowsTest(unittest.TestCase):
         home, rid = read_days(["2026-10-14", "2026-06-02", "2026-10-14"])
         self.assertEqual(line_of(home, rid)["days"], "Also from Jun 2")
 
-    def test_past_three_the_rest_are_counted(self):
+    def test_past_three_the_range_is_named(self):
+        # D516: "From Jun 1 to Oct 14, 5 days" where it read "Also from Sep 1, Aug 1, Jul 1 and 1 more day"
         home, rid = read_days(["2026-10-14", "2026-09-01", "2026-08-01", "2026-07-01", "2026-06-01"])
-        self.assertEqual(line_of(home, rid)["days"], "Also from Sep 1, Aug 1, Jul 1 and 1 more day")
+        self.assertEqual(line_of(home, rid)["days"], "From Jun 1 to Oct 14, 5 days")
 
     def test_a_waiting_line_names_its_saved_values_days(self):
         # the unsure value waits and says its own date beneath; the saved ones' other day is said on the line

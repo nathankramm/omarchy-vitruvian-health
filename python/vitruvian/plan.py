@@ -53,8 +53,11 @@ CHECKED_PROTEIN = f"Checked by Vitruvian: {EQUIPMENT_CLAIM} · the protein figur
 # claim is left out and those names are counted in Not checked, so the line stays exactly true (round 42, A1; D375)
 CHECKED_FIGURES = "Checked by Vitruvian: the calorie and protein figures stated are in your ranges"
 CHECKED_PROTEIN_FIGURES = "Checked by Vitruvian: the protein figures stated are in your range"
+# a figure the plan states that today's ranges have moved past, since it was written: the figures are left out, so the
+# line stays exactly true (round 65)
+CHECKED_EQUIPMENT = f"Checked by Vitruvian: {EQUIPMENT_CLAIM}"
 # every Checked line the engine states
-CHECKED_LINES = (CHECKED_LINE, CHECKED_PROTEIN, CHECKED_FIGURES, CHECKED_PROTEIN_FIGURES)
+CHECKED_LINES = (CHECKED_LINE, CHECKED_PROTEIN, CHECKED_FIGURES, CHECKED_PROTEIN_FIGURES, CHECKED_EQUIPMENT)
 MAX_SESSIONS = 7
 MAX_EXERCISES = 12
 # the per-meal row costs characters: at 200, four of the seven Stage 3 plans sat at 195–199
@@ -1307,17 +1310,20 @@ def _wording(text, where, allowed, cue=False, traced=True):
     return out + ([f"{where}: {n} is not in the brief" for n in untraced(text, allowed)] if traced else [])
 
 
-def checked_lines(extra=(), calories=True, unread=(), lines=0):
+def checked_lines(extra=(), calories=True, unread=(), lines=0, figures=True):
     """(checked, not_checked): the line on what the check states exactly (equipment, and the calorie and protein figures
     the plan states; `calories` False where the brief names no calorie figure), and what it holds no plan to, named
     with "Read your plan against this yourself." (D375). Limits, caps and holds are the read-it-yourself line's.
     `unread`: exercise names not read whole, and `lines` how many of their load, workaround and bad-weather lines
-    aren't (round 44, F2), under which the equipment claim is left out and they are counted."""
+    aren't (round 44, F2), under which the equipment claim is left out and they are counted. `figures` False: a figure
+    the plan states is outside today's ranges, and the figures claim is left out (round 65)."""
     if unread or lines:
-        checked = CHECKED_FIGURES if calories else CHECKED_PROTEIN_FIGURES
+        checked = (CHECKED_FIGURES if calories else CHECKED_PROTEIN_FIGURES) if figures else ""
         items = [unread_names_item(unread)] if unread else []
         items += [unread_lines_item(lines)] if lines else []
         return checked, profile.not_checked_line([*extra, *items])
+    if not figures:
+        return CHECKED_EQUIPMENT, profile.not_checked_line(list(extra))
     return (CHECKED_LINE if calories else CHECKED_PROTEIN), profile.not_checked_line(list(extra))
 
 
@@ -1346,7 +1352,7 @@ def unread_names(plan, catalog=None):
 # ---- accepted plans ----------------------------------------------------------------------
 
 
-def accept(plan, brief, today, now, index_id="", gates=()):
+def accept(plan, brief, today, now, gates=()):
     """The accepted plan: the agent's document as checked, with when and from which brief."""
     return {
         "format": FORMAT,
@@ -1355,8 +1361,6 @@ def accept(plan, brief, today, now, index_id="", gates=()):
         "brief_id": brief["brief_id"],
         # the setup it was written for: the Plan tab says when Your setup has changed since (D172)
         "setup_id": profile.setup_id(brief.get("training_profile")),
-        # and the numbers: the tab says when they moved since (U5)
-        "index_id": index_id,
         # the doctor lines and gate labs it was held to: one that came after takes its ✓ away (round 33, H4)
         "gates": list(gates),
         "focus": list(plan.get("focus") or []),
@@ -1374,7 +1378,8 @@ def accept(plan, brief, today, now, index_id="", gates=()):
     }
 
 
-# the keys accept() writes: a plans/ file's other keys are ignored, and named on the tab (round 38, H6)
+# the keys accept() writes, and "index_id", which it wrote until round 65's plan_flags: a plans/ file's other keys are
+# ignored, and named on the tab (round 38, H6)
 SAVED_KEYS = {
     "format", "accepted_at", "start_date", "brief_id", "setup_id", "index_id", "gates", "focus", "sessions",
     "progression", "habits", "food", "summary", "suggestion", "accounted", "protein_note",

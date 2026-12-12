@@ -42,10 +42,11 @@ class DataFileKindTest(unittest.TestCase):
         self.assertEqual(texts(groups(card)["other"]), ["Oct 24 · WHOOP export · 1 value"])
 
     def test_another_apps_csv_is_a_data_file(self):
+        # D515: sleeps.csv and export.xml are WHOOP's and Apple Health's own names (tests/test_product_names.py)
         rows = [
-            labeled(daily("sleep_total", 400, 4, "P3", "sleeps.csv", "", unit="min"), "Total sleep"),
+            labeled(daily("sleep_total", 400, 4, "P3", "sleep-log.csv", "", unit="min"), "Total sleep"),
             labeled(daily("resting_hr", 55, 5, "P4", "garmin-daily.json", ""), "Resting HR"),
-            labeled(daily("steps", 9000, 7, "P5", "export.xml", "", unit="count"), "Steps"),
+            labeled(daily("steps", 9000, 7, "P5", "steps.xml", "", unit="count"), "Steps"),
             labeled(daily("resting_hr", 58, 8, "P6", "readings.TSV", ""), "Pulse"),
         ]
         _, card = card_of(rows)

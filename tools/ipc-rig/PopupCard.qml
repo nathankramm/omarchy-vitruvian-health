@@ -19,6 +19,13 @@ FloatingWindow {
     readonly property bool containsMouse: false
     readonly property var coordinatorKey: owner || root
     readonly property Item frame: frameItem
+    // where the real card sits: its anchor's corner in the bar's window, and the screen and bar it measures from
+    readonly property real screenW: 1280
+    readonly property real screenH: 800
+    readonly property real barThickness: Style.bar.sizeHorizontal
+    readonly property QtObject anchor: QtObject {
+        readonly property rect rect: Qt.rect(1000, Style.bar.sizeHorizontal + 8, 1, 1)
+    }
     default property alias contentItem: holder.children
 
     function fittedContentWidth(width, cap) {

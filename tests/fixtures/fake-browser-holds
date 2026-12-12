@@ -28,7 +28,16 @@ for a in "$@"; do
     file://*) src=${a#file://} ;;
   esac
 done
-helper=(/usr/bin/bash -c 'while :; do mkdir -p "$HELPER_PROFILE/Default" && : >"$HELPER_PROFILE/Default/state.tmp"; sleep 0.05; done')
+# The helper writes only under the folder that holds the print's, the test's own: from inside it, by a relative path, so
+# it never makes that folder again once the test has removed it, and it ends then. However it was left, it ends after
+# LIVE_S, as does a hanging stand-in (round 65: a test killed outright left both writing in /tmp until ended by hand)
+LIVE_S=300
+helper=(/usr/bin/bash -c 'own=${TMPDIR%/*} rel=${HELPER_PROFILE#"${TMPDIR%/*}"/} end=$((SECONDS + '"$LIVE_S"'))
+[[ $rel != "$HELPER_PROFILE" ]] || rel=""
+while ((SECONDS < end)) && cd "$own" 2>/dev/null; do
+  [[ -z $rel ]] || { mkdir -p "$rel/Default" && : >"$rel/Default/state.tmp"; } 2>/dev/null || :
+  sleep 0.05
+done')
 # not a group leader, setsid makes the session in place: the helper stays the stand-in's child
 [[ ${FAKE_BROWSER_HELPER:-} == own-session ]] && helper=(/usr/bin/setsid "${helper[@]}")
 TMPDIR=$folder HELPER_PROFILE=$profile "${helper[@]}" </dev/null >/dev/null 2>&1 &
@@ -38,5 +47,5 @@ case ${FAKE_BROWSER_DOES:-print} in
   fail) exit 1 ;;
   crash) kill -KILL $$ ;;
   # a trap waits for a sleep in the foreground, never for `wait`; and a sleep ended with the stand-in ends no loop
-  hang) while :; do sleep 1 & wait "$!" || :; done ;;
+  hang) end=$((SECONDS + LIVE_S)); while ((SECONDS < end)); do sleep 1 & wait "$!" || :; done ;;
 esac

@@ -121,7 +121,7 @@ if [[ -d qml ]]; then
   step validate
   omarchy plugin validate .
 fi
-step no offscreen Quickshell left
+step no offscreen Quickshell or stand-in left
 # a Quickshell that crashed starts itself again outside its bench's timeout: one this check started and left is ended,
 # and fails the check (round 52 left 32 running for half a day)
 tools/qs-left.sh "VITRUVIAN_CHECK=$scratch" --stop

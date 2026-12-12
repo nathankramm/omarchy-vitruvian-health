@@ -1,24 +1,11 @@
 """Round 57, R54-3: the brief's rules no test failed on when they were gone. A man under a waist priority whose fat to
-lose reads "none" is given his energy range, never a cut (D184); and a new height moves what a plan rests on, so the
-Plan tab says "Your numbers changed". Every value is synthetic."""
+lose reads "none" is given his energy range, never a cut (D184). (Its height test went with the plan's fingerprint in
+round 65: a new height flags a plan only through what it moves, tests/test_plan_flags.py.) Every value is synthetic."""
 
-import datetime as dt
-import json
-import os
 import unittest
 
 import helpers
-import scenarios
 import test_coach
-from vitruvian import brief, card, store, views_plan
-
-ACCEPTED = dt.date(2026, 10, 30)
-LATER = dt.date(2026, 11, 4)
-
-
-def view(home, day):
-    now = dt.datetime.combine(day, dt.time(12, 0)).astimezone()
-    return card.View(store.Store(home), dict(os.environ), "us", day, now)
 
 
 class NoFatToLoseTest(unittest.TestCase):
@@ -40,26 +27,6 @@ class NoFatToLoseTest(unittest.TestCase):
         intake, energy = b["nutrition"]["intake_kcal_per_day"], b["nutrition"]["energy_kcal_per_day"]
         self.assertEqual((intake["low"], intake["high"]), (energy["low"], energy["high"]))
         self.assertEqual(intake["basis"], "your daily energy estimate")
-
-
-class HeightTest(unittest.TestCase):
-    def test_a_new_height_moves_the_plans_fingerprint(self):
-        home = helpers.new_home()
-        helpers.write_index(home, scenarios.mockup())
-        plan = {
-            "index_id": brief.index_id(view(home, ACCEPTED)),
-            "accepted_at": "2026-10-30T12:00:00-05:00",
-            "gates": brief.gates(view(home, ACCEPTED)),
-        }
-        before = brief.priority(view(home, LATER))
-        taller = helpers.entry("height", 188.5, "2026-11-03", source="checkin", unit="cm")
-        taller["recorded"] = "2026-11-03T08:00:00-06:00"
-        with open(os.path.join(home, "index.jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps(taller) + "\n")
-        # nothing else a plan rests on moved: only the height
-        self.assertEqual(brief.priority(view(home, LATER)), before)
-        self.assertNotEqual(brief.index_id(view(home, LATER)), plan["index_id"])
-        self.assertTrue(views_plan.numbers_changed(view(home, LATER), plan))
 
 
 if __name__ == "__main__":

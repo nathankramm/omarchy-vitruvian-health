@@ -5,7 +5,8 @@ import ".."
 import "../zoom.js" as Zoom
 
 // Add a document (§9.4, D130, D132, D140): any health document goes to your agent; a health export goes
-// to the importer. The ten newest files in ~/Downloads, a drop anywhere on the window, or
+// to the importer. The ten newest health files in ~/Downloads (the rest behind Show all files, D512), a drop anywhere
+// on the window, or
 // "Or type it": a typed note is saved as a text document and read the same way (D138).
 // Scrolls when taller than the window (D136). A refusal sits beside what was added: the file's row or
 // Send to your agent (round 18).
@@ -14,6 +15,11 @@ VScroll {
 
     property var host: null
     property var docs: []
+    // the rest of the folder, newest first, shown under Show all files (D512)
+    property var others: []
+    property bool showAll: false
+    // what the list says when it lists no health file
+    property string none: ""
     // files left out of the list, said once under it: a name that isn't UTF-8 (round 26)
     property string unlisted: ""
     // the list's heading, the folder it lists (D187)
@@ -65,8 +71,11 @@ VScroll {
         });
         root.host.run(["recent-docs"], function (result, code) {
             if (result && result.ok) {
-                root.widestName = Math.max.apply(null, [0].concat(result.docs.map(d => addWidth.advanceWidth(d.name))));
+                const names = result.docs.concat(result.others || []).map(d => addWidth.advanceWidth(d.name));
+                root.widestName = Math.max.apply(null, [0].concat(names));
                 root.docs = result.docs;
+                root.others = result.others || [];
+                root.none = result.none || "";
                 root.title = result.title;
                 root.unlisted = result.unlisted || "";
             }
@@ -285,57 +294,74 @@ VScroll {
             dim: true
         }
         VText {
+            objectName: "add-none"
             visible: root.docs.length === 0 && root.title !== ""
-            text: "Nothing to add yet."
+            text: root.none
         }
-        // name and date in columns, as Records' rows; a file that couldn't be added says why on its own row
-        // (round 18)
         Repeater {
             model: root.docs
-            delegate: Row {
-                id: doc
-                required property var modelData
-                objectName: "add-file"
-                spacing: Zoom.px(parent, Style.spacing.lg)
-                // a row's own action at the row's height, as Records' Remove (D187, round 18)
-                VButton {
-                    id: addFile
-                    anchors.verticalCenter: parent.verticalCenter
-                    compact: true
-                    text: "Add"
-                    // asks first, as a drop does: the ten newest files here are whatever they are, and one misclick
-                    // sent a passport to the agent's provider (round 38, M18)
-                    onClicked: root.host.dropped([doc.modelData.path])
-                }
-                VText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: root.nameWidth
-                    text: doc.modelData.name
-                    wrapMode: Text.NoWrap
-                    elide: Text.ElideMiddle
-                }
-                VText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: root.dateWidth
-                    text: doc.modelData.modified
-                    dim: true
-                }
-                // exactly the room the row leaves, so a long refusal wraps there and is never cut at the edge; a
-                // floor of 200 px pushed it past a narrow window's edge (round 25)
-                VResult {
-                    anchors.verticalCenter: parent.verticalCenter
-                    room: column.width - addFile.width - root.nameWidth - root.dateWidth - 3 * doc.spacing
-                    host: root.host
-                    view: "add"
-                    slot: doc.modelData.path
-                }
-            }
+            delegate: fileRow
+        }
+        // the rest of the folder, never the first thing offered: a payslip or a passport is one click from the agent
+        // (round 65, D512); a drop takes any file
+        Link {
+            objectName: "add-show-all"
+            visible: root.others.length > 0
+            text: "Show all files " + (root.showAll ? "⌄" : "›")
+            onClicked: root.showAll = !root.showAll
+        }
+        Repeater {
+            model: root.showAll ? root.others : []
+            delegate: fileRow
         }
         VText {
             visible: text !== ""
             width: root.measure
             text: root.unlisted
             dim: true
+        }
+    }
+
+    // name and date in columns, as Records' rows; a file that couldn't be added says why on its own row (round 18)
+    Component {
+        id: fileRow
+        Row {
+            id: doc
+            required property var modelData
+            objectName: "add-file"
+            spacing: Zoom.px(parent, Style.spacing.lg)
+            // a row's own action at the row's height, as Records' Remove (D187, round 18)
+            VButton {
+                id: addFile
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
+                text: "Add"
+                // asks first, as a drop does: the ten newest files here are whatever they are, and one misclick
+                // sent a passport to the agent's provider (round 38, M18)
+                onClicked: root.host.dropped([doc.modelData.path])
+            }
+            VText {
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.nameWidth
+                text: doc.modelData.name
+                wrapMode: Text.NoWrap
+                elide: Text.ElideMiddle
+            }
+            VText {
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.dateWidth
+                text: doc.modelData.modified
+                dim: true
+            }
+            // exactly the room the row leaves, so a long refusal wraps there and is never cut at the edge; a
+            // floor of 200 px pushed it past a narrow window's edge (round 25)
+            VResult {
+                anchors.verticalCenter: parent.verticalCenter
+                room: column.width - addFile.width - root.nameWidth - root.dateWidth - 3 * doc.spacing
+                host: root.host
+                view: "add"
+                slot: doc.modelData.path
+            }
         }
     }
 }

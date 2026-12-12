@@ -191,6 +191,18 @@ BarWidget {
         }
     }
 
+    // the right-click menu closed with nothing chosen, as Escape does in it (round 65, K1): it is Omarchy's own panel,
+    // which a plugin may not hide itself, so the shell's own IPC hides it; its picker then ends and menuProc with it
+    function closeMenu() {
+        if (menuProc.running)
+            menuCloser.running = true;
+    }
+
+    Process {
+        id: menuCloser
+        command: ["bash", "-lc", "exec omarchy-shell -q shell hide omarchy.menu"]
+    }
+
     // ---- the hover glance: open after 250 ms, close 300 ms after leaving; never
     // over the dropdown
     readonly property bool hoverWanted: button.tooltipHovered === true || quickPopup.containsMouse
@@ -335,6 +347,10 @@ BarWidget {
             root.closeAll();
             root.openMenu();
         }
+        // the menu closed with nothing chosen; status says when it is gone (round 65, K1)
+        function closeMenu(): void {
+            root.closeMenu();
+        }
         // the window's pages, each as its tab, link or menu row opens it
         function body(): void {
             root.openWindow("body");
@@ -376,13 +392,40 @@ BarWidget {
                 "error": barEngine.error !== "",
                 "sample": root.card !== null && root.card.sample === true,
                 "hover": quickPopup.open,
-                "dropdown": root.dropdownOpen
+                "dropdown": root.dropdownOpen,
+                "menu": menuProc.running,
+                "rect": root.popupRect(),
+                "screen": root.screenName()
             });
         }
     }
 
-    // the hover card, the dropdown and the window, all closed: what each screenshot aid starts from
+    // the open popup's rectangle on its screen, [x, y, width, height], for a picture cropped to it (round 65, K2): the
+    // hover card where its anchor puts it from the bar's corner, the dropdown's card where its full-screen panel draws
+    // it; [] with neither open
+    function popupRect() {
+        if (quickPopup.open) {
+            const pos = root.bar ? root.bar.position : "top";
+            const x0 = pos === "right" ? quickPopup.screenW - quickPopup.barThickness : 0;
+            const y0 = pos === "bottom" ? quickPopup.screenH - quickPopup.barThickness : 0;
+            return [x0 + quickPopup.anchor.rect.x, y0 + quickPopup.anchor.rect.y, quickPopup.implicitWidth, quickPopup.implicitHeight].map(Math.round);
+        }
+        if (root.dropdownOpen) {
+            const r = dropPanel.cardTarget;
+            return [r.x, r.y, r.width, r.height].map(Math.round);
+        }
+        return [];
+    }
+
+    // the screen the bar is on, by name, for tools/live_shots.sh to place `popupRect` (round 65, K2)
+    function screenName() {
+        const w = button.QsWindow.window;
+        return w && w.screen ? w.screen.name : "";
+    }
+
+    // the hover card, the dropdown, the menu and the window, all closed: what each screenshot aid starts from
     function closeAll() {
+        root.closeMenu();
         root.closeQuickView();
         root.close();
         var shell = root.bar ? root.bar.shell : null;

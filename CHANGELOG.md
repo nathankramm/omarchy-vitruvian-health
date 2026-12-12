@@ -2,6 +2,29 @@
 
 What changes for you, newest first.
 
+## 0.1.12 (2026-12-11)
+
+- The Plan tab asks you to rewrite your plan only when a plan written now would come out different, and says why on
+  the line: a cut starts or ends, a hold or a doctor's line appears or clears, a site joins or leaves your focus, your
+  7-day average weight moves 5% or more, your waist moves 1 in (2.5 cm) or more, or Your setup changes. A weigh-in, a
+  night's sleep or a removed value alone asks for nothing, and the plan's Checked line stays while the plan still
+  passes. Rewrite plan is always there.
+- Add a document lists only health files from your Downloads: health exports, WHOOP's files, PDFs whose own text reads
+  like a lab or scan report (read on this computer), and scans and photos from the last two weeks. Everything else is
+  behind Show all files, and a file you drop on the window is taken as before.
+- Health's Daily rows say "No data in 30 days" where they showed "—" when your newest reading is older than that.
+- Records names a WHOOP, Health Connect or Apple Health file by its product, where a WHOOP sleeps.csv read "Data
+  file".
+- A document whose values are from many days names their range in Records ("From May 2 to Oct 14, 166 days"), where
+  it named three days and counted the rest.
+- The hover card says its weight is the 7-day average, and never leaves a date's day alone on a line.
+- With the window zoomed, "Definitions ›" and the line that says the zoom is held no longer overlap: the line goes
+  under the link when both don't fit.
+- Under Read documents with, the note says the local model keeps your documents on this computer. It said "Your
+  documents stay on this computer." with your agent chosen too.
+- The screenshot calls close Omarchy's menu themselves, open setup until it is done (Body showed half drawn), and the
+  window says when each page has finished drawing.
+
 ## 0.1.11 (2026-12-11)
 
 - Only a value that something is wrong with waits for you. Values read from a photo, a scanned PDF or by the local

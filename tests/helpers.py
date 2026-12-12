@@ -187,6 +187,29 @@ def failure_said(home, stdout):
 _ids = itertools.count(1)
 
 
+def write_pdf(path, lines=("LDL 104 mg/dL", "HDL 52 mg/dL"), cmap=False):
+    """A synthetic PDF showing these lines (tools/synthetic_pdf.py): Add lists a health report by its own text."""
+    with open(path, "wb") as f:
+        f.write(_synthetic_pdf().document(list(lines), cmap=cmap))
+    return path
+
+
+def write_scan(path):
+    """A synthetic PDF that is one image and shows no text, as a scanner writes it."""
+    with open(path, "wb") as f:
+        f.write(_synthetic_pdf().scan())
+    return path
+
+
+def _synthetic_pdf():
+    tools = os.path.join(REPO, "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import synthetic_pdf
+
+    return synthetic_pdf
+
+
 def after_plan(home, entries):
     """The entries as recorded a minute after the newest accepted plan, as anything added after it is: the tab holds a
     plan to the brief its record had then (plan_recheck)."""

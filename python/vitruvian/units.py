@@ -203,6 +203,21 @@ WORD_JOINER = "\u2060"
 TYPED_KEYS = ("values",)
 
 
+# a date its day and year, and the word that leads it in: the hover's narrow column broke "on Dec 10" as "on Dec" over
+# "10" (round 65, D517)
+DATE_LED = re.compile(rf"(?<!\S)((?:on|from|since|due) )?({'|'.join(MONTHS)}) (\d{{1,2}})(, \d{{4}})?(?!\d)")
+
+
+def date_kept(text):
+    """ "estimate from your waist on Dec 10" with "on Dec 10" one piece a line never breaks."""
+
+    def joined(m):
+        lead = (m.group(1) or "").replace(" ", NBSP)
+        return f"{lead}{m.group(2)}{NBSP}{m.group(3)}{(m.group(4) or '').replace(' ', NBSP)}"
+
+    return DATE_LED.sub(joined, text)
+
+
 def keep_together(value):
     """Every text under `value` with each number joined to its unit and each range's ends joined, for the
     card and the plan's page."""

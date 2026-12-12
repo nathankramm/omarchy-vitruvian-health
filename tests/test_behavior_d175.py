@@ -261,10 +261,11 @@ class CardRules(unittest.TestCase):
         row = next(r for r in card_of(lab)["health"]["labs"] if r["id"] == "alt")
         self.assertEqual((row["text"], row["lab_range"]), ("30 U/L", "0–44"))
 
-    def test_e15_no_reading_in_30_days_is_a_dash(self):
+    def test_e15_no_reading_in_30_days_says_so(self):
         old = scenarios.height_only() + [helpers.entry("resting_hr", 55.0, d(40), "apple_health")]
         row = next(r for r in card_of(old)["health"]["daily"] if r["id"] == "resting_hr")
-        self.assertEqual(row["mean30"], "—")
+        # D514: plain words where "—" was
+        self.assertEqual(row["mean30"], "No data in 30 days")
 
     def test_e15_the_brief_never_quotes_the_dash(self):
         home = helpers.new_home()
@@ -272,7 +273,9 @@ class CardRules(unittest.TestCase):
         profile_save(home, HOME_GYM)
         helpers.run(home, "plan-brief")
         with open(os.path.join(home, "plan-brief.json"), encoding="utf-8") as f:
-            self.assertNotIn("—", json.dumps(json.load(f)["wearables_30_days"], ensure_ascii=False))
+            wearables = json.dumps(json.load(f)["wearables_30_days"], ensure_ascii=False)
+        for words in ("—", "No data in 30 days"):
+            self.assertNotIn(words, wearables)
 
     def test_e16_one_line_says_what_a_plan_needs(self):
         p = card_of(scenarios.height_only())["plan"]
@@ -453,7 +456,7 @@ class Schema51Migration(unittest.TestCase):
         with open(os.path.join(home, "index.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(old_note) + "\n")
         card = helpers.run(home, "card")[0]
-        self.assertEqual(card["schema"], 108)
+        self.assertEqual(card["schema"], 112)
         self.assertNotIn("reasons", card["plan"])
         self.assertEqual(card["plan"]["failed"]["passed"], "The plan below is your last plan that passed.")
         typed = next(g for g in card["records"]["groups"] if g["id"] == "typed")
@@ -462,7 +465,7 @@ class Schema51Migration(unittest.TestCase):
 
     def test_the_window_paints_this_schema(self):
         with open(os.path.join(helpers.REPO, "qml", "Engine.qml"), encoding="utf-8") as f:
-            self.assertIn("schema: 108", f.read().replace("property int ", "").replace("readonly ", ""))
+            self.assertIn("schema: 112", f.read().replace("property int ", "").replace("readonly ", ""))
 
 
 if __name__ == "__main__":

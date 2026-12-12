@@ -36,7 +36,8 @@ class NeverMixedTest(unittest.TestCase):
         self.assertEqual((rows["hrv_sdnn"]["label"], rows["hrv_rmssd"]["label"]), ("HRV (SDNN)", "HRV (RMSSD)"))
         self.assertEqual((rows["hrv_sdnn"]["old"], rows["hrv_rmssd"]["old"]), (True, False))
         self.assertEqual(rows["hrv_rmssd"]["mean30"], "61 ms")
-        self.assertEqual(rows["hrv_sdnn"]["mean30"], "—")
+        # D514: a row with no reading in 30 days says so, where it showed "—"
+        self.assertEqual(rows["hrv_sdnn"]["mean30"], "No data in 30 days")
 
     def test_the_30_day_average_uses_only_rmssd(self):
         daily = {r["id"]: r for r in self.brief["daily_ideals"]}
@@ -78,7 +79,7 @@ class NeverMixedTest(unittest.TestCase):
         with open(clip, encoding="utf-8") as f:
             text = f.read()
         self.assertIn("| HRV (RMSSD) | 61 ms |", text)
-        self.assertIn("| HRV (SDNN) | — |", text)
+        self.assertIn("| HRV (SDNN) | No data in 30 days |", text)
 
     def test_nothing_reads_hrv_without_its_kind(self):
         got, _ = Store(self.home).read_index()

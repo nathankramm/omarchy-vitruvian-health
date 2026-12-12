@@ -29,7 +29,9 @@ cat >"$work/models/list.json" <<'JSON'
  {"id": "gemma3-4b", "kind": "text", "name": "Gemma 3 4B", "installed": true, "active": false, "best": false, "ram_gib": 5.1}]
 JSON
 printf 'MemTotal:       33554432 kB\nMemAvailable:   %d kB\n' $((12 * 1024 * 1024)) >"$work/models/meminfo"
-printf 'LDL 104 mg/dL\n' >"$work/downloads/synthetic-lipids.txt"
+# a lab report Add lists by its own text (D512): a text file never is
+python3 -B -c 'import sys; sys.path.insert(0, "tools"); import synthetic_pdf
+open(sys.argv[1], "wb").write(synthetic_pdf.document(["LDL 104 mg/dL", "HDL 52 mg/dL"]))' "$work/downloads/synthetic-lipids.pdf"
 export VITRUVIAN_MODELS_BIN=$work/models/bin STANDIN_MODELS=$work/models VITRUVIAN_MEMINFO=$work/models/meminfo
 export VITRUVIAN_DOWNLOADS=$work/downloads PYTHONDONTWRITEBYTECODE=1
 python3 -B tools/sample_fixture.py "$work/mid-journey" --audit >/dev/null

@@ -49,10 +49,23 @@ if [[ $data == - ]]; then mkdir -p "$work/data"; else cp -a "$data" "$work/data"
 # what the record held before: every file's name and bytes
 fingerprint() { (cd "$work/data" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum); }
 fingerprint >"$work/before"
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" >"%s/menu.log"\nexit 1\n' "$work" >"$work/bin/omarchy-menu-select"
-for stub in xdg-open wl-copy omarchy-agent omarchy-menu omarchy-shell; do
+# Omarchy's picker waits, as the real one does, until its menu is hidden or 30 s pass, then chooses nothing
+cat >"$work/bin/omarchy-menu-select" <<SH
+#!/usr/bin/env bash
+printf "%s\\n" "\$@" >"$work/menu.log"
+for _ in \$(seq 1 300); do [[ -e "$work/menu.done" ]] && break; sleep 0.1; done
+rm -f "$work/menu.done"
+exit 1
+SH
+for stub in xdg-open wl-copy omarchy-agent omarchy-menu; do
   printf '#!/usr/bin/env bash\necho "%s $*" >>"%s/opened"\n' "$stub" "$work" >"$work/bin/$stub"
 done
+# the shell's IPC: hiding Omarchy's menu ends its picker, as the real menu's cancel does (round 65, K1)
+cat >"$work/bin/omarchy-shell" <<SH
+#!/usr/bin/env bash
+if [[ "\$*" == "-q shell hide omarchy.menu" ]]; then echo hidden >>"$work/menu-hidden"; : >"$work/menu.done"; exit 0; fi
+echo "omarchy-shell \$*" >>"$work/opened"
+SH
 chmod +x "$work/bin/"*
 sed "s|@OUT@|$out|" >"$work/cfg/shell.qml" <<'QML'
 import QtQuick
@@ -67,7 +80,7 @@ import "plugin/qml/views" as W
 ShellRoot {
     id: rig
     // tools/live_shots.sh's order: the bar, the hover card, the dropdown, the menu, every page, then closed
-    property var steps: ["status", "hover", "close", "dropdown", "close", "menu", "body", "health", "plan", "setup", "records", "add", "definitions", "checkin", "details", "onboarding", "close", "status"]
+    property var steps: ["status", "hover", "close", "dropdown", "close", "menu", "closeMenu", "body", "health", "plan", "setup", "records", "add", "definitions", "checkin", "details", "onboarding", "close", "status"]
     property int at: 0
     property string out: "@OUT@"
     property var calls: []
@@ -261,11 +274,32 @@ ShellRoot {
         } else
             then();
     }
-    function report(name) {
+    // the window's own status (round 65, K4), {} while it isn't loaded
+    function windowStatus() {
+        var it = loader.item;
+        for (var i = 0; it && i < it.data.length; i++)
+            if (it.data[i] && it.data[i].target === "io.github.nathankramm.vitruvian.window")
+                return JSON.parse(it.data[i].status());
+        return {};
+    }
+    function report(name, paintedAtCall) {
         var st = JSON.parse(rig.ipc().status());
         var w = rig.window();
-        rig.say("step", name + " view=" + (loader.item ? loader.item.view : "") + " shown=" + (w !== null && w.visible) + " hover=" + st.hover + " dropdown=" + st.dropdown + " calls=" + rig.calls.join(","));
+        var ws = rig.windowStatus();
+        rig.say("step", name + " view=" + (loader.item ? loader.item.view : "") + " shown=" + (w !== null && w.visible) + " hover=" + st.hover + " dropdown=" + st.dropdown + " menu=" + st.menu + " rect=" + st.rect.join(",") + " painted_at_call=" + paintedAtCall + " painted=" + (ws.painted === true) + " calls=" + rig.calls.join(","));
         rig.calls = [];
+    }
+    // a page's picture waits for the window's own painted, as live_shots.sh does, at most 10 s
+    function whenPainted(then) {
+        var deadline = Date.now() + 10000;
+        function look() {
+            if (rig.windowStatus().painted === true || Date.now() > deadline || !loader.item) {
+                then();
+                return;
+            }
+            rig.later(50, look);
+        }
+        look();
     }
     function next() {
         if (rig.at >= rig.steps.length) {
@@ -277,10 +311,14 @@ ShellRoot {
         var name = rig.steps[rig.at];
         rig.at += 1;
         rig.ipc()[name]();
-        // live_shots.sh waits 1.2 s before each picture; here, then until nothing is in flight
+        // what the window's status said the moment its page was asked for: a page not yet painted
+        var atCall = rig.windowStatus().painted === true;
+        // the popups and the menu wait 1.2 s, then until nothing is in flight; a page, until the window says painted
         rig.later(1200, function () {
-            rig.report(name);
-            rig.picture(name, rig.next);
+            rig.whenPainted(function () {
+                rig.report(name, atCall);
+                rig.picture(name, rig.next);
+            });
         });
     }
     Component.onCompleted: rig.whenUp(function () {
@@ -312,6 +350,7 @@ rig_ended "$work"
 grep -E 'WARN|ERROR' "$work/log" | grep -v 'window masks\|HYPRLAND_INSTANCE_SIGNATURE' | sed 's/^/warning=/' || true
 grep -o 'BENCH .*' "$work/log" | sed 's/^BENCH //'
 [[ -f $work/menu.log ]] && echo "menu=$(paste -sd '|' "$work/menu.log")"
+[[ -f $work/menu-hidden ]] && echo "menu_hidden=$(wc -l <"$work/menu-hidden")"
 [[ -f $work/opened ]] && sed 's/^/opened=/' "$work/opened"
 fingerprint >"$work/after"
 if cmp -s "$work/before" "$work/after"; then echo "data_unchanged=1"; else echo "data_unchanged=0"; diff "$work/before" "$work/after" | sed 's/^/data=/' || true; fi

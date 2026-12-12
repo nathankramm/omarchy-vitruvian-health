@@ -38,8 +38,8 @@ LIST = [
     {"id": "llama-70b", "kind": "text", "name": "Llama 70B", "installed": False, "active": False, "best": False},
 ]
 NOTE = (
-    "Your documents stay on this computer. The local model needs a lot of free memory (about 20 GB for Qwen3 30B); on "
-    "a computer with less, reading can slow it down or freeze it."
+    "The local model keeps your documents on this computer. It needs a lot of free memory (about 20 GB for Qwen3 30B); "
+    "on a computer with less, reading can slow it down or freeze it."
 )
 SHORT = (
     "This computer has 9 GB of memory free. Reading with the local model needs about 23 GB: 20 GB for Qwen3 30B and "
@@ -166,6 +166,16 @@ class OfferedTest(unittest.TestCase):
             [{"id": "agent", "label": "Claude"}, {"id": "local", "label": "Local model on this computer"}],
         )
         self.assertEqual((offer["chosen"], offer["note"]), ("agent", NOTE))
+
+    def test_what_stays_here_is_the_local_models_claim_whichever_is_chosen(self):
+        """D521: round 65's shots showed "Your documents stay on this computer." under Claude, chosen."""
+        from vitruvian import reader
+
+        for name in ("NOTE", "NOTE_UNSIZED"):
+            with self.subTest(name):
+                note = getattr(reader, name)
+                self.assertTrue(note.startswith("The local model keeps your documents on this computer."))
+                self.assertNotIn("Your documents stay", note)
 
     def test_never_without_pi(self):
         self.assertIsNone(readers(person(), Models(self, pi=False)))
@@ -500,8 +510,8 @@ class WindowTest(unittest.TestCase):
         models.free(9.4)
         downloads = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, downloads)
-        with open(os.path.join(downloads, "synthetic-lipids.txt"), "w", encoding="utf-8") as f:
-            f.write("LDL 104 mg/dL\n")
+        # a lab report the list names by its own text (D512)
+        helpers.write_pdf(os.path.join(downloads, "synthetic-lipids.pdf"))
         m = journey(person(), "add", WINDOW, env={**models.env(), "VITRUVIAN_DOWNLOADS": downloads})
         self.assertNotIn("miss", m)
         self.assertTrue(

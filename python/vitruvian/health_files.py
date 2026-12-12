@@ -1,0 +1,316 @@
+"""Which files in Downloads are health files, for Add a document's list (round 65, D512): an export Vitruvian reads
+itself, a PDF whose own text reads as a health report, and a photo from the last two weeks. Everything else waits
+behind "Show all files". Standard library only: a PDF's text is read here, from its own streams, and goes nowhere."""
+
+import datetime as dt
+import functools
+import os
+import re
+import unicodedata
+import zlib
+
+from . import apple_health, dictionary, health_connect, whoop
+
+PHOTOS = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+# a photo of a lab report is taken to be added: one older than two weeks is any photo
+PHOTO_DAYS = 14
+# the exports Vitruvian reads itself (verbs_add.EXPORTS), recognized by what they hold
+EXPORTS = (apple_health, health_connect, whoop) if health_connect.ENABLED else (apple_health, whoop)
+# a PDF is read this far for its text, and a stream unpacked this far: a lab report is far smaller, and a larger PDF
+# waits behind Show all unread
+MOST_BYTES = 16 * 1024 * 1024
+MOST_UNPACKED = 4 * 1024 * 1024
+# a stream's dictionary and its start: "<< … >> stream", never the "stream" that ends one ("endstream")
+STREAM = re.compile(rb"(?<!end)stream\r?\n")
+# streams that are never a page's text: an image, a font's own program, a color profile, the file's own tables
+NOT_TEXT = re.compile(rb"/Image\b|/FontFile|/Length1\b|/Type\s*/(?:XRef|ObjStm|Metadata)\b|/N\s+[134]\b")
+# a token of a page's text: a literal string (one level of nested parentheses), a hex string, an array's ends, a
+# number, an operator
+TOKEN = re.compile(
+    rb"\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)|<[0-9A-Fa-f\s]*>|\[|\]|[-+]?(?:\d+\.?\d*|\.\d+)|[A-Za-z'\"*]+",
+    re.S,
+)
+# what shows a string, and what moves to a new place on the page (a new place reads as a space)
+SHOWS = (b"Tj", b"'", b'"')
+MOVES = (b"Td", b"TD", b"T*", b"Tm", b"BT", b"ET")
+# a gap in a TJ array this wide (thousandths of a text space) is a space between words
+WORD_GAP = 180
+ESCAPES = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
+# a ToUnicode map's pairs and ranges
+BFCHAR = re.compile(rb"beginbfchar(.*?)endbfchar", re.S)
+BFRANGE = re.compile(rb"beginbfrange(.*?)endbfrange", re.S)
+HEX = re.compile(rb"<([0-9A-Fa-f\s]*)>")
+RANGE_ROW = re.compile(rb"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f\s]*>|\[[^\]]*\])")
+
+# a download still running: Firefox's, Chromium's, Safari's
+PARTIAL = (".part", ".crdownload", ".download")
+# what a health report says and a payslip or a benefits summary doesn't (D512): a value in a lab unit, from the
+# dictionary's labs (a bare "%" is any document's); a lab's own range; a body scan's name
+RANGE_WORDS = ("reference range", "reference interval", "ref range", "standard range")
+SCAN_WORDS = ("dxa", "dexa")
+# a lab's name as a report prints it, from the dictionary's labs: those this short, or this common, are any text's
+COMMON_NAMES = {"alt", "chol", "trig", "trigs", "lpa", "fpg", "tc", "tg", "hb"}
+
+
+def is_health(path, name, today):
+    """A health file: a known export, a PDF that reads as a health report or has no text (a scan), a recent photo."""
+    low = name.lower()
+    if low.endswith(".zip"):
+        return export_zip(path)
+    if low.endswith(".csv"):
+        return name in whoop.OWN_FILES or whoop.is_own(path)
+    if low.endswith(PHOTOS):
+        return recent(path, today)
+    if low.endswith(".pdf"):
+        return pdf_is_health(path, today)
+    return False
+
+
+def pdf_is_health(path, today):
+    """Its own text reads as a health report; a scan, with no text to read, is taken as a photo is."""
+    found = pdf_signals(path)
+    if found is None:
+        return recent(path, today)
+    return reads_as_report(found)
+
+
+def needs_read(name):
+    """Whether telling a health file from another reads its content: a PDF's text, a zip's names, a CSV's first line."""
+    return name.lower().endswith((".pdf", ".zip", ".csv"))
+
+
+def export_zip(path):
+    return any(reader.is_export(path) for reader in EXPORTS) or whoop.looks_like(path)
+
+
+def recent(path, today):
+    try:
+        day = dt.date.fromtimestamp(os.path.getmtime(path))
+    except OSError:
+        return False
+    return day >= today - dt.timedelta(days=PHOTO_DAYS)
+
+
+def reads_as_report(found):
+    """A value in a lab unit, a lab's range or a body scan's name, and one more signal of any kind."""
+    strong = {s for s in found if not s.startswith("name:")}
+    return bool(strong) and len(found) >= 2
+
+
+def pdf_signals(path):
+    """The health-report signals in a PDF's own text: a set, empty where its text has none; None where it shows no
+    text at all (a scan). An encrypted PDF, one too large or one that can't be read gives an empty set."""
+    try:
+        if os.path.getsize(path) > MOST_BYTES:
+            return set()
+        with open(path, "rb") as f:
+            data = f.read(MOST_BYTES)
+    except OSError:
+        return set()
+    if not data.startswith(b"%PDF") or b"/Encrypt" in data:
+        return set()
+    streams = list(_streams(data))
+    maps = [m for m in (_to_unicode(s) for s in streams) if m[0] or m[1]]
+    pieces = [p for s in streams if b"BT" in s for p in _pieces(s)]
+    if not any(p for p in pieces if p.strip()):
+        return None
+    found = set()
+    for text in _readings(pieces, maps):
+        found |= signals(text)
+    return found
+
+
+def signals(text):
+    """The signals in a text: "unit:mg/dl" for a value in a lab unit, "range", "scan", "name:ldl" for a lab's name."""
+    spaced = " ".join(unicodedata.normalize("NFKC", text).lower().split())
+    found = {"unit:" + m.group(1) for m in _units().finditer(spaced)}
+    # a word a page shows in pieces ("Refer" "ence") is read whole with the spaces left out
+    squeezed = spaced.replace(" ", "")
+    if any(w.replace(" ", "") in squeezed for w in RANGE_WORDS):
+        found.add("range")
+    if any(re.search(rf"(?<![a-z0-9]){w}(?![a-z0-9])", spaced) for w in SCAN_WORDS):
+        found.add("scan")
+    found |= {"name:" + m.group(1) for m in _names().finditer(spaced)}
+    return found
+
+
+@functools.cache
+def _units():
+    units = {
+        unicodedata.normalize("NFKC", u).lower().replace(" ", "")
+        for m in dictionary.by_id().values()
+        if m["group"] == "labs"
+        for u in m.get("accept_units", {})
+        if u != "%"
+    }
+    alternatives = "|".join(re.escape(u) for u in sorted(units, key=len, reverse=True))
+    return re.compile(rf"\d ?({alternatives})(?![a-z])")
+
+
+@functools.cache
+def _names():
+    names = {
+        a.lower()
+        for m in dictionary.by_id().values()
+        if m["group"] == "labs"
+        for a in (m["label"], *m.get("aliases", ()))
+        if len(a) > 2 and a.lower() not in COMMON_NAMES
+    }
+    alternatives = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return re.compile(rf"(?<![a-z0-9])({alternatives})(?![a-z0-9])")
+
+
+def _streams(data):
+    """Each stream's content, unpacked where it is Flate, but for those that are never text."""
+    at = 0
+    while True:
+        found = STREAM.search(data, at)
+        if found is None:
+            return
+        end = data.find(b"endstream", found.end())
+        if end < 0:
+            return
+        at = end + len(b"endstream")
+        head = data[max(0, data.rfind(b"obj", 0, found.start())) : found.start()]
+        if NOT_TEXT.search(head):
+            continue
+        body = data[found.end() : end]
+        if b"/FlateDecode" in head:
+            body = _unpacked(body)
+        elif b"/Filter" in head:
+            continue
+        if body:
+            yield body
+
+
+def _unpacked(body):
+    try:
+        return zlib.decompressobj().decompress(body, MOST_UNPACKED)
+    except zlib.error:
+        return b""
+
+
+def _pieces(content):
+    """A content stream's shown strings in order, as raw codes, with b" " where the text moves or a word gap falls."""
+    out, operands, in_array = [], [], None
+    for token in TOKEN.findall(content):
+        if token == b"[":
+            in_array = []
+        elif token == b"]" and in_array is not None:
+            operands.append(in_array)
+            in_array = None
+        elif token[:1] in b"(<":
+            (in_array if in_array is not None else operands).append(_string(token))
+        elif token[:1] in b"+-.0123456789":
+            if in_array is not None and float(token) < -WORD_GAP:
+                in_array.append(b" ")
+            elif in_array is None:
+                operands.append(None)
+        else:
+            out.extend(_shown(token, operands))
+            operands = []
+    return out
+
+
+def _shown(operator, operands):
+    if operator in SHOWS:
+        return [*(o for o in operands if isinstance(o, bytes)), b" "]
+    if operator == b"TJ":
+        return [*(p for o in operands if isinstance(o, list) for p in o), b" "]
+    if operator in MOVES:
+        return [b" "]
+    return []
+
+
+def _string(token):
+    if token[:1] == b"<":
+        digits = re.sub(rb"\s", b"", token[1:-1])
+        return bytes.fromhex((digits + b"0" * (len(digits) % 2)).decode())
+    body, out, i = token[1:-1], bytearray(), 0
+    while i < len(body):
+        c = body[i : i + 1]
+        if c != b"\\":
+            out += c
+            i += 1
+            continue
+        nxt = body[i + 1 : i + 2]
+        octal = re.match(rb"[0-7]{1,3}", body[i + 1 : i + 4])
+        if octal:
+            out.append(int(octal.group(), 8) & 0xFF)
+            i += 1 + len(octal.group())
+        else:
+            out += ESCAPES.get(nxt, b"" if nxt in b"\r\n" else nxt)
+            i += 2
+    return bytes(out)
+
+
+def _to_unicode(stream):
+    """A ToUnicode map: ({code: text}, [(low, high, first text or [texts])]), empty where the stream is none."""
+    if b"begincmap" not in stream and b"beginbf" not in stream:
+        return {}, []
+    pairs = {}
+    for block in BFCHAR.findall(stream):
+        codes = HEX.findall(block)
+        for src, dst in zip(codes[::2], codes[1::2], strict=False):
+            pairs[_hex(src)] = _utf16(_hex(dst))
+    ranges = []
+    for block in BFRANGE.findall(stream):
+        for low, high, dst in RANGE_ROW.findall(block):
+            targets = [_utf16(_hex(d)) for d in HEX.findall(dst)] if dst[:1] == b"[" else _hex(dst[1:-1])
+            ranges.append((_hex(low), _hex(high), targets))
+    return pairs, ranges
+
+
+def _hex(digits):
+    digits = re.sub(rb"\s", b"", digits)
+    return bytes.fromhex((digits + b"0" * (len(digits) % 2)).decode())
+
+
+def _utf16(raw):
+    return raw.decode("utf-16-be", errors="replace")
+
+
+def _readings(pieces, maps):
+    """The text each way it may be written: as Latin-1 (a simple font), and each string through the ToUnicode map
+    that reads the most of it (a string is shown in one font, and each font has its own map)."""
+    yield b"".join(pieces).decode("latin-1")
+    if maps:
+        yield "".join(" " if p == b" " else _best(p, maps) for p in pieces)
+
+
+def _best(raw, maps):
+    return max((_decoded(raw, cmap) for cmap in maps), key=len)
+
+
+def _decoded(raw, cmap):
+    pairs, ranges = cmap
+    widths = sorted({len(k) for k in pairs} | {len(r[0]) for r in ranges}, reverse=True) or [1]
+    out, i = [], 0
+    while i < len(raw):
+        for width in widths:
+            text = _mapped(raw[i : i + width], pairs, ranges)
+            if text is not None:
+                out.append(text)
+                i += width
+                break
+        else:
+            i += widths[-1]
+    return "".join(out)
+
+
+def _mapped(code, pairs, ranges):
+    if code in pairs:
+        return pairs[code]
+    for low, high, targets in ranges:
+        if len(code) == len(low) and low <= code <= high:
+            step = int.from_bytes(code, "big") - int.from_bytes(low, "big")
+            if isinstance(targets, list):
+                return targets[step] if step < len(targets) else None
+            first = int.from_bytes(targets, "big") + step
+            return _utf16(first.to_bytes(max(2, len(targets)), "big"))
+    return None
+
+
+def is_name_listable(name):
+    """A file the lists may name: never a hidden file or a download still running."""
+    return not name.startswith(".") and not name.lower().endswith(PARTIAL)

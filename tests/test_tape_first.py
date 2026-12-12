@@ -127,7 +127,10 @@ class HoverTest(unittest.TestCase):
         self.assertNotIn("title", q)
         self.assertEqual(q["header"], {"you": "You", "ideal": "Ideal at 6′2″"})
         self.assertEqual([r["label"] for r in q["rows"]], self.ROWS)
-        self.assertEqual([r["note"] for r in q["rows"]], ["", "", "DEXA scan, Oct 27, and your weight since"])
+        # D517: the weight says it is the 7-day average, as Body's row does
+        self.assertEqual(
+            [r["note"] for r in q["rows"]], ["7-day average (3 days)", "", "DEXA scan, Oct 27, and your weight since"]
+        )
         self.assertEqual(q["lines"], [{"text": "Check-in due Nov 11", "attention": False}])
         self.assertEqual(q["footer"], "Click for actions · right-click for the menu")
 

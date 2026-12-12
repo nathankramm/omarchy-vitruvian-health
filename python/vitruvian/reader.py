@@ -7,13 +7,14 @@ from . import agent, localmodel, prefs
 TITLE = "Read documents with:"
 AGENT = "agent"
 LOCAL = "local"
+# said under the choice whichever is chosen: what stays here is the local model's to claim, never the agent's
 NOTE = (
-    "Your documents stay on this computer. The local model needs a lot of free memory (about {gb}\u00a0GB for {name}); "
-    "on a computer with less, reading can slow it down or freeze it."
+    "The local model keeps your documents on this computer. It needs a lot of free memory (about {gb}\u00a0GB for "
+    "{name}); on a computer with less, reading can slow it down or freeze it."
 )
 # a model Omarchy has no measure for
 NOTE_UNSIZED = (
-    "Your documents stay on this computer. The local model needs a lot of free memory; on a computer with less, "
+    "The local model keeps your documents on this computer. It needs a lot of free memory; on a computer with less, "
     "reading can slow it down or freeze it."
 )
 SHORT = (

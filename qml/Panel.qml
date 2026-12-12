@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import "zoom.js" as Zoom
@@ -77,6 +78,47 @@ Item {
         id: engine
         // each job ends on its own result only, never on another's (D112)
         onJobDone: kind => root.finishJob(kind)
+        onBusyChanged: {
+            if (engine.busy)
+                root.painted = false;
+        }
+    }
+
+    // the page shown and painted, for tools/live_shots.sh (round 65, K4): a frame drawn after its view loaded on the
+    // card with no engine run in flight; a picture waits for it, never for a clock
+    property bool painted: false
+    onViewChanged: root.painted = false
+    // a window made larger or smaller lays its page out again: painted once that is drawn
+    Connections {
+        target: window
+        function onWidthChanged() {
+            root.painted = false;
+        }
+        function onHeightChanged() {
+            root.painted = false;
+        }
+    }
+    Connections {
+        target: viewLoader.Window.window
+        ignoreUnknownSignals: true
+        function onFrameSwapped() {
+            if (!root.painted && window.visible && viewLoader.status === Loader.Ready && root.card !== null && !engine.busy)
+                root.painted = true;
+        }
+    }
+
+    // the window's own screenshot aid: what it shows and whether it is painted, never a value of the record
+    IpcHandler {
+        target: "io.github.nathankramm.vitruvian.window"
+
+        function status(): string {
+            return JSON.stringify({
+                "shown": window.visible,
+                "view": root.view,
+                "setup": root.setupEditing,
+                "painted": root.painted
+            });
+        }
     }
 
     // the bar widget's settings as shell.json's bar layout holds them, which the shell hands every plugin (its
@@ -135,6 +177,7 @@ Item {
         root.pendingNotice = typeof p.notice === "string" ? p.notice : "";
         root.pendingPick = p.pick === true;
         root.wantStart = true;
+        root.painted = false;
         window.visible = true;
         root.applyStart();
         engine.refresh();
@@ -159,12 +202,19 @@ Item {
         if (!root.wantStart || root.card === null)
             return;
         root.wantStart = false;
-        root.go(root.pendingView !== "" ? root.pendingView : root.card.start_view);
+        root.go(root.startView());
         root.showWindowNotice();
         // the bar menu's Make a plan, refused: its words beside Make a plan, with the way on when no agent is set
         if (root.pendingNotice !== "")
             root.report("plan", "actions", root.pendingNotice, false, "", root.pendingPick ? "Choose an agent ›" : "", root.pendingPick);
         root.pendingNotice = "";
+    }
+
+    // a page only a tab opens waits for setup, as the tabs do: before it, a page call opens setup (round 65)
+    function startView() {
+        const want = root.pendingView !== "" ? root.pendingView : root.card.start_view;
+        const tabbed = ["body", "health", "plan", "setup", "records"].indexOf(want) >= 0;
+        return tabbed && root.card.body === null ? "onboarding" : want;
     }
 
     // what leaving a check-in saved, said once in the window, then taken down (round 36, H1)
@@ -884,19 +934,33 @@ Item {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: footerLink.visible || zoomHeldLine.visible ? Math.max(footerLink.visible ? footerLink.implicitHeight : 0, zoomHeldLine.visible ? zoomHeldLine.implicitHeight : 0) : 0
+                // the link and the held zoom side by side where both fit with a gap, else the zoom under the link:
+                // never one over the other at a small window (round 65, A1). From the texts' own widths, never from
+                // where they were laid (round 34b)
+                readonly property real gap: Zoom.px(parent, Style.spacing.lg)
+                readonly property bool sideBySide: !footerLink.visible || !zoomHeldLine.visible || footerLink.implicitWidth + footer.gap + heldWidth.advanceWidth <= footer.width
+                height: footer.sideBySide ? Math.max(footerLink.visible ? footerLink.implicitHeight : 0, zoomHeldLine.visible ? zoomHeldLine.implicitHeight : 0) : footerLink.implicitHeight + Zoom.px(parent, Style.spacing.xs) + zoomHeldLine.implicitHeight
+                TextMetrics {
+                    id: heldWidth
+                    font: zoomHeldLine.font
+                    text: zoomHeldLine.text
+                }
                 // a zoom this tab holds lower than the one saved, said once (round 35, M16)
                 VText {
                     id: zoomHeldLine
                     objectName: "zoom-held"
                     visible: zoomed.zoomHeld && root.card !== null && root.card.zoom_held !== undefined
-                    anchors.right: parent.right
+                    x: footer.sideBySide ? footer.width - width : 0
+                    y: footer.sideBySide ? 0 : footerLink.implicitHeight + Zoom.px(parent, Style.spacing.xs)
+                    width: footer.sideBySide ? Math.min(heldWidth.advanceWidth + 1, footer.width) : footer.width
+                    wrapMode: Text.WordWrap
                     text: visible ? root.card.zoom_held.replace("{held}", root.zoomText(zoomed.zoomWanted)).replace("{saved}", root.zoomText(zoomed.zoomSaved)) : ""
                     dim: true
                     font.pixelSize: Zoom.px(parent, Style.font.caption)
                 }
                 VLink {
                     id: footerLink
+                    objectName: "footer-link"
                     visible: root.card !== null && root.card.reference !== undefined && root.view !== "reference" && root.view !== "onboarding"
                     text: root.card && root.card.reference ? root.card.reference.link : ""
                     opacity: footerLink.hovered ? 1 : 0.7

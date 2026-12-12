@@ -107,7 +107,8 @@ class LeftAloneTest(unittest.TestCase):
 
     def test_a_daily_row_has_no_old_date(self):
         row = by_id(card_of(body() + [entry("steps", 9000.0, d(45), unit="count")])["health"]["daily"])["steps"]
-        self.assertEqual(row["mean30"], "—")
+        # D514: the row says why it has no average, where it showed "—" (tests/test_daily_no_average.py)
+        self.assertEqual(row["mean30"], "No data in 30 days")
         # round 25: only HRV reads as old among the daily rows (tests/test_hrv_old.py)
         self.assertIs(row["old"], False)
 

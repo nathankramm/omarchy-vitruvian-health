@@ -1,10 +1,40 @@
-# The card contract (schema 108)
+# The card contract (schema 112)
+
+Schema 112 (2026-12-11, round 65, D517): the hover's Weight row has a `note`, "7-day average" ("7-day average (3
+days)" short of a full week) when its value is one, as Body's row names it, else ""; and every date in `quick`'s
+notes and lines is joined to its day, its year and the word that leads it in ("on", "from", "since", "due") by
+no-break spaces, so the narrow name column never leaves "10" alone under "on Dec". Every other part of the card keeps
+its spaces.
+
+Schema 111 (2026-12-11, round 65, D516): a Records line's `days`, past three other days, names their range and how
+many days the values are from, "From May 2 to Oct 14, 166 days", in place of three named and "and 162 more days"; up
+to three other days are each named as before ("Also from Jun 2 and Mar 3").
+
+Schema 110 (2026-12-11, round 65, D514): a `health.daily` row with no reading in 30 days has `mean30` "No data in
+30 days" in place of "—": the row says why it has no average, and its date stays the newest reading's. The brief's
+`mean_30_days` is still null for it.
+
+Schema 109 (2026-12-11, round 65, D511; the owner: "a prompt shows only when acting on it would change something";
+retires schema 55's `index_id` line): `plan.setup_changed` carries "Your numbers changed" no longer. Besides "Your setup
+changed" and "Your units changed" it carries one sentence naming what moved since the plan, its link "Rewrite plan ›":
+a cut that starts or ends ("You reached your ideal waist: this plan still has a cut"), a hold, a doctor line or the
+kidney cap that appears or clears ("Since this plan, your eGFR is under 60, which caps your protein"), a site that
+joins or leaves the focus by more than its own measuring error, the waist moved 1 in (2.5 cm) or more ("Your waist
+moved 1.2 in since this plan"), the 7-day average weight moved 5% or more. A weigh-in, a night's sleep, a removed entry
+or days passing alone flag nothing (a birthday at 18 does). Under such a sentence `plan.checked` keeps its line while
+the plan passes the re-check; `plan.not_checked` names nothing for it. A stated calorie or protein figure outside
+today's range drops that piece: "Checked by Vitruvian: each exercise's equipment is in your setup". A plan that no
+longer passes shows nothing of itself, as before; its `setup_changed.text` names why: the sentence and "Your plan
+doesn't pass Vitruvian's check now.", else "Your plan doesn't pass Vitruvian's check with your numbers now." or "Your
+plan doesn't pass this version of Vitruvian's check.". `reference.terms` gains the row "Rewrite plan: …", each
+trigger and its size, with its evidence. A plan accepted now saves no `index_id` and keeps the doctor lines it was
+written under (`gates`), as before.
 
 Schema 108 (2026-12-11, round 64; the owner: "i don't like the dates = often"): a date like 03/04/2026 is read by the
 document's own one-way dates, then its agent's `date_order` in the proposal, then the computer's locale (the request's
 `date_order`, set when Add starts), then Units, and asked only when the document's own dates or its agent disagree.
 Every Records line gains `days`: "Also from Jun 2 and Mar 3", the other days its saved values are from, newest first,
-three named and then "and 2 more days"; "" when they share one day. A waiting line's `days` names its saved values'
+three named and then "and 2 more days" (schema 111: past three, the range); "" when they share one day. A waiting line's `days` names its saved values'
 other days; each value that waits says its own date beneath.
 
 Schema 107 (2026-12-11, round 64; the owner: "just flagged show up"; retires the Review tab and screen, amends schema
@@ -699,7 +729,7 @@ plan-check's reasons stay in `plan-check.json` and reach the agent in the Rewrit
 the tab. `plan.text` is "" when `plan.failed` or `coach.reason` already says it. `onboarding.agent_name`
 is new (Claude; `agent` stays the command). `health.labs[].text` is new: the value with its unit in
 its one display spelling ("30 U/L", "5.3%"), and `unit` and `lab_range` are display spellings;
-`daily[].mean30` is "—" with no reading in 30 days (the brief then has ""). `review.error_text` is
+`daily[].mean30` is "—" with no reading in 30 days (the brief then has ""; schema 110: "No data in 30 days"). `review.error_text` is
 new: one sentence in place of `errors` (kept for the agent). A review row gains `units_text`
 ("mg/dL or mmol/L"); a held row's `status_text` is the reason alone. A Definitions group gains
 `note` (the ANSUR II ratios, on Body), a row loses `for_the_plan`, and `evidence` is the citations
@@ -1118,7 +1148,8 @@ The table: `header` heads the You and Ideal columns (null with no height, and th
 with no rows). Rows, always and in this order (D139): Weight, Waist, Body fat. `you` is "—" until
 the value is known (no weight, no waist, or no body fat to measure or estimate); `ideal` always
 shows. Body fat's `note` names what measured it ("DEXA Oct 21") or says "estimate" (the tape
-estimate, also used when no measurement is from the last 28 days); the other notes are "". No
+estimate, also used when no measurement is from the last 28 days); Weight's says "7-day average" when it is one
+(schema 112); Waist's is "". No
 ranked or changing site rows: the full table lives on Body. No fat-to-lose or muscle-to-build
 rows (those live in the window). No plan, phase or tips (D119).
 
@@ -1360,8 +1391,8 @@ by their `id`) opens the view with that row open and scrolled into view (D149).
 | `import-apple-health <zip>` | `{"ok":true,"added":n,"updated":n,"unchanged":n,"skipped":n,"reasons":{…}}`; the finished `status.json` adds `"source":"apple_health"` |
 | `import-whoop <zip>` | the same (D238), `"source":"whoop"`; physiological_cycles.csv and sleeps.csv only |
 | `import-health-connect <zip>` | the same (D140), `"source":"health_connect"`; a database without a table or column it reads fails the job: `status.json` `{"state":"failed","message":"Not an Android Health Connect.zip Vitruvian can read: no <table>.<column>"}` |
-| `recent-docs` | `{"ok":true,"folder":"…","docs":[{"name":"lab.pdf","path":"…","modified":"Oct 29"}]}`; `~/Downloads`, or in sample mode (the folder holds `SAMPLE`) the sample's own `downloads/`, never `~/Downloads` (D66) |
-| `readers` | what Add a document offers to read with (round 64): `{"ok":true,"offer":{"title":"Read documents with:","choices":[{"id":"agent","label":"Claude"},{"id":"local","label":"Local model on this computer"}],"chosen":"agent","note":"Your documents stay on this computer. The local model needs a lot of free memory (about 20 GB for Qwen3 30B); …"}}`; `offer` is null without Pi, without an installed Omarchy text model (`omarchy models list --json`), or when the default agent is the local model. Make a plan always uses the default agent. Under a test the model's commands are looked up only in `VITRUVIAN_MODELS_BIN` and the pinned model only in `VITRUVIAN_LOCAL_MODEL_FILE` |
+| `recent-docs` | `{"ok":true,"folder":"…","title":"In ~/Downloads","docs":[{"name":"lab.pdf","path":"…","modified":"Oct 29"}],"others":[…],"none":"","unlisted":""}`; `docs`, the ten newest health files (D512: an export Vitruvian reads, a PDF whose own text reads as a health report or a scan, a photo from the last 14 days, never a .txt or .md), `others`, the 20 newest of the rest, shown under Show all files, `none`, "Nothing to add yet." or "No health files here yet." when `docs` is empty; `~/Downloads`, or in sample mode (the folder holds `SAMPLE`) the sample's own `downloads/`, never `~/Downloads` (D66) |
+| `readers` | what Add a document offers to read with (round 64): `{"ok":true,"offer":{"title":"Read documents with:","choices":[{"id":"agent","label":"Claude"},{"id":"local","label":"Local model on this computer"}],"chosen":"agent","note":"The local model keeps your documents on this computer. It needs a lot of free memory (about 20 GB for Qwen3 30B); …"}}`; `offer` is null without Pi, without an installed Omarchy text model (`omarchy models list --json`), or when the default agent is the local model. Make a plan always uses the default agent. Under a test the model's commands are looked up only in `VITRUVIAN_MODELS_BIN` and the pinned model only in `VITRUVIAN_LOCAL_MODEL_FILE` |
 | `reader-set agent\|local` | keeps the choice in `preferences.json` (`reader`) |
 | `add`, `add-text`, `add-many` with `--reader agent\|local`, `--anyway` | a local read (the choice, or `--reader local`) runs `omarchy-agent --local-model <model> --prompt …`, adds `"reader":"local"` and `"watcher":{…}` (`local-watch`, started beside it) to the output and `"local":{"recipe":"…","started":bool}` to `request.json` (`started`: the model wasn't running, so this read stops it after). Short of memory (MemAvailable under the model's peak plus 3 GiB, or 3 GiB alone while it runs) it is refused with `"memory_ask":{"text":"This computer has 9 GB of memory free. Reading with the local model needs about 23 GB: …","anyway":"Read anyway","other":"Read with Claude"}`, and nothing is sent: `--anyway` reads anyway, `--reader agent` reads with the default agent. A local choice with no model left is refused, nothing sent elsewhere |
 | `local-watch <request-id> <model> started\|running` | beside a local read: every 15 s (`VITRUVIAN_WATCH_SECONDS` in a test), MemAvailable under 3 GiB stops the model (`omarchy models stop`) and ends the Add with `request.json` `"kind":"add-stopped","ended":"The local model was stopped: this computer ran short of memory. …"`, which `job_notice` and the activity line say; a server that was up and is down, or failed, ends it with "The local model stopped before it finished reading …". When the read ends (checked, stopped, past 10 minutes, another Add) the model stops only if this read started it; `add-stop` stops it at once |

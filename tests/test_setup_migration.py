@@ -77,15 +77,16 @@ class ReadsAsOneItemTest(unittest.TestCase):
             self.assertEqual(f.read(), before)
 
 
-# their sample is under his ideal weight, so round 29's rule (no cut under the ideal weight) moved his priority from the
-# cut his plan holds: a true "Your numbers changed", never "Your setup changed"
-LEAN_NOW = ("bbd511a", "bbd511a-metric")
-NUMBERS_CHANGED = {"text": "Your numbers changed", "link": "Rewrite plan ›"}
+# their plan's loads are in pounds while the window is metric: "Your units changed", never "Your setup changed". (Their
+# sample is under his ideal weight, which round 29's rule reads as no cut; today's rules read the record of the plan's
+# own day the same way, so nothing moved since it, round 65.)
+UNITS_NOW = ("bbd511a-metric",)
+UNITS_CHANGED = {"text": "Your units changed", "link": "Rewrite plan ›"}
 
 
 def no_setup_change(test, era, card):
-    if era in LEAN_NOW:
-        test.assertEqual(card["setup_changed"], NUMBERS_CHANGED)
+    if era in UNITS_NOW:
+        test.assertEqual(card["setup_changed"], UNITS_CHANGED)
     else:
         test.assertIsNone(card["setup_changed"])
 
@@ -97,8 +98,7 @@ class PlanStaysTest(unittest.TestCase):
         self.assertEqual(card["state"], "active")
         no_setup_change(self, era, card)
         # a plan in an older format, shown as saved, claims nothing: today's check can't hold it (round 37)
-        if era not in LEAN_NOW:
-            self.assertEqual(card["checked"], "")
+        self.assertEqual(card["checked"], "")
 
     @in_each_era
     def test_the_fingerprint_is_the_plans_own(self, era, home):

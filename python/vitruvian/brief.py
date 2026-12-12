@@ -27,7 +27,7 @@ from . import (
     units,
     views_add,
 )
-from .card import DASH, SOURCE_WORDS
+from .card import SOURCE_WORDS
 from .clock import day_of
 from .plan_text import numbers
 from .record import written
@@ -250,13 +250,19 @@ def resting_kcal(lean_kg):
     return KATCH_BASE + KATCH_PER_LEAN_KG * lean_kg
 
 
+def cuts(v):
+    """A waist priority with fat to lose: the intake range is a cut (D184). A plan is flagged when this flips (round
+    65)."""
+    return priority(v) == "waist" and any(numbers(gaps_block(v)["fat_to_lose"]))
+
+
 def intake(v, mid, energy, lean_kg):
     """What a plan may state to eat (D184): up to 500 kcal under the estimate's midpoint with fat to lose
     under a waist priority, never under the person's own resting energy (round 25), else the energy range
     itself. A surplus has no evidence here yet."""
     low, high = energy["low"], energy["high"]
     basis = "your daily energy estimate"
-    if priority(v) == "waist" and any(numbers(gaps_block(v)["fat_to_lose"])):
+    if cuts(v):
         floor = math.ceil(resting_kcal(lean_kg) / 50) * 50
         low, high = max(round_to(mid - INTAKE_UNDER_KCAL, 50), floor), round_to(mid, 50)
         basis = (
@@ -668,7 +674,7 @@ def wearables(v):
                 # Health dates the row; the brief keeps the latest value too (D166)
                 "latest": with_unit(r["id"], views_add.latest_text(v, r["id"])),
                 "date": max(d for d in days if d),
-                "mean_30_days": with_unit(r["id"], r["mean30"]) if r["mean30"] != DASH else None,
+                "mean_30_days": with_unit(r["id"], r["mean30"]) if r["mean30"] != views_add.NO_AVERAGE else None,
                 # an HRV kind past its window is old: its numbers are never cited, nor stand for the other (round 26)
                 "old": r["old"],
             }
@@ -1007,13 +1013,6 @@ def answered(v):
         return False
     then = build(v, plans[:-1])
     return then is not None and then["brief_id"] == plans[-1]["brief_id"]
-
-
-def index_id(v):
-    """A fingerprint of what a plan rests on and a plain new reading doesn't move: the height, the
-    priority, the kidney cap and the stop flags (U5). Never brief_id, which moves every day."""
-    facts = [v.body["height_cm"], priority(v), kidney_limited(v.record), [f["id"] for f in stop_flags(v)]]
-    return hashlib.sha256(json.dumps(facts, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
 def gates(v):

@@ -22,6 +22,8 @@ FloatingWindow {
     readonly property real loadedContentHeight: loader.item ? loader.item.implicitHeight : 0
     readonly property var coordinatorKey: owner || root
     readonly property Item frame: frameItem
+    // where the real panel draws its card on its full-screen layer
+    readonly property rect cardTarget: Qt.rect(900, Style.bar.sizeHorizontal + 8, root.contentWidth, root.implicitHeight)
 
     function fittedContentWidth(width, cap) {
         return width;

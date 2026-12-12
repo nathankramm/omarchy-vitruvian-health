@@ -111,18 +111,18 @@ def plan_block(home, **kw):
     return card["plan"]
 
 
-class NumbersChangedTest(unittest.TestCase):
-    """U5: a height, the priority, the kidney cap or a stop under the plan says so, as a new setup does."""
+class WhatMovedTest(unittest.TestCase):
+    """U5, as round 65 has it (plan_flags): what moved since the plan says so only where a plan written now would come
+    out different, and a plan that breaks a rule now shows nothing of itself, its line saying why."""
 
     def test_a_fresh_plan_says_nothing(self):
         self.assertIsNone(plan_block(planned_home())["setup_changed"])
 
-    def test_a_new_height_says_so(self):
+    def test_a_new_height_alone_asks_for_nothing(self):
         home = planned_home()
         add(home, *helpers.after_plan(home, [helpers.entry("height", 185.0, d(0), unit="cm")]))
         block = plan_block(home)
-        self.assertEqual(block["setup_changed"], {"text": "Your numbers changed", "link": "Rewrite plan ›"})
-        self.assertEqual(block["checked"], "")
+        self.assertEqual((block["state"], block["setup_changed"]), ("active", None), block.get("failed"))
 
     def test_a_new_weigh_in_alone_does_not(self):
         home = planned_home()
@@ -131,33 +131,37 @@ class NumbersChangedTest(unittest.TestCase):
         self.assertIsNone(block["setup_changed"])
         self.assertNotEqual(block["checked"], "")
 
-    def assert_refused(self, block):
+    def assert_refused(self, block, said):
         """Since round 40 (H3) a plan is held to today's brief: one that cuts under a hold, or breaks a kidney cap,
-        shows nothing of itself, only the change's refusal and Rewrite plan."""
-        changed = views_plan.CHANGED_FAILING[views_plan.NUMBERS["text"]]
-        self.assertEqual((block["state"], block["failed"]["text"]), ("failed", changed), block.get("failed"))
+        shows nothing of itself, only why and Rewrite plan."""
+        text = f"{said}. {views_plan.NOT_PASSING}"
+        self.assertEqual((block["state"], block["failed"]["text"]), ("failed", text), block.get("failed"))
         self.assertNotIn("checked", block)
 
     def test_a_weigh_in_under_his_ideal_weight_says_so(self):
         """Round 29: at or under his ideal weight (93.9 kg at 6'2") the priority holds the weight, a new direction."""
         home = planned_home()
-        add(home, *(helpers.entry("weight", 90.0, d(n), source="quick", unit="kg") for n in range(3)))
-        self.assert_refused(plan_block(home))
+        add(
+            home,
+            *helpers.after_plan(
+                home, [helpers.entry("weight", 90.0, d(n), source="quick", unit="kg") for n in range(3)]
+            ),
+        )
+        self.assert_refused(plan_block(home), "Your weight is at or under its ideal now: this plan still has a cut")
 
     def test_a_waist_at_its_ideal_says_so(self):
         """Round 28: a waist at its ideal (0.445 × 188 cm) holds the weight too, a new direction."""
         home = planned_home()
-        add(home, helpers.entry("waist", 0.445 * 188, d(0), source="checkin", unit="cm"))
-        self.assert_refused(plan_block(home))
+        add(home, *helpers.after_plan(home, [helpers.entry("waist", 0.445 * 188, d(0), source="checkin", unit="cm")]))
+        self.assert_refused(plan_block(home), "You reached your ideal waist: this plan still has a cut")
 
     def test_a_new_day_alone_does_not(self):
         self.assertIsNone(plan_block(planned_home(), today="2026-11-02")["setup_changed"])
 
     def test_a_kidney_cap_says_so(self):
         home = planned_home()
-        e = helpers.entry("egfr", 50, d(0), "document", unit="mL/min/1.73m2")
-        add(home, e)
-        self.assert_refused(plan_block(home))
+        add(home, *helpers.after_plan(home, [helpers.entry("egfr", 50, d(0), "document", unit="mL/min/1.73m2")]))
+        self.assert_refused(plan_block(home), "Since this plan, your eGFR is under 60, which caps your protein")
 
     def test_a_changed_setup_wins_the_line(self):
         home = planned_home()
@@ -173,24 +177,19 @@ class NumbersChangedTest(unittest.TestCase):
         block = plan_block(home)
         self.assertEqual((block["state"], block["failed"]["text"]), ("failed", CHANGED_FAILING["Your setup changed"]))
 
-    def test_a_plan_with_no_fingerprint_says_so(self):
-        """A plan from before U5 is an older format, which says it can't be read; a file of today's format with its
-        fingerprint taken out earned the Checked line under a later kidney cap (round 40, H3), so it says the numbers
-        changed."""
+    def test_a_file_with_its_lists_emptied_still_names_a_later_cap(self):
+        """Round 40 (H3): a file of today's format with its own lists taken out earned the Checked line under a later
+        kidney cap. What came after the plan is read from the record as it stood then, never from the file."""
         home = planned_home()
         folder = os.path.join(home, "plans")
         name = os.listdir(folder)[0]
         old = read(home, os.path.join("plans", name))
-        del old["index_id"]
+        for key in ("index_id", "gates"):
+            old.pop(key, None)
         with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
             json.dump(old, f)
-        self.assertEqual(plan_block(home)["setup_changed"], views_plan.NUMBERS)
-
-    def test_the_fingerprint_is_never_the_brief_id(self):
-        home = planned_home()
-        accepted = read(home, os.path.join("plans", os.listdir(os.path.join(home, "plans"))[0]))
-        self.assertNotEqual(accepted["index_id"], accepted["brief_id"])
-        self.assertEqual(len(accepted["index_id"]), 64)
+        add(home, *helpers.after_plan(home, [helpers.entry("egfr", 50, d(0), "document", unit="mL/min/1.73m2")]))
+        self.assert_refused(plan_block(home), "Since this plan, your eGFR is under 60, which caps your protein")
 
 
 if __name__ == "__main__":

@@ -33,6 +33,8 @@ import subprocess
 import sys
 import zipfile
 
+import synthetic_pdf
+
 LB = 0.45359237
 H = 74 * 2.54
 RATIOS = {
@@ -541,7 +543,7 @@ def plan_through_brief(out, w, long_plan=False, audit=None):
     reasons = plan.check(p, b)
     if reasons:
         raise SystemExit(f"sample_fixture: the sample plan fails plan-check: {reasons}")
-    plan.save(st, plan.accept(p, b, today, now, brief.index_id(v), brief.gates(v)))
+    plan.save(st, plan.accept(p, b, today, now, brief.gates(v)))
 
 
 def review_files(w):
@@ -656,16 +658,17 @@ def downloads(out, today, many=False):
     os.makedirs(folder, mode=0o700, exist_ok=True)
     os.chmod(folder, 0o700)
     files = [
-        ("sample-visit-summary.txt", 1, SAMPLE_VISIT),
-        ("sample-lab-report.txt", 3, SAMPLE_LAB),
+        ("sample-visit-summary.pdf", 1, SAMPLE_VISIT),
+        ("sample-lab-report.pdf", 3, SAMPLE_LAB),
     ]
     if many:
-        files += [(f"sample-scan-{i:02d}.txt", 6 + i, SAMPLE_LAB) for i in range(1, 9)]
+        files += [(f"sample-scan-{i:02d}.pdf", 6 + i, SAMPLE_LAB) for i in range(1, 9)]
+    # PDFs with a text layer: Add a document lists a health report by its own text (round 65, D512)
     for name, ago, text in files:
         day = today - dt.timedelta(days=ago)
         path = os.path.join(folder, name)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text.format(day=day.strftime("%m/%d/%Y")))
+        with open(path, "wb") as f:
+            f.write(synthetic_pdf.document(text.format(day=day.strftime("%m/%d/%Y")).splitlines()))
         _stamp(path, day)
     zday = today - dt.timedelta(days=5)
     path = os.path.join(folder, "export.zip")

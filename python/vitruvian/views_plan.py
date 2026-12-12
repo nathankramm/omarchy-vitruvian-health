@@ -1,7 +1,6 @@
 """The Plan tab (§9.4, D122, D124): Make a plan, Your setup (one line, or the form in place), and
 the accepted plan as the agent wrote it. Vitruvian does not uphold the plan: no logging, no adherence, no reminders."""
 
-import datetime as dt
 import re
 
 from . import (
@@ -15,6 +14,7 @@ from . import (
     lab_stops,
     notes,
     plan,
+    plan_flags,
     plan_gear,
     plan_progression,
     plan_recheck,
@@ -24,7 +24,6 @@ from . import (
     verbs_coach,
     views_add,
 )
-from .clock import time_order
 from .plan_text import sentences, word_text
 
 LABEL = "Make a plan"
@@ -180,8 +179,6 @@ def _session_minutes(s, catalog, limit, fmt):
 # D172: a quiet link under each exercise; it takes that equipment out of Your setup
 GEAR_LINK = {"gym": "Not at my gym", "home": "Don't have this"}
 REWRITE = {"text": "Your setup changed", "link": REWRITE_LINK}
-# what the plan rests on moved: a height, the priority, the kidney cap or a stop flag (U5)
-NUMBERS = {"text": "Your numbers changed", "link": REWRITE_LINK}
 # what a plan made before a change was never held to: said on the tab and in its PDF, which had neither line (round
 # 33, G-10)
 # the plan's loads and lengths are in the other units from the window's: Units switched since it was written (round 40,
@@ -189,7 +186,6 @@ NUMBERS = {"text": "Your numbers changed", "link": REWRITE_LINK}
 UNITS = {"text": "Your units changed", "link": REWRITE_LINK}
 CHANGED_ITEMS = {
     REWRITE["text"]: "your setup as it is now",
-    NUMBERS["text"]: "your numbers as they are now",
     UNITS["text"]: "your units as they are now",
 }
 US_WORDS = re.compile(r"\d\s*(?:lb|lbs|in|ft)\b|\d\s*[″′]")
@@ -223,13 +219,14 @@ def unbounded(saved):
 IGNORED = "{} in your plan file, which Vitruvian ignores"
 
 
-def checked_for(v, saved, p):
-    """(checked, not_checked, read_yourself) for a plan that passed the check now (D375)."""
+def checked_for(v, saved, p, figures=True):
+    """(checked, not_checked, read_yourself) for a plan that passed the check now (D375); `figures` False where a figure
+    it states is outside today's ranges, which the Checked line then leaves out (round 65)."""
     ignored = [IGNORED.format(", ".join(plan.ignored_keys(p)))] if plan.ignored_keys(p) else []
     unread = plan.unread_names(p) if isinstance(p, dict) else []
     lines = plan_gear.unread_lines(p, profile.exercises(), saved) if isinstance(p, dict) else 0
     checked, not_checked = plan.checked_lines(
-        unbounded(saved) + ignored, calories=names_calories(v, saved), unread=unread, lines=lines
+        unbounded(saved) + ignored, calories=names_calories(v, saved), unread=unread, lines=lines, figures=figures
     )
     return checked, not_checked, read_yourself.for_plan(v, saved, p)
 
@@ -248,8 +245,11 @@ def changed_lines(changed):
 # a failed plan says only this on the tab; plan-check's reasons reach the agent with Rewrite (D175)
 FAILED = "Your agent's last plan didn't pass Vitruvian's check."
 # the plan on file, held to the check again as it is shown, fails it: written into plans/ without passing, or under
-# rules or a record that have moved since (round 37, R30-C1-14). Nothing of it shows
+# rules or a record that have moved since (round 37, R30-C1-14). Nothing of it shows, and the line says why (round 65):
+# what moved, or whether the record of its own day still passes it
 NOT_PASSING = "Your plan doesn't pass Vitruvian's check now."
+NOT_PASSING_NUMBERS = "Your plan doesn't pass Vitruvian's check with your numbers now."
+NOT_PASSING_CHECK = "Your plan doesn't pass this version of Vitruvian's check."
 LAST_PASSED = "The plan below is your last plan that passed."
 # a two-item exercise asks which item is missing, by the two names
 GEAR_ASK = "Which one is missing?"
@@ -343,69 +343,44 @@ def setup_changed(v, p, saved):
     return then is not None and then != profile.setup_id(profile.setup_part(saved))
 
 
-def numbers_changed(v, p):
-    """What the plan rests on moved, or a doctor line or a gate lab came that it was never held to; one that clears
-    moves nothing (round 33, H4). A plan with no fingerprint says so too: accept() writes one into every plan, and a
-    file with it emptied earned the Checked line under a later kidney cap (round 40, H3)."""
-    # an older format had none to give: it shows nothing of itself, but as saved in a test (plan_recheck.AS_SAVED)
-    no_print = plan_recheck.older(p) and not p.get("index_id")
-    moved = not no_print and p.get("index_id") != brief.index_id(v) and not days_passed_only(v, p)
-    return moved or bool(set(brief.gates(v)) - gates_held(v, p))
-
-
-def days_passed_only(v, p):
-    """Only days passing moved the fingerprint: nothing was saved or removed since the plan was accepted, and on the
-    day it was accepted the record gives the plan's own fingerprint under today's rules. With nothing entered, the
-    7-day mean emptying into the latest weight said "Your numbers changed" (round 30, G-6); a rule changed since (round
-    29's lean rule) or a setup file changed still moves it. A plan with no time to go by says so, as before."""
-    accepted = p.get("accepted_at")
-    if not isinstance(accepted, str) or len(accepted) <= 10:
-        return False
-    try:
-        day = dt.date.fromisoformat(accepted[:10])
-    except ValueError:
-        return False
-    mark = time_order(accepted)
-    if any(time_order(e.get("recorded")) >= mark for e in v.record.all):
-        return False
-    return brief.index_id(type(v)(v.store, v.env, v.sys, day, v.now)) == p.get("index_id")
-
-
-def gates_held(v, p):
-    """The doctor lines and gate labs a plan was held to: its own list, or, for a plan accepted before round 34, those
-    the record had on the day it was accepted; with no day to go by, those it has now, so it says nothing."""
-    if isinstance(p.get("gates"), list):
-        return set(p["gates"])
-    try:
-        day = dt.date.fromisoformat(str(p.get("start_date")))
-    except ValueError:
-        return set(brief.gates(v))
-    return set(brief.gates(type(v)(v.store, v.env, v.sys, day, v.now)))
+def moved_block(v, p):
+    """What moved since the plan that a plan written now would answer differently (plan_flags), or None (round 65: a
+    weigh-in, a night of sleep data or a removed entry asks for nothing)."""
+    said = plan_flags.flag(v, p)
+    return {"text": said, "link": REWRITE_LINK} if said else None
 
 
 # a plan in an older format: today's check can't read it, so nothing of it shows (round 38, M4)
 OLDER_TEXT = "Your plan was made by an older version of Vitruvian, and its check can't read it now."
-# a plan under a changed setup or numbers that fails the check now
+# a plan under a changed setup or units that fails the check now
 CHANGED_FAILING = {
     REWRITE["text"]: "Your setup changed, and your plan doesn't pass Vitruvian's check with it.",
-    NUMBERS["text"]: "Your numbers changed, and your plan doesn't pass Vitruvian's check with them.",
     UNITS["text"]: "Your units changed, and your plan doesn't pass Vitruvian's check with them.",
 }
 
 
 def _failing(v, p, before, changed):
-    """(the failed block for a plan on file that shows nothing of itself, or None; the change it shows under). Held to
-    today's brief: one that fails it only on numbers its own day gave it shows under "Your numbers changed" whatever its
-    file says (round 40, H3)."""
+    """(the failed block for a plan on file that shows nothing of itself, or None; today's reasons). Held to today's
+    brief: one that fails it only on numbers its own day gave it, or on a focus site the record moved, still shows,
+    whatever its file says (round 40, H3; round 65)."""
     if plan_recheck.older(p) and not v.env.get(plan_recheck.AS_SAVED):
-        return {"text": OLDER_TEXT, "link": REWRITE["link"], "passed": ""}, changed
-    found, _ = plan_recheck.verdict(v, p, before, setup_changed=changed is REWRITE)
-    if found == plan_recheck.NUMBERS and changed is None:
-        changed = NUMBERS
+        return {"text": OLDER_TEXT, "link": REWRITE["link"], "passed": ""}, []
+    found, reasons = plan_recheck.verdict(v, p, before, setup_changed=changed is REWRITE)
     if found != plan_recheck.FAIL:
-        return None, changed
-    text = CHANGED_FAILING[changed["text"]] if changed else NOT_PASSING
-    return {"text": text, "link": REWRITE["link"], "passed": ""}, changed
+        return None, reasons
+    return {"text": failing_text(v, p, before, changed), "link": REWRITE["link"], "passed": ""}, reasons
+
+
+def failing_text(v, p, before, changed):
+    """Why the plan on file shows nothing of itself: the change it is under, or whether the record of its own day still
+    passes it (the numbers moved) or not (the check or the file did)."""
+    if changed is not None and changed["text"] in CHANGED_FAILING:
+        return CHANGED_FAILING[changed["text"]]
+    if changed is not None:
+        return f"{changed['text']}. {NOT_PASSING}"
+    if plan_recheck.passes_as_accepted(v, p, before, False):
+        return NOT_PASSING_NUMBERS
+    return NOT_PASSING_CHECK
 
 
 def failed_block(reasons, has_plan):
@@ -474,32 +449,34 @@ def plan_view(v, coach):
     if stop:
         return {**base, **stopped(failed)}
     p = plans[-1]
-    changed = REWRITE if setup_changed(v, p, saved) else NUMBERS if numbers_changed(v, p) else None
+    changed = REWRITE if setup_changed(v, p, saved) else moved_block(v, p)
     changed = changed or (UNITS if units_changed(v, p) else None)
     # nothing is read off a file: every plan shown is held to today's check again, whatever its ids or format, and one
     # that fails, or that today's check can't read, shows nothing of itself (round 38, M4; round 40, H3)
-    failing, changed = _failing(v, p, plans[:-1], changed)
+    failing, reasons = _failing(v, p, plans[:-1], changed)
     if failing:
         return {**base, "state": "failed", "failed": failing, "text": ""}
     sessions = _sessions(p, (saved or {}).get("minutes_per_session"), saved)
     progression = plan_progression.lines_of(p.get("progression"))
-    # a stop returned above: here a plan is either changed or checked; either way the person reads it against every
-    # limit and hold themselves, since no line claims one (D375)
-    if changed:
+    # a stop returned above: here a plan is under a changed setup or units, or checked, whatever moved since (round 65);
+    # either way the person reads it against every limit and hold themselves, since no line claims one (D375)
+    if changed is not None and changed["text"] in CHANGED_ITEMS:
         checked, not_checked = changed_lines(changed)
         reading = read_yourself.for_plan(v, saved, p)
     elif plan_recheck.older(p):
         # shown only as saved (a test's hand-made plan): today's check can't hold it, so it claims nothing
         checked, not_checked, reading = "", "", read_yourself.for_plan(v, saved, p)
     else:
-        checked, not_checked, reading = checked_for(v, saved, p)
+        figures = not any(plan_recheck.FIGURE.search(r) for r in reasons)
+        checked, not_checked, reading = checked_for(v, saved, p, figures)
     return {
         **base,
         "state": "failed" if failed else "active",
         "focus": _focus(p.get("focus") or []),
         "sessions": sessions,
         "days_line": days_line(sessions, saved),
-        # D172: Your setup no longer matches the setup this plan was written for
+        # D172: Your setup no longer matches the setup this plan was written for; or what moved since that a plan
+        # written now would answer differently (round 65)
         "setup_changed": changed,
         # what changes next time, one line per kind, each led by it (D190); a format-7 plan's one line
         "progression": progression,

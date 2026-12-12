@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **436** | **435** | **1** | **0** | **103** |
+| **450** | **449** | **1** | **0** | **105** |
 
 By round of first sighting:
 
@@ -50,6 +50,9 @@ By round of first sighting:
 | R62 (the owner's local-model rows, taken up in round 64) | 3 | 3 | 0 | 0 |
 | R64 (the owner's items) | 6 | 6 | 0 | 0 |
 | R64 own runs (its pictures of every view and its mutant run) | 8 | 8 | 0 | 0 |
+| R64 (left by round 64, taken up in round 65) | 2 | 2 | 0 | 0 |
+| R65 (the owner's items and his live pictures) | 8 | 8 | 0 | 0 |
+| R65 own runs (its full suite and its pictures of every view) | 4 | 4 | 0 | 0 |
 
 ## How to read it
 
@@ -822,6 +825,30 @@ every view and its mutant run (item 6).
 | R64-12 | A converted value's date sat alone under a long name | R64 own runs (`mid-journey-*/records.png`) | — | low | other | FIXED aa94895 (test_held_dates.py; fails on 656d12e): a value and its date share one cell, the date under the value when both don't fit | D509 |
 | R64-13 | Five page pictures and the memory warning came out transparent | R64 own runs (every-view's first run) | — | low | other | FIXED 2152e63, 656d12e (test_live_kit.py, 5 failures on baa64a1; test_every_view.py): the window's color laid under the content before a grab | D506 |
 | R64-14 | Six watcher mutants got no verdict: the tests hung, never failed | R64 own runs (its item 3 mutant run) | — | low | other | FIXED baa64a1, c5c4573, c49776d: a watcher that never ends fails its test after 30 s; four of the six then killed, the other two once c49776d's tests failed on them instead of raising or passing | D510 |
+
+
+## Round 65: v0.1.12 (2026-12-11)
+
+No review: the owner's round 65 items (his rule over all of them: "a prompt shows only when acting on it would change
+something"), the findings he wrote out from his live pictures (item 4, A1–A5), round 64's loose end (item 5), and this
+round's own runs (its full suite, and its pictures of every view, item 6).
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R65-1 | The Plan tab asked for a rewrite after any new value | R65 (the owner, item 1) | — | medium | other | FIXED a79e069 (test_plan_flags.py; 22 of 28 fail on b0cc8a6): a plan is flagged only when one written now would differ, naming why: a cut starting or ending, a hold or doctor line, the focus past a site's measuring error, the 7-day average weight ±5%, the waist ±1 in (2.5 cm), Your setup, or the re-check; no "Not checked" line while the re-check passes; 41 mutants killed | D511 |
+| R65-2 | Add's Downloads list showed every file, notes and payslips too | R65 (the owner, item 2) | — | medium | privacy | FIXED ae4bca1, 150255c (test_health_files.py; 16 of 20 fail on b0cc8a6): only exports, WHOOP's files, a PDF whose own text layer reads as a report, and a photo or scan from the last 14 days; the rest behind Show all files; a drop takes any file; 18 mutants killed | D512 |
+| R65-3 | The live kit's pictures held the menu, the desktop, a tiled window | R65 (the owner's first live run, item 3) | — | low | other | FIXED 8d288cf, 1f5b160 (test_live_kit.py, test_live_shots.py, offscreen through ipc-bench.sh): the menu closed by its own call, an empty workspace, the window floated and centered, each picture cropped and taken once its page painted; never run live this round | D513 |
+| R65-4 | "Definitions ›" and the held zoom's line overlapped | R65 (the owner's live pictures, A1) | — | low | other | FIXED ae52ce2 (test_zoom_held.py; Plan at 560 × 346, zoom 150%, overlapped on b0cc8a6): the line goes under the link when both don't fit | D519 |
+| R65-5 | Health's Daily rows read "—" with no data in 30 days | R65 (the owner's live pictures, A2) | — | low | other | FIXED 51fd5a8 (test_daily_no_average.py; 4 of 7 fail on b0cc8a6): "No data in 30 days" beside the newest reading's date; no single day shown (D166) | D514 |
+| R65-6 | A WHOOP sleeps.csv read "Data file" in Records | R65 (the owner's live pictures, A3) | — | low | record | FIXED 98a5ef6 (test_product_names.py; 5 of 7 fail on b0cc8a6): every file of WHOOP's, Health Connect's and Apple Health's export is named by its product | D515 |
+| R65-7 | "Also from … and 162 more days" for a long span | R65 (the owner's live pictures, A4) | — | low | other | FIXED 1a73445 (test_date_range.py; 4 of 5 fail on b0cc8a6): "From May 2 to Oct 14, 166 days" | D516 |
+| R65-8 | The hover card left a date's day alone on a line | R65 (the owner's live pictures, A5) | — | low | other | FIXED ecb49a9 (test_hover_words.py; 5 of 8 fail on b0cc8a6): a date joined to its day, year and leading word in the hover | D517 |
+| R65-9 | The hover's weight never said it was the 7-day average | R64 (left for the owner) | R65 (A5) | low | other | FIXED ecb49a9 (test_hover_words.py): the row's note says "7-day average", as Body's row names it | D517 |
+| R65-10 | A stand-in browser and its helper outlived a killed test | R64 own runs (check64's mutant run) | R65 (item 5) | low | other | FIXED df7202a, a878f23 (test_print_scratch_gone.py, test_check_tool.py; both fail on b0cc8a6's stand-in and qs-left.sh): the in-process print test fails after 60 s, so its cleanup runs; the helper writes only in its test's folder; check.sh's last look ends a marked stand-in | D518 |
+| R65-11 | Round 64's live kit test still read the old kit | R65 own runs (its full suite) | — | low | other | FIXED 1f5b160: 8d288cf rewrote tools/live_shots.sh and its item-3 run left test_live_shots.py out | D513 |
+| R65-12 | The sample's visit summary PDF was unreviewed by the privacy sweep | R65 own runs (its full suite) | — | low | privacy | FIXED 150255c: its sha256 reviewed in tools/release-sweep.txt after reading it back (synthetic, says so, no Info dictionary); every snapshot refused until then | D512 |
+| R65-13 | Before setup, the bar's "body" call painted Body half drawn | R65 own runs (`first-run-*/body.png`; the same in round 64's pictures) | — | low | other | FIXED d04a3a2 (test_first_run_pages.py; 2 of 3 fail on b0cc8a6): a call for Body, Health, Plan or Records opens setup until there is a Body, as the hidden tabs would | D520 |
+| R65-14 | "Your documents stay on this computer." showed with Claude chosen | R65 own runs (`near-ideal-1100/add.png`) | — | low | false claim | FIXED 14fd23f (test_local_reader.py; 4 fail on b0cc8a6): "The local model keeps your documents on this computer." | D521 |
 
 ## Unsure
 

@@ -206,11 +206,15 @@ def row(v, m, src):
     }
 
 
-def terms(src):
+def terms(v, src):
     """A word a plan uses that no metric defines: its line and its sources (Q49, E8). A definition
-    and no instruction: how to progress is the agent's line in the plan."""
+    and no instruction: how to progress is the agent's line in the plan. Then Rewrite plan: when the Plan tab asks for
+    one, each size from the engine in the person's units (round 65)."""
+    from . import plan_flags  # it reads the brief, which reads this module: imported here, not at the top
+
     rows = [{"text": t["text"], "evidence": " · ".join(citation_text(c) for c in t["citations"])} for t in src["terms"]]
-    return {"title": TERMS_TITLE, "rows": rows}
+    rewrite = " · ".join(citation_text(c) for c in src["rewrite"]["citations"])
+    return {"title": TERMS_TITLE, "rows": rows + [{"text": plan_flags.definition(v), "evidence": rewrite}]}
 
 
 def view(v):
@@ -221,4 +225,4 @@ def view(v):
         # the body group's shared note on the ANSUR II ratios, shown once (D174)
         groups.append({"id": gid, "title": title, "note": src["groups"].get(gid, {}).get("note", ""), "rows": rows})
     out = {"title": TITLE, "intro": INTRO, "keys": KEYS, "rows": ROWS, "link": TITLE + " ›", "groups": groups}
-    return out | {"terms": terms(src)}
+    return out | {"terms": terms(v, src)}

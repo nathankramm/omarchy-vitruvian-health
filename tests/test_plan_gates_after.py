@@ -2,8 +2,9 @@
 Plan tab showed "See your doctor soon." above squats at 0 in reserve and 2-minute hard intervals, under the full
 "Checked by Vitruvian" line and no "Your numbers changed"; a rewrite in the same terminal was checked against the old
 brief; hemoglobin 9.8 after the plan changed nothing. plan-check holds a plan to every doctor line and gate lab the
-brief carries, so a plan made before one was never held to it: the tab says "Your numbers changed" and claims no
-check, and plan-check rebuilds the brief first."""
+brief carries, so a plan made before one was never held to it: the tab names the line that came after it (round 65,
+plan_flags), the plan is held to today's brief with the line in it, and plan-check rebuilds the brief first. The
+Checked line never claimed the line kept (D375): the read-it-yourself line names it."""
 
 import unittest
 
@@ -31,17 +32,16 @@ class AfterThePlanTest(unittest.TestCase):
         home, _ = accepted()
         add(home, helpers.after_plan(home, HIGH))
         tab = card(home)["plan"]
-        self.assertEqual(tab["setup_changed"], views_plan.NUMBERS)
-        # no ✓, and what it wasn't checked against (round 33, G-10)
-        said = "Not checked: your numbers as they are now. Read your plan against this yourself."
-        self.assertEqual((tab["checked"], tab["not_checked"]), ("", said))
+        said = "Since this plan, a blood pressure reading was 160/100 or more"
+        self.assertEqual(tab["setup_changed"], {"text": said, "link": views_plan.REWRITE_LINK})
+        self.assertIn("blood pressure", tab["read_yourself"])
 
     def test_a_gate_lab_outside_its_range_after_the_plan(self):
         home, _ = accepted()
         add(home, helpers.after_plan(home, LOW_HB))
         tab = card(home)["plan"]
-        self.assertEqual(tab["setup_changed"], views_plan.NUMBERS)
-        self.assertEqual(tab["checked"], "")
+        said = "Since this plan, your hemoglobin is under the lab's range"
+        self.assertEqual(tab["setup_changed"], {"text": said, "link": views_plan.REWRITE_LINK})
 
     def test_a_plan_made_under_the_line_keeps_its_check(self):
         home, _ = accepted(HIGH + LOW_HB)
@@ -49,7 +49,7 @@ class AfterThePlanTest(unittest.TestCase):
         self.assertIsNone(tab["setup_changed"])
         self.assertTrue(tab["checked"].startswith("Checked by Vitruvian"), tab["checked"])
 
-    def test_a_line_that_clears_moves_nothing(self):
+    def test_a_line_that_clears_with_the_days_alone_says_nothing(self):
         home, _ = accepted(HIGH)
         later = helpers.run(home, "card", today=d(-60))[0]["plan"]
         self.assertIsNone(later["setup_changed"])

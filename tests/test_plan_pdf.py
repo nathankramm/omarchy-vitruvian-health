@@ -93,7 +93,9 @@ def keep(home, **fields):
 def with_a_note(home, held=True):
     """Four readings averaging over 130/80: the doctor line, not a stop. `held`: the plan was made under it, as a plan
     made today would be; a plan made before a line never was, and claims no check (round 33, H4)."""
-    add(home, [e for days_ago in (1, 2, 3, 4) for e in bp(days_ago, 142, 92)])
+    readings = [e for days_ago in (1, 2, 3, 4) for e in bp(days_ago, 142, 92)]
+    # a note that came after the plan was added after it (round 65)
+    add(home, readings if held else helpers.after_plan(home, readings))
     for path in glob.glob(os.path.join(home, "plans", "*.json")) if held else []:
         with open(path, encoding="utf-8") as f:
             kept = json.load(f)
@@ -759,8 +761,14 @@ class TypeSystemTest(unittest.TestCase):
         self.assertTrue(block.replace("\u00a0", " ").endswith(own(noted_home)), block[-200:])
         # the doctor lines first, then the Checked line
         self.assertLess(block.index("<p>"), block.index('<p class="checked">'))
-        # a note that came after the plan: it was never held to it, so no check is claimed (round 33, H4)
-        self.assertNotIn("Checked by Vitruvian", printed(with_a_note(sample_home(), held=False)))
+        # a note that came after the plan asks for a rewrite and says why; the re-check holds the plan to it, so its
+        # Checked line stays, claiming only what it checked (round 65, D511, superseding round 33's H4 here)
+        later = with_a_note(sample_home(), held=False)
+        self.assertEqual(
+            card_plan(later)["setup_changed"]["text"],
+            "Since this plan, your 14-day average blood pressure is 130/80 or more",
+        )
+        self.assertEqual(printed(later).count("Checked by Vitruvian"), 1)
         self.assertIn(f"section.vitruvian p.checked {{ color: {pdf_type.MUTED};", self.style)
 
     def test_the_agents_label_opens_its_first_block(self):

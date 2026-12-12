@@ -3,8 +3,9 @@ plans/ is the agent's to write, so no mark the engine leaves there can tell its 
 never read off a file. The check runs read-only against the brief the engine builds from today's record, as plan-check
 holds a new plan (round 40, H3: a file rewritten in place kept its own accepted_at, gates and index_id, was checked
 against the record of its own day, and earned the Checked line under a later kidney cap). Only numbers the plan quoted
-from the record, which it has moved past since, are let stand, under "Your numbers changed", and only where the record
-as it stood when the plan was accepted passes it. Nothing is written."""
+from the record, which it has moved past since, and a focus site the record has moved past are let stand, and only
+where the record as it stood when the plan was accepted passes it: plan_flags says when they ask for a rewrite (round
+65). Nothing is written."""
 
 import datetime as dt
 import re
@@ -17,7 +18,7 @@ def _other(sysname):
     return "metric" if sysname == "us" else "us"
 
 
-def _as_accepted(v, p, sysname):
+def as_accepted(v, p, sysname):
     """A view of the record on the day the plan was accepted, with only what had been recorded by then; None without
     its day."""
     try:
@@ -85,23 +86,35 @@ STALE_NUMBER = re.compile(
 # a site the plan accounted for that today's record no longer asks about: it says nothing wrong (a line that clears
 # moves nothing, round 33, H4)
 NO_LONGER_ASKED = re.compile(r'^accounted: "[^"]+" is not in the brief\'s to_account$')
+# a focus site the record has moved to, or past, the line where it counts as under its ideal: plan_flags asks for a
+# rewrite only a full measuring error past it (round 65), so a site on the line never flips the plan back and forth
+FOCUS_SITE = re.compile(
+    r'^focus "[^"]+" is (?:not a site a plan can work|over its ideal): remove it|^focus \["hold"\] is only for when no '
+)
+# a figure the plan states that today's ranges have moved past: the Checked line leaves the figures out (D375)
+FIGURE = re.compile(
+    r"^food: [\d,]+ kcal is outside your intake range \(|is outside (?:your protein range|the brief's per-meal protein)"
+    r"|^food must give protein per meal"
+)
 PASS, NUMBERS, FAIL = "pass", "numbers", "fail"
 
 
 def verdict(v, p, before, setup_changed=False):
     """(PASS, []), (NUMBERS, reasons) or (FAIL, reasons) for the shown plan `p`; `before`, the accepted plans before
-    it. PASS: it passes today's brief, which alone can earn the Checked line. NUMBERS: today's brief refuses only what
-    the record's numbers moving makes it say wrong, and the brief rebuilt from the record as it stood when the plan was
-    accepted passes it whole: it shows under "Your numbers changed", claiming nothing; a figure a file made up was in
-    no day's ranges. FAIL: it shows nothing of itself. A plan in an older format passes here; the tab says it can't
-    read it. Under a changed setup, what its gear, days and minutes refuse is the change's own line's."""
+    it. PASS: it passes today's brief. NUMBERS: today's brief refuses only what the record's numbers moving makes it
+    say wrong, or a focus site the record moved, and the brief rebuilt from the record as it stood when the plan was
+    accepted passes it whole: it shows, and claims a figure only where today's ranges hold it; a figure a file made
+    up was in no day's ranges. FAIL: it shows nothing of itself. A plan in an older format passes here; the tab says it
+    can't read it. Under a changed setup, what its gear, days and minutes refuse is the change's own line's."""
     if older(p) or v.env.get(AS_SAVED):
         return PASS, []
     found = [r for r in _today(v, p, before) if not NO_LONGER_ASKED.match(r)]
     found = _not_the_setups(found) if setup_changed else found
     if not found:
         return PASS, []
-    if all(STALE_NUMBER.search(r) for r in found) and _passes_as_accepted(v, p, before, setup_changed):
+    if all(STALE_NUMBER.search(r) or FOCUS_SITE.search(r) for r in found) and passes_as_accepted(
+        v, p, before, setup_changed
+    ):
         return NUMBERS, found
     return FAIL, found
 
@@ -122,10 +135,10 @@ def _today(v, p, before):
     return found or [NO_BRIEF]
 
 
-def _passes_as_accepted(v, p, before, setup_changed):
+def passes_as_accepted(v, p, before, setup_changed):
     """The brief rebuilt from the record as it stood when the plan was accepted passes it whole, in either units."""
     for sysname in (v.sys, _other(v.sys)):
-        then = _as_accepted(v, p, sysname)
+        then = as_accepted(v, p, sysname)
         b = brief.build(then, before) if then is not None else None
         if b is None:
             continue

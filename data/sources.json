@@ -22,6 +22,25 @@
   ],
   "note": "Log-normal reference change value at Z = 3.29 (99.9%, two-sided); CVi from the EFLM Biological Variation Database meta-analysis medians (read 2026-11-02), CVa the median of the EFLM studies. Each fold limit is a judgment call above plausible real change, accepted as written."
  },
+ "rewrite": {
+  "citations": [
+   {
+    "cite": "Barrios P et al. BMC Med Res Methodol 2016;16:49. PMC4855335",
+    "year": 2016,
+    "finding": "adults measured their own waist at home from written instructions, twice: their two measures agreed closely, and with a trained measurer's"
+   },
+   {
+    "cite": "Gordon CC et al. ANSUR II. NATICK/TR-15/007, 2014",
+    "year": 2014,
+    "finding": "the allowable error between trained measurers, 12 mm at the waist: each site's measuring error in Vitruvian"
+   },
+   {
+    "cite": "Weight's day-to-day variation: PMID 15673099, 32353079",
+    "year": 2020,
+    "finding": "about 0.66% from day to day, so a change past +3.4/−3.3% is real at 99.9%: the weight's own change check"
+   }
+  ]
+ },
  "terms": [
   {
    "id": "rir",

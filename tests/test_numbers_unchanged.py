@@ -1,9 +1,8 @@
-""" "Your numbers changed" never comes from days passing alone (round 30, G-6). The weight a plan rests on is the
-7-day mean while three days in the window have one, else the latest: as days pass with nothing entered, the window
-empties, the figure flips from the mean to the latest, the priority can move with it, and the tab said "Your numbers
-changed" though nothing had. A fingerprint that moved counts now unless nothing was saved or removed since the plan was
-accepted and, on the day it was accepted, the record gives the plan's own fingerprint under today's rules. A rule
-changed since (round 29's lean rule, tests/test_setup_migration.py) still moves it."""
+"""A plan is never flagged by days passing alone (round 30, G-6). The weight a plan rests on is the 7-day average
+while three days in the window have one, else the latest: as days pass with nothing entered, the window empties, the
+figure flips from the average to the latest, the cut can end with it, and the tab said "Your numbers changed" though
+nothing had. With nothing saved or removed since the plan was accepted, only a birthday flags it (round 65, plan_flags);
+a value saved since that ends the cut says so at once."""
 
 import datetime as dt
 import json
@@ -12,7 +11,7 @@ import unittest
 
 import helpers
 import scenarios
-from vitruvian import brief, card, store, views_plan
+from vitruvian import brief, card, plan_flags, store
 
 ACCEPTED = dt.date(2026, 10, 30)
 LATER = dt.date(2026, 11, 4)
@@ -24,7 +23,7 @@ def view(home, day):
 
 
 def weights():
-    """95.5 kg on Oct 28 and 29, 93 kg on Oct 30: a 7-day mean over his 93.8 kg ideal on Oct 30, the latest under it
+    """95.5 kg on Oct 28 and 29, 93 kg on Oct 30: a 7-day average over his 93.8 kg ideal on Oct 30, the latest under it
     on Nov 4, when only two days are left in the window; never 5% down, so no doctor line comes with it."""
     days = (("2026-10-28", 95.5), ("2026-10-29", 95.5), ("2026-10-30", 93.0))
     return [helpers.entry("weight", kg, day, source="quick", unit="kg") for day, kg in days]
@@ -36,27 +35,30 @@ class DaysPassingTest(unittest.TestCase):
         mine = [e for e in scenarios.mockup() if e["metric"] != "weight"]
         helpers.write_index(self.home, mine + weights())
         self.plan = {
-            "index_id": brief.index_id(view(self.home, ACCEPTED)),
             "accepted_at": "2026-10-30T12:00:00-05:00",
+            "start_date": ACCEPTED.isoformat(),
             "gates": brief.gates(view(self.home, ACCEPTED)),
+            "focus": ["waist"],
         }
 
-    def test_the_fingerprint_moves_with_the_days(self):
-        self.assertNotEqual(brief.index_id(view(self.home, LATER)), self.plan["index_id"])
+    def test_the_cut_ends_with_the_days(self):
+        self.assertTrue(brief.cuts(view(self.home, ACCEPTED)))
+        self.assertFalse(brief.cuts(view(self.home, LATER)))
 
     def test_nothing_entered_says_nothing(self):
-        self.assertFalse(views_plan.numbers_changed(view(self.home, LATER), self.plan))
+        self.assertEqual(plan_flags.flag(view(self.home, LATER), self.plan), "")
 
     def test_a_value_saved_since_says_so(self):
         e = helpers.entry("weight", 91.5, "2026-11-03", source="quick", unit="kg")
         e["recorded"] = "2026-11-03T08:00:00-06:00"
         with open(os.path.join(self.home, "index.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(e) + "\n")
-        self.assertTrue(views_plan.numbers_changed(view(self.home, LATER), self.plan))
+        said = plan_flags.flag(view(self.home, LATER), self.plan)
+        self.assertEqual(said, "Your weight is at or under its ideal now: this plan still has a cut")
 
-    def test_a_plan_with_no_time_says_so_as_before(self):
+    def test_a_plan_with_no_time_to_go_by_is_held_by_its_check_alone(self):
         plan = {k: v for k, v in self.plan.items() if k != "accepted_at"}
-        self.assertTrue(views_plan.numbers_changed(view(self.home, LATER), plan))
+        self.assertEqual(plan_flags.flag(view(self.home, LATER), plan), "")
 
 
 if __name__ == "__main__":

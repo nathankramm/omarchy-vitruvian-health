@@ -24,7 +24,7 @@ from .clock import day_of
 from .plan_text import numbers as numbers_in
 from .record import Record
 
-SCHEMA = 108
+SCHEMA = 112
 NEEDS_DATA = "Needs a weigh-in and a waist measurement"
 # the estimate's one line, in Definitions, the export and the README (D174)
 ESTIMATE_NOTE = "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise."
@@ -105,6 +105,13 @@ def _gap_words(v, cm):
     return f"{v.length(abs(cm))} {way}"
 
 
+def average_words(w):
+    """ "7-day average", with its count when short of a full week (D103); "" for a single weigh-in."""
+    if w["kind"] != "mean7":
+        return ""
+    return "7-day average" if w["days"] >= 7 else f"7-day average ({w['days']} days)"
+
+
 def weight_block(v):
     b = v.body
     w = b["weight"]
@@ -112,9 +119,7 @@ def weight_block(v):
         return None
     # a 7-day average says so in the row's name, never alone in a column (D173); the count only
     # when it is short of a full week (D103)
-    label = "Weight"
-    if w["kind"] == "mean7":
-        label = "Weight, 7-day average" if w["days"] >= 7 else f"Weight, 7-day average ({w['days']} days)"
+    label = f"Weight, {average_words(w)}" if average_words(w) else "Weight"
     # the row has no date until it is old: then its date is what shows (D185)
     day = day_of(v.record.current("weight")["date"])
     old = retest.is_old(day, v.today, retest.WEIGHT_DAYS)
@@ -469,7 +474,8 @@ def quick(v, status="", importing=False):
             "label": "Weight",
             "you": w["you"] if w else DASH,
             "ideal": v.mass(b["weight_ideal_kg"]),
-            "note": "",
+            # the number is the 7-day average, as Body's row says (round 65, D517)
+            "note": average_words(b["weight"]) if b["weight"] else "",
         },
         {
             "label": dictionary.get("waist")["label"],
@@ -493,6 +499,11 @@ def quick(v, status="", importing=False):
         lines.append({"text": "Check-in due " + v.date(due["next"]), "attention": False})
     if importing:
         lines.append({"text": "Importing\u2026", "attention": False})
+    # the card's column is narrow: a date never breaks from its day, or from the word that leads it in (D517)
+    for row in rows:
+        row["note"] = units.date_kept(row["note"])
+    for line in lines:
+        line["text"] = units.date_kept(line["text"])
     return {
         "status": status,
         "header": {"you": "You", "ideal": "Ideal at " + units.height_text(b["height_cm"], v.sys)},

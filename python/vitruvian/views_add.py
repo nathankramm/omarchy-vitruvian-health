@@ -10,6 +10,7 @@ from . import (
     checkin,
     daily,
     dictionary,
+    health_files,
     held_imports,
     ideal,
     intake,
@@ -34,6 +35,8 @@ STATUS_TEXT = {"ok": "", "held": "", "duplicate": "Already in your record", "che
 SAVABLE = ("ok", "check")
 KEEP_ALL = "Keep all"
 VIEW = "View \u203a"
+# a Daily row with no reading in 30 days says why it has no average: one day alone is never judged (D166, D514)
+NO_AVERAGE = "No data in 30 days"
 # a proposal that is not readable: the engine's reasons stay with the agent (D175)
 UNREADABLE = "Your agent's reply could not be read. Remove it and add the document again."
 
@@ -51,7 +54,7 @@ def daily_rows(v):
             {
                 "id": mid,
                 "label": dictionary.get(mid)["label"],
-                "mean30": units.value_text(mid, mean, v.sys) if mean is not None else DASH,
+                "mean30": units.value_text(mid, mean, v.sys) if mean is not None else NO_AVERAGE,
                 "date": newest_date(v, (mid,)),
                 # D164: the ideal, judged on the 30-day mean; HRV is "Your own trend" (met null), its
                 # latest-against-mean words in the brief only (D165)
@@ -249,7 +252,7 @@ def _bp_row(v):
     return {
         "id": "bp",
         "label": "Blood pressure",
-        "mean30": _bp_pair(ms, md) if (ms is not None or md is not None) else DASH,
+        "mean30": _bp_pair(ms, md) if (ms is not None or md is not None) else NO_AVERAGE,
         "date": newest_date(v, ROW_METRICS["bp"]),
         # both numbers count (D164): met only when both 30-day means are under their ideals
         "ideal": daily.bp_ideal_text(),
@@ -570,25 +573,33 @@ def downloads_folder(env, store):
     return xdg.downloads(env)
 
 
-def recent_docs(env, store, sysname, today, limit=10):
-    """The newest documents in the downloads folder (§7 recent-docs). Read only."""
+# the list names health files only (D512); the rest wait behind Show all files, newest first
+LIST_LIMIT = 10
+OTHERS_LIMIT = 20
+# a PDF's text, a zip's or a CSV's first lines are read for the list this many times at most: past it, a file waits
+# behind Show all files unread, so a folder of thousands never slows Add
+MOST_READS = 40
+NOTHING = "Nothing to add yet."
+NO_HEALTH = "No health files here yet."
+
+
+def recent_docs(env, store, sysname, today):
+    """The newest health files in the downloads folder (§7 recent-docs, D512), and the newest of the rest. Read only."""
     folder = downloads_folder(env, store)
     # the list's heading names the folder it lists (D187)
     title = "In " + store_mod.shown_path(env, folder)
-    wanted = (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".txt", ".md", ".csv", ".zip")
-    found = []
     try:
         names = os.listdir(folder)
     except OSError:
-        return {"ok": True, "folder": folder, "title": title, "docs": [], "unlisted": ""}
-    unreadable, photos = 0, 0
+        return {"ok": True, "folder": folder, "title": title, "docs": [], "others": [], "none": NOTHING, "unlisted": ""}
+    unreadable, photos, found = 0, 0, []
     for name in names:
         path = os.path.join(folder, name)
-        # an iPhone's own photo format: a photo of a lab report is what Add a document asks for (round 33, G-12)
-        if name.lower().endswith(HEIC) and os.path.isfile(path):
-            photos += 1
+        if not health_files.is_name_listable(name) or not os.path.isfile(path):
             continue
-        if not name.lower().endswith(wanted) or not os.path.isfile(path):
+        # an iPhone's own photo format: a photo of a lab report is what Add a document asks for (round 33, G-12)
+        if name.lower().endswith(HEIC):
+            photos += health_files.recent(path, today)
             continue
         # a name that isn't UTF-8 can't reach the window and back: it is left out and counted, never the whole list
         # (round 26, review D9)
@@ -597,12 +608,30 @@ def recent_docs(env, store, sysname, today, limit=10):
             continue
         found.append((os.path.getmtime(path), name, path))
     found.sort(reverse=True)
-    docs = []
-    for mtime, name, path in found[:limit]:
-        day = dt.date.fromtimestamp(mtime)
-        docs.append({"name": name, "path": path, "modified": units.date_text(day, sysname, today)})
+    health, others = _sorted_out(found, today)
+    docs = [_listed(f, sysname, today) for f in health]
+    rest = [_listed(f, sysname, today) for f in others]
     unlisted = " ".join(t for t in (unlisted_text(unreadable), heic_text(photos)) if t)
-    return {"ok": True, "folder": folder, "title": title, "docs": docs, "unlisted": unlisted}
+    none = "" if docs else NO_HEALTH if rest else NOTHING
+    listed = {"docs": docs, "others": rest, "none": none, "unlisted": unlisted}
+    return {"ok": True, "folder": folder, "title": title, **listed}
+
+
+def _sorted_out(found, today):
+    """The newest health files, and the newest of the rest; a file past MOST_READS reads is the rest's unread."""
+    health, others, reads = [], [], 0
+    for mtime, name, path in found:
+        if len(health) == LIST_LIMIT or reads == MOST_READS and health_files.needs_read(name):
+            others.append((mtime, name, path))
+            continue
+        reads += health_files.needs_read(name)
+        (health if health_files.is_health(path, name, today) else others).append((mtime, name, path))
+    return health, others[:OTHERS_LIMIT]
+
+
+def _listed(found, sysname, today):
+    mtime, name, path = found
+    return {"name": name, "path": path, "modified": units.date_text(dt.date.fromtimestamp(mtime), sysname, today)}
 
 
 HEIC = (".heic", ".heif")

@@ -10,7 +10,7 @@ rate, HRV as SDNN, and a blood-pressure cuff) went through the real import-apple
 morning, and the WHOOP he wears to bed (resting heart rate, HRV as RMSSD, sleep) through the real import-whoop verb
 two weeks ago and yesterday, so Records lists both sources' runs. His weight is down under 5% in six months, and his
 4-day plan (upper body, lower body, full body, rowing), written from plan-brief and passing plan-check, is accepted
-after his last value: Body and Plan show no doctor line and no "Your numbers changed". His one limit, the left
+after his last value: Body and Plan show no doctor line and no line asking for a rewrite. His one limit, the left
 shoulder, keeps the read-it-yourself line on Plan. Round 46b's blind judge picked him over two other people.
 
 It sits beside tools/sample_fixture.py, whose sample the tests and sample mode read, and borrows its parts; nothing
@@ -390,7 +390,7 @@ def plan(out, w):
     reasons = plans.check(written, b)
     if reasons:
         raise SystemExit(f"readme_fixture: the plan fails plan-check: {reasons}")
-    plans.save(st, plans.accept(written, b, w.today, now, brief.index_id(v), brief.gates(v)))
+    plans.save(st, plans.accept(written, b, w.today, now, brief.gates(v)))
 
 
 def write(out, today):
