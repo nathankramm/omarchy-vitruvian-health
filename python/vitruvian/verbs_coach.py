@@ -4,7 +4,23 @@ import json
 import os
 import time
 
-from . import brief, cli, details, jobs, lab_stops, launch, notes, plan, plan_recheck, profile, retest, unzip
+from . import (
+    agent,
+    brief,
+    cli,
+    consent,
+    details,
+    jobs,
+    lab_stops,
+    launch,
+    notes,
+    plan,
+    plan_recheck,
+    profile,
+    retest,
+    runs,
+    unzip,
+)
 from .card import Record, View
 from .clock import iso
 from .store import new_id
@@ -26,6 +42,8 @@ DOCUMENT_FIRST = "Wait for your agent to finish the document first."
 PLAN_CURRENT = "Nothing has changed since your plan was written."
 # beside it, and on every line that offers a new plan: it rewrites whatever the brief says (round 63)
 REWRITE = "Rewrite plan \u203a"
+# an agent's run never opens another agent with the record: Make a plan is the person's (round 69)
+AGENT_RUN = "Only you can make a plan, in Vitruvian's window: an agent's run can't."
 
 
 def _stopped(v):
@@ -206,11 +224,20 @@ def _gate(ctx):
     return waist_gate(v)
 
 
-def verb_coach(ctx, args):
-    """Make a plan; `--rewrite` (Rewrite plan) writes one even when the plan on file answers this very brief."""
-    if args not in ([], ["--rewrite"]):
-        return cli.refuse("usage: coach [--rewrite]")
-    v = view(ctx)
+def _coach_args(args, confirming=False):
+    """(rewrite, the agent the question named or None) from `coach [--rewrite] [--agent AGENT]`, or None: the question
+    itself takes no agent."""
+    rest, line = list(args), None
+    if not confirming and len(rest) >= 2 and rest[-2] == "--agent":
+        rest, line = rest[:-2], rest[-1]
+    if rest not in ([], ["--rewrite"]):
+        return None
+    return rest == ["--rewrite"], line
+
+
+def _first(ctx, v, rewrite):
+    """What Make a plan says or opens before any agent, or None when it would make a plan now: a block, Your setup or
+    Your details first, no agent set, or the plan on file already answering this very brief (round 23)."""
     why = blocked(v, ctx.store)
     if why:
         return cli.refuse(why)
@@ -225,9 +252,41 @@ def verb_coach(ctx, args):
     missing = launch.no_agent(ctx.env)
     if missing:
         return missing, cli.EXIT_REFUSED
-    if not args and brief.answered(v) and not _fails_now(v):
+    if not rewrite and brief.answered(v) and not _fails_now(v):
         current = {"launched": False, "current": True, "text": PLAN_CURRENT, "link": REWRITE}
         return {"ok": True, "kind": "coach", **current}, cli.EXIT_OK
+    return None
+
+
+def verb_coach_confirm(ctx, args):
+    """Make a plan's question (round 69): which agent, what it gets and who else receives it, for the line under the
+    window's header; or what Make a plan would say or open before any agent. Read only: the brief is written at Make
+    a plan ›."""
+    parsed = _coach_args(args, confirming=True)
+    if parsed is None:
+        return cli.refuse("usage: coach-confirm [--rewrite]")
+    v = view(ctx)
+    first = _first(ctx, v, parsed[0])
+    if first:
+        return first
+    return {"ok": True, "confirm": consent.confirm(v, "coach", agent.default_agent(ctx.env))}, cli.EXIT_OK
+
+
+def verb_coach(ctx, args):
+    """Make a plan; `--rewrite` (Rewrite plan) writes one even when the plan on file answers this very brief. The
+    window's Make a plan › passes `--agent`, the agent its question named: another since opens nothing."""
+    parsed = _coach_args(args)
+    if parsed is None:
+        return cli.refuse("usage: coach [--rewrite] [--agent AGENT]")
+    if runs.under(launch.REQUEST_MARK):
+        return cli.refuse(AGENT_RUN)
+    rewrite, line = parsed
+    v = view(ctx)
+    first = _first(ctx, v, rewrite)
+    if first:
+        return first
+    if line is not None and agent.default_agent(ctx.env) != line:
+        return cli.refuse(consent.CHANGED)
     b = brief.write(v)
     # the last job's own folder goes, as an Add's does; this one starts in a new empty one (round 38, M20)
     _tidy_workspace(ctx.store, ctx.store.read_json("request.json"))
@@ -348,6 +407,7 @@ VERBS = {
     "setup-remove": verb_setup_remove,
     "details-save": verb_details_save,
     "coach": verb_coach,
+    "coach-confirm": verb_coach_confirm,
     "coach-reset": verb_coach_reset,
     "plan-check": verb_plan_check,
     "agent-test": verb_agent_test,

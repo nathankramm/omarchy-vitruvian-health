@@ -34,8 +34,9 @@ BarWidget {
         units: String(root.setting("units", "auto"))
     }
 
-    // `notice`: a refusal the window says beside Make a plan once it is up (round 27, F12: the menu's dropped it)
-    function openWindow(view, notice, pick, noticeAt) {
+    // `confirm`: "ask" or "coach", the job whose question the window asks once it is up (round 69): an agent opens
+    // only from the window's own question, which also says why a job can't start (round 27, F12)
+    function openWindow(view, confirm) {
         root.closeQuickView();
         root.close();
         var shell = root.bar ? root.bar.shell : null;
@@ -44,9 +45,7 @@ BarWidget {
                 "view": view,
                 "dataPath": barEngine.dataPath,
                 "units": barEngine.units,
-                "notice": notice || "",
-                "pick": pick === true,
-                "noticeAt": noticeAt || ""
+                "confirm": confirm || ""
             }));
     }
 
@@ -154,34 +153,11 @@ BarWidget {
         else if (id === "log_weight")
             root.openForWeight();
         else if (id === "coach")
-            root.coachFromMenu();
+            root.openWindow("plan", "coach");
         else if (id === "ask")
-            root.askFromMenu();
+            root.openWindow("", "ask");
         else if (id === "folder")
             root.openFolder();
-    }
-
-    // Make a plan (D122): with no saved setup, the window opens on Your setup (D124); a
-    // refusal opens the Plan tab, which says why
-    function coachFromMenu() {
-        barEngine.run(["coach"], function (result, code) {
-            if (result && result.ok)
-                barEngine.startJob("coach");
-            else if (result && (result.setup || result.details))
-                root.openWindow(result.setup ? "setup" : "details");
-            else
-                root.openWindow("plan", result ? result.error : "Vitruvian could not ask your agent for a plan. Try again.", result !== null && result.pick !== undefined);
-        });
-    }
-
-    // Ask your agent (D524): one click opens the default agent on the ask brief; a refusal opens the window, which
-    // says why under its header
-    function askFromMenu() {
-        barEngine.run(["ask"], function (result, code) {
-            if (result && result.ok)
-                return;
-            root.openWindow("", result ? result.error : "Vitruvian could not open your agent. Try again.", result !== null && result.pick !== undefined, "header");
-        });
     }
 
     function openFolder() {

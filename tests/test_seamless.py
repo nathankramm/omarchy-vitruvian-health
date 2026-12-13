@@ -242,7 +242,9 @@ class AgentExplainedTest(unittest.TestCase):
     def test_a_plan_on_its_way_is_one_line_pointing_at_the_terminal(self):
         steps = """
         { wait: "Make a plan" },
-        function () { rig.click("Make a plan", true); }, 1500,
+        function () { rig.click("Make a plan", true); },
+        { wait: "Make a plan ›" },
+        function () { rig.click("Make a plan ›", true); }, 1500,
         function () { rig.say("notice", "[" + panel.notice + "]"); rig.say("plan", rig.texts()); },
         """
         m = journey(without_plans(self.data), "plan", steps)

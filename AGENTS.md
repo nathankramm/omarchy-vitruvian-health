@@ -121,6 +121,8 @@ differs from the blueprint, they win.
 │                          # ask_history.py = a metric's days, where each came from, its Monday weeks (D525, D526)
 │                          # ask_trends.py = the trends the brief quotes: the weight's pace, each tape site, each lab,
 │                          # the plan's age (D525); ask_read.py = ask-values, ask-weekly, ask-change: they only read (D526)
+│                          # consent.py = before an agent gets the record: Ask your agent's and Make a plan's question,
+│                          # the agent by name, what it gets, who else receives it; Add a document's paragraph (D533–D535)
 ├── data/dictionary.json   # the 46 metrics (17 labs, D163): units, bounds, aliases, ratios
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)
@@ -285,7 +287,7 @@ as it is (D467). A test must fail on its mutant, not raise.
   `os.replace`), folder 0700, files 0600, `umask 077`. An agent-written file
   is re-chmodded to 0600 when the engine reads it.
 - Read verbs (`card`, `report`, `recent-docs`, `readers`, `agent-test status`,
-  `open-folder`, `ask-values`, `ask-weekly`, `ask-change`) never create the folder.
+  `open-folder`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`) never create the folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the
   folder if it is empty.
 

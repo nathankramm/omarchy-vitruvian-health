@@ -27,6 +27,8 @@ VScroll {
     property bool stepsOpen: false
     // what reads a document, where the local model can (round 64): {title, choices, chosen, note}, or null
     property var offer: null
+    // what your agent sees and who else receives what it reads, from the engine (round 69)
+    property string privacy: ""
     // the file list's name column: the longest name it shows, never wider than the measure allows
     readonly property real nameWidth: Math.min(root.measure - addLabel.advanceWidth - 2 * Zoom.px(parent, Style.spacing.controlPaddingX) - dateWidth - 2 * Zoom.px(parent, Style.spacing.lg), Math.max(Zoom.px(parent, Style.space(160)), widestName))
     readonly property real dateWidth: longestDate.advanceWidth
@@ -66,8 +68,10 @@ VScroll {
 
     Component.onCompleted: {
         root.host.run(["readers"], function (result, code) {
-            if (result && result.ok)
+            if (result && result.ok) {
                 root.offer = result.offer;
+                root.privacy = result.privacy || "";
+            }
         });
         root.host.run(["recent-docs"], function (result, code) {
             if (result && result.ok) {
@@ -165,13 +169,13 @@ VScroll {
             width: root.measure
             text: "Any health document works: a lab report, visit note, scan or photo of paper, one page or many. Your agent reads it and sends Vitruvian the values it tracks, and each one that passes Vitruvian's checks is saved; any that doesn't waits in Records for you to check. Apple Health, Health Connect and WHOOP exports are read by Vitruvian itself; any other zip goes to your agent. You can also drop a file anywhere on this window."
         }
-        // what your agent sees, said once, here (2026-11-09): Vitruvian can't prove it keeps no
-        // name typed into a free-text box or held in a document, so it says what it asks for (D192). Where the local
-        // model can read, the way to share less is the choice under it (round 64)
+        // what your agent sees, said once, here (2026-11-09, D192): the agent by name and who else receives what it
+        // reads (round 69). Where the local model can read, the way to share less is the choice under it (round 64)
         VText {
             objectName: "add-privacy"
+            visible: text !== ""
             width: root.measure
-            text: "Vitruvian asks for no name, address or ID numbers. Your agent sees your measurements, labs, age, where you train and the Limits you set. A document is different: your agent reads all of it, including your name and anything else on it. A zip that isn't an export is the same: your agent reads every document and data file in it. To share less, add only the part with the results, or " + (root.offer !== null ? "read it with the local model on this computer." : "set a default agent that runs a local model.")
+            text: root.privacy
         }
 
         // Read documents with: the default agent, or the local model on this computer, and what the local model

@@ -673,7 +673,8 @@ class WindowTest(unittest.TestCase):
         m = journey(
             person(),
             "add",
-            '{ wait: "Add a document" }, function () { '
+            '{ until: function () { var p = rig.byName("add-privacy"); return p !== null && p.text !== ""; } }, '
+            "function () { "
             'var p = rig.byName("add-privacy"); rig.say("privacy", p ? p.text : ""); '
             'rig.say("readers", rig.byName("readers")); },',
         )

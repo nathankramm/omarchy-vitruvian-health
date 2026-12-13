@@ -1,10 +1,9 @@
-"""Ask your agent in the real window (D524): beside Add a document on every tab, on its second row at half width, one
-click runs `ask`, and what happened, or why nothing opened, says so under the header. Nothing is launched: the bench
-runs every launch dry."""
+"""Ask your agent in the real window (D524): beside Add a document on every tab, on its second row at half width; a
+click asks first under the header (round 69, tests/test_agent_confirm_window.py), its Ask › runs `ask`, and what
+happened, or why nothing opened, says so under the header. Nothing is launched: the bench runs every launch dry."""
 
 import json
 import os
-import re
 import tempfile
 import unittest
 
@@ -82,10 +81,12 @@ class EveryTabTest(unittest.TestCase):
         self.assertGreater(ask[1], body[1] + body[3] - 1, m)
         self.assertLessEqual(ask[0] + ask[2], 760, m)
 
-    def test_one_click_opens_the_agent(self):
+    def test_ask_opens_the_agent(self):
         steps = """
         2000,
-        function () { rig.click("Ask your agent", true); }, 1500,
+        function () { rig.click("Ask your agent", true); },
+        { wait: "Ask ›" },
+        function () { rig.say("before", rig.verbs("ask")); rig.click("Ask ›", true); }, 1500,
         function () {
             rig.say("asked", rig.verbs("ask"));
             var n = rig.byName("notice");
@@ -94,7 +95,7 @@ class EveryTabTest(unittest.TestCase):
         },
         """
         m = journey(self.data, "health", steps)
-        self.assertEqual(m["asked"], "1", m)
+        self.assertEqual((m["before"], m["asked"]), ("0", "1"), m)
         self.assertEqual(m["notice"], OPENED, m)
         self.assertEqual(m["link"], "false", m)
 
@@ -126,9 +127,10 @@ class RefusedTest(unittest.TestCase):
         self.assertIn("omarchy-shell omarchy.agents open", " ".join(m["opened"]))
 
     def test_the_bar_menus_refusal_under_the_header(self):
-        """The bar's Ask your agent, refused, opens the window with its words under the header, as BarWidget sends
-        them: the notice, the pick and "header"."""
-        payload = json.dumps({"units": "us", "notice": "No default agent is set.", "pick": True, "noticeAt": "header"})
+        """The bar's Ask your agent opens the window on its question, as BarWidget sends it (round 69): refused, the
+        window's own words are said under the header, with the way on."""
+        agent = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "agent")
+        payload = json.dumps({"units": "us", "confirm": "ask"})
         steps = f"""
         2000,
         function () {{ panel.open({json.dumps(payload)}); }}, 1500,
@@ -139,7 +141,7 @@ class RefusedTest(unittest.TestCase):
             rig.say("view", panel.view);
         }},
         """
-        m = journey(sample(), "body", steps)
+        m = journey(sample(), "body", steps, env={"VITRUVIAN_AGENT_FILE": agent})
         self.assertEqual((m["notice"], m["link"]), ("No default agent is set.", "true"), m)
 
     def test_not_offered_before_a_height(self):
@@ -155,15 +157,13 @@ class RefusedTest(unittest.TestCase):
 
 
 class BarMenuTest(unittest.TestCase):
-    """The bar's row runs `ask`; a refusal opens the window with the words under its header."""
+    """The bar's row opens the window on Ask your agent's question (round 69): it never runs `ask` itself."""
 
-    def test_the_row_runs_ask(self):
+    def test_the_row_opens_the_question(self):
         with open(os.path.join(helpers.REPO, "qml", "BarWidget.qml"), encoding="utf-8") as f:
             bar = f.read()
-        self.assertRegex(bar, r'else if \(id === "ask"\)\s+root\.askFromMenu\(\);')
-        body = bar.split("function askFromMenu()")[1].split("\n    }\n")[0]
-        self.assertIn('barEngine.run(["ask"]', body)
-        self.assertTrue(re.search(r'root\.openWindow\("", .*"header"\);', body), body)
+        self.assertRegex(bar, r'else if \(id === "ask"\)\s+root\.openWindow\("", "ask"\);')
+        self.assertNotIn('barEngine.run(["ask"', bar)
 
 
 if __name__ == "__main__":

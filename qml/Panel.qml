@@ -18,10 +18,8 @@ Item {
     property bool closingFromHost: false
     property string view: ""
     property string pendingView: ""
-    property string pendingNotice: ""
-    property bool pendingPick: false
-    // where the bar's refusal is said: "header" for Ask your agent's, else beside Make a plan
-    property string pendingNoticeAt: ""
+    // the bar menu's Ask your agent or Make a plan: "ask" or "coach", asked once the window is up (round 69)
+    property string pendingConfirm: ""
     // Your setup shown in place of the Plan tab's content (D124); Save starts the plan when
     // Make a plan opened it
     property bool setupEditing: false
@@ -183,9 +181,7 @@ Item {
         else if (typeof own.units === "string")
             engine.units = own.units;
         root.pendingView = typeof p.view === "string" ? p.view : "";
-        root.pendingNotice = typeof p.notice === "string" ? p.notice : "";
-        root.pendingPick = p.pick === true;
-        root.pendingNoticeAt = typeof p.noticeAt === "string" ? p.noticeAt : "";
+        root.pendingConfirm = p.confirm === "ask" || p.confirm === "coach" ? p.confirm : "";
         root.wantStart = true;
         root.painted = false;
         window.visible = true;
@@ -214,15 +210,14 @@ Item {
         root.wantStart = false;
         root.go(root.startView());
         root.showWindowNotice();
-        // the bar menu's Make a plan, refused: its words beside Make a plan, with the way on when no agent is set;
-        // Ask your agent's under the header, where its button is
-        if (root.pendingNotice !== "" && root.pendingNoticeAt === "header") {
-            root.notice = root.pendingNotice;
-            root.noticePick = root.pendingPick;
-        } else if (root.pendingNotice !== "") {
-            root.report("plan", "actions", root.pendingNotice, false, "", root.pendingPick ? "Choose an agent ›" : "", root.pendingPick);
-        }
-        root.pendingNotice = "";
+        // the bar menu's Ask your agent and Make a plan end at the window's own question, as its buttons do: the bar
+        // never opens an agent itself (round 69)
+        const confirm = root.pendingConfirm;
+        root.pendingConfirm = "";
+        if (confirm === "ask")
+            root.askAgent();
+        else if (confirm === "coach")
+            root.coach();
     }
 
     // a page only a tab opens waits for setup, as the tabs do: before it, a page call opens setup (round 65)
@@ -520,10 +515,58 @@ Item {
             root.sendToAgent(ask.args.concat(extra), ask.slot);
     }
 
-    // Ask your agent (D524): one click writes the ask brief and opens the default agent on it. What happened, or why
-    // nothing opened, is said under the header, with the way on when no agent is set
+    // Ask your agent and Make a plan ask first, every time (round 69): {job, agent, text, go, cancel, seconds,
+    // rewrite} while the line under the header asks which agent gets what. Only its link opens the agent; Cancel,
+    // closing the window or its seconds without a click open nothing, and nothing was written
+    property var agentConfirm: null
+    Timer {
+        id: agentConfirmWait
+        interval: root.agentConfirm !== null ? root.agentConfirm.seconds * 1000 : 60000
+        onTriggered: root.cancelAgent()
+    }
+
+    function showConfirm(confirm, rewrite) {
+        root.notice = "";
+        root.agentConfirm = Object.assign({}, confirm, {
+            "rewrite": rewrite === true
+        });
+        agentConfirmWait.restart();
+    }
+
+    function cancelAgent() {
+        agentConfirmWait.stop();
+        root.agentConfirm = null;
+    }
+
+    // the question's link: its own job, for the agent it named
+    function confirmAgent() {
+        const asked = root.agentConfirm;
+        root.cancelAgent();
+        if (asked === null)
+            return;
+        if (asked.job === "ask")
+            root.askNow(asked.agent);
+        else
+            root.coachNow(asked.agent, asked.rewrite);
+    }
+
+    // Ask your agent (D524): the question first (round 69). Why it can't open now is said under the header instead,
+    // with the way on when no agent is set
     function askAgent() {
-        engine.run(["ask"], function (result, code) {
+        root.cancelAgent();
+        engine.run(["ask-confirm"], function (result, code) {
+            if (result && result.ok) {
+                root.showConfirm(result.confirm, false);
+                return;
+            }
+            root.notice = result ? result.error : "Vitruvian could not open your agent. Try again.";
+            root.noticePick = result !== null && result.pick !== undefined;
+        });
+    }
+
+    // Ask › (D528): the ask brief, then the agent the question named; what happened is said under the header
+    function askNow(line) {
+        engine.run(["ask", "--agent", line], function (result, code) {
             root.notice = result ? (result.ok ? result.text : result.error) : "Vitruvian could not open your agent. Try again.";
             root.noticeGood = result !== null && result.ok === true;
             root.noticePick = result !== null && result.pick !== undefined;
@@ -542,9 +585,9 @@ Item {
         });
     }
 
-    // Make a plan: with no saved setup, Your setup opens first and its Save starts the plan
-    // (D124); then the engine writes the plan brief and opens the agent, which asks nothing,
-    // and the window waits on the Plan tab for the checked plan.
+    // Make a plan: with no saved setup, Your setup opens first and its Save starts the plan (D124); then the question
+    // under the header (round 69), and only its link writes the plan brief and opens the agent, which asks nothing,
+    // while the window waits on the Plan tab for the checked plan.
     // `justSaved`: Your setup's Save calls this before the card shows the new setup (live,
     // 2026-10-31: the stale card reopened the setup instead of starting the plan)
     // `rewrite`: Rewrite plan, which writes a new plan even when the one on file answers this very brief (round 63)
@@ -556,41 +599,58 @@ Item {
             root.go("setup");
             return;
         }
-        engine.run(rewrite === true ? ["coach", "--rewrite"] : ["coach"], function (result, code) {
-            // the engine's word wins over a stale card: no setup opens Your setup
-            if (result && result.setup === true) {
-                root.startAfterSave = true;
-                root.go("setup");
-                return;
-            }
-            // no birth year yet: Your details, the year focused, and its Save starts the plan (D163)
-            if (result && result.details === true) {
-                root.go("details");
-                root.startAfterDetails = true;
-                return;
-            }
-            root.go("plan");
-            // what Save left out of the setup, said beside Make a plan once the tab is up: going there cleared it
-            // (round 33, G-7); a refusal below takes the line
-            if (dropped)
-                root.report("plan", "actions", dropped, false);
-            if (!result || !result.ok) {
-                // beside Make a plan, with the way on when no agent is set (round 18)
-                const pick = result !== null && result.pick !== undefined;
-                root.report("plan", "actions", result ? result.error : "Vitruvian could not ask your agent for a plan. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
-                return;
-            }
-            // the plan below already answers this very brief: no second run, and the line beside the button says so
-            // (round 23)
-            if (result.current === true) {
-                root.report("plan", "actions", result.text, true, "", result.link, false, {
-                    "rewrite": true
-                });
-                return;
-            }
-            // the Plan tab's own line says the plan is on its way, and where (D187)
-            engine.startJob("coach");
+        root.cancelAgent();
+        engine.run(rewrite === true ? ["coach-confirm", "--rewrite"] : ["coach-confirm"], function (result, code) {
+            if (root.coachFirst(result, dropped))
+                root.showConfirm(result.confirm, rewrite === true);
         });
+    }
+
+    // Make a plan ›: the plan brief, then the agent the question named
+    function coachNow(line, rewrite) {
+        engine.run(rewrite === true ? ["coach", "--rewrite", "--agent", line] : ["coach", "--agent", line], function (result, code) {
+            // the plan below already answers this very brief: its line says so beside Make a plan
+            if (root.coachFirst(result, ""))
+                // the Plan tab's own line says the plan is on its way, and where (D187)
+                engine.startJob("coach");
+        });
+    }
+
+    // what Make a plan says or opens before any agent; true when the engine's answer goes on (the question, or the
+    // plan on its way)
+    function coachFirst(result, dropped) {
+        // the engine's word wins over a stale card: no setup opens Your setup
+        if (result && result.setup === true) {
+            root.startAfterSave = true;
+            root.go("setup");
+            return false;
+        }
+        // no birth year yet: Your details, the year focused, and its Save starts the plan (D163)
+        if (result && result.details === true) {
+            root.go("details");
+            root.startAfterDetails = true;
+            return false;
+        }
+        root.go("plan");
+        // what Save left out of the setup, said beside Make a plan once the tab is up: going there cleared it
+        // (round 33, G-7); a refusal below takes the line
+        if (dropped)
+            root.report("plan", "actions", dropped, false);
+        if (!result || !result.ok) {
+            // beside Make a plan, with the way on when no agent is set (round 18)
+            const pick = result !== null && result.pick !== undefined;
+            root.report("plan", "actions", result ? result.error : "Vitruvian could not ask your agent for a plan. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
+            return false;
+        }
+        // the plan below already answers this very brief: no second run, and the line beside the button says so
+        // (round 23)
+        if (result.current === true) {
+            root.report("plan", "actions", result.text, true, "", result.link, false, {
+                "rewrite": true
+            });
+            return false;
+        }
+        return true;
     }
 
     // Save in Your setup: the engine checks and saves it; then back to the plan, or on to
@@ -743,6 +803,9 @@ Item {
         onVisibleChanged: {
             if (!visible)
                 root.leaveCheckin("");
+            // a question left unanswered is a no: closing the window opens nothing (round 69)
+            if (!visible)
+                root.cancelAgent();
             if (!visible && !root.closingFromHost && root.shell && typeof root.shell.hide === "function")
                 root.shell.hide(root.pluginId);
         }
@@ -940,11 +1003,32 @@ Item {
                 }
             }
 
+            // Ask your agent's and Make a plan's question, before an agent gets anything, on every tab (round 69):
+            // which agent, what it gets and who else receives it. Only its link opens the agent
+            Row {
+                id: confirmLine
+                anchors.top: noticeLine.bottom
+                anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
+                width: parent.width
+                visible: root.agentConfirm !== null
+                height: visible ? implicitHeight : 0
+                VLinkedLine {
+                    objectName: "agent-confirm"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: noticeText.width
+                    text: confirmLine.visible ? root.agentConfirm.text : ""
+                    link: confirmLine.visible ? root.agentConfirm.go : ""
+                    second: confirmLine.visible ? root.agentConfirm.cancel : ""
+                    onClicked: root.confirmAgent()
+                    onSecondClicked: root.cancelAgent()
+                }
+            }
+
             // the local model still running once a local read has ended, or at the memory floor, with the person's
             // way to stop it, on every tab: Vitruvian never stops it on its own (round 68)
             Row {
                 id: localModelLine
-                anchors.top: noticeLine.bottom
+                anchors.top: confirmLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
                 width: parent.width
                 visible: root.card !== null && !!root.card.local_model && !root.onboarding

@@ -2,6 +2,16 @@
 
 What changes for you, newest first.
 
+## 0.1.15 (2026-12-12)
+
+- Ask your agent now asks first. It names the agent that will get your whole record, lists what that record holds
+  and says who else sees it if the agent is hosted. Nothing opens until you click Ask; Cancel, closing the window or a
+  minute without a click opens nothing. Ask your agent in the bar's menu opens the window on the same question.
+- Make a plan asks the same way before your agent gets a summary of your record, from the Plan tab, Rewrite plan and
+  the bar's menu.
+- When you send a document to your agent, Add a document now names the agent and says who else receives what it
+  reads.
+
 ## 0.1.14 (2026-12-12)
 
 - Ask your agent, beside Add a document on every tab and beside Make a plan in the bar's menu, opens your default

@@ -75,7 +75,7 @@ class PrivacyTest(unittest.TestCase):
 
     def test_what_it_does(self):
         does = flat(section(readme(), "## What it does"))
-        self.assertIn("- **Ask your agent.** One click opens your agent with your whole record", does)
+        self.assertIn("- **Ask your agent.** It asks first: it names the agent that will get your whole record", does)
 
 
 if __name__ == "__main__":

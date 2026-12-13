@@ -1,9 +1,9 @@
-"""Ask your agent's verbs (D524, D525, D528): ask opens the default agent on the ask brief, which ask-brief writes;
-the read-only verbs are ask_read's (D526)."""
+"""Ask your agent's verbs (D524, D525, D528): ask-confirm asks first (round 69), and only the window's own Ask ›
+runs ask, which writes the ask brief and opens the default agent on it; the read-only verbs are ask_read's (D526)."""
 
 import os
 
-from . import ask_brief, ask_read, brief, cli, jobs, launch, unzip, views_plan
+from . import agent, ask_brief, ask_read, brief, cli, consent, jobs, launch, runs, unzip, views_plan
 from .card import View
 from .clock import iso
 from .store import new_id
@@ -20,6 +20,8 @@ NO_HEIGHT = "Add your height in Your details first."
 # a second Ask while the first one's terminal is open: one terminal for every question (D528)
 ASK_OPEN = "{who} is already open for your questions. Ask there, or close its terminal to start again."
 OPENED = "{who} is open in a terminal with your record. Ask it anything there."
+# an agent's run, or a terminal, never opens one with the record: only the person's click on the window's question
+WINDOW_ONLY = "Only Ask › in Vitruvian's window opens your agent with your record."
 
 
 def busy(v):
@@ -53,20 +55,49 @@ def ask_prompt(home, sysname, request_id=""):
     )
 
 
-def verb_ask(ctx, args):
-    """Ask your agent (D528): the ask brief, then the default agent opened on it, in Ask's own folder."""
+def _refused(ctx, v):
+    """Why Ask your agent opens nothing now, as the window says it, or None: no height, a job running or another Ask
+    open, no agent set or none installed. The question is never asked then."""
+    why = busy(v)
+    if why:
+        return cli.refuse(why)
+    missing = launch.no_agent(ctx.env)
+    if missing:
+        return missing, cli.EXIT_REFUSED
+    return None
+
+
+def verb_ask_confirm(ctx, args):
+    """Ask your agent's question (round 69): which agent, what it gets and who else receives it, for the line under
+    the window's header. Read only: nothing of the brief is written until Ask ›."""
     if args:
-        return cli.refuse("usage: ask")
+        return cli.refuse("usage: ask-confirm")
+    v = view(ctx)
+    if v.body["height_cm"] is None:
+        return cli.refuse(NO_HEIGHT)
+    refused = _refused(ctx, v)
+    if refused:
+        return refused
+    return {"ok": True, "confirm": consent.confirm(v, "ask", agent.default_agent(ctx.env))}, cli.EXIT_OK
+
+
+def verb_ask(ctx, args):
+    """Ask ›, the answer to the window's question (D528, round 69): the ask brief, then the agent the question named,
+    opened on it in Ask's own folder. Refused from an agent's run or a terminal, and when the default agent changed
+    since the question."""
+    if len(args) != 2 or args[0] != "--agent":
+        return cli.refuse("usage: ask --agent AGENT")
+    if runs.under(launch.REQUEST_MARK) or not runs.from_window(ctx.env):
+        return cli.refuse(WINDOW_ONLY)
     v = view(ctx)
     if v.body["height_cm"] is None:
         return cli.refuse(NO_HEIGHT)
     with ctx.store.locked():
-        why = busy(v)
-        if why:
-            return cli.refuse(why)
-        missing = launch.no_agent(ctx.env)
-        if missing:
-            return missing, cli.EXIT_REFUSED
+        refused = _refused(ctx, v)
+        if refused:
+            return refused
+        if agent.default_agent(ctx.env) != args[1]:
+            return cli.refuse(consent.CHANGED)
         ask_brief.write(v)
         workspace = unzip.workspace(ctx.store.p(unzip.FOLDER), stable=True, name=unzip.ASK_FOLDER)
         request = {
@@ -96,6 +127,7 @@ def verb_ask_brief(ctx, args):
 
 VERBS = {
     "ask": verb_ask,
+    "ask-confirm": verb_ask_confirm,
     "ask-brief": verb_ask_brief,
     **ask_read.VERBS,
 }

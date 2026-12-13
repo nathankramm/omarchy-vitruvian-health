@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **466** | **465** | **1** | **0** | **106** |
+| **472** | **471** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -61,6 +61,7 @@ By round of first sighting:
 | R68 (the marketplace review of #17946, and the owner's answer to it) | 3 | 3 | 0 | 0 |
 | R68 own runs (its mutant runs' TMPDIR, its pictures) | 2 | 2 | 0 | 0 |
 | R62 (left for the owner, decided in round 68) | 1 | 1 | 0 | 0 |
+| R69 (the marketplace review of #17946, and the owner's audit of every way out) | 6 | 6 | 0 | 0 |
 
 ## How to read it
 
@@ -901,6 +902,22 @@ folder its own mutant runs found left in their TMPDIR (R68-4), and a sentence it
 | R68-4 | The offline print test left its print in the caller's TMPDIR | R68 own runs (its mutant runs' TMPDIR) | class of R67-7 | low | other | FIXED 12459b8 (test_tmp_left.py; fails on 91f3f2f, test_print_offline's folder left): its page, net log, PDF and profile, removed once the log is read; test-only | — |
 | R68-5 | A job's ending painted twice on Records and Add a document | R68 own runs (its pictures of the stop offer at the floor) | — | low | other | FIXED 0973e32 (test_stop_offer.py; 2 != 1 on bf4139c, both views): the activity line's result gives way to the job notice its view paints, since round 64 said plain and in the attention color for 2 minutes | D532 |
 | R62-5 | A value equal to its own printed range bound saves unheld | R62 (its engine-only check: "200" with "<200") | R68 (the owner's call) | medium | record | FIXED by decision 49819ad (test_range_bound.py pins it, and passes on 25552ba: nothing changed): such a value is not held, and saves with its range | D531 |
+
+## Round 69: v0.1.15 (2026-12-12)
+
+The marketplace review of 0.1.14 (#17946, HANCORE-linux, a third Medium at e82a0fb: Ask your agent launched on one
+click with the whole record, from the window and the bar's menu, naming neither the agent nor where the record goes),
+the owner's answer to it (a question before every Ask, from both entry points, every time), and the audit of the
+other surfaces that send the record or a document to an agent.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R69-1 | Ask your agent opened the agent with the whole record on one click | marketplace review #17946 (HANCORE-linux, at e82a0fb) | — | medium | privacy | FIXED 0a2a944 (test_agent_confirm.py, test_agent_confirm_window.py; all 43 (`test_ask_opens_the_agent` since 74642b9) fail on acad560, none raise): one line under the header asks first, every time; only Ask › writes the brief and opens the agent; Cancel, closing the window or 60 s open nothing and write nothing; `ask` only from the window's own call, for the agent its question named; 27 new mutants and 6 moved rows, all killed | D533 |
+| R69-2 | The bar menu's Ask your agent opened the agent without the window | marketplace review #17946 (HANCORE-linux, at e82a0fb) | — | medium | privacy | FIXED 0a2a944 (test_agent_confirm.WindowSourceTest, test_agent_confirm_window AskTest and PlanTest's bar rows, test_ask_journey.BarMenuTest; all fail on acad560): the menu's Ask your agent and Make a plan open the window on the same question; the bar runs neither verb | D533 |
+| R69-3 | Neither surface named the agent, what it gets or its provider | marketplace review #17946 (HANCORE-linux, at e82a0fb) | — | medium | privacy | FIXED 0a2a944 (test_agent_confirm AgentTest and GetsTest; all fail on acad560): the agent by name; what it gets, listed from the record; its maker only where the agent is the maker's own, with "unless you set it up with another provider"; else "If {agent} uses a hosted model, that provider receives it."; the local model on this computer or a paired one | D534 |
+| R69-4 | Make a plan sent a summary of the record with no question | R69 (the owner, item 4: its audit) | — | medium | privacy | FIXED 0a2a944 (test_agent_confirm.PlanQuestionTest, test_agent_confirm_window.PlanTest; all fail on acad560): the same question before every Make a plan and Rewrite plan; `coach` refused under an agent's run and for another agent than the question named | D533, D534 |
+| R69-5 | Add a document never said who else receives a document | R69 (the owner, item 4: its audit) | — | low | privacy | FIXED 692f334 (test_agent_confirm.AddTest, test_identity.WindowTest, test_add_words; all fail on acad560): a file's question and the view's paragraph name the agent and who else receives what it reads | D535 |
+| R69-6 | The README said one click opens your agent with your record | R69 (the owner, item 5) | — | low | privacy | FIXED 7daf144 (test_confirm_readme.py; all 5 fail on acad560, one by raising until 9fd1129): What it does, What leaves your computer, Make a plan and Ask your agent say it asks first, name each maker and say a hosted agent's provider receives it | D536 |
 
 ## Unsure
 

@@ -160,10 +160,15 @@ class WindowTest(unittest.TestCase):
             return f.read()
 
     def test_add_a_document_says_what_vitruvian_asks_for(self):
-        text = self.qml("views", "AddPicker.qml")
-        self.assertIn("Vitruvian asks for no name, address or ID numbers.", text)
-        self.assertIn("A document is different: your agent reads all of it, including your name", text)
-        self.assertNotIn("keeps no name", text)
+        """The paragraph is the engine's since round 69, with the agent by name: Add a document paints it."""
+        out, _ = helpers.run(helpers.new_home(), "readers")
+        out.setdefault("privacy", "")
+        self.assertIn("Vitruvian asks for no name, address or ID numbers.", out["privacy"])
+        self.assertIn(
+            "A document sent to Claude is different: Claude reads all of it, including your name", out["privacy"]
+        )
+        self.assertNotIn("keeps no name", out["privacy"])
+        self.assertIn("root.privacy = result.privacy", self.qml("views", "AddPicker.qml"))
 
     def test_it_is_said_nowhere_else_in_the_window(self):
         found = []
@@ -172,7 +177,16 @@ class WindowTest(unittest.TestCase):
             for name in sorted(os.listdir(base)):
                 if name.endswith(".qml") and "asks for no name" in self.qml(*folder, name):
                     found.append(name)
-        self.assertEqual(found, ["AddPicker.qml"])
+        self.assertEqual(found, [])
+        engine = os.path.join(helpers.ENGINE_ROOT, "python", "vitruvian")
+        said = []
+        for name in sorted(os.listdir(engine)):
+            if not name.endswith(".py"):
+                continue
+            with open(os.path.join(engine, name), encoding="utf-8") as f:
+                if "asks for no name" in f.read():
+                    said.append(name)
+        self.assertEqual(said, ["consent.py"])
 
 
 class OnboardingTest(unittest.TestCase):

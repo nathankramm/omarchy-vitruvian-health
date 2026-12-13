@@ -23,6 +23,7 @@ from . import (
     changelog,
     cli,
     clock,
+    consent,
     date_order,
     failure,
     health_connect,
@@ -191,9 +192,11 @@ def verb_add_ask(ctx, args):
     if how == reader_mod.LOCAL and row is not None:
         text = f"Read {said} with the local model? It reads all of it here, and nothing leaves this computer."
         return {"ok": True, "kind": "add", "text": text, "button": LOCAL_BUTTON}, cli.EXIT_OK
-    who = agent.display_name(agent.default_agent(ctx.env) or "") or "your agent"
-    reads = f"{who[:1].upper()}{who[1:]} reads all of it, including your name and anything else on it."
-    text = f"Send {said} to {who}? {reads}"
+    line = agent.default_agent(ctx.env)
+    who = consent.who(line) if line else "your agent"
+    reads = f"{consent.capital(who)} reads all of it, including your name and anything else on it."
+    # who else receives it, as Ask your agent and Make a plan say it (round 69)
+    text = f"Send {said} to {who}? {reads} {consent.receives(line)}" if line else f"Send {said} to {who}? {reads}"
     return {"ok": True, "kind": "add", "text": text, "button": "Send to your agent"}, cli.EXIT_OK
 
 
@@ -1319,7 +1322,10 @@ def verb_readers(ctx, args):
     """What Add a document offers to read with (round 64): the default agent, and the local model where it can."""
     if args:
         return cli.refuse("usage: readers")
-    return {"ok": True, "offer": reader_mod.offer(ctx.env, ctx.store)}, cli.EXIT_OK
+    offer = reader_mod.offer(ctx.env, ctx.store)
+    # the paragraph above every way to send a document: the agent by name, and who else receives what it reads
+    privacy = consent.add_privacy(agent.default_agent(ctx.env), offer is not None)
+    return {"ok": True, "offer": offer, "privacy": privacy}, cli.EXIT_OK
 
 
 def verb_reader_set(ctx, args):

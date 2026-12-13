@@ -1076,9 +1076,11 @@ class SetupInPlaceTest(unittest.TestCase):
         self.assertIn("root.host.saveSetup(", form)
 
     def test_the_menu_opens_the_setup_when_none_is_saved(self):
-        bar = text_of("qml", "BarWidget.qml")
-        self.assertIn("else if (result && (result.setup || result.details))", bar)
-        self.assertIn('root.openWindow(result.setup ? "setup" : "details");', bar)
+        # the row opens the window on Make a plan's question (round 69), which opens Your setup first, as the tab does
+        self.assertIn('root.openWindow("plan", "coach");', text_of("qml", "BarWidget.qml"))
+        panel = text_of("qml", "Panel.qml")
+        self.assertIn("if (result && result.setup === true) {", panel)
+        self.assertIn("root.startAfterSave = true;", panel)
 
 
 class NoInterviewTest(unittest.TestCase):
@@ -1920,7 +1922,8 @@ class BirthYearTest(unittest.TestCase):
         self.assertIn("if (result && result.details === true) {", panel)
         self.assertIn("root.startAfterDetails = true;", panel)
         self.assertIn('if (root.details.focus === "birth_year")', text_of("qml", "views", "Details.qml"))
-        self.assertIn('root.openWindow(result.setup ? "setup" : "details");', text_of("qml", "BarWidget.qml"))
+        # the menu's row opens the window on Make a plan's question, which opens Your details first (round 69)
+        self.assertIn('root.openWindow("plan", "coach");', text_of("qml", "BarWidget.qml"))
 
 
 class OnboardingYearTest(unittest.TestCase):
@@ -2016,7 +2019,8 @@ class NoNoteTest(unittest.TestCase):
         self.assertNotIn("noteField", text_of("qml", "views", "Plan.qml"))
         self.assertNotIn("planNote", text_of("qml", "Panel.qml"))
         self.assertIn(
-            'engine.run(rewrite === true ? ["coach", "--rewrite"] : ["coach"], function (result, code) {',
+            'engine.run(rewrite === true ? ["coach-confirm", "--rewrite"] : ["coach-confirm"], function (result, '
+            "code) {",
             text_of("qml", "Panel.qml"),
         )
 

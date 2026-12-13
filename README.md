@@ -29,12 +29,14 @@ your computer.
   to lose, muscle to build and every tape site against its own ideal.
 - **Health.** Your 30-day resting heart rate, blood pressure, sleep and steps against their ideals, HRV against your
   own trend, your fitness tests beside their ideals and each lab beside the range its lab printed.
-- **Make a plan.** Press it and your agent writes your training plan from your record and Your setup. Vitruvian checks
+- **Make a plan.** Press it, then **Make a plan ›** on the line that names your agent, and your agent writes your
+  training plan from your record and Your setup. Vitruvian checks
   it against its rules before you see it: it refuses what it reads breaking them, names what it couldn't read and,
   wherever you set Limits, asks you to read the plan against them yourself. **Save plan as PDF** gives you one narrow
   page for your phone.
-- **Ask your agent.** One click opens your agent with your whole record, your trends and your plan, ready for any
-  question. A change to your plan goes through Vitruvian's check like any other.
+- **Ask your agent.** It asks first: it names the agent that will get your whole record, your trends and your plan,
+  and who else sees it if the agent is hosted, and opens nothing until you click **Ask ›**. Then ask it anything. A
+  change to your plan goes through Vitruvian's check like any other.
 - **On the bar.** Hover the figure for your waist against its ideal and your latest readings; click it to log a
   weigh-in, add a document or open the window.
 - **Your record, on your computer.** **Back up** saves it as one zip, **Restore from a backup** puts one back, and **Copy for
@@ -80,7 +82,7 @@ backup, Save PDF and Delete everything.
 - **Omarchy 4.** Vitruvian is a plugin for Omarchy's shell, which runs on Quickshell, and it follows
   your Omarchy theme.
 - **Python 3.12 or later**, which Omarchy includes. Vitruvian uses the standard library only.
-- **A default agent**, for Add a document and Make a plan: `omarchy default agent` with the agent's name sets one, and
+- **A default agent**, for Add a document, Make a plan and Ask your agent: `omarchy default agent` with the agent's name sets one, and
   onboarding's **Choose an agent** does the same. Vitruvian is tested with Claude Code. The bar,
   the check-in, the imports and Records work without an agent.
 - **Chromium or Google Chrome** for **Save PDF** and **Save plan as PDF**, which Vitruvian runs
@@ -152,7 +154,15 @@ once with Delete everything. Vitruvian's own code makes no network calls, and th
 with every host name unresolvable and a proxy that isn't there, so it reaches no network either.
 
 The only things that leave your computer are what **your agent** reads, sent to **your
-agent's provider** under your account with them:
+agent's provider** under your account with them. Before Make a plan or Ask your agent opens your agent, one line under
+the window's header asks first, every time: it names the agent, lists what it gets from your record, and says who else
+receives it. Claude sends it to Anthropic, Codex to OpenAI, Antigravity and Gemini to Google and Grok to xAI, unless
+you set that agent up with another provider. An agent that runs any provider's model (OpenCode, Pi and others) is
+said as "If OpenCode uses a hosted model, that provider receives it." Omarchy's local model runs on this computer, or
+on a paired computer if you set Omarchy to use one. Only the line's own link (**Ask ›** or **Make a plan ›**) writes
+anything for the agent or opens it; **Cancel**, closing the window or a minute without a click opens nothing. The
+right-click menu's Make a plan and Ask your agent open the window on that same line. A dropped document asks the same
+way before it is sent, and Add a document names your agent and who else receives what it reads.
 
 - **Add a document:** the document you add, as it is, unless the local model on this computer reads it.
   **Vitruvian 0.1 does not remove names, dates of birth or record numbers from documents before your agent reads
@@ -390,8 +400,9 @@ wearable averages, your age, an estimated daily energy range, an intake range an
 kg of your ideal weight. It adds **Your setup**, which you fill in once on the Plan tab: Gym or Home
 (a gym's name and town, or your town, at most; never an address), your equipment, days and minutes,
 any Limits and your experience. For dumbbells and kettlebells, **Weights you have** takes a list ("35, 53,
-75" means exactly those) or a range ("5–50" means adjustable), and a plan can't state a weight you don't own. Your agent opens in a terminal and writes the plan; it asks you
-nothing. Your plan is written by your own agent at its own settings. A higher reasoning setting may give a more careful
+75" means exactly those) or a range ("5–50" means adjustable), and a plan can't state a weight you don't own. Before your agent opens, one line under the header names it, what it gets and who
+else receives it (see What leaves your computer); only **Make a plan ›** there writes the brief and opens it. Your
+agent opens in a terminal and writes the plan; it asks you nothing. Your plan is written by your own agent at its own settings. A higher reasoning setting may give a more careful
 plan, and takes longer. Vitruvian then checks every exercise against your equipment and Limits; a full dose for
 each (sets, reps, rest in seconds and reps in reserve for a lift; seconds, rest and "N s in
 reserve" for a plank, carry or hold; minutes and effort for cardio); every session inside your minutes;
@@ -481,7 +492,7 @@ bullets and Food is two lines, protein then energy. Progression's kinds stand in
 pointer on an exercise's row, or Tab on it, and only then, **Not at my gym** (or **Don't have this** at home) shows
 past its sets and reps and takes that equipment out of Your setup; for an exercise that needs two items (a bench press needs a barbell and rack
 and a flat bench), it asks which one. Whenever Your setup no longer matches the setup the plan was written
-for, the Plan tab says **Your setup changed · Rewrite plan ›**: one click runs Make a plan. It asks for a
+for, the Plan tab says **Your setup changed · Rewrite plan ›**: one click asks Make a plan's question. It asks for a
 rewrite only when a plan written now would come out different, and says why: a cut starts or ends, a doctor line
 appears or clears, a site joins or leaves your focus, your waist moves 1 in, or your 7-day average weight moves 5%
 (**Your waist moved 1.2 in since this plan · Rewrite plan ›**). A weigh-in or a night's sleep asks for nothing.
@@ -519,9 +530,14 @@ measuring.
 
 ### Ask your agent
 
-**Ask your agent** sits beside **Add a document** on every tab, and in the right-click menu beside **Make a plan**. One
-click opens your default agent in a terminal with your whole record, and it greets you with "What would you like to
-know?" There is no list of questions and no box to type in: ask anything there.
+**Ask your agent** sits beside **Add a document** on every tab, and in the right-click menu beside **Make a plan**. A
+click asks first, on one line under the header, every time: "Ask Claude? It gets your whole record: your height and
+age, your measurements, wearable data and labs with their dates, your plan, and Your setup with its town and Limits.
+Claude sends it to Anthropic, unless you set Claude up with another provider. · Ask › · Cancel". What it lists is what
+your record holds. Only **Ask ›** writes your record for the agent and opens your default agent in a terminal, and it
+greets you with "What would you like to know?" **Cancel**, closing the window or a minute without a click opens
+nothing and writes nothing, and the right-click menu's row opens the window on the same line. There is no list of
+questions and no box to type in: ask anything there.
 
 - **What your agent gets.** Before it opens, Vitruvian writes your record for it: every value it counts, each with its
   date and where it came from (a check-in, a weigh-in, Apple Health, a lab report: a document by its kind, never its

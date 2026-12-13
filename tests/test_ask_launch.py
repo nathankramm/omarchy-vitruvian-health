@@ -1,6 +1,6 @@
-"""Ask your agent (D524, D528): one click writes the ask brief and opens the default agent on it, in a folder of its
-own, with nothing of the record on its command line; it opens nothing new while a plan is written, a document is read
-or another Ask is open. Every launch here runs dry."""
+"""Ask your agent (D524, D528): the window's Ask › writes the ask brief and opens the default agent on it, in a folder
+of its own, with nothing of the record on its command line; it opens nothing new while a plan is written, a document is
+read or another Ask is open. Every launch here runs dry."""
 
 import json
 import os
@@ -25,8 +25,22 @@ def a_home():
     return home
 
 
+# the window's own Ask › (round 69): its run descends from the shell, and it names the agent its question named
+WINDOW = {runs.TEST_WINDOW: "1"}
+
+
+def named(env):
+    """The agent the window's question named: the defaults file this run reads."""
+    path = (env or {}).get("VITRUVIAN_AGENT_FILE") or os.path.join(helpers.FIXTURES, "agent-claude")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.readline().strip()
+    except OSError:
+        return ""
+
+
 def ask(home, env=None):
-    return helpers.run(home, "ask", env=env, check=False)
+    return helpers.run(home, "ask", "--agent", named(env), env={**WINDOW, **(env or {})}, check=False)
 
 
 def prompt_of(out):

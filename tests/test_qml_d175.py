@@ -190,8 +190,9 @@ class AccessibleNamesTest(unittest.TestCase):
         # Records' two went with its words: Yes, No and Restore are buttons now (D187). Round 18: the gate's and
         # the setup line's are VLinkedLine's one; the gear choices took two, Add's links one, the result line one,
         # and Body's and Health's status lines one each. Round 20: the one before "Don't have this" went with its
-        # place at the end of the equipment line, and a line of pieces took one (VPieces)
-        self.assertEqual(found, 8)
+        # place at the end of the equipment line, and a line of pieces took one (VPieces). Round 69: VLinkedLine's
+        # second link (Cancel after Ask ›) took one
+        self.assertEqual(found, 9)
 
 
 @unittest.skipUnless(
