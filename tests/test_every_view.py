@@ -1,7 +1,8 @@
 """Round 64, item 4b: tools/every-view.sh, every view offscreen for three synthetic people at the usual size and at
 760 px, through tools/ipc-bench.sh, and Add's memory warning through tools/journey-bench.sh. Read, never run here (a
 whole run takes minutes; tests/test_live_kit.py runs the bench it calls): its people, its widths, its stand-ins for the
-local model, and where it writes. And tools/sample_fixture.py --near, its near-ideal person. All synthetic."""
+local model, and where it writes. And tools/sample_fixture.py --near, its near-ideal person, and --days, round 70's
+person whose Ask changed his training days, dark and light. All synthetic."""
 
 import os
 import re
@@ -39,11 +40,30 @@ class EveryViewTest(unittest.TestCase):
         self.assertIn('"ram_gib": 19.2', text)
         self.assertNotIn("omarchy models start", text)
 
-    def test_the_memory_picture_lays_the_windows_color_under_it(self):
-        """A grab leaves out the window's color: round 64's first add-memory.png was pale on a viewer's white."""
+    def test_every_journey_picture_lays_the_windows_color_under_it(self):
+        """A grab leaves out the window's color: round 64's first add-memory.png was pale on a viewer's white. Every
+        journey's picture goes through the one helper that lays it first (round 70)."""
         text = script()
-        under = text.index('anchors.fill: parent }", top, "backdrop").color = rig.win.color')
-        self.assertLess(under, text.index('rig.shot("@SHOT@")'))
+        self.assertIn("rig.memo.backdrop.color = rig.win.color;", text)
+        self.assertIn("rig.shot(path);", text)
+        self.assertLess(text.find("rig.memo.backdrop.color = rig.win.color;"), text.find("rig.shot(path);"))
+        self.assertEqual(re.findall(r'rig\.shot\("', text), [])
+        self.assertIn('{ cat "$work/shot.js"; sed "s|@DIR@|$dir|g" "$steps"; }', text)
+
+    def test_ask_days_dark_and_light_at_both_widths(self):
+        """Round 70: the change Ask's agent made, Ask's and Rewrite plan's questions and Undo, in both themes."""
+        text = script()
+        self.assertIn('sample_fixture.py "$work/ask-days" --days', text)
+        self.assertIn('  one ask-days "$work/ask-days" "$width"', text)
+        self.assertIn('  one ask-days-light "$work/ask-days" "$width"', text)
+        self.assertEqual(text.count('journeyed ask-days "$work/ask-days" plan "$work/prompts.js"'), 1)
+        self.assertEqual(text.count('journeyed ask-days-light "$work/ask-days" plan "$work/prompts.js"'), 1)
+        for shot in ("setup-change", "ask-question", "plan-question", "after-undo", "setup-after-undo"):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+                self.assertIn(f"{shot}.png", text.split('prompt_shots="', 1)[-1].split('"', 1)[0])
+        with open(os.path.join(helpers.REPO, "tools", "journey-bench.sh"), encoding="utf-8") as f:
+            self.assertIn('cp "tests/fixtures/theme-$theme/colors.toml"', f.read())
 
     def test_it_writes_only_its_out_folder_and_its_scratch(self):
         text = script()
@@ -71,6 +91,23 @@ class NearIdealTest(unittest.TestCase):
         self.assertEqual([n for n in card["body"]["notes"] if "down more than 5%" in n], [])
         fat = next(h for h in card["body"]["headline"] if h["id"] == "fat")
         self.assertNotEqual(fat["value"], "none")
+
+
+class AskDaysTest(unittest.TestCase):
+    def test_monday_to_thursday_and_the_change_waits(self):
+        out = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "days")
+        tool = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
+        made = subprocess.run(
+            [sys.executable, "-B", tool, out, "--days", "--today", "2026-10-30"], capture_output=True, text=True
+        )
+        self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+        card, _ = helpers.run(out, "card")
+        self.assertEqual(
+            (card["setup_change"] or {}).get("text"),
+            "Your agent changed Your setup: 4 days a week, Monday to Thursday.",
+        )
+        names = [s["name"] for s in card["plan"]["sessions"]]
+        self.assertEqual([n.split(":")[0] for n in names], ["Monday", "Tuesday", "Wednesday", "Thursday"])
 
 
 if __name__ == "__main__":

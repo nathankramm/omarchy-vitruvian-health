@@ -5,17 +5,16 @@ the click. The offer goes once the model no longer runs, and never shows for a d
 
 from . import cli, jobs, launch, localmodel, runs
 
-LINK = "Stop the local model ›"
+# a button, as the window's every go-ahead is (round 70)
+LINK = "Stop the local model"
 ACTION = "local-model-stop"
 # said before the click: the stop is Omarchy's, for the one server every app shares
 EVERY_APP = "If you stop it, it stops for every app that uses it."
 AFTER = "The local model is still running and holding about {gb} GB of memory."
 # a model Omarchy has no measure for
 AFTER_UNSIZED = "The local model is still running."
-FLOOR = (
-    "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. The "
-    "local model is still running."
-)
+FLOOR_TITLE = "This computer ran short of memory, so Vitruvian stopped waiting for this read."
+FLOOR = f"{FLOOR_TITLE} Nothing from it was saved. The local model is still running."
 STOPPED = "Stopped the local model."
 ALREADY = "The local model had already stopped."
 FAILED = "Vitruvian couldn't stop the local model. Try again."
@@ -49,18 +48,20 @@ def _short_of_memory(req):
 
 
 def offer(ctx):
-    """The card's `local_model`: {text, link, action, attention} while the model the last local read used still runs
-    after it, or None. At the floor the text is the floor's own, in the attention color."""
+    """The card's `local_model`: {title, details, text, link, action, attention} while the model the last local read
+    used still runs after it, or None: its first sentence in bold (`title`), the rest (`details`) and the whole
+    (`text`). At the floor the text is the floor's own, in the attention color."""
     req = _last_local_read(ctx.store)
     if req is None or not localmodel.running(ctx.env, req["local"]["recipe"], CARD_SECONDS):
         return None
     if _short_of_memory(req):
-        text, attention = f"{FLOOR} {EVERY_APP}", True
+        title, attention = FLOOR_TITLE, True
     else:
         peak = localmodel.peak_gib(req["local"])
-        said = AFTER.format(gb=localmodel.gb_up(peak)) if peak else AFTER_UNSIZED
-        text, attention = f"{said} {EVERY_APP}", False
-    return {"text": text, "link": LINK, "action": ACTION, "attention": attention}
+        title, attention = AFTER.format(gb=localmodel.gb_up(peak)) if peak else AFTER_UNSIZED, False
+    text = f"{FLOOR} {EVERY_APP}" if attention else f"{title} {EVERY_APP}"
+    details = text[len(title) :].strip()
+    return {"title": title, "details": details, "text": text, "link": LINK, "action": ACTION, "attention": attention}
 
 
 def job_notice(ctx, offered):

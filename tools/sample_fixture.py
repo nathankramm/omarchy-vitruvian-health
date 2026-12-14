@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes a synthetic sample-data folder for screenshots (§5.1 sample mode, §13 P4).
 
-    python3 -B tools/sample_fixture.py OUT [--review | --estimate] [--cut | --near] [--today YYYY-MM-DD]
+    python3 -B tools/sample_fixture.py OUT [--review | --estimate] [--cut | --near] [--days] [--today YYYY-MM-DD]
 
 Every value is invented: a 6'2" man twelve weeks into a cut with a saved home-gym
 setup (town only, D124) and a plan made through plan-brief (D118), six full tape
@@ -19,6 +19,8 @@ instead. Made for another day, or past those times, the bytes are identical.
 the sample's weight is under its ideal, so his own plan holds it (round 25, D212).
 --near makes him close to his ideal: his waist 0.7 in over, 14.4 % body fat, every site at its ideal but his shoulders
 and chest, a little under (round 64's shots).
+--days trains him Monday to Thursday, his plan's days named by them, as Ask's agent left Your setup after his yes: the
+change from 3 days a week waits in the window for Undo or Keep (round 70's shots).
 --overflow makes every view taller than the window (D136): every lab and
 documents, a full downloads list, a long plan and a long pending review.
 --audit writes the maximal audit sample instead (tools/audit_fixture.py): every
@@ -324,11 +326,35 @@ def accounted_rows(b, p):
     ]
 
 
-def sample_plan(b):
+def sample_plan(b, days=False):
     """A plan whose every number comes from the brief `b` (D118), under its priority (D125), each
-    exercise with its full dose and each session inside the setup's 60 minutes (D137)."""
+    exercise with its full dose and each session inside the setup's 60 minutes (D137). `days`: on Monday to
+    Thursday, each session named by its day, the upper body twice."""
     p = plan_body(b)
+    if days:
+        upper, lower, rowing = p["sessions"]
+        named = [("Monday", upper), ("Tuesday", lower), ("Wednesday", rowing), ("Thursday", upper)]
+        p["sessions"] = [{**s, "name": day + ":" + s["name"].split(":", 1)[1]} for day, s in named]
     return {**p, "accounted": accounted_rows(b, p)}
+
+
+# --days (round 70): the days Ask's agent set after his yes, and the setup it changed
+WEEKDAYS = ["mon", "tue", "wed", "thu"]
+DAYS_BEFORE = {"days_per_week": 3, "weekdays": []}
+
+
+def setup_change(out, w):
+    """setup-change.json as ask-set-days leaves it: 3 days a week before, Monday to Thursday after."""
+    dump(
+        os.path.join(out, "setup-change.json"),
+        {
+            "format": 1,
+            "request_id": "01SAMPLEASK",
+            "at": w.at(0, *PLAN_TIME),
+            "before": dict(DAYS_BEFORE),
+            "after": {"days_per_week": PROFILE["days_per_week"], "weekdays": list(WEEKDAYS)},
+        },
+    )
 
 
 # what changes next time, one line per kind the plan holds (D190): the step's size, what happens at the heaviest
@@ -519,16 +545,16 @@ def overflow_plan(b):
     return p
 
 
-def plan_through_brief(out, w, long_plan=False, audit=None):
+def plan_through_brief(out, w, long_plan=False, audit=None, days=False):
     """Saves the profile, writes plan-brief.json, and accepts a plan written from it (D118). `audit`: the
-    audit module, whose profile and plan are used instead."""
+    audit module, whose profile and plan are used instead. `days`: on Monday to Thursday (--days)."""
     sys.path.insert(0, ENGINE)
     from vitruvian import brief, card, details, plan, profile, store
 
     today = w.today
     now = w.moment(0, *PLAN_TIME)
     st = store.Store(out)
-    clean, errors = profile.clean(audit.profile() if audit else PROFILE)
+    clean, errors = profile.clean(audit.profile() if audit else {**PROFILE, "weekdays": WEEKDAYS} if days else PROFILE)
     if errors:
         raise SystemExit(f"sample_fixture: the sample profile is refused: {errors}")
     profile.save(st, clean, now)
@@ -539,7 +565,7 @@ def plan_through_brief(out, w, long_plan=False, audit=None):
     if audit:
         p = audit.plan_body(b, accounted_rows, calorie_figure)
     else:
-        p = overflow_plan(b) if long_plan else sample_plan(b)
+        p = overflow_plan(b) if long_plan else sample_plan(b, days)
     reasons = plan.check(p, b)
     if reasons:
         raise SystemExit(f"sample_fixture: the sample plan fails plan-check: {reasons}")
@@ -699,7 +725,7 @@ def dump(path, obj):
     os.chmod(path, 0o600)
 
 
-def write(out, today, review, estimate=False, many=False, audit=False, cut=False, near=False):
+def write(out, today, review, estimate=False, many=False, audit=False, cut=False, near=False, days=False):
     if os.path.realpath(out) == os.path.realpath(REAL_DATA):
         raise SystemExit("sample_fixture: refusing to write the real data folder")
     # the README's Sample data steps run this from an install: a record moved elsewhere is refused too (round 49)
@@ -733,7 +759,9 @@ def write(out, today, review, estimate=False, many=False, audit=False, cut=False
     with open(os.path.join(out, "SAMPLE"), "w", encoding="utf-8") as f:
         f.write("Synthetic sample data for screenshots. Not a real person.\n")
     os.chmod(os.path.join(out, "SAMPLE"), 0o600)
-    plan_through_brief(out, w, long_plan=many)
+    plan_through_brief(out, w, long_plan=many, days=days)
+    if days:
+        setup_change(out, w)
     if review or many:
         request, proposal = review_files(w)
         if many:
@@ -791,7 +819,9 @@ def main(argv):
     audit = "--audit" in args
     cut = "--cut" in args
     near = "--near" in args
-    args = [a for a in args if a not in ("--review", "--estimate", "--overflow", "--audit", "--cut", "--near")]
+    days = "--days" in args
+    flags = ("--review", "--estimate", "--overflow", "--audit", "--cut", "--near", "--days")
+    args = [a for a in args if a not in flags]
     today = os.environ.get("VITRUVIAN_TODAY") or dt.date.today().isoformat()
     if "--today" in args:
         i = args.index("--today")
@@ -800,12 +830,13 @@ def main(argv):
     if len(args) != 1:
         print(__doc__)
         return 2
-    write(os.path.abspath(args[0]), dt.date.fromisoformat(today), review, estimate, many, audit, cut, near)
+    write(os.path.abspath(args[0]), dt.date.fromisoformat(today), review, estimate, many, audit, cut, near, days)
     extra = " with a pending review" if review else " without measured body fat" if estimate else ""
     extra = " that overflows every view" if many else extra
     extra = ", the maximal audit sample" if audit else extra
     extra += ", heavier, on a cut" if cut else ""
     extra += ", close to his ideal" if near else ""
+    extra += ", Monday to Thursday after Ask's change" if days else ""
     print(f"wrote {args[0]} for {today}{extra}")
     return 0
 

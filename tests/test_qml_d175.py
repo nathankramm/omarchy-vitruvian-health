@@ -191,8 +191,8 @@ class AccessibleNamesTest(unittest.TestCase):
         # the setup line's are VLinkedLine's one; the gear choices took two, Add's links one, the result line one,
         # and Body's and Health's status lines one each. Round 20: the one before "Don't have this" went with its
         # place at the end of the equipment line, and a line of pieces took one (VPieces). Round 69: VLinkedLine's
-        # second link (Cancel after Ask ›) took one
-        self.assertEqual(found, 9)
+        # second link (Cancel after Ask ›) took one, and round 70 took it back: every question's choices are buttons
+        self.assertEqual(found, 8)
 
 
 @unittest.skipUnless(

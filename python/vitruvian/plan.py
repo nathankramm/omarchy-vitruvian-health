@@ -23,6 +23,7 @@ from . import (
     plan_words,
     profile,
     unit_trace,
+    weekdays,
 )
 from .clock import iso
 from .plan_gear import named_equipment
@@ -180,6 +181,8 @@ def check(plan, brief):
     reasons += _check_sessions(
         plan.get("sessions"), prof, allowed, bool(brief.get("town")), over, tied, growing=first == "growing"
     )
+    # Your setup's days, once it names them: the plan's days are on them (round 70)
+    reasons += weekdays.plan_reasons(plan.get("sessions"), prof)
     reasons += _check_progression(plan, prof, allowed)
     reasons += _check_actions(plan.get("habits"), allowed) + plan_habits.check(plan, profile.exercises())
     protein = (brief.get("nutrition") or {}).get("protein_g_per_day") or {}

@@ -7,10 +7,14 @@
 #     first-run     an empty record
 #     mid-journey   tools/sample_fixture.py --audit: values waiting on their document's line, a date it asks, the local
 #                   model chosen to read documents
-#     near-ideal    tools/sample_fixture.py --near: his waist 0.7 in over; and Add's memory warning, add-memory.png,
-#                   through tools/journey-bench.sh with real clicks
+#     near-ideal    tools/sample_fixture.py --near: his waist 0.7 in over; and Add's question and memory warning,
+#                   add-question.png and add-memory.png, through tools/journey-bench.sh with real clicks
+#     ask-days      tools/sample_fixture.py --days: Your setup on Monday to Thursday as Ask's agent left it, its plan on
+#                   those days; and through tools/journey-bench.sh with real clicks, dark and light: the change's line
+#                   (setup-change.png), Ask's question (ask-question.png), Rewrite plan's (plan-question.png), and the
+#                   window after Undo (after-undo.png, Your setup back to 3 days a week; setup-after-undo.png)
 #
-# and mid-journey once more on the light theme, OUT/mid-journey-light-1100/. The local model is a stand-in
+# and mid-journey and ask-days once more on the light theme, OUT/<person>-light-<width>/. The local model is a stand-in
 # (tests/standin_models.py): installed, not running, and short of memory (12 GB free for a 19.2 GB model), so Add offers
 # it and warns. Nothing installed, nothing on screen, no agent and no model started. Ends with one line a person and
 # width: its pictures, and whether every bench finished, logged no warning and left its record as it was.
@@ -36,6 +40,7 @@ export VITRUVIAN_MODELS_BIN=$work/models/bin STANDIN_MODELS=$work/models VITRUVI
 export VITRUVIAN_DOWNLOADS=$work/downloads PYTHONDONTWRITEBYTECODE=1
 python3 -B tools/sample_fixture.py "$work/mid-journey" --audit >/dev/null
 python3 -B tools/sample_fixture.py "$work/near-ideal" --near >/dev/null
+python3 -B tools/sample_fixture.py "$work/ask-days" --days >/dev/null
 HOME=$work/home VITRUVIAN_HOME=$work/mid-journey VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian reader-set local >/dev/null
 
 # Add's memory warning: the local model chosen with a real click, a document's Add, then its question
@@ -50,20 +55,75 @@ cat >"$work/memory.js" <<'JS'
             });
             rig.clickItem(add);
         },
-        { until: function () { var b = rig.byName("drop-send"); return b !== null && rig.shownChain(b); } },
-        function () { rig.clickItem(rig.byName("drop-send")); },
-        { until: function () { var b = rig.byName("memory-other"); return b !== null && rig.shownChain(b); } },
+        { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); } },
         600,
-        function () {
-            // the window's color under its content, as ipc-bench.sh lays it: the grab leaves it out (round 64)
-            var top = rig.win.contentItem.children[0];
-            Qt.createQmlObject("import QtQuick\nRectangle { z: -1000; anchors.fill: parent }", top, "backdrop").color = rig.win.color;
-            rig.shot("@SHOT@");
-        },
+        function () { rig.memo.shot("@DIR@/add-question.png"); },
+        function () { rig.clickItem(rig.byName("drop-ask-go")); },
+        { until: function () { var b = rig.byName("memory-ask-cancel"); return b !== null && rig.shownChain(b); } },
+        600,
+        function () { rig.memo.shot("@DIR@/add-memory.png"); },
         1500,
 JS
 
+# a journey's picture: the window's color laid under its content once, as ipc-bench.sh lays it, since the grab leaves
+# it out (round 64)
+cat >"$work/shot.js" <<'JS'
+        function () {
+            rig.memo.shot = function (path) {
+                if (!rig.memo.backdrop) {
+                    var top = rig.win.contentItem.children[0];
+                    rig.memo.backdrop = Qt.createQmlObject("import QtQuick\nRectangle { z: -1000; anchors.fill: parent }", top, "backdrop");
+                    rig.memo.backdrop.color = rig.win.color;
+                }
+                rig.shot(path);
+            };
+        },
+JS
+
+# round 70: the change Ask's agent made, each question in its box, and Undo, with real clicks on the Plan tab
+cat >"$work/prompts.js" <<'JS'
+        { until: function () { var l = rig.byName("setup-change"); return l !== null && rig.shownChain(l); } },
+        600,
+        function () { rig.memo.shot("@DIR@/setup-change.png"); },
+        function () { rig.click("Ask your agent", true); },
+        { until: function () { var c = rig.byName("agent-confirm-go"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/ask-question.png"); },
+        function () { rig.clickItem(rig.byName("agent-confirm-cancel")); },
+        { until: function () { var c = rig.byName("agent-confirm"); return c === null || !rig.shownChain(c); } },
+        function () { rig.clickItem(rig.byName("plan-make")); },
+        { wait: "Nothing has changed since your plan was written." },
+        function () { rig.click("Rewrite plan", false); },
+        { until: function () { var c = rig.byName("agent-confirm-go"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/plan-question.png"); },
+        function () { rig.esc(); },
+        { until: function () { var c = rig.byName("agent-confirm"); return c === null || !rig.shownChain(c); } },
+        function () { rig.clickItem(rig.byName("setup-change-go")); },
+        { wait: "Your setup is back to 3" },
+        600,
+        function () { rig.memo.shot("@DIR@/after-undo.png"); },
+        function () { rig.clickItem(rig.byName("edit-setup")); },
+        { wait: "Where you train" },
+        600,
+        function () { rig.memo.shot("@DIR@/setup-after-undo.png"); },
+JS
+
+prompt_shots="setup-change.png ask-question.png plan-question.png after-undo.png setup-after-undo.png"
 summary=()
+# journeyed PERSON DATA VIEW JOURNEY.js WIDTH DIR NAME SHOT...: a journey with real clicks, its pictures into DIR
+journeyed() {
+  local person=$1 data=$2 view=$3 steps=$4 width=$5 dir=$6 name=$7
+  shift 7
+  mkdir -p "$dir"
+  { cat "$work/shot.js"; sed "s|@DIR@|$dir|g" "$steps"; } >"$dir/$name.js"
+  "${BENCH_ENV[@]}" tools/journey-bench.sh "$data" "$view" "$dir/$name.js" "$width" >"$dir/$name.txt" 2>&1 || true
+  rm -f "$dir/$name.js"
+  local shot
+  for shot in "$@"; do
+    [[ -f $dir/$shot ]] && summary+=("$person $width: $shot") || summary+=("$person $width: $shot MISSING ($name.txt)")
+  done
+}
 one() {
   local person=$1 data=$2 width=$3 dir=$4
   mkdir -p "$dir"
@@ -87,11 +147,16 @@ for width in 1100 760; do
   one first-run - "$width" "$out/first-run-$width"
   one mid-journey "$work/mid-journey" "$width" "$out/mid-journey-$width"
   one near-ideal "$work/near-ideal" "$width" "$out/near-ideal-$width"
-  sed "s|@SHOT@|$out/near-ideal-$width/add-memory.png|" "$work/memory.js" >"$work/memory-$width.js"
-  tools/journey-bench.sh "$work/near-ideal" add "$work/memory-$width.js" "$width" >"$out/near-ideal-$width/add-memory.txt" 2>&1 || true
-  [[ -f $out/near-ideal-$width/add-memory.png ]] && summary+=("near-ideal $width: add-memory.png") ||
-    summary+=("near-ideal $width: add-memory.png MISSING (add-memory.txt)")
+  journeyed near-ideal "$work/near-ideal" add "$work/memory.js" "$width" "$out/near-ideal-$width" add-memory \
+    add-question.png add-memory.png
+  one ask-days "$work/ask-days" "$width" "$out/ask-days-$width"
+  journeyed ask-days "$work/ask-days" plan "$work/prompts.js" "$width" "$out/ask-days-$width" prompts $prompt_shots
 done
 BENCH_ENV=(env THEME=light)
 one mid-journey-light "$work/mid-journey" 1100 "$out/mid-journey-light-1100"
+for width in 1100 760; do
+  one ask-days-light "$work/ask-days" "$width" "$out/ask-days-light-$width"
+  journeyed ask-days-light "$work/ask-days" plan "$work/prompts.js" "$width" "$out/ask-days-light-$width" prompts \
+    $prompt_shots
+done
 printf '%s\n' "${summary[@]}"

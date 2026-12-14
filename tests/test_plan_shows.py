@@ -81,8 +81,8 @@ class MorningTest(unittest.TestCase):
             """
         { wait: "Your setup changed" },
         function () { rig.say("before", rig.texts()); rig.click("Rewrite plan", false); },
-        { wait: "Make a plan ›" },
-        function () { rig.click("Make a plan ›", true); },
+        { until: function () { var g = rig.byName("agent-confirm-go"); return g !== null && rig.shownChain(g); } },
+        function () { rig.clickItem(rig.byName("agent-confirm-go")); },
         { wait: "is writing your plan" },"""
             + agent("plan", f"{cls.day}T08:13:45-06:00", HABITS[0])
             + shown("first", HABITS[0])
@@ -142,8 +142,8 @@ class FallBackTest(unittest.TestCase):
             """
         { wait: "Your setup changed" },
         function () { rig.click("Rewrite plan", false); },
-        { wait: "Make a plan ›" },
-        function () { rig.click("Make a plan ›", true); },
+        { until: function () { var g = rig.byName("agent-confirm-go"); return g !== null && rig.shownChain(g); } },
+        function () { rig.clickItem(rig.byName("agent-confirm-go")); },
         { wait: "is writing your plan" },"""
             + agent("plan", f"{day}T01:30:00-05:00", HABITS[0])
             + shown("daylight", HABITS[0])
@@ -172,8 +172,8 @@ class ClosedLateTest(unittest.TestCase):
             """
         { wait: "Your setup changed" },
         function () { rig.click("Rewrite plan", false); },
-        { wait: "Make a plan ›" },
-        function () { rig.click("Make a plan ›", true); },
+        { until: function () { var g = rig.byName("agent-confirm-go"); return g !== null && rig.shownChain(g); } },
+        function () { rig.clickItem(rig.byName("agent-confirm-go")); },
         { wait: "is writing your plan" },"""
             + agent("close", "3")
             + """
@@ -198,8 +198,8 @@ class ClosedTerminalTest(unittest.TestCase):
             """
         { wait: "Your setup changed" },
         function () { rig.click("Rewrite plan", false); },
-        { wait: "Make a plan ›" },
-        function () { rig.click("Make a plan ›", true); },
+        { until: function () { var g = rig.byName("agent-confirm-go"); return g !== null && rig.shownChain(g); } },
+        function () { rig.clickItem(rig.byName("agent-confirm-go")); },
         { wait: "is writing your plan" },"""
             + agent("close", "3")
             + """

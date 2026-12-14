@@ -7,7 +7,7 @@ import json
 import os
 import re
 
-from . import identity, limit_rules, symptoms, units
+from . import identity, limit_rules, symptoms, units, weekdays
 from .clock import iso
 from .dictionary import PLUGIN_ROOT
 
@@ -27,7 +27,7 @@ PLACE_HINT = {"gym": "e.g. Gold's Gym, Austin, TX", "home": "e.g. Austin, TX"}
 MINUTES = (30, 45, 60, 90)
 DAYS = (1, 2, 3, 4, 5, 6, 7)
 LEVELS = (("new", "New"), ("1-3", "1–3 years"), ("3+", "Over 3 years"))
-TOP_KEYS = {"where", "equipment", "days_per_week", "minutes_per_session", "limits", "experience"}
+TOP_KEYS = {"where", "equipment", "days_per_week", "minutes_per_session", "limits", "experience", "weekdays"}
 # D163: the birth year moved to Your details; a setup saved before keeps it in its file
 OLD_KEYS = {"birth_year"}
 WHERE_KEYS = {"kind", "place"}
@@ -518,6 +518,11 @@ def clean(raw, sysname="us"):
         "limits": limits,
         "experience": _experience(raw.get("experience"), errors),
     }
+    # which days, only once set: none stored keeps the setup exactly as it was (round 70)
+    days, wrong = weekdays.check(raw.get("weekdays"), profile["days_per_week"])
+    errors += wrong
+    if days:
+        profile["weekdays"] = days
     profile["limit_parts"] = limit_parts(limits_text(profile))
     return (None, errors) if errors else (profile, [])
 
@@ -585,6 +590,9 @@ def _as_saved(p):
             out["experience"]["note"] = scrub(experience["note"], HEALTH_STREET)
     if isinstance(out.get("limits"), str):
         out["limits"] = scrub(out["limits"], HEALTH_STREET)
+    if "weekdays" in out:
+        held = weekdays.saved(out)
+        out = {k: x for k, x in out.items() if k != "weekdays"} | ({"weekdays": held} if held else {})
     other = (out.get("equipment") or {}).get("other") if isinstance(out.get("equipment"), dict) else None
     if isinstance(other, dict) and isinstance(other.get("text"), str):
         out["equipment"] = {**out["equipment"], "other": {**other, "text": scrub(other["text"], HEALTH_STREET)}}
@@ -709,17 +717,30 @@ def line(profile, sysname):
     """ "Home: barbell, rack, dumbbells 5–50 lb, rower · 4 days a week · 60 min · left shoulder" """
     if not profile:
         return ""
-    where = profile.get("where") or {}
-    kind = where.get("kind")
-    if kind == "gym":
-        parts = [gym_line(profile, sysname)]
-    else:
-        parts = [f"{KIND_LINE.get(kind, '')}: {', '.join(_gear(profile, sysname)) or 'bodyweight'}"]
-    days = profile["days_per_week"]
-    parts.append(f"{days} {'day' if days == 1 else 'days'} a week")
+    parts = [where_line(profile, sysname)]
+    parts.append(days_text(profile))
     parts.append(f"{profile['minutes_per_session']} min")
     parts += [limit_name(lim) for lim in profile.get("limit_parts") or []]
     return " · ".join(parts)
+
+
+def where_line(profile, sysname):
+    """ "Home: barbell, rack, dumbbells 5–50 lb, rower", or the gym's own line."""
+    kind = (profile.get("where") or {}).get("kind")
+    if kind == "gym":
+        return gym_line(profile, sysname)
+    return f"{KIND_LINE.get(kind, '')}: {', '.join(_gear(profile, sysname)) or 'bodyweight'}"
+
+
+# how long the person has trained, in words a person says (round 70: "Your experience is 3+" reached one)
+EXPERIENCE_WORDS = {"new": "new to training", "1-3": "training for 1 to 3 years", "3+": "training for over 3 years"}
+
+
+def days_text(profile):
+    """ "4 days a week", and which days once set: "4 days a week, Monday to Thursday" (round 70)."""
+    days = profile["days_per_week"]
+    said = weekdays.said(weekdays.saved(profile))
+    return f"{days} {'day' if days == 1 else 'days'} a week" + (f", {said}" if said else "")
 
 
 def limit_name(lim):
@@ -879,6 +900,7 @@ FIELD_LABELS = {
     "where.kind": "Where you train",
     "where.place": "Gym name or town",
     "days_per_week": "Days per week",
+    "weekdays": "Which days",
     "minutes_per_session": "Minutes per session",
     "limits": "Limits",
     "experience.level": "Experience",
@@ -964,6 +986,8 @@ def form(profile, sysname="us"):
         # a gym starts with the standard list ticked; home starts empty (bodyweight only)
         "presets": {"gym": list(cat["commercial_gym"]), "home": []},
         "days": [{"value": d, "label": str(d)} for d in DAYS],
+        # which days: never asked for, shown once set or opened (round 70)
+        "weekdays": [{"id": d, "label": weekdays.SHORT[d]} for d in weekdays.IDS],
         "minutes": [{"value": m, "label": f"{m} min"} for m in MINUTES],
         "levels": [{"id": k, "label": label} for k, label in LEVELS],
         "labels": {
@@ -973,6 +997,9 @@ def form(profile, sysname="us"):
             "weights_unit": units.mass_unit(sysname),
             "weights_hint": weights_hint(sysname),
             "days": "Days per week",
+            "weekdays": "Which days",
+            "weekdays_open": "Which days ›",
+            "weekdays_clear": "Clear",
             "minutes": "Minutes per session",
             "limits": "Limits (optional)",
             "limits_hint": "Body part and what hurts, and anything a doctor said to avoid",
@@ -992,6 +1019,7 @@ def form(profile, sysname="us"):
             # a gym uses the standard list; its grid shows only once edited (D159)
             "equipment_open": equipment_open(profile),
             "days_per_week": p.get("days_per_week") or 0,
+            "weekdays": weekdays.saved(profile),
             "minutes_per_session": p.get("minutes_per_session") or 0,
             "limits": p.get("limits") or "",
             "level": exp.get("level") or "",

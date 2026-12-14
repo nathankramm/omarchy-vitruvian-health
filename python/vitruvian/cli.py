@@ -371,9 +371,10 @@ VERBS = {
 
 def verbs():
     """Every verb: these, then the Add, Coach, Ask and export phases' own."""
-    from . import backup, verbs_add, verbs_ask, verbs_coach, verbs_export
+    from . import ask_setup, backup, verbs_add, verbs_ask, verbs_coach, verbs_export
 
-    return {**VERBS, **verbs_add.VERBS, **verbs_coach.VERBS, **verbs_ask.VERBS, **verbs_export.VERBS, **backup.VERBS}
+    phases = (verbs_add, verbs_coach, verbs_ask, ask_setup, verbs_export, backup)
+    return {**VERBS, **{verb: run for phase in phases for verb, run in phase.VERBS.items()}}
 
 
 def main(argv):
@@ -398,7 +399,10 @@ def main(argv):
         from . import backup
 
         backup.finish(ctx.store)
-        result, code = table[args[0]](ctx, args[1:])
+        # an agent's run may change only what its job needs (round 70)
+        from . import agent_writes
+
+        result, code = agent_writes.refused(args[0]) or table[args[0]](ctx, args[1:])
     except Exception as e:  # noqa: BLE001  (any failure names its kind and its log, round 26, review #20)
         result, code = failure.verb_failed(ctx.env, ctx.store, args[0], e)
     sys.stdout.write(json.dumps(result, ensure_ascii=False, sort_keys=True) + "\n")

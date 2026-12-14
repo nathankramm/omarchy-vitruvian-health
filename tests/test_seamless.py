@@ -243,8 +243,8 @@ class AgentExplainedTest(unittest.TestCase):
         steps = """
         { wait: "Make a plan" },
         function () { rig.click("Make a plan", true); },
-        { wait: "Make a plan ›" },
-        function () { rig.click("Make a plan ›", true); }, 1500,
+        { until: function () { var g = rig.byName("agent-confirm-go"); return g !== null && rig.shownChain(g); } },
+        function () { rig.clickItem(rig.byName("agent-confirm-go")); }, 1500,
         function () { rig.say("notice", "[" + panel.notice + "]"); rig.say("plan", rig.texts()); },
         """
         m = journey(without_plans(self.data), "plan", steps)

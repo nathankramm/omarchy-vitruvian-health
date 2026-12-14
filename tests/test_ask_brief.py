@@ -78,7 +78,7 @@ class VerbTest(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
         with open(path, encoding="utf-8") as f:
             brief = json.load(f)
-        self.assertEqual(brief["format"], 1)
+        self.assertEqual(brief["format"], 2)
         self.assertEqual(brief["today"], "2026-10-30")
 
     def test_refused_before_a_height(self):

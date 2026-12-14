@@ -17,15 +17,19 @@ NOTE_UNSIZED = (
     "The local model keeps your documents on this computer. It needs a lot of free memory; on a computer with less, "
     "reading can slow it down or freeze it."
 )
-SHORT = (
-    "This computer has {free}\u00a0GB of memory free. Reading with the local model needs about {need}\u00a0GB: "
-    "{peak}\u00a0GB for {name} and {floor}\u00a0GB for everything else. It can slow this computer down or freeze it."
+SHORT_TITLE = "This computer has {free}\u00a0GB of memory free."
+SHORT_DETAILS = (
+    "Reading with the local model needs about {need}\u00a0GB: {peak}\u00a0GB for {name} and {floor}\u00a0GB for "
+    "everything else. It can slow this computer down or freeze it."
 )
+SHORT = f"{SHORT_TITLE} {SHORT_DETAILS}"
 # the model runs already, or Omarchy has no measure of it: only the floor is known
-SHORT_FLOOR = (
+SHORT_FLOOR_TITLE = (
     "This computer has {free}\u00a0GB of memory free, under the {floor}\u00a0GB it needs for everything besides the "
-    "local model. Reading now can slow this computer down or freeze it."
+    "local model."
 )
+SHORT_FLOOR_DETAILS = "Reading now can slow this computer down or freeze it."
+SHORT_FLOOR = f"{SHORT_FLOOR_TITLE} {SHORT_FLOOR_DETAILS}"
 ANYWAY = "Read anyway"
 OTHER = "Read with {agent}"
 # chosen, then taken off the computer: nothing is sent elsewhere in its place
@@ -82,7 +86,10 @@ def memory_ask(env, row):
         return None
     said = {"free": localmodel.gb_down(free), "floor": floor, "name": localmodel.name(row)}
     if up or not peak:
-        text = SHORT_FLOOR.format(**said)
+        title, details = SHORT_FLOOR_TITLE.format(**said), SHORT_FLOOR_DETAILS
     else:
-        text = SHORT.format(**said, need=localmodel.gb_up(peak + floor), peak=localmodel.gb_up(peak))
-    return {"text": text, "anyway": ANYWAY, "other": OTHER.format(agent=who(env))}
+        title = SHORT_TITLE.format(**said)
+        details = SHORT_DETAILS.format(**said, need=localmodel.gb_up(peak + floor), peak=localmodel.gb_up(peak))
+    # its first sentence in bold, as every question the window asks (round 70)
+    out = {"title": title, "details": details, "text": f"{title} {details}"}
+    return {**out, "anyway": ANYWAY, "other": OTHER.format(agent=who(env))}

@@ -23,7 +23,7 @@ MARK = "Vitruvian request 01TESTREQUEST. Read the brief."
 ANTHROPIC = "Claude sends it to Anthropic, unless you set Claude up with another provider."
 # the words each refusal says, pinned here: the module they are in is new in round 69
 CHANGED = "Your default agent changed since Vitruvian asked, so nothing opened. Try again."
-WINDOW_ONLY = "Only Ask › in Vitruvian's window opens your agent with your record."
+WINDOW_ONLY = "Only the Ask button in Vitruvian's window opens your agent with your record."
 AGENT_RUN = "Only you can make a plan, in Vitruvian's window: an agent's run can't."
 ASK_GETS = "It gets your whole record: your height and your measurements, wearable data and labs with their dates."
 
@@ -81,7 +81,7 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(confirm["text"], f"Ask Claude? {ASK_GETS} {ANTHROPIC}")
         self.assertEqual(
             {k: confirm[k] for k in ("job", "agent", "go", "cancel", "seconds")},
-            {"job": "ask", "agent": "claude", "go": "Ask ›", "cancel": "Cancel", "seconds": 60},
+            {"job": "ask", "agent": "claude", "go": "Ask", "cancel": "Cancel", "seconds": 60},
         )
 
     def test_each_makers_own_agent_names_its_maker(self):
@@ -175,7 +175,7 @@ class GetsTest(unittest.TestCase):
 
 
 class AskWritesNothingTest(unittest.TestCase):
-    """The question writes nothing and opens nothing; only the window's own Ask › does, for the agent it named."""
+    """The question writes nothing and opens nothing; only the window's own Ask does, for the agent it named."""
 
     def test_the_question_writes_nothing(self):
         home = a_home()
@@ -244,7 +244,7 @@ class PlanQuestionTest(unittest.TestCase):
             "Make a plan with Claude? It gets a summary of your record: your height and age, your latest measurements "
             f"and 4-week changes, and Your setup with its town and Limits. {ANTHROPIC}",
         )
-        self.assertEqual((out["confirm"]["job"], out["confirm"]["go"]), ("coach", "Make a plan ›"))
+        self.assertEqual((out["confirm"]["job"], out["confirm"]["go"]), ("coach", "Make a plan"))
         self.assertEqual(tree(home), before)
 
     def test_a_plan_that_answers_this_brief_asks_nothing(self):
@@ -357,7 +357,7 @@ class WindowSourceTest(unittest.TestCase):
         text = self.qml("Panel.qml")
         self.assertIn('run(["ask", "--agent", line]', text)
         self.assertNotIn('run(["ask"]', text)
-        # Ask ›, and Make a plan › with and without Rewrite
+        # Ask, and Make a plan with and without Rewrite
         self.assertEqual(text.count('"--agent"'), 3)
 
 

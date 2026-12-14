@@ -29,14 +29,15 @@ your computer.
   to lose, muscle to build and every tape site against its own ideal.
 - **Health.** Your 30-day resting heart rate, blood pressure, sleep and steps against their ideals, HRV against your
   own trend, your fitness tests beside their ideals and each lab beside the range its lab printed.
-- **Make a plan.** Press it, then **Make a plan ›** on the line that names your agent, and your agent writes your
+- **Make a plan.** Press it, then **Make a plan** in the box that names your agent, and your agent writes your
   training plan from your record and Your setup. Vitruvian checks
   it against its rules before you see it: it refuses what it reads breaking them, names what it couldn't read and,
   wherever you set Limits, asks you to read the plan against them yourself. **Save plan as PDF** gives you one narrow
   page for your phone.
 - **Ask your agent.** It asks first: it names the agent that will get your whole record, your trends and your plan,
-  and who else sees it if the agent is hosted, and opens nothing until you click **Ask ›**. Then ask it anything. A
-  change to your plan goes through Vitruvian's check like any other.
+  and who else sees it if the agent is hosted, and opens nothing until you click **Ask**. Then ask it anything. A
+  change to your plan goes through Vitruvian's check like any other. It can change your training days too, only after
+  your yes in its chat, and the window shows the change with **Undo**.
 - **On the bar.** Hover the figure for your waist against its ideal and your latest readings; click it to log a
   weigh-in, add a document or open the window.
 - **Your record, on your computer.** **Back up** saves it as one zip, **Restore from a backup** puts one back, and **Copy for
@@ -154,14 +155,14 @@ once with Delete everything. Vitruvian's own code makes no network calls, and th
 with every host name unresolvable and a proxy that isn't there, so it reaches no network either.
 
 The only things that leave your computer are what **your agent** reads, sent to **your
-agent's provider** under your account with them. Before Make a plan or Ask your agent opens your agent, one line under
+agent's provider** under your account with them. Before Make a plan or Ask your agent opens your agent, a box under
 the window's header asks first, every time: it names the agent, lists what it gets from your record, and says who else
 receives it. Claude sends it to Anthropic, Codex to OpenAI, Antigravity and Gemini to Google and Grok to xAI, unless
 you set that agent up with another provider. An agent that runs any provider's model (OpenCode, Pi and others) is
 said as "If OpenCode uses a hosted model, that provider receives it." Omarchy's local model runs on this computer, or
-on a paired computer if you set Omarchy to use one. Only the line's own link (**Ask ›** or **Make a plan ›**) writes
-anything for the agent or opens it; **Cancel**, closing the window or a minute without a click opens nothing. The
-right-click menu's Make a plan and Ask your agent open the window on that same line. A dropped document asks the same
+on a paired computer if you set Omarchy to use one. Only the box's own button (**Ask** or **Make a plan**, or Enter)
+writes anything for the agent or opens it; **Cancel**, Esc, closing the window or a minute without a click opens
+nothing. The right-click menu's Make a plan and Ask your agent open the window on that same box. A dropped document asks the same
 way before it is sent, and Add a document names your agent and who else receives what it reads.
 
 - **Add a document:** the document you add, as it is, unless the local model on this computer reads it.
@@ -399,9 +400,11 @@ measurements against the ideal (waist first), body fat with its label, 4-week ch
 wearable averages, your age, an estimated daily energy range, an intake range and a protein range of 1.6–2.2 g per
 kg of your ideal weight. It adds **Your setup**, which you fill in once on the Plan tab: Gym or Home
 (a gym's name and town, or your town, at most; never an address), your equipment, days and minutes,
-any Limits and your experience. For dumbbells and kettlebells, **Weights you have** takes a list ("35, 53,
-75" means exactly those) or a range ("5–50" means adjustable), and a plan can't state a weight you don't own. Before your agent opens, one line under the header names it, what it gets and who
-else receives it (see What leaves your computer); only **Make a plan ›** there writes the brief and opens it. Your
+any Limits and your experience. **Which days ›** lets you name the days you train, if you like; it is never asked
+for, and like the rest of Your setup it stays on your computer, read only by your agent with Your setup. With days
+named, each day of the plan is on one of them, Monday first. For dumbbells and kettlebells, **Weights you have** takes a list ("35, 53,
+75" means exactly those) or a range ("5–50" means adjustable), and a plan can't state a weight you don't own. Before your agent opens, a box under the header names it, what it gets and who
+else receives it (see What leaves your computer); only **Make a plan** there writes the brief and opens it. Your
 agent opens in a terminal and writes the plan; it asks you nothing. Your plan is written by your own agent at its own settings. A higher reasoning setting may give a more careful
 plan, and takes longer. Vitruvian then checks every exercise against your equipment and Limits; a full dose for
 each (sets, reps, rest in seconds and reps in reserve for a lift; seconds, rest and "N s in
@@ -460,7 +463,7 @@ way: an eGFR under 15 (kidney failure), an HbA1c of 6.5% or more or a fasting gl
 anemia), until a newer result is outside it or Limits says your doctor cleared you for it. An eating disorder named there (anorexia, bulimia, binge
 eating, or recovery from one) sets a hold: the brief asks your agent to keep your weight steady, and Vitruvian refuses a
 plan it reads naming a calorie figure or losing fat, since weight loss outside the treatment team can bring a relapse
-(Ralph et al. 2022; Cook et al. 2016). If your record moves while the plan is written (a stop, a kidney
+(Ralph et al., J Eat Disord 2022;10:121, PMID 35978344). If your record moves while the plan is written (a stop, a kidney
 result, a new priority, Your setup), Vitruvian refuses the plan and your agent starts again from the
 new record. A plan rests on your waist and weight, so Make a plan needs each recorded once, and it never waits
 for newer ones: the plan uses your latest numbers, and the line under Make a plan says how old they are ("Your
@@ -531,11 +534,12 @@ measuring.
 ### Ask your agent
 
 **Ask your agent** sits beside **Add a document** on every tab, and in the right-click menu beside **Make a plan**. A
-click asks first, on one line under the header, every time: "Ask Claude? It gets your whole record: your height and
+click asks first, in a box under the header, every time: "Ask Claude? It gets your whole record: your height and
 age, your measurements, wearable data and labs with their dates, your plan, and Your setup with its town and Limits.
-Claude sends it to Anthropic, unless you set Claude up with another provider. · Ask › · Cancel". What it lists is what
-your record holds. Only **Ask ›** writes your record for the agent and opens your default agent in a terminal, and it
-greets you with "What would you like to know?" **Cancel**, closing the window or a minute without a click opens
+Claude sends it to Anthropic, unless you set Claude up with another provider.", with **Ask** and **Cancel** buttons.
+What it lists is what your record holds. Only **Ask** (or Enter) writes your record for the agent and opens your
+default agent in a terminal, and it
+greets you with "What would you like to know?" **Cancel** (or Esc), closing the window or a minute without a click opens
 nothing and writes nothing, and the right-click menu's row opens the window on the same line. There is no list of
 questions and no box to type in: ask anything there.
 
@@ -559,8 +563,15 @@ questions and no box to type in: ask anything there.
   without the web, so they say when they can't look something up.
 - **A plan change goes through the check.** Ask for a change ("swap the lunges", "a shorter Tuesday") and your agent
   writes a new plan as Make a plan does, from a fresh summary of your record and the same rules, until Vitruvian's
-  check passes; then it is on the Plan tab. A change to Your setup (equipment, days, minutes, Limits) is yours to make
-  on the Plan tab first.
+  check passes; then it is on the Plan tab. A change to Your setup's equipment, minutes or Limits is yours to make on
+  the Plan tab first.
+- **Your training days, after your yes.** Ask for other days and your agent asks first, in plain words: "Change Your
+  setup to 4 days a week, Monday to Thursday? (yes/no)". Only your yes in your next message changes them, and only
+  the days a week and which days: nothing else in Your setup changes this way, and no other agent, terminal or earlier
+  Ask can change them. A box under the header on every tab then says "Your agent changed Your setup: 4 days a week,
+  Monday to Thursday." with **Undo**, which puts back exactly what was there and leaves the plan as it is ("Your
+  setup is back to 3 days a week."), and **Keep**. It goes once the plan for the new days passes, and your agent writes
+  that plan as for any change.
 - **It never writes your record.** To add a value, use Add a document or a check-in.
 
 What your agent reads goes to its provider under your account with them, as for Make a plan (see What leaves your
@@ -576,11 +587,11 @@ metric. The evidence behind each ideal and choice:
 |---|---|---|
 | The shape | one shape at 1.80 m, scaled exactly | Vitruvian's definition: a single ideal male build, so every height gets the same proportions. 1.80 m is the male height found most attractive (Pisanski 2022, PMID 36092066: 179.2–180.4 cm preferred across four countries; Dial & Brown 2025, PMID 41055861: 181.2 cm; Courtiol 2010, PMID 20199563). No health optimum for height exists or is claimed (ERFC 2012, PMID 22825588). |
 | Tape sites (neck, shoulders, chest, hips, arms, thighs, calf, wrist, ankle, arm span) | ratio × height | Derived from the anchor using ANSUR II proportions; see Tape sites below. |
-| Waist | 0.445 × height | Vitruvian's choice, well inside the waist-to-height zone under 0.5 that health studies favor; no study names 0.445 itself. Mortality rose above 0.50 across 72 cohorts (Jayedi 2020, PMID 32967840); see also Ashwell, Gunn & Gibson, *Obes Rev* 2012;13:275; Ashwell & Gibson 2016, PMID 26975935; Gibson & Ashwell 2020, PMID 31840619; Browning 2010, PMID 20819243; Potter 2026, PMID 42533083. "Keep your waist circumference to less than half your height" is Ashwell & Gibson 2014 (*BMC Med*, PMID 25377944), also NICE's 2022 obesity guidance. The Army's own standard since July 2026, waist-to-height under 0.55, is far looser. Waist fat is the fat that matters most, so the waist leads. |
+| Waist | 0.445 × height | Vitruvian's choice, well inside the waist-to-height zone under 0.5 that health studies favor; no study names 0.445 itself. In a meta-analysis of 72 cohorts, mortality rose above 0.50 (Jayedi 2020, PMID 32967840); see also Ashwell, Gunn & Gibson, *Obes Rev* 2012;13:275; Ashwell & Gibson 2016, PMID 26975935; Gibson & Ashwell 2020, PMID 31840619; Browning 2010, PMID 20819243; Potter 2026, PMID 42533083. "Keep your waist circumference to less than half your height" is Ashwell & Gibson 2014 (*BMC Med*, PMID 25377944), also NICE's 2022 obesity guidance. The Army's own standard since July 2026, waist-to-height under 0.55, is far looser. Waist fat is the fat that matters most, so the waist leads. |
 | Body fat | 13.5% | Lean and athletic: the boundary of the American Council on Exercise's "athletes" (6–13%) and "fitness" (14–17%) bands, at the lean end of the 13–16% band that studies find most attractive in men (Xia 2025, *Pers Individ Dif* 243:113240, DOI 10.1016/j.paid.2025.113240: peak near 13–14% on DXA-scanned bodies; Lei & Perrett 2021, PMID 32449533: 14.5–15.0%; Brierley 2016, PMID 27257677: 15.9%). Health cohorts barely reach this leanness, so they are context only (Khan 2023, PMID 37728925, both sexes; Sedlmeier 2021, PMID 33437985; Lee 2018, PMID 29970408). |
 | Lean mass | FFMI 22 at 1.80 m | A well-trained, drug-free build. Health cohorts favor more fat-free mass (Sedlmeier 2021, PMID 33437985: HR 0.70 at FFMI 21.9; Haas 2026, PMID 42430205: 49 studies, men RR 1.56 low vs high), and strength cues make up most of male bodily attractiveness (Sell 2017, PMID 29237852). Lean mass scales with height cubed, so the FFMI shown is 22 × height ÷ 1.80 m. Raw FFMI passes 25 from 6′9″; Kouri's drug-free limit of about 25 is height-normalized, where the ideal is 23.5 at 6′9″ (Kouri et al., *Clin J Sport Med* 1995;5:223, PMID 7496846). |
 | Weight | lean ÷ 0.865 | Follows from the lean mass and 13.5% body fat. With lean mass above the ideal's it uses your own, so fat to lose never asks you under 13.5%. |
-| Estimated body fat | — | Without a measured value from the last 28 days: the Army one-site equation (2023), −26.97 − 0.12 × weight (lb) + 1.99 × waist (in, at the navel), as fielded with Army Directive 2023-11 (June 9, 2023) and DA Form 5500, and worked through for 210 lb and 35 in by the Army's IG Update 23-4 ([home.army.mil](https://home.army.mil/jackson/download_file/view/84278f84-10a3-4177-a3bc-6d2f08ae7866/1016); also Potter & Friedl 2025, PMID 39721003). In July 2026 the Army replaced its tape test with waist-to-height under 0.55 (Army Directive 2026-13 rescinds 2023-11). The equation stays because it is still the best-validated tape equation: RMSE 3.35 points against DEXA in 1,261 men (Taylor 2024, PMID 38646612, development cohort); in men, on average 2.8 points under DEXA, 95% between 9.4 under and 3.8 over, a typical error of 4.4 points (McClung 2025, PMID 40016560); +1.3 ± 4.8 against a four-compartment model, waist by 3D imaging (Florez 2024, PMID 39411840). It reads over for lean, muscular men and under for men with more fat (Potter 2022, PMID 35432005); adding height does not improve it (Taylor 2024). The waist pairs with the weight of its own day, so a weigh-in since moves only the fat, and an estimate never counts more lean mass than a height-normalized fat-free mass index of 25 (FFM/h² + 6.3 × (1.80 − h)), the limit Kouri 1995 (PMID 7496846) found in drug-free athletes; heavy college football players pass it (26% in Trexler 2017, PMID 27930454), so a DEXA scan is never capped. For the 1.80 m ideal body it gives 14.0%, consistent with 13.5%. The app labels it "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise." |
+| Estimated body fat | — | Without a measured value from the last 28 days: the Army one-site equation (2023), −26.97 − 0.12 × weight (lb) + 1.99 × waist (in, at the navel), as fielded with Army Directive 2023-11 (June 9, 2023) and DA Form 5500, and worked through for 210 lb and 35 in by the Army's IG Update 23-4 ([home.army.mil](https://home.army.mil/jackson/download_file/view/84278f84-10a3-4177-a3bc-6d2f08ae7866/1016); also Potter & Friedl 2025, PMID 39721003). In July 2026 the Army replaced its tape test with waist-to-height under 0.55 (Army Directive 2026-13 rescinds 2023-11). The equation stays because it is still the best-validated tape equation: RMSE 3.35 points against DEXA in 1,261 men (Taylor 2024, PMID 38646612, development cohort); in men, on average 2.8 points under DEXA, 95% between 9.4 under and 3.8 over, a typical error of 4.4 points (McClung 2025, PMID 40016560); +1.3 ± 4.8 against a four-compartment model, waist by 3D imaging (Florez 2024, PMID 39411840). Older military tape equations read over for lean people and under for people with more fat (Potter 2022, PMID 35432005, in US Marines); for this one, adding height does not improve it (Taylor 2024). The waist pairs with the weight of its own day, so a weigh-in since moves only the fat, and an estimate never counts more lean mass than a height-normalized fat-free mass index of 25 (FFM/h² + 6.3 × (1.80 − h)), the limit Kouri 1995 (PMID 7496846) found in drug-free athletes; heavy college football players pass it (26% in Trexler 2017, PMID 27930454), so a DEXA scan is never capped. For the 1.80 m ideal body it gives 14.0%, consistent with 13.5%. The app labels it "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise." |
 | "At ideal" | within the allowable error | A gap smaller than the site's ANSUR II allowable error is measurement noise. A site counts as over its ideal only past twice that error, and a plan puts the waist first by the same rule. |
 | VO₂ max | 55 mL/kg/min | Elite fitness for adult men. In 122,007 treadmill tests the elite group (top 2.3% for age and sex) had the lowest mortality, with no upper limit of benefit (Mandsager et al., *JAMA Netw Open* 2018;1:e183605). |
 | Push-ups | 41 | Active male firefighters doing more than 40 push-ups had 96% fewer cardiovascular events over ten years than those doing fewer than 10 (Yang et al., *JAMA Netw Open* 2019;2:e188341). One cohort of firefighters, so the evidence is thin; it is a simple, safe test. |
@@ -618,7 +629,7 @@ ideal is a wellness reference from these studies, not a diagnosis.
 | Diastolic blood pressure | < 80 mmHg | below | Whelton PK et al. 2017 ACC/AHA guideline, Hypertension 2018;71:e13–e115. PMID 29133356: the guideline's lowest category, < 120/< 80<br>Lloyd-Jones DM et al. AHA Life's Essential 8, Circulation 2022;146:e18–e43. PMID 35766027: < 120/< 80 optimal, all adults | — |
 | Sleep | 7–9 h | range | Watson NF et al. AASM/SRS consensus, Sleep 2015;38:843–4. PMID 26039963: 7 or more hours<br>Yin J et al. J Am Heart Assoc 2017;6:e005947. PMID 28889101: lowest risk ~7 h; RR 1.13 per hour above 7<br>Lloyd-Jones DM et al. AHA Life's Essential 8, Circulation 2022;146:e18–e43. PMID 35766027: 7 to under 9 h scores 100<br>Cappuccio FP et al. Sleep 2010;33:585–92. PMID 20469800 | the 7 h floor is firm; over 9 h gets a neutral line, never a target to cut |
 | Steps | ≥ 8,000 | at least | Paluch AE et al. Lancet Public Health 2022;7:e219–28. PMID 35247352: plateau 8,000–10,000 under 60, 6,000–8,000 at 60+<br>Stens NA et al. J Am Coll Cardiol 2023;82:1483–94. PMID 37676198: optimum 8,763 for mortality<br>Saint-Maurice PF et al. JAMA 2020;323:1151–60. PMID 32207799: 8,000 vs 4,000: HR 0.49<br>Banach M et al. Eur J Prev Cardiol 2023;30:1975–85. PMID 37555441: benefit continues to 20,000 | no cap: more is fine. Wrist counts may differ from the hip-worn cohorts |
-| HRV (SDNN, RMSSD) | none | your own trend | Nunan D et al. PACE 2010;33:1407–17. PMID 20663071: "no normative data"<br>Shaffer F, Ginsberg JP. Front Public Health 2017;5:258. PMID 29034226<br>Sammito S, Böckelmann I. Heart Rhythm 2016;13:1309–16. PMID 26883166: norms split by sex and decade<br>Natarajan A et al. Lancet Digit Health 2020;2:e650–7. PMID 33328029: 8.2M Fitbit users: depends on age, sex, time of day | no population ideal is valid (age-, sex-, device- and window-dependent); compared only with your own 30-day trend, same device |
+| HRV (SDNN, RMSSD) | none | your own trend | Nunan D et al. PACE 2010;33:1407–17. PMID 20663071: a review of normal short-term values in healthy adults, which varied widely between studies<br>Shaffer F, Ginsberg JP. Front Public Health 2017;5:258. PMID 29034226<br>Sammito S, Böckelmann I. Heart Rhythm 2016;13:1309–16. PMID 26883166: norms split by sex and decade<br>Natarajan A et al. Lancet Digit Health 2020;2:e650–7. PMID 33328029: 8.2M Fitbit users: depends on age, sex, time of day | no population ideal is valid (age-, sex-, device- and window-dependent); compared only with your own 30-day trend, same device |
 
 A resting heart rate averaging 30 bpm or less says "Consider checking with your doctor."; it does
 not stop a plan. Sleep averaging 9 h or more is shown as a neutral line, never a number to cut. HRV

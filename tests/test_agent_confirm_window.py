@@ -15,6 +15,8 @@ ANTHROPIC = "Claude sends it to Anthropic, unless you set Claude up with another
 SHOWN = '{ until: function () { var c = rig.byName("agent-confirm"); return c !== null && rig.shownChain(c); } },'
 GONE = '{ until: function () { var c = rig.byName("agent-confirm"); return c === null || !rig.shownChain(c); } },'
 ASK = 'function () { rig.click("Ask your agent", true); },' + SHOWN
+GO = 'function () { rig.clickItem(rig.byName("agent-confirm-go")); },'
+CANCEL = 'function () { rig.clickItem(rig.byName("agent-confirm-cancel")); },'
 SAY = """
         function () {
             var c = rig.byName("agent-confirm");
@@ -25,14 +27,14 @@ SAY = """
             rig.say("notice", "[" + panel.notice + "]");
         },
 """
-# where the question's words and its two links are painted, in the window
+# where the question's words and its two buttons are painted, in the window (its box since round 70)
 PLACES = """
         function () {
             var c = rig.byName("agent-confirm");
             var at = function (it) { return it.mapToItem(rig.win.contentItem, 0, 0); };
-            var go = c.children.filter(function (k) { return k.text === "Ask ›"; })[0];
-            var no = c.children.filter(function (k) { return k.text === "Cancel"; })[0];
-            var said = c.children.filter(function (k) { return k.text === c.text; })[0];
+            var go = rig.byName("agent-confirm-go");
+            var no = rig.byName("agent-confirm-cancel");
+            var said = rig.byName("prompt-details");
             var box = at(c), g = at(go), n = at(no), s = at(said);
             rig.say("links_together", Math.abs(g.y - n.y) < 2 && n.x > g.x + go.width);
             rig.say("links_under", g.y >= s.y + said.height - 1);
@@ -69,7 +71,7 @@ class AskTest(unittest.TestCase):
 
     def test_ask_opens_the_agent(self):
         keep = kept()
-        steps = "2000," + ASK + 'function () { rig.click("Ask ›", true); },' + GONE + "1500," + SAY
+        steps = "2000," + ASK + GO + GONE + "1500," + SAY
         m = journey(self.data, "health", steps, env={"KEEP_WORK": keep})
         # the question came first: one click on Ask your agent opened the agent before round 69
         self.assertNotIn("miss", m)
@@ -78,7 +80,7 @@ class AskTest(unittest.TestCase):
 
     def test_cancel_opens_nothing(self):
         keep = kept()
-        steps = "2000," + ASK + 'function () { rig.click("Cancel", true); },' + GONE + "1500," + SAY
+        steps = "2000," + ASK + CANCEL + GONE + "1500," + SAY
         m = journey(self.data, "body", steps, env={"KEEP_WORK": keep})
         self.assertEqual((m["asked"], m["text"], m["notice"]), ("0", "", "[]"), m)
         self.assertFalse(briefed(keep))
@@ -133,7 +135,8 @@ class PlanTest(unittest.TestCase):
             '{ wait: "Make a plan" }, function () { rig.click("Make a plan", true); },'
             + SHOWN
             + SAY.replace('"text"', '"asked_text"').replace('"plans"', '"plans_before"')
-            + 'function () { rig.click("Make a plan ›", true); }, { wait: "is writing your plan" },'
+            + GO
+            + '{ wait: "is writing your plan" },'
             + SAY
         )
         m = journey(self.data, "plan", steps)

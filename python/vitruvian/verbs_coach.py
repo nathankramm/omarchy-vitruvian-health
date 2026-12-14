@@ -274,7 +274,7 @@ def verb_coach_confirm(ctx, args):
 
 def verb_coach(ctx, args):
     """Make a plan; `--rewrite` (Rewrite plan) writes one even when the plan on file answers this very brief. The
-    window's Make a plan › passes `--agent`, the agent its question named: another since opens nothing."""
+    window's Make a plan button passes `--agent`, the agent its question named: another since opens nothing."""
     parsed = _coach_args(args)
     if parsed is None:
         return cli.refuse("usage: coach [--rewrite] [--agent AGENT]")

@@ -4,7 +4,7 @@ both read these, so they show one plan one way."""
 
 import re
 
-from . import plan_progression, profile
+from . import plan_progression, profile, weekdays
 
 # "Day 1: upper body" opens as "Day 1" and "Upper body" (D195)
 DAY_NAME = re.compile(r"(day\s+\d+)\b\s*[:·.,–—-]?\s*(.*)", re.I | re.S)
@@ -29,7 +29,14 @@ def day_parts(n, name):
     """The band's label and title: the name's own "Day 1", or the day's place in the plan when the name has
     none, and the rest of the name with its first letter a capital."""
     found = DAY_NAME.fullmatch(name.strip())
-    label, title = (found.group(1), found.group(2)) if found else (f"Day {n}", name.strip())
+    # a plan on Your setup's days opens each with its weekday: "Monday: upper body" (round 70)
+    on_day = weekdays.session_parts(name)
+    if found:
+        label, title = found.group(1), found.group(2)
+    elif on_day:
+        label, title = on_day
+    else:
+        label, title = f"Day {n}", name.strip()
     return label, title[:1].upper() + title[1:]
 
 

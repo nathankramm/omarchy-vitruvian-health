@@ -34,12 +34,12 @@ def a_pdf():
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class DropAsksTest(unittest.TestCase):
     def test_a_drop_asks_and_sends_only_on_send(self):
-        m = journey(sample(), "", STEPS % (a_pdf(), "send"))
+        m = journey(sample(), "", STEPS % (a_pdf(), "ask-go"))
         self.assertEqual((m["asked_view"], m["asked_waiting"], m["asked"]), ("add", "false", "true"))
         self.assertEqual(m["after_waiting"], "true")
 
     def test_cancel_sends_nothing(self):
-        m = journey(sample(), "", STEPS % (a_pdf(), "cancel"))
+        m = journey(sample(), "", STEPS % (a_pdf(), "ask-cancel"))
         self.assertEqual(m["asked_waiting"], "false")
         self.assertEqual(m["after_waiting"], "false")
 

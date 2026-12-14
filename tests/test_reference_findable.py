@@ -33,8 +33,9 @@ class ReferenceFindableTest(unittest.TestCase):
         # one line more since round 36: the Plan tab's "Don't have this" is said once here, as it shows only on hover;
         # and since round 39 the one term that says exactly what "Checked by Vitruvian" covers (D375), which since round
         # 40 also says which lines are Vitruvian's (H2); and since round 65 Rewrite plan, each size that asks for one
-        # with its reason and sources, as the owner asked (D511): about six lines more
-        self.assertLessEqual(float(self.m["collapsed_h"]), 2.5 * float(self.m["window_h"]))
+        # with its reason and sources, as the owner asked (D511): about six lines more; and since round 70 Training
+        # days, what Ask your agent may change in Your setup, as the owner asked (D542): three lines more, 70 px at 760
+        self.assertLessEqual(float(self.m["collapsed_h"]), 2.55 * float(self.m["window_h"]))
 
     def test_the_footer_opens_every_entry_as_one_line(self):
         self.assertEqual(self.m["open_from_footer"], "none")

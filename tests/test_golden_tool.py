@@ -214,27 +214,42 @@ class RecorderTest(unittest.TestCase):
 
 
 class BenchTest(unittest.TestCase):
-    def test_the_copy_s_bench_takes_a_theme_and_a_folder_or_the_capture_stops(self):
-        tree = os.path.join(scratch(), "tree")
-        os.makedirs(os.path.join(tree, "tools"))
+    @staticmethod
+    def bench_as_it_is():
         with open(os.path.join(helpers.REPO, "tools", "journey-bench.sh"), encoding="utf-8") as f:
             bench = f.read()
         # under a capture of the suite this repo is the copy, its bench changed already: the bench as it was
         bench = bench.replace(
-            'cp "tests/fixtures/${GOLDEN_THEME:-theme-dark}/colors.toml"', "cp tests/fixtures/theme-dark/colors.toml"
+            'cp "tests/fixtures/${GOLDEN_THEME:-theme-$theme}/colors.toml"',
+            'cp "tests/fixtures/theme-$theme/colors.toml"',
         )
         fixed = 'work=${GOLDEN_WORK:-$(mktemp -d -t vitruvian-journey-XXXXXX)}\nmkdir -p "$work"\n'
-        bench = bench.replace(fixed, "work=$(mktemp -d -t vitruvian-journey-XXXXXX)\n")
+        return bench.replace(fixed, "work=$(mktemp -d -t vitruvian-journey-XXXXXX)\n")
+
+    def fixed(self, bench):
+        tree = os.path.join(scratch(), "tree")
+        os.makedirs(os.path.join(tree, "tools"))
         with open(os.path.join(tree, "tools", "journey-bench.sh"), "w", encoding="utf-8") as f:
             f.write(bench)
         golden.fixed_bench(tree)
         with open(os.path.join(tree, "tools", "journey-bench.sh"), encoding="utf-8") as f:
-            text = f.read()
-        self.assertIn("${GOLDEN_THEME:-theme-dark}", text)
+            return tree, f.read()
+
+    def test_the_copy_s_bench_takes_a_theme_and_a_folder_or_the_capture_stops(self):
+        tree, text = self.fixed(self.bench_as_it_is())
+        self.assertIn('cp "tests/fixtures/${GOLDEN_THEME:-theme-$theme}/colors.toml"', text)
         self.assertIn("work=${GOLDEN_WORK:-$(mktemp -d -t vitruvian-journey-XXXXXX)}", text)
         # a bench that no longer holds the lines is refused, never run as it is
         with self.assertRaises(SystemExit):
             golden.fixed_bench(tree)
+
+    def test_a_tree_from_before_round_70_takes_its_theme_too(self):
+        """A capture --at an earlier commit: its bench painted the dark theme only, by a line of its own."""
+        bench = self.bench_as_it_is().replace(
+            'cp "tests/fixtures/theme-$theme/colors.toml"', "cp tests/fixtures/theme-dark/colors.toml"
+        )
+        _, text = self.fixed(bench)
+        self.assertIn('cp "tests/fixtures/${GOLDEN_THEME:-theme-dark}/colors.toml"', text)
 
 
 class DiffTest(unittest.TestCase):

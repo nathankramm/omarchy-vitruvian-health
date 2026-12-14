@@ -11,7 +11,8 @@ from . import agent, details, dictionary, plan, profile
 # the question waits this long for an answer, then goes, and nothing opens
 SECONDS = 60
 CANCEL = "Cancel"
-GO = {"ask": "Ask ›", "coach": "Make a plan ›"}
+# the go-ahead, a button as the header's are (round 70)
+GO = {"ask": "Ask", "coach": "Make a plan"}
 QUESTION = {"ask": "Ask {who}?", "coach": "Make a plan with {who}?"}
 WHOLE = {"ask": "your whole record", "coach": "a summary of your record"}
 # the default agent changed between the question and its answer: what would open isn't what the question named
@@ -127,10 +128,20 @@ def gets(v, job):
 
 
 def confirm(v, job, line):
-    """The line under the header: the question, what the agent gets and who else receives it, its link and Cancel. The
-    window passes `agent` back with the link, so the agent that opens is the one the question named."""
-    text = f"{QUESTION[job].format(who=who(line))} {gets(v, job)} {receives(line)}"
-    return {"job": job, "agent": line, "text": text, "go": GO[job], "cancel": CANCEL, "seconds": SECONDS}
+    """The question under the header: its first words (`title`, in bold), what the agent gets and who else receives it
+    (`details`), the whole sentence (`text`), its go-ahead and Cancel. The window passes `agent` back with the go-ahead,
+    so the agent that opens is the one the question named."""
+    title, details = QUESTION[job].format(who=who(line)), f"{gets(v, job)} {receives(line)}"
+    return {
+        "job": job,
+        "agent": line,
+        "title": title,
+        "details": details,
+        "text": f"{title} {details}",
+        "go": GO[job],
+        "cancel": CANCEL,
+        "seconds": SECONDS,
+    }
 
 
 def add_privacy(line, local_offered):

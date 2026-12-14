@@ -2,6 +2,24 @@
 
 What changes for you, newest first.
 
+## 0.1.16 (2026-12-13)
+
+- Your setup can remember which days of the week you train. Under Days per week, Which days lets you pick them or
+  clear them; nothing asks for them until you open it. Once they are set, your plan names its days by them
+  ("Monday: upper body"), and Vitruvian refuses a plan on other days.
+- Ask your agent can change your training days, and nothing else in Your setup, after you say yes in the chat. The
+  window then says "Your agent changed Your setup: 4 days a week, Monday to Thursday." on every tab, with Undo, which
+  puts back exactly what was there, and Keep. Only an Ask you opened from the window, while it is still open, can
+  make that change; every other change in Vitruvian stays yours, in the window.
+- Ask your agent speaks plainly: it no longer repeats a setting the way Vitruvian stores it ("Your experience is
+  3+") or the name of something inside Vitruvian.
+- Every question that waits for your answer (Ask your agent's, Make a plan's, a document's and the local model's) is
+  now a box under the header in your theme's accent, its first words in bold and its choices real buttons. The button
+  that opened it shows as selected. For Ask your agent, Make a plan and a document, Enter takes the highlighted
+  choice and Esc cancels while the question is open.
+- Ask your agent cites only studies it is sure of. Every study the README and Definitions cite was checked against
+  the paper, and five descriptions were corrected.
+
 ## 0.1.15 (2026-12-12)
 
 - Ask your agent now asks first. It names the agent that will get your whole record, lists what that record holds

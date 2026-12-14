@@ -20,11 +20,13 @@
 # (this repo) and rig.memo (an object a journey keeps values in).
 #
 # xdg-open, wl-copy, omarchy-agent, omarchy-menu and omarchy-shell are stand-ins that only log their arguments: the bench prints them as
-# opened=<args>. VITRUVIAN_TODAY passes through, and so does VITRUVIAN_AGENT_FILE, Claude by default
+# opened=<args>. THEME=light paints the light fixture theme. VITRUVIAN_TODAY passes through, and so does VITRUVIAN_AGENT_FILE, Claude by default
 # (tests/fixtures/agent-claude). Prints key=value lines, then, once every engine run the journey started has ended,
 # saved_count and one saved_<metric>=<value> per entry the journey added to the record.
 set -euo pipefail
 [[ $# -ge 3 && $# -le 5 ]] || { echo "usage: tools/journey-bench.sh DATA VIEW JOURNEY.js [WIDTH [HEIGHT]]" >&2; exit 2; }
+theme=${THEME:-dark}
+[[ $theme == dark || $theme == light ]] || { echo "journey-bench: THEME is dark or light" >&2; exit 2; }
 data=$1 view=$2 journey=$(realpath -- "$3") width=${4:-1100} height=${5:-760}
 [[ $data == - ]] || data=$(realpath -- "$data")
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -39,8 +41,8 @@ qs_clean=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qs-cleanup.sh
 trap '[[ -n ${KEEP_WORK:-} ]] && { cp "$work/log" "$KEEP_WORK"; cp -a "$work/data" "$KEEP_WORK.data"; }; rm -rf "$work"; "$qs_clean" "$work" || true' EXIT
 mkdir -p "$work/cfg/plugin" "$work/bin" "$work/home/.local/state/omarchy/current/theme"
 # a theme whose accent is its own color, as every Omarchy theme's is: with none, the shell paints the accent in the
-# text's color, and no rule can tell a link from a line (round 20)
-cp tests/fixtures/theme-dark/colors.toml "$work/home/.local/state/omarchy/current/theme/"
+# text's color, and no rule can tell a link from a line (round 20); THEME=light paints the light one (round 70)
+cp "tests/fixtures/theme-$theme/colors.toml" "$work/home/.local/state/omarchy/current/theme/"
 # TEXT_SIZE sets the shell's own text size, [font] base-size, as a person sets it (round 38, M24: 16 px)
 [[ -n ${TEXT_SIZE:-} ]] && { mkdir -p "$work/home/.config/omarchy"; printf "[font]\nbase-size = %s\n" "$TEXT_SIZE" >"$work/home/.config/omarchy/shell.toml"; }
 cp -r "$shell/Commons" "$shell/Ui" "$work/cfg/"

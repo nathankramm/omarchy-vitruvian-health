@@ -25,9 +25,9 @@
  "rewrite": {
   "citations": [
    {
-    "cite": "Barrios P et al. BMC Med Res Methodol 2016;16:49. PMC4855335",
+    "cite": "Barrios P et al. BMC Med Res Methodol 2016;16:49. PMID 27145829",
     "year": 2016,
-    "finding": "adults measured their own waist at home from written instructions, twice: their two measures agreed closely, and with a trained measurer's"
+    "finding": "adults measured their own waist at home after a short online video, twice: their two measures agreed closely, and with a trained measurer's"
    },
    {
     "cite": "Gordon CC et al. ANSUR II. NATICK/TR-15/007, 2014",
@@ -63,6 +63,11 @@
     {"cite": "Garthe I et al. Int J Sport Nutr Exerc Metab 2011;21:97–104. PMID 21558571", "finding": "24 athletes lifting 4 times a week: aiming to lose 0.7% of body weight a week, on 19% less food, raised lean mass 2.1%; aiming for 1.4% (1.0% achieved), on 30% less, left it unchanged"},
     {"cite": "Aragon AA et al. J Int Soc Sports Nutr 2017;14:16. PMID 28630601", "finding": "ISSN position stand: slower weight loss can better preserve lean mass in leaner people"}
    ]
+  },
+  {
+   "id": "training_days",
+   "text": "Training days: how many days a week you train, and which days if you name them in Your setup (never asked for, and kept on your computer with the rest of Your setup). Ask your agent can change them only after your yes in its chat; the window then says so with Undo. Nothing else in Your setup changes that way.",
+   "citations": []
   },
   {
    "id": "talk_test",
@@ -253,7 +258,7 @@
      "cite": "Nunan D et al. PACE 2010;33:1407–17. PMID 20663071",
      "year": 2010,
      "pmid": "20663071",
-     "finding": "\"no normative data\""
+     "finding": "a review of normal short-term values in healthy adults, which varied widely between studies"
     },
     {
      "cite": "Shaffer F, Ginsberg JP. Front Public Health 2017;5:258. PMID 29034226",
@@ -285,7 +290,7 @@
      "cite": "Nunan D et al. PACE 2010;33:1407–17. PMID 20663071",
      "year": 2010,
      "pmid": "20663071",
-     "finding": "\"no normative data\""
+     "finding": "a review of normal short-term values in healthy adults, which varied widely between studies"
     },
     {
      "cite": "Shaffer F, Ginsberg JP. Front Public Health 2017;5:258. PMID 29034226",

@@ -1,4 +1,4 @@
-"""Ask your agent (D524, D528): the window's Ask › writes the ask brief and opens the default agent on it, in a folder
+"""Ask your agent (D524, D528): the window's Ask writes the ask brief and opens the default agent on it, in a folder
 of its own, with nothing of the record on its command line; it opens nothing new while a plan is written, a document is
 read or another Ask is open. Every launch here runs dry."""
 
@@ -25,7 +25,7 @@ def a_home():
     return home
 
 
-# the window's own Ask › (round 69): its run descends from the shell, and it names the agent its question named
+# the window's own Ask (round 69): its run descends from the shell, and it names the agent its question named
 WINDOW = {runs.TEST_WINDOW: "1"}
 
 
@@ -83,7 +83,7 @@ class OpensTest(unittest.TestCase):
         self.assertIs(job["watch"], True)
         self.assertTrue(self.prompt.startswith(f"Vitruvian request {job['request_id']}. "))
         self.assertTrue(os.path.exists(os.path.join(self.home, "ask-brief.json")))
-        self.assertEqual(read(self.home, "ask-brief.json")["format"], 1)
+        self.assertEqual(read(self.home, "ask-brief.json")["format"], 2)
 
     def test_the_prompt_names_every_file_and_verb(self):
         for words in (
@@ -94,6 +94,7 @@ class OpensTest(unittest.TestCase):
             "`ask-weekly METRIC`",
             "`ask-change METRIC --from YYYY-MM-DD`",
             "only read",
+            "If I want other training days, ask me first as the skill says, and run `ask-set-days` only after my yes.",
             f"run `plan-brief`, read {os.path.join(self.home, 'plan-brief.json')}, follow {COACH_SKILL}",
             f"write {os.path.join(self.home, 'plan.json')} and run `plan-check` until it passes",
             f"--data {self.home} --units us VERB",

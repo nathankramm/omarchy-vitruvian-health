@@ -196,7 +196,8 @@ VScroll {
         font: bodyFont.font
         text: "00"
     }
-    // "DAY 10" at its widest, so every day's title starts at one x
+    // "DAY 10" at its widest, or the widest weekday the plan's days open with ("WEDNESDAY", round 70), so every day's
+    // title starts at one x
     TextMetrics {
         id: dayLabel
         font.family: Style.font.family
@@ -205,6 +206,11 @@ VScroll {
         font.capitalization: Font.AllUppercase
         text: "Day 00"
     }
+    FontMetrics {
+        id: dayFont
+        font: dayLabel.font
+    }
+    readonly property real dayLabelWidth: Math.max.apply(null, [dayLabel.advanceWidth].concat((root.active && root.plan.sessions ? root.plan.sessions : []).map(s => dayFont.advanceWidth(s.day))))
     // a TextMetrics, so the space is read again once the font is set
     TextMetrics {
         id: captionSpace
@@ -378,7 +384,7 @@ VScroll {
                             VHeading {
                                 id: dayTitle
                                 objectName: "plan-day-title"
-                                x: dayLabel.advanceWidth + Zoom.px(parent, Style.spacing.lg)
+                                x: root.dayLabelWidth + Zoom.px(parent, Style.spacing.lg)
                                 width: day.measureW - x
                                 text: session.modelData.title
                             }
@@ -965,9 +971,12 @@ VScroll {
                     spacing: Zoom.px(parent, Style.spacing.lg)
                     VButton {
                         id: makePlan
+                        objectName: "plan-make"
                         visible: root.plan !== null
                         text: root.plan ? root.plan.coach.label : ""
                         primary: true
+                        // the click and its question read as one (round 70)
+                        selected: root.host !== null && root.host.agentConfirm !== null && root.host.agentConfirm.job === "coach"
                         enabled: root.plan !== null && root.plan.coach.enabled
                         onClicked: root.host.coach()
                     }

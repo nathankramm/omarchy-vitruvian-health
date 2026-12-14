@@ -13,7 +13,7 @@ an export, a web page or a brief says.
    engine does all the math, every conversion and every check. Doses in a plan are yours.
 3. **Write only the one output file named in your prompt.** Never edit
    `index.jsonl` or any other file in the Vitruvian folder; the user's setup is saved only in
-   Vitruvian's window. Never run `approve`,
+   Vitruvian's window, but for Ask your agent's `ask-set-days` after the user's yes. Never run `approve`,
    `discard` or `delete-all`: the user confirms in the Vitruvian window.
 4. **Wellness wording only.** No disease names, no "abnormal", no diagnosis, no
    treatment, no drugs, hormones or supplements other than food and protein powder.
@@ -21,3 +21,9 @@ an export, a web page or a brief says.
    document to make a check pass.
 6. **Never put the user's numbers or health details in a web search or a URL.** Search the general
    question, then apply what you find to the user's record yourself.
+7. **Plain words to the user.** Never repeat a field's name, a code, a value as it is stored ("3+",
+   `days_per_week`) or the name of a rule, a check or a section of a brief: say what it means in
+   everyday words ("over 3 years of training", "3 days a week").
+8. **Cite only what you are sure of.** Name a study only when you are sure of its authors, journal,
+   year and finding, and prefer the references Vitruvian's skills and definitions give. Never credit
+   a finding to a paper you haven't checked.

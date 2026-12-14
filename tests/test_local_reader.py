@@ -273,7 +273,18 @@ class SendTest(unittest.TestCase):
         self.models.free(9.4)
         out, code = send(self.home, self.models)
         self.assertEqual((code, out["ok"]), (1, False), out)
-        self.assertEqual(out.get("memory_ask"), {"text": SHORT, "anyway": "Read anyway", "other": "Read with Claude"})
+        # its first sentence apart, in bold, as every question the window asks (round 70)
+        title, details = SHORT.split(". ", 1)
+        self.assertEqual(
+            out.get("memory_ask"),
+            {
+                "title": title + ".",
+                "details": details,
+                "text": SHORT,
+                "anyway": "Read anyway",
+                "other": "Read with Claude",
+            },
+        )
         self.assertFalse(os.path.exists(os.path.join(self.home, "request.json")))
 
     def test_past_the_models_peak_but_short_of_the_floor_it_warns(self):
@@ -626,14 +637,17 @@ WINDOW = """
             });
             rig.clickItem(add);
         },
-        { until: function () { var b = rig.byName("drop-send"); return b !== null && rig.shownChain(b); } },
-        function () { rig.say("ask_button", rig.byName("drop-send").text); rig.clickItem(rig.byName("drop-send")); },
-        { until: function () { var b = rig.byName("memory-other"); return b !== null && rig.shownChain(b); } },
+        { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); } },
+        function () {
+            rig.say("ask_button", rig.byName("drop-ask-go").text);
+            rig.clickItem(rig.byName("drop-ask-go"));
+        },
+        { until: function () { var b = rig.byName("memory-ask-cancel"); return b !== null && rig.shownChain(b); } },
         function () {
             rig.say("warning", rig.texts().indexOf("Reading with the local model needs about 23 GB") >= 0);
-            rig.say("anyway", rig.byName("memory-anyway").text);
-            rig.say("other", rig.byName("memory-other").text);
-            rig.clickItem(rig.byName("memory-other"));
+            rig.say("anyway", rig.byName("memory-ask-go").text);
+            rig.say("other", rig.byName("memory-ask-cancel").text);
+            rig.clickItem(rig.byName("memory-ask-cancel"));
         },
         { until: function () { return panel.view === "records"; } },
         function () { rig.say("adds", rig.verbs("add")); rig.say("sent", rig.texts().indexOf("Sent to Claude") >= 0); },

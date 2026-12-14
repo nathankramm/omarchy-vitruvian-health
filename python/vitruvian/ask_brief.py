@@ -7,7 +7,8 @@ import json
 
 from . import ask_history, ask_trends, brief, card, dictionary, profile, reference, trends, views_add, views_plan
 
-FORMAT = 1
+# format 2 (round 70): Your setup and the stops in plain words, no stored value or code
+FORMAT = 2
 FILE = "ask-brief.json"
 # a daily metric's days whole for the 30 days Health averages them over, from that week's Monday, and a row a week
 # before: years of a wearable's days would make the brief too long to read whole, and `ask-values` gives any day back
@@ -17,11 +18,12 @@ WIDTH = 160
 READ_ME = [
     "Vitruvian's own summary of the user's record, built by its engine. Quote its numbers as written; never compute,"
     " convert or round one of your own. For anything it doesn't hold, run the read-only commands in your prompt.",
-    "Sections, in order: person, health_notes and stop_flags (the doctor lines Vitruvian shows), trends (computed by"
-    ' Vitruvian), body and health (each tab as the window shows it, dates like "Dec 11" in this year), ideals (each'
-    " ideal and gap), plan (the current plan as shown, with Vitruvian's check), setup (Your setup, Limits in the"
-    " user's own words), record (every value Vitruvian counts, one a day per metric, with its date and where it came"
-    " from) and definitions (what each number is and where its ideal comes from).",
+    "Sections, in order: person, health_notes and stop_flags (what Vitruvian tells the user to see a doctor about),"
+    ' trends (computed by Vitruvian), body and health (each tab as the window shows it, dates like "Dec 11" in this'
+    " year), ideals (each ideal and gap), plan (the current plan as shown, with Vitruvian's check), setup (Your setup"
+    " in words, Limits in the user's own), record (every value Vitruvian counts, one a day per metric, with its date"
+    " and where it came from) and definitions (what each number is and where its ideal comes from).",
+    "Speak to the user in plain words: never a field's name, a code or a section's name from this file.",
     "Every other date is YYYY-MM-DD. A tape site's change says whether it is more than that site's measuring error:"
     " within it, the change can be the tape itself.",
 ]
@@ -110,17 +112,45 @@ def plan_shown(v):
 
 
 def setup(v):
+    """Your setup as the person says it: each part in words, never a stored value or code ("3+", "home") the agent
+    would repeat (round 70, the owner's Ask session)."""
     saved = profile.load(v.store)
     if not saved:
         return None
     read, unread = profile.limits_lines(saved)
+    experience = saved.get("experience") or {}
     return {
         "line": profile.line(saved, v.sys),
-        "saved": profile.setup_part(saved),
+        "where_and_equipment": profile.where_line(saved, v.sys),
+        "days": profile.days_text(saved),
+        "minutes": f"{saved['minutes_per_session']} minutes a session",
+        "experience": profile.EXPERIENCE_WORDS.get(experience.get("level"), ""),
+        "experience_note": str(experience.get("note") or ""),
         "limits": str(saved.get("limits") or ""),
         "limits_read": read,
         "limits_unread": unread,
     }
+
+
+# how a daily ideal reads against its number, in words (round 70)
+DIRECTION_WORDS = {
+    "at_least": "at least",
+    "at_most": "at most",
+    "below": "below",
+    "own_trend": "against your own usual",
+    "range": "within a range",
+}
+
+
+def plain_ideals(ideals):
+    """The plan brief's ideals with each daily ideal's direction in words."""
+    daily = [
+        {**row, "direction": DIRECTION_WORDS.get(row.get("direction"), row.get("direction"))}
+        if isinstance(row, dict)
+        else row
+        for row in ideals.get("daily_ideals") or []
+    ]
+    return {**ideals, "daily_ideals": daily}
 
 
 def definitions(v):
@@ -150,11 +180,12 @@ def build(v):
         "units": v.sys,
         "person": {"height": plan_brief["height"], "age_years": plan_brief["age_years"]},
         "health_notes": [n["text"] for n in views_add.health_lines(v)],
-        "stop_flags": plan_brief["stop_flags"],
+        # what Vitruvian tells the person to see a doctor about before a plan, each in its own words
+        "stop_flags": [f["text"] for f in plan_brief["stop_flags"]],
         "trends": ask_trends.build(v),
         "body": card.body_view(v),
         "health": views_add.health_view(v),
-        "ideals": {k: plan_brief[k] for k in IDEAL_KEYS} | {k: plan_brief[k] for k in LAB_KEYS},
+        "ideals": plain_ideals({k: plan_brief[k] for k in IDEAL_KEYS} | {k: plan_brief[k] for k in LAB_KEYS}),
         "plan": plan_shown(v),
         "setup": setup(v),
         "record": record(v),

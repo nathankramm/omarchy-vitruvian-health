@@ -386,20 +386,32 @@ def install_recorder(tree, scratch):
 
 def fixed_bench(tree):
     """The copy's journey bench takes its theme from GOLDEN_THEME and its work folder from GOLDEN_WORK: the bench
-    itself paints the dark theme only, and its work folder's random name is painted wherever the record's folder is."""
+    itself paints only its fixture themes, and its work folder's random name is painted wherever the record's folder
+    is."""
     path = os.path.join(tree, "tools", "journey-bench.sh")
     with open(path, encoding="utf-8") as f:
         text = f.read()
-    swaps = {
-        "cp tests/fixtures/theme-dark/colors.toml": 'cp "tests/fixtures/${GOLDEN_THEME:-theme-dark}/colors.toml"',
-        "work=$(mktemp -d -t vitruvian-journey-XXXXXX)\n": (
-            'work=${GOLDEN_WORK:-$(mktemp -d -t vitruvian-journey-XXXXXX)}\nmkdir -p "$work"\n'
+    # each line as a tree may hold it, the newest first: from round 70 the bench takes THEME itself
+    swaps = (
+        (
+            (
+                'cp "tests/fixtures/theme-$theme/colors.toml"',
+                'cp "tests/fixtures/${GOLDEN_THEME:-theme-$theme}/colors.toml"',
+            ),
+            ("cp tests/fixtures/theme-dark/colors.toml", 'cp "tests/fixtures/${GOLDEN_THEME:-theme-dark}/colors.toml"'),
         ),
-    }
-    for old, new in swaps.items():
-        if text.count(old) != 1:
-            sys.exit(f"golden: tools/journey-bench.sh no longer holds {old.strip()!r} once")
-        text = text.replace(old, new)
+        (
+            (
+                "work=$(mktemp -d -t vitruvian-journey-XXXXXX)\n",
+                'work=${GOLDEN_WORK:-$(mktemp -d -t vitruvian-journey-XXXXXX)}\nmkdir -p "$work"\n',
+            ),
+        ),
+    )
+    for forms in swaps:
+        held = [(old, new) for old, new in forms if text.count(old) == 1]
+        if len(held) != 1:
+            sys.exit(f"golden: tools/journey-bench.sh no longer holds {forms[-1][0].strip()!r} once")
+        text = text.replace(*held[0])
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 

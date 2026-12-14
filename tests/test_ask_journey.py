@@ -1,5 +1,5 @@
 """Ask your agent in the real window (D524): beside Add a document on every tab, on its second row at half width; a
-click asks first under the header (round 69, tests/test_agent_confirm_window.py), its Ask › runs `ask`, and what
+click asks first under the header (round 69, tests/test_agent_confirm_window.py), its Ask runs `ask`, and what
 happened, or why nothing opened, says so under the header. Nothing is launched: the bench runs every launch dry."""
 
 import json
@@ -85,8 +85,8 @@ class EveryTabTest(unittest.TestCase):
         steps = """
         2000,
         function () { rig.click("Ask your agent", true); },
-        { wait: "Ask ›" },
-        function () { rig.say("before", rig.verbs("ask")); rig.click("Ask ›", true); }, 1500,
+        { until: function () { var g = rig.byName("agent-confirm-go"); return g !== null && rig.shownChain(g); } },
+        function () { rig.say("before", rig.verbs("ask")); rig.clickItem(rig.byName("agent-confirm-go")); }, 1500,
         function () {
             rig.say("asked", rig.verbs("ask"));
             var n = rig.byName("notice");

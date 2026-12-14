@@ -1,5 +1,5 @@
 """Round 68 (the marketplace review of 0.1.13; the owner: the model stops only when the person clicks): once a local
-read ends while the model still runs, and at the memory floor, the window offers "Stop the local model ›" beside a
+read ends while the model still runs, and at the memory floor, the window offers "Stop the local model" beside a
 plain sentence that says the stop is for every app using the model. The click runs Omarchy's own stop once, at that
 moment, and says so. The offer goes once the model no longer runs, and never shows for a document the default agent
 read. Every run uses the stand-ins (tests/standin_models.py): the real model is never asked."""
@@ -28,7 +28,9 @@ MEMORY_SHORT = (
     "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. Try "
     "again with fewer apps open, or read it with Claude."
 )
-LINK = "Stop the local model ›"
+# a button since round 70, as every go-ahead is
+LINK = "Stop the local model"
+AFTER_TITLE = "The local model is still running and holding about 20 GB of memory."
 WINDOW = {runs.TEST_WINDOW: "1"}
 WINDOW_ONLY = "Only Stop the local model in Vitruvian's window stops it."
 BIN = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
@@ -60,7 +62,16 @@ class OfferTest(unittest.TestCase):
         check(self.home, sent["request_id"], self.models)
         offered, _ = offer_of(self.home, self.models)
         self.assertEqual(
-            offered, {"text": AFTER, "link": LINK, "action": "local-model-stop", "attention": False}, offered
+            offered,
+            {
+                "title": AFTER_TITLE,
+                "details": EVERY_APP,
+                "text": AFTER,
+                "link": LINK,
+                "action": "local-model-stop",
+                "attention": False,
+            },
+            offered,
         )
 
     def test_never_while_it_reads(self):
@@ -199,8 +210,8 @@ AFTER_READ = """
         function () {
             var l = rig.byName("local-model");
             rig.say("line", l.text);
-            rig.say("link", l.link);
-            rig.click("Stop the local model ›", true);
+            rig.say("link", l.go);
+            rig.clickItem(rig.byName("local-model-go"));
         },
         { until: function () { var n = rig.byName("notice"); return n !== null && n.text !== ""; } },
         // the card read after the click, settled

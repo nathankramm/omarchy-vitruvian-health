@@ -216,7 +216,7 @@ def coaching(store):
     asked = store.mtime("request.json")
     if asked is None or time.time() - asked > COACHING_SECONDS:
         return False
-    return not _passed_since(store, asked)
+    return not passed_since(store, asked)
 
 
 def agent_open(store):
@@ -247,7 +247,7 @@ def asking(store):
     return alive(req)
 
 
-def _passed_since(store, asked):
+def passed_since(store, asked):
     """A passing plan-check.json written at or after `asked`."""
     check = store.read_json("plan-check.json")
     passed = store.mtime("plan-check.json") if isinstance(check, dict) and check.get("ok") is True else None
@@ -258,7 +258,7 @@ def came_back(store):
     """The plan last asked for passed the check: the end of `coaching` the window says out loud (round 23)."""
     req = store.read_json("request.json")
     asked = store.mtime("request.json")
-    return isinstance(req, dict) and req.get("kind") == "coach" and asked is not None and _passed_since(store, asked)
+    return isinstance(req, dict) and req.get("kind") == "coach" and asked is not None and passed_since(store, asked)
 
 
 def coach_gone(store):

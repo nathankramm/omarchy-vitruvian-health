@@ -35,6 +35,8 @@ says only what each part is.
   see below.
 - `training_profile`: where they train, equipment, days, minutes, limits and experience.
   `experience.level` is `new`, `1-3` or `3+`.
+- `training_days`: the days of the week Your setup trains on, by name ("Monday", "Tuesday"); not in the brief
+  when none are set.
 - `weights_owned`: what each item has, in the user's units. `weights` is exactly those weights;
   `range` is an adjustable item, any weight between its ends.
 - `age_years`: the youngest you can be from the birth year alone (you may be a year older), for context only. The
@@ -175,7 +177,9 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
  "accounted":[{"ids":["hips","neck"],"line":"These come down as you lose fat."}]}
 ```
 
-- **sessions**: at most the setup's days per week. Every exercise names an `id` from the brief's
+- **sessions**: at most the setup's days per week. When the brief has `training_days`, the sessions go on those
+  days: each session's `name` opens with its day ("Monday: upper body"), each day at most once, in the week's order,
+  Monday first; plan-check refuses a day Your setup doesn't name. With none, name them "Day 1: …". Every exercise names an `id` from the brief's
   `exercises`: the catalog this setup allows, and nothing more is needed from it. Its `name` may
   add a variant ("partial range") but shares a word with the catalog's name, and never names
   equipment the setup lacks in any spelling ("KB", "SkiErg", "the tread", "incline"), nor does any other
@@ -334,7 +338,8 @@ Otherwise, or when you can't search, leave `suggestion` out or "". Never under a
   prompts or reminders about the plan, and don't promise any. Vitruvian measures the outcome (the
   waist first); the user can make a new plan whenever they want.
 - **Write to the user, not about the software**: never "the engine", "the brief" or "the report", and never name
-  Vitruvian: "at your next check-in", never "in Vitruvian".
+  Vitruvian: "at your next check-in", never "in Vitruvian". Never a field's name, a code or a value as it is
+  stored ("3+", `focus_allowed`, "stop flag"): "over 3 years of training", never "experience 3+".
 - No disease names, no "abnormal", no drugs, hormones or supplements other than food and protein
   powder (see the rules). Never laxatives, purging, fasting, eating nothing, skipping meals, fat burners
   or peptides: for any of these, say only to ask a doctor.

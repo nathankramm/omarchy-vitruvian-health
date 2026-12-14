@@ -2,6 +2,7 @@
 
 from . import (
     activity,
+    ask_setup,
     checkin,
     details,
     intake,
@@ -41,6 +42,8 @@ def decorate(ctx, built, v, extra):
     # the local model still running after a local read, with the person's way to stop it (round 68)
     built["local_model"] = local_offer.offer(ctx)
     built["job_notice"] = local_offer.job_notice(ctx, built["local_model"])
+    # Ask your agent changed the training days after the person's yes: the line with Undo, on every tab (round 70)
+    built["setup_change"] = ask_setup.line(ctx.store)
     if built["body"] is not None:
         built["body"]["notes"] += views_add.line_text(views_add.health_lines(v), "weight_loss")
     coach = views_plan.coach_block(v)

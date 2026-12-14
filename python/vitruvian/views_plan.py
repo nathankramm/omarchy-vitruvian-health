@@ -5,6 +5,7 @@ import re
 
 from . import (
     agent,
+    ask_setup,
     brief,
     changelog,
     details,
@@ -338,6 +339,14 @@ def plan_setup_id(store, p):
     return None
 
 
+def one_prompt(v, changed, block):
+    """A line that says Your setup changed, without its Rewrite while Ask your agent's change of the training days
+    shows its own line with Undo and its agent writes the plan for it: one question at a time (round 70)."""
+    if changed is REWRITE and block and ask_setup.shown(v.store):
+        return {**block, "link": ""}
+    return block
+
+
 def setup_changed(v, p, saved):
     then = plan_setup_id(v.store, p)
     return then is not None and then != profile.setup_id(profile.setup_part(saved))
@@ -455,7 +464,7 @@ def plan_view(v, coach):
     # that fails, or that today's check can't read, shows nothing of itself (round 38, M4; round 40, H3)
     failing, reasons = _failing(v, p, plans[:-1], changed)
     if failing:
-        return {**base, "state": "failed", "failed": failing, "text": ""}
+        return {**base, "state": "failed", "failed": one_prompt(v, changed, failing), "text": ""}
     sessions = _sessions(p, (saved or {}).get("minutes_per_session"), saved)
     progression = plan_progression.lines_of(p.get("progression"))
     # a stop returned above: here a plan is under a changed setup or units, or checked, whatever moved since (round 65);
@@ -477,7 +486,7 @@ def plan_view(v, coach):
         "days_line": days_line(sessions, saved),
         # D172: Your setup no longer matches the setup this plan was written for; or what moved since that a plan
         # written now would answer differently (round 65)
-        "setup_changed": changed,
+        "setup_changed": one_prompt(v, changed, changed),
         # what changes next time, one line per kind, each led by it (D190); a format-7 plan's one line
         "progression": progression,
         # the same lines, each kind apart from its line, for a column of kinds (round 20)

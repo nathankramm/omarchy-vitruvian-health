@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **472** | **471** | **1** | **0** | **106** |
+| **481** | **480** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -62,6 +62,8 @@ By round of first sighting:
 | R68 own runs (its mutant runs' TMPDIR, its pictures) | 2 | 2 | 0 | 0 |
 | R62 (left for the owner, decided in round 68) | 1 | 1 | 0 | 0 |
 | R69 (the marketplace review of #17946, and the owner's audit of every way out) | 6 | 6 | 0 | 0 |
+| R70 (the owner's Ask session and his screenshot, items 61 and 62) | 7 | 7 | 0 | 0 |
+| R70 own runs (its audit of agent writes, its pictures) | 2 | 2 | 0 | 0 |
 
 ## How to read it
 
@@ -918,6 +920,25 @@ other surfaces that send the record or a document to an agent.
 | R69-4 | Make a plan sent a summary of the record with no question | R69 (the owner, item 4: its audit) | — | medium | privacy | FIXED 0a2a944 (test_agent_confirm.PlanQuestionTest, test_agent_confirm_window.PlanTest; all fail on acad560): the same question before every Make a plan and Rewrite plan; `coach` refused under an agent's run and for another agent than the question named | D533, D534 |
 | R69-5 | Add a document never said who else receives a document | R69 (the owner, item 4: its audit) | — | low | privacy | FIXED 692f334 (test_agent_confirm.AddTest, test_identity.WindowTest, test_add_words; all fail on acad560): a file's question and the view's paragraph name the agent and who else receives what it reads | D535 |
 | R69-6 | The README said one click opens your agent with your record | R69 (the owner, item 5) | — | low | privacy | FIXED 7daf144 (test_confirm_readme.py; all 5 fail on acad560, one by raising until 9fd1129): What it does, What leaves your computer, Make a plan and Ask your agent say it asks first, name each maker and say a hosted agent's provider receives it | D536 |
+
+## Round 70: v0.1.16 (2026-12-13)
+
+The owner's own Ask session on 0.1.15 (item 61): Ask recommended four days, Monday to Thursday, but could not change
+Your setup, which had no place for which days, and it spoke in Vitruvian's stored values ("Your experience is 3+") and
+rule names ("no doctor line"), and credited a frequency claim to the wrong study. His screenshot of 0.1.15's Ask
+question (item 62): one line, easy to miss. And what the round's own audit and pictures found.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R70-1 | Ask could not change Your setup's training days after the person agreed | the owner's Ask session (item 61) | — | medium | other | FIXED 32bfbc9 (test_ask_set_days.py, test_ask_set_days_window.py; the skill's yes pinned in 380e3073, test_ask_skill.DaysTest and test_ask_launch; all fail on ca1f56e, none raise): `ask-set-days` sets days per week and which days, only from the confirmed Ask's own run while it is open, after a yes; the window's line on every tab with Undo and Keep | D539 |
+| R70-2 | Your setup had no place for which days you train | the owner's Ask session (item 61) | — | low | other | FIXED c059d26 (test_weekdays.py, test_weekdays_window.py, test_weekdays_skill.py; all fail on ca1f56e): an optional weekdays detail, shown only once set; plan-brief carries it, plan-check holds a plan to it | D537 |
+| R70-3 | Ask repeated stored values and rule names to the user | the owner's Ask session (item 61) | — | low | other | FIXED 2f7749b (test_plain_brief.py, test_plain_words.py; all fail on ca1f56e but one guard): ask-brief format 2 in words; the skills say never a field, a code or a rule's name | D540 |
+| R70-4 | Ask credited a muscle-growth frequency finding to Grgic 2018 | the owner's Ask session (item 61) | — | low | false claim | FIXED d7d20f4 (test_study_refs.SkillTest; fails on ca1f56e): Grgic 2018 is strength only; frequency and growth is Schoenfeld, Grgic and Krieger 2019; Ask cites only what it is sure of | D541 |
+| R70-5 | Five study descriptions misstated what the paper found | R70 (item 61: every cited study checked) | — | low | false claim | FIXED d7d20f4 (test_study_refs.FixedTest; all fail on ca1f56e): Potter 2022, Barrios 2016, Nunan 2010, Jayedi 2020 corrected; relapse cited to Ralph 2022, not Cook 2016 | D541 |
+| R70-6 | The README and Definitions never said Ask can change days | R70 (item 61) | — | low | other | FIXED 480e9be (test_ask_days_docs.py; all fail on ca1f56e): after your yes, with Undo; nothing else in Your setup; which days stays on this computer | D542 |
+| R70-7 | A question under the header was one line, easy to miss | the owner's screenshot of 0.1.15's Ask question (item 62) | — | medium | other | FIXED e4c039e (test_prompt.py, test_prompt_window.py; all fail on ca1f56e but the no-question key guard): one box in the accent, bold first words, real buttons, its opener selected; Enter and Esc only while one is open | D538 |
+| R70-8 | An agent's run could make any of the person's writes | R70 (its audit of every write an agent can make) | — | medium | record | FIXED 32bfbc9 (test_ask_set_days.PersonOnlyTest; fails on ca1f56e): every verb classed; a person's write from an agent's run is refused in plain words | D539 |
+| R70-9 | After Undo, "Nothing has changed since your plan was written" stayed | R70 own runs (its pictures of every view) | — | low | other | FIXED 32bfbc9 (test_ask_set_days_window.test_undo_ends_nothing_has_changed; failed on the tree before the fix): a change of the setup's line takes that result away | D539 |
 
 ## Unsure
 

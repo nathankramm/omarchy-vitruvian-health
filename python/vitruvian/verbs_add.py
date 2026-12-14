@@ -186,18 +186,25 @@ def verb_add_ask(ctx, args):
     said = names[0] if len(names) == 1 else f"{len(names)} files"
     exports = [p for p in paths if p.lower().endswith(".zip") and os.path.isfile(p) and export_reader(p) is not None]
     if len(exports) == len(paths) == 1:
-        text = f"Import {said}? Vitruvian reads this export itself: the file never goes to your agent."
-        return {"ok": True, "kind": "import", "text": text, "button": "Import"}, cli.EXIT_OK
+        details = "Vitruvian reads this export itself: the file never goes to your agent."
+        return _asked("import", f"Import {said}?", details, "Import"), cli.EXIT_OK
     how, row = reader_mod.chosen(ctx.env, ctx.store)
     if how == reader_mod.LOCAL and row is not None:
-        text = f"Read {said} with the local model? It reads all of it here, and nothing leaves this computer."
-        return {"ok": True, "kind": "add", "text": text, "button": LOCAL_BUTTON}, cli.EXIT_OK
+        details = "It reads all of it here, and nothing leaves this computer."
+        return _asked("add", f"Read {said} with the local model?", details, LOCAL_BUTTON), cli.EXIT_OK
     line = agent.default_agent(ctx.env)
     who = consent.who(line) if line else "your agent"
     reads = f"{consent.capital(who)} reads all of it, including your name and anything else on it."
     # who else receives it, as Ask your agent and Make a plan say it (round 69)
-    text = f"Send {said} to {who}? {reads} {consent.receives(line)}" if line else f"Send {said} to {who}? {reads}"
-    return {"ok": True, "kind": "add", "text": text, "button": "Send to your agent"}, cli.EXIT_OK
+    details = f"{reads} {consent.receives(line)}" if line else reads
+    return _asked("add", f"Send {said} to {who}?", details, "Send to your agent"), cli.EXIT_OK
+
+
+def _asked(kind, title, details, button):
+    """A drop's question as the window asks it (round 70): its first words in bold, then the details, and the whole
+    sentence."""
+    said = {"title": title, "details": details, "text": f"{title} {details}"}
+    return {"ok": True, "kind": kind, **said, "button": button}
 
 
 def verb_add_many(ctx, args):

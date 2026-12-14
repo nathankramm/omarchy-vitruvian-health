@@ -26,6 +26,7 @@ from . import (
     trends,
     units,
     views_add,
+    weekdays,
 )
 from .card import SOURCE_WORDS
 from .clock import day_of
@@ -951,6 +952,12 @@ def to_account(b):
     return out + [_row(r, "hrv") for r in b["daily_ideals"] if r["trend"] == daily.TREND_WORDS[-1]]
 
 
+def training_days(prof):
+    """{"training_days": ["Monday", …]} once Your setup names its days, else {}."""
+    days = weekdays.saved(prof)
+    return {"training_days": weekdays.names(days)} if days else {}
+
+
 def build(v, plans=None):
     """The brief as a dict, brief_id included; None without a height. `plans`: the accepted plans it follows, oldest
     first, all of them unless given."""
@@ -986,6 +993,9 @@ def build(v, plans=None):
         "daily_ideals": daily_ideals(v),
         "training_profile": profile.setup_part(prof),
         "weights_owned": weights_owned(prof, v.sys),
+        # which days Your setup trains on, by name, only once set (round 70): with none the brief, and its id, are
+        # exactly as before. Outside `training_profile`, as weights_owned is, so `setup_id` reads only what was saved
+        **training_days(prof),
         "town": profile.town(prof),
         # the gym's name and town, for the plan skill's optional lookup (D158); "" at home
         "gym": profile.gym(prof),

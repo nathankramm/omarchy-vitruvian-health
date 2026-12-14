@@ -31,8 +31,10 @@ Rectangle {
     radius: Style.cornerRadius
     opacity: root.enabled ? 1 : 0.45
     color: root.primary ? Commons.Color.accent : (mouse.containsMouse || root.selected ? Style.hoverFill : "transparent")
-    border.width: root.activeFocus ? 2 : (root.primary ? 0 : 1)
-    border.color: root.activeFocus && root.primary ? Commons.Color.foreground : (root.selected || root.activeFocus ? Commons.Color.accent : (root.paint ? root.paint.border : Style.normalBorderColor))
+    // a filled button that is selected (Make a plan while its question is open, round 70) gets the focus ring: an accent
+    // border on the accent fill would not show
+    border.width: root.activeFocus || (root.primary && root.selected) ? 2 : (root.primary ? 0 : 1)
+    border.color: (root.activeFocus || root.selected) && root.primary ? Commons.Color.foreground : (root.selected || root.activeFocus ? Commons.Color.accent : (root.paint ? root.paint.border : Style.normalBorderColor))
 
     Accessible.role: Accessible.Button
     Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.text.replace(/^‹ | ›$/g, "")

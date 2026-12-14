@@ -3,6 +3,7 @@ closed, or an import that was stopped, ends its wait within a minute. Where ther
 and every wait stays as long as it was."""
 
 import os
+import re
 import tempfile
 
 PROC = "/proc"
@@ -74,6 +75,22 @@ def under(marker):
             return True
         pid = _parent(pid)
     return False
+
+
+def marked_id(marker):
+    """The request id the nearest process this one runs under carries right after `marker` ("Vitruvian request
+    <id>."), or "": the agent run a verb came from, by the id in its prompt (round 70). "" where there is no /proc."""
+    if not marker or not os.path.isdir(PROC):
+        return ""
+    found = re.compile(re.escape(str(marker).encode("utf-8")) + rb"([0-9A-Za-z]+)")
+    pid, seen = os.getppid(), set()
+    while pid > 1 and pid not in seen:
+        seen.add(pid)
+        m = found.search(_command_line(pid))
+        if m:
+            return m.group(1).decode("ascii")
+        pid = _parent(pid)
+    return ""
 
 
 # the desktop shell the window runs in: a verb the window starts runs under it, and nothing an agent's shell passes

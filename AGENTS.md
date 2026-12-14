@@ -72,6 +72,8 @@ differs from the blueprint, they win.
 │   ├── VActivity.qml      # whatever runs, one line under the header: "Importing export.zip · 45%", its share painted (D241)
 │   ├── palette.js         # the card's theme colors for a box, a button or a link, found up its window (D204)
 │   ├── HeldValues.qml     # the values that wait, under their document's Records line: ✓, ✗, a correction, Keep all (D497)
+│   ├── VPrompt.qml        # every line that asks the person to choose: a box in the accent, its first words in bold,
+│   │                      # real buttons; Enter and Esc answer Ask's, Make a plan's and a drop's question (D538)
 │   └── views/             # Onboarding, CheckIn, Body, Health, Plan, Records, …
 ├── python/vitruvian/      # the engine (stdlib only); cli.py lists every verb
 │                          # brief.py = plan-brief.json (D121), profile.py = the training profile (D122)
@@ -123,6 +125,10 @@ differs from the blueprint, they win.
 │                          # the plan's age (D525); ask_read.py = ask-values, ask-weekly, ask-change: they only read (D526)
 │                          # consent.py = before an agent gets the record: Ask your agent's and Make a plan's question,
 │                          # the agent by name, what it gets, who else receives it; Add a document's paragraph (D533–D535)
+│                          # weekdays.py = which days Your setup trains on, if named: kept, said, held by plan-check (D537)
+│                          # ask_setup.py = ask-set-days, Ask your agent's one write: the training days after the person's
+│                          # yes, from its own run only; the window's line with Undo and Keep (D539)
+│                          # agent_writes.py = who may run each verb from an agent's run: every other write the person's (D539)
 ├── data/dictionary.json   # the 46 metrics (17 labs, D163): units, bounds, aliases, ratios
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)
@@ -177,8 +183,9 @@ differs from the blueprint, they win.
 ├── tools/live_shots.sh     # the owner's live shots of the installed plugin through its IPC, into ~/Work/vitruvian-design/live;
 │                          # never run by a test or a round; not shipped (D500); tools/live_place.py reads Hyprland's JSON
 │                          # for it: a free workspace, the window, a popup's box, the centered place (D513)
-├── tools/every-view.sh     # offscreen: every view of three synthetic people (first-run, mid-journey, near-ideal) at 1100 and
-│                          # 760 px, through ipc-bench.sh, the local model a stand-in short of memory (D501)
+├── tools/every-view.sh     # offscreen: every view of four synthetic people (first-run, mid-journey, near-ideal, ask-days) at
+│                          # 1100 and 760 px, through ipc-bench.sh, the local model a stand-in short of memory (D501); ask-days
+│                          # dark and light, its questions and Undo through journey-bench.sh (D538, D539)
 ├── tools/figure_from_ideal.py  # the engine figure as SVG, for a later "you vs ideal" (D80)
 ├── tools/readme_hero.py   # the README's hero, light and dark: the figure in each ink, every line on its baseline (D463)
 ├── tools/plan-bench/      # not shipped: people, headless runs, scorer, judge, cause labels, adversarial set; work stays under ~/.local/state (D177)
@@ -209,7 +216,7 @@ python3 -B tools/golden.py diff BEFORE AFTER [--fields FILE]   # identical, or o
 tools/release.sh --dry-run # lists exactly the runtime files
 tools/release.sh [--stage] PUBLIC                  # a release on PUBLIC, a clone of the public repo; local only (D445)
 tools/release-snapshot.sh COMMIT OUTDIR | --tree TREEISH OUTDIR  # the public tree, after the privacy sweep (D203)
-python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit] [--cut|--near]   # a synthetic sample folder dated today (D54, D194, D501)
+python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit] [--cut|--near] [--days]   # a synthetic sample folder dated today (D54, D194, D501, D539)
 tools/render.sh VIEW DATA OUT.png [units]          # one window view, offscreen, nothing installed (D26)
 python3 -B tools/readme_hero.py [--any-font] OUT | --check | --strip IN OUT   # the README's hero: needs Inter; --check compares pixels (D463)
 tools/scroll-bench.sh VIEW DATA                     # px per notch and swipe, frame time, offscreen (D148)
@@ -224,9 +231,10 @@ tools/wrap-bench.sh VIEW DATA [WIDTH]               # a number and its unit, or 
 tools/journey-bench.sh DATA VIEW JOURNEY.js [WIDTH] # any journey through the window, real clicks and keys; tests/test_seamless.py (D187)
                                                     # a number step settles: no engine run in flight, no card due (D461)
                                                     # a step calling rig.layout("tag") measures the view's layout rules (D194)
+                                                    # THEME=light paints the light fixture theme (round 70)
 tools/ipc-bench.sh DATA [OUT [WIDTH [HEIGHT]]]      # the bar's screenshot aids offscreen: each IPC function's page, the menu's rows,
                                                     # status, and the record unchanged; with OUT a picture of each (D500)
-tools/every-view.sh OUT                             # every view, three people, two widths and one light, into OUT/<person>-<width>/ (D501)
+tools/every-view.sh OUT                             # every view, four people, two widths, two light, into OUT/<person>-<width>/ (D501)
 tools/sample-mode.sh on|review|estimate|overflow|off   # point the installed bar at a fresh sample, or back (D87, D136)
 tools/audit-shots.sh [OUT]                         # live shots of only the plugin into docs/audit/<date>/ (D87)
 bin/vitruvian --data DIR plan-brief | profile-save JSON | plan-check   # the Make a plan verbs (D121–D124)

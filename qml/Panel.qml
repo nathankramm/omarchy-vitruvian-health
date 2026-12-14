@@ -67,6 +67,13 @@ Item {
                 root.result = null;
         }
     }
+    // "Nothing has changed since your plan was written." holds only while Your setup stays as it is: an Undo, or
+    // Ask's agent changing the days, takes it away (round 70)
+    readonly property string setupLine: root.card !== null && root.card.plan ? root.card.plan.profile_line : ""
+    onSetupLineChanged: {
+        if (root.result !== null && root.result.rewrite)
+            root.result = null;
+    }
     // the view Definitions was opened from; Back returns there (D135)
     property string returnView: "body"
     // where the reference was opened from, and the entry it opened at (D149)
@@ -452,9 +459,13 @@ Item {
         engine.run(["add-ask"].concat(paths), function (result, code) {
             if (!result || !result.ok)
                 return;
+            // one question at a time (round 70): Enter and Esc answer the one shown
+            root.cancelAgent();
             root.dropAsk = {
                 "paths": paths,
                 "kind": result.kind,
+                "title": result.title,
+                "details": result.details,
                 "text": result.text,
                 "button": result.button
             };
@@ -481,6 +492,8 @@ Item {
                 root.memoryAsk = {
                     "args": verbArgs,
                     "slot": slot,
+                    "title": result.memory_ask.title,
+                    "details": result.memory_ask.details,
                     "text": result.memory_ask.text,
                     "anyway": result.memory_ask.anyway,
                     "other": result.memory_ask.other
@@ -527,6 +540,9 @@ Item {
 
     function showConfirm(confirm, rewrite) {
         root.notice = "";
+        // one question at a time (round 70): a drop's question waiting on Add a document is a no
+        root.dropAsk = null;
+        root.memoryAsk = null;
         root.agentConfirm = Object.assign({}, confirm, {
             "rewrite": rewrite === true
         });
@@ -538,7 +554,27 @@ Item {
         root.agentConfirm = null;
     }
 
-    // the question's link: its own job, for the agent it named
+    // the question Enter and Esc answer (round 70): Ask's or Make a plan's, else a drop's; "" with none open. The
+    // memory question has no default, and the local model's and Your setup's lines wait for their own buttons
+    function openQuestion() {
+        if (root.agentConfirm !== null)
+            return "agent";
+        return root.dropAsk !== null && root.view === "add" ? "drop" : "";
+    }
+
+    function answerQuestion(yes) {
+        const open = root.openQuestion();
+        if (open === "agent" && yes)
+            root.confirmAgent();
+        else if (open === "agent")
+            root.cancelAgent();
+        else if (open === "drop" && yes)
+            root.confirmDrop();
+        else if (open === "drop")
+            root.dropAsk = null;
+    }
+
+    // the question's go-ahead: its own job, for the agent it named
     function confirmAgent() {
         const asked = root.agentConfirm;
         root.cancelAgent();
@@ -581,6 +617,14 @@ Item {
             return;
         engine.run([offer.action], function (result, code) {
             root.notice = result ? (result.ok ? result.text : result.error) : "Vitruvian couldn't stop the local model. Try again.";
+            root.noticeGood = result !== null && result.ok === true;
+        });
+    }
+
+    // Undo or Keep on the line saying Ask your agent changed the training days (round 70): the engine's words after it
+    function answerSetupChange(verb) {
+        engine.run([verb], function (result, code) {
+            root.notice = result ? (result.ok ? result.text : result.error) : "Vitruvian couldn't change Your setup. Try again.";
             root.noticeGood = result !== null && result.ok === true;
         });
     }
@@ -976,6 +1020,8 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.askOffered && !root.onboarding
                         text: "Ask your agent"
+                        // the click and its question read as one (round 70)
+                        selected: root.agentConfirm !== null && root.agentConfirm.job === "ask"
                         onClicked: root.askAgent()
                     }
                     // Make a plan lives on the Plan tab only (D122)
@@ -1004,44 +1050,116 @@ Item {
             }
 
             // Ask your agent's and Make a plan's question, before an agent gets anything, on every tab (round 69):
-            // which agent, what it gets and who else receives it. Only its link opens the agent
-            Row {
+            // which agent, what it gets and who else receives it, one prompt as every choice is (round 70). Only its
+            // go-ahead opens the agent
+            VPrompt {
                 id: confirmLine
+                objectName: "agent-confirm"
                 anchors.top: noticeLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
-                width: parent.width
+                width: noticeText.width
                 visible: root.agentConfirm !== null
                 height: visible ? implicitHeight : 0
-                VLinkedLine {
-                    objectName: "agent-confirm"
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: noticeText.width
-                    text: confirmLine.visible ? root.agentConfirm.text : ""
-                    link: confirmLine.visible ? root.agentConfirm.go : ""
-                    second: confirmLine.visible ? root.agentConfirm.cancel : ""
-                    onClicked: root.confirmAgent()
-                    onSecondClicked: root.cancelAgent()
-                }
+                title: visible ? root.agentConfirm.title : ""
+                details: visible ? root.agentConfirm.details : ""
+                text: visible ? root.agentConfirm.text : ""
+                go: visible ? root.agentConfirm.go : ""
+                cancel: visible ? root.agentConfirm.cancel : ""
+                onAccepted: root.confirmAgent()
+                onCanceled: root.cancelAgent()
+            }
+
+            // a drop's question (round 35, M12), on Add a document, where the drop took the window: what leaves can't
+            // be taken back. Leaving the view is a no
+            VPrompt {
+                id: dropLine
+                objectName: "drop-ask"
+                anchors.top: confirmLine.bottom
+                anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
+                width: noticeText.width
+                visible: root.dropAsk !== null && root.view === "add"
+                height: visible ? implicitHeight : 0
+                title: visible ? root.dropAsk.title : ""
+                details: visible ? root.dropAsk.details : ""
+                text: visible ? root.dropAsk.text : ""
+                go: visible ? root.dropAsk.button : ""
+                cancel: "Cancel"
+                onAccepted: root.confirmDrop()
+                onCanceled: root.dropAsk = null
+            }
+
+            // a local read short of memory: both numbers and two ways on, never a refusal (round 64). Neither is the
+            // default: one keeps the document here and risks the computer, the other sends it to the default agent
+            VPrompt {
+                id: memoryLine
+                objectName: "memory-ask"
+                anchors.top: dropLine.bottom
+                anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
+                width: noticeText.width
+                visible: root.memoryAsk !== null && root.view === "add"
+                height: visible ? implicitHeight : 0
+                title: visible ? root.memoryAsk.title : ""
+                details: visible ? root.memoryAsk.details : ""
+                text: visible ? root.memoryAsk.text : ""
+                attention: true
+                attentionColor: engine.attentionColor
+                goAhead: false
+                go: visible ? root.memoryAsk.anyway : ""
+                cancel: visible ? root.memoryAsk.other : ""
+                onAccepted: root.answerMemory(["--anyway"])
+                onCanceled: root.answerMemory(["--reader", "agent"])
             }
 
             // the local model still running once a local read has ended, or at the memory floor, with the person's
             // way to stop it, on every tab: Vitruvian never stops it on its own (round 68)
-            Row {
+            VPrompt {
                 id: localModelLine
-                anchors.top: confirmLine.bottom
+                objectName: "local-model"
+                anchors.top: memoryLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
-                width: parent.width
+                width: noticeText.width
                 visible: root.card !== null && !!root.card.local_model && !root.onboarding
                 height: visible ? implicitHeight : 0
-                VLinkedLine {
-                    objectName: "local-model"
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: noticeText.width
-                    text: localModelLine.visible ? root.card.local_model.text : ""
-                    link: localModelLine.visible ? root.card.local_model.link : ""
-                    color: localModelLine.visible && root.card.local_model.attention ? engine.attentionColor : Commons.Color.foreground
-                    onClicked: root.stopLocalModel()
-                }
+                title: visible ? root.card.local_model.title : ""
+                details: visible ? root.card.local_model.details : ""
+                text: visible ? root.card.local_model.text : ""
+                attention: visible && root.card.local_model.attention
+                attentionColor: engine.attentionColor
+                go: visible ? root.card.local_model.link : ""
+                onAccepted: root.stopLocalModel()
+            }
+
+            // Ask your agent changed the training days after the person's yes: the change and its Undo on every tab,
+            // until the plan for it passes or Keep (round 70). No key answers it: it is no question
+            VPrompt {
+                id: setupChangeLine
+                objectName: "setup-change"
+                anchors.top: localModelLine.bottom
+                anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
+                width: noticeText.width
+                visible: root.card !== null && !!root.card.setup_change && !root.onboarding
+                height: visible ? implicitHeight : 0
+                title: visible ? root.card.setup_change.title : ""
+                details: visible ? root.card.setup_change.details : ""
+                text: visible ? root.card.setup_change.text : ""
+                goAhead: false
+                go: visible ? root.card.setup_change.undo : ""
+                cancel: visible ? root.card.setup_change.keep : ""
+                onAccepted: root.answerSetupChange("setup-undo")
+                onCanceled: root.answerSetupChange("setup-keep")
+            }
+
+            // Enter takes the open question's go-ahead and Esc cancels it, only while one is open and the window has
+            // the keyboard (round 70); with none open, both keys are the views' own
+            Shortcut {
+                sequences: ["Return", "Enter"]
+                enabled: window.visible && root.openQuestion() !== ""
+                onActivated: root.answerQuestion(true)
+            }
+            Shortcut {
+                sequence: "Escape"
+                enabled: window.visible && root.openQuestion() !== ""
+                onActivated: root.answerQuestion(false)
             }
 
             // whatever runs, one line under the header on every tab (round 26); Records shows an import's or an
@@ -1049,7 +1167,7 @@ Item {
             VActivity {
                 id: activityLine
                 objectName: "activity"
-                anchors.top: localModelLine.bottom
+                anchors.top: setupChangeLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
                 height: visible ? implicitHeight : 0
                 card: root.card

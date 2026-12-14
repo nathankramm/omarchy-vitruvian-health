@@ -18,6 +18,9 @@ Column {
     // chosen equipment id → its weights box, or "other"'s line ("" when none or not typed yet)
     property var ticked: ({})
     property int days: 0
+    // which days, by the engine's ids: never asked for, shown once set or opened (round 70)
+    property var weekdays: []
+    property bool weekdaysOpen: false
     property int minutes: 0
     property string level: ""
     // a gym's grid shows only after "Edit equipment ›" or when its saved list differs (D159)
@@ -70,6 +73,8 @@ Column {
         root.kind = v.kind;
         root.ticked = Object.assign({}, v.equipment);
         root.days = v.days_per_week;
+        root.weekdays = v.weekdays.slice();
+        root.weekdaysOpen = v.weekdays.length > 0;
         root.minutes = v.minutes_per_session;
         root.level = v.level;
         root.equipmentOpen = v.equipment_open;
@@ -99,6 +104,11 @@ Column {
         root.ticked = t;
     }
 
+    function toggleDay(id) {
+        const i = root.weekdays.indexOf(id);
+        root.weekdays = i >= 0 ? root.weekdays.filter(d => d !== id) : root.weekdays.concat([id]);
+    }
+
     function payload() {
         const equipment = {};
         root.setup.equipment.forEach(e => {
@@ -116,6 +126,7 @@ Column {
             },
             "equipment": equipment,
             "days_per_week": root.days,
+            "weekdays": root.weekdays,
             "minutes_per_session": root.minutes,
             "limits": limitsField.text.trim(),
             "experience": {
@@ -221,6 +232,34 @@ Column {
             options: root.setup ? root.setup.days : []
             isOn: option => root.days === option.value
             onChose: option => root.days = option.value
+        }
+        // which days: a quiet link until opened or set, then a chip a day and Clear (round 70)
+        VLink {
+            objectName: "weekdays-open"
+            visible: !root.weekdaysOpen
+            text: root.labels.weekdays_open || ""
+            dim: true
+            onClicked: root.weekdaysOpen = true
+        }
+        VText {
+            visible: root.weekdaysOpen
+            topPadding: Zoom.px(parent, Style.spacing.sm)
+            text: root.labels.weekdays || ""
+            dim: true
+        }
+        Chips {
+            objectName: "weekdays"
+            visible: root.weekdaysOpen
+            options: root.setup ? root.setup.weekdays : []
+            isOn: option => root.weekdays.indexOf(option.id) >= 0
+            onChose: option => root.toggleDay(option.id)
+        }
+        VLink {
+            objectName: "weekdays-clear"
+            visible: root.weekdaysOpen && root.weekdays.length > 0
+            text: root.labels.weekdays_clear || ""
+            dim: true
+            onClicked: root.weekdays = []
         }
     }
 
