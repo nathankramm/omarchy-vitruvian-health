@@ -456,7 +456,7 @@ class Schema51Migration(unittest.TestCase):
         with open(os.path.join(home, "index.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(old_note) + "\n")
         card = helpers.run(home, "card")[0]
-        self.assertEqual(card["schema"], 117)
+        self.assertEqual(card["schema"], 118)
         self.assertNotIn("reasons", card["plan"])
         self.assertEqual(card["plan"]["failed"]["passed"], "The plan below is your last plan that passed.")
         typed = next(g for g in card["records"]["groups"] if g["id"] == "typed")
@@ -465,7 +465,7 @@ class Schema51Migration(unittest.TestCase):
 
     def test_the_window_paints_this_schema(self):
         with open(os.path.join(helpers.REPO, "qml", "Engine.qml"), encoding="utf-8") as f:
-            self.assertIn("schema: 117", f.read().replace("property int ", "").replace("readonly ", ""))
+            self.assertIn("schema: 118", f.read().replace("property int ", "").replace("readonly ", ""))
 
 
 if __name__ == "__main__":

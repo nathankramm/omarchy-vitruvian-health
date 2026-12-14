@@ -1,8 +1,8 @@
 """Round 64, item 4b: tools/every-view.sh, every view offscreen for three synthetic people at the usual size and at
 760 px, through tools/ipc-bench.sh, and Add's memory warning through tools/journey-bench.sh. Read, never run here (a
 whole run takes minutes; tests/test_live_kit.py runs the bench it calls): its people, its widths, its stand-ins for the
-local model, and where it writes. And tools/sample_fixture.py --near, its near-ideal person, and --days, round 70's
-person whose Ask changed his training days, dark and light. All synthetic."""
+local model, and where it writes. And tools/sample_fixture.py --near, its near-ideal person, --days, round 70's
+person whose Ask changed his training days, and round 72's returning person, dark and light. All synthetic."""
 
 import os
 import re
@@ -72,6 +72,31 @@ class EveryViewTest(unittest.TestCase):
         self.assertIn('rig.memo.shot("@DIR@/after-keep.png")', text)
         self.assertEqual(text.count('journeyed ask-days "$work/ask-days" plan "$work/keep.js"'), 1)
         self.assertEqual(text.count('journeyed ask-days-light "$work/ask-days" plan "$work/keep.js"'), 1)
+
+    def test_the_returning_person_dark_and_light_at_both_widths(self):
+        """Round 72: back 45 days on, Daily's newest data is old, the export he imported says Added, a picture whose
+        name says nothing of health waits behind Show all files, his document's notice was checked 8 days ago, and
+        onboarding's agent step has one go-ahead before Test it and one after, in both themes."""
+        text = script()
+        self.assertIn('sample_fixture.py "$work/returning" --audit --today "$(date -d \'45 days ago\' +%F)"', text)
+        self.assertIn('"name": "export.zip", "size": os.path.getsize(export)', text)
+        self.assertIn("checked = now - dt.timedelta(days=8)", text)
+        self.assertIn('banner["at"] = checked.isoformat(timespec="seconds")', text)
+        self.assertIn('("status.json", None, now - dt.timedelta(days=45)),', text)
+        self.assertIn("os.utime(path, (when.timestamp(), when.timestamp()))", text)
+        for name in ("Lab results.png", "IMG_2041.png"):
+            with self.subTest(name):
+                self.assertIn(f'>"$work/returning/downloads/{name}"', text)
+        self.assertIn('  returning returning "$width" "$out/returning-$width"', text)
+        self.assertIn('  returning returning-light "$width" "$out/returning-light-$width"', text)
+        self.assertIn('rm -f "$work/returning/downloads/sample-scan-0"{1,2,3,4,5,6,7,8}.pdf', text)
+        self.assertIn('rig.clickItem(rig.byName("add-show-all"));', text)
+        self.assertIn('rig.clickItem(rig.byName("onboarding-test-agent"));', text)
+        for shot in ("add-list", "add-all", "onboarding-before-test", "onboarding-after-test"):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+                # painted by its journey, and named among the pictures its journey is counted by
+                self.assertEqual(text.count(f"{shot}.png"), 2)
 
     def test_the_engine_paints_the_shells_theme(self):
         """Round 71: a caller's VITRUVIAN_THEME_DIR gave the engine the dark theme under the light shell, so the light

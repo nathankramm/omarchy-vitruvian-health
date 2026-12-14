@@ -340,7 +340,7 @@ ShellRoot {
 QML
 rig_waits "$work/cfg/shell.qml" "$work"
 rig_watch "$work"
-env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen HOME="$work/home" PATH="$work/bin:$PATH" \
+env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen HOME="$work/home" PATH="$work/bin:$PATH" \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
   VITRUVIAN_AGENT_FILE="${VITRUVIAN_AGENT_FILE:-$PWD/tests/fixtures/agent-claude}" \
   timeout 300 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true

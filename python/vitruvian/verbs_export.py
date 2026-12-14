@@ -4,6 +4,7 @@ in ~/Documents/Vitruvian, printed by a headless Chromium or Google Chrome)."""
 import contextlib
 import hashlib
 import os
+import resource
 import shutil
 import signal
 import subprocess
@@ -325,7 +326,13 @@ def _browser(argv, env, work):
     out, err = os.path.join(work, "browser.out"), os.path.join(work, "browser.err")
     with open(out, "wb") as out_file, open(err, "wb") as err_file, _noted_first():
         proc = subprocess.Popen(
-            argv, stdin=subprocess.DEVNULL, stdout=out_file, stderr=err_file, env=env, start_new_session=True
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=out_file,
+            stderr=err_file,
+            env=env,
+            start_new_session=True,
+            preexec_fn=no_core_file,
         )
         ran = _note(work, proc)
     exited = _exits(proc.pid, PRINT_SECONDS)
@@ -337,6 +344,12 @@ def _browser(argv, env, work):
     if not exited:
         raise subprocess.TimeoutExpired(argv, PRINT_SECONDS)
     return subprocess.CompletedProcess(argv, proc.returncode, _text(out), _text(err))
+
+
+def no_core_file():
+    """In the browser's own process, before it starts: a crash leaves no core file. A print ended on purpose aborts, and
+    systemd-coredump kept a core of it every time (round 72); the print's failure is said in Vitruvian's own words."""
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
 @contextlib.contextmanager

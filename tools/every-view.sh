@@ -14,8 +14,13 @@
 #                   (setup-change.png), Ask's question (ask-question.png), Rewrite plan's (plan-question.png), and the
 #                   window after Undo (after-undo.png, Your setup back to 3 days a week; setup-after-undo.png)
 #                   and after Keep (after-keep.png, round 71)
+#     returning     tools/sample_fixture.py --audit dated 45 days ago (round 72): Daily's newest data is old, the export
+#                   in Downloads was imported 10 days ago (Added), a picture whose name says nothing of health waits
+#                   behind Show all files (add-list.png, add-all.png), the document's notice was checked 8 days ago
+#                   and is gone from Records, and onboarding's agent step before and after Test it
+#                   (onboarding-before-test.png, onboarding-after-test.png), dark and light
 #
-# and mid-journey and ask-days once more on the light theme, OUT/<person>-light-<width>/. The local model is a stand-in
+# and mid-journey, ask-days and returning once more on the light theme, OUT/<person>-light-<width>/. The local model is a stand-in
 # (tests/standin_models.py): installed, not running, and short of memory (12 GB free for a 19.2 GB model), so Add offers
 # it and warns. Nothing installed, nothing on screen, no agent and no model started. Ends with one line a person and
 # width: its pictures, and whether every bench finished, logged no warning and left its record as it was.
@@ -43,6 +48,46 @@ python3 -B tools/sample_fixture.py "$work/mid-journey" --audit >/dev/null
 python3 -B tools/sample_fixture.py "$work/near-ideal" --near >/dev/null
 python3 -B tools/sample_fixture.py "$work/ask-days" --days >/dev/null
 HOME=$work/home VITRUVIAN_HOME=$work/mid-journey VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian reader-set local >/dev/null
+
+# round 72: the person back 45 days on. Add lists a sample's own downloads/ (D66): there, the sample's export,
+# imported 10 days ago by a run that kept its size; a new lab report; a picture whose name says health and one whose
+# name doesn't; the sample's eight scans left out, so the list is these. His document's notice was checked 8 days
+# ago: a week on, it has ended on its own
+python3 -B tools/sample_fixture.py "$work/returning" --audit --today "$(date -d '45 days ago' +%F)" >/dev/null
+rm -f "$work/returning/downloads/sample-scan-0"{1,2,3,4,5,6,7,8}.pdf
+cp -p "$work/downloads/synthetic-lipids.pdf" "$work/returning/downloads/"
+printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/Lab results.png"
+printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/IMG_2041.png"
+python3 -I -B - "$work/returning" "$work/returning/downloads/export.zip" <<'PY'
+import datetime as dt
+import json
+import os
+import sys
+
+home, export = sys.argv[1], sys.argv[2]
+now = dt.datetime.now().astimezone()
+run = "01JR7200000000000000000RTN"
+started = now - dt.timedelta(days=10)
+checked = now - dt.timedelta(days=8)
+log = {"format": 1, "id": run, "source": "apple_health", "name": "export.zip", "size": os.path.getsize(export),
+       "started": started.isoformat(timespec="seconds"), "state": "done"}
+os.makedirs(os.path.join(home, "imports"), mode=0o700, exist_ok=True)
+with open(os.path.join(home, "intake.json"), encoding="utf-8") as f:
+    banner = json.load(f)
+banner["at"] = checked.isoformat(timespec="seconds")
+# each file as old as what it tells: the status line counts a result's age by its file's time
+for name, value, when in (
+    (os.path.join("imports", run + ".json"), log, started),
+    ("intake.json", banner, checked),
+    ("status.json", None, now - dt.timedelta(days=45)),
+):
+    path = os.path.join(home, name)
+    if value is not None:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(value, f)
+        os.chmod(path, 0o600)
+    os.utime(path, (when.timestamp(), when.timestamp()))
+PY
 
 # Add's memory warning: the local model chosen with a real click, a document's Add, then its question
 cat >"$work/memory.js" <<'JS'
@@ -112,6 +157,33 @@ JS
 
 prompt_shots="setup-change.png ask-question.png plan-question.png after-undo.png setup-after-undo.png"
 
+# round 72: Add's list with what was added, then Show all files with a real click
+cat >"$work/show-all.js" <<'JS'
+        { until: function () { var l = rig.byName("add-show-all"); return l !== null && rig.shownChain(l); } },
+        function () { rig.bring(rig.byName("add-show-all")); },
+        600,
+        function () { rig.memo.shot("@DIR@/add-list.png"); },
+        function () { rig.clickItem(rig.byName("add-show-all")); },
+        { wait: "IMG_2041.png" },
+        function () { var s = rig.scroller(); s.contentY = s.maxY; },
+        600,
+        function () { rig.memo.shot("@DIR@/add-all.png"); },
+JS
+
+# round 72: onboarding's agent step, one go-ahead before Test it and one after; the stand-in's answer is written as
+# tests/test_one_go_ahead.py writes it, into the window's own copy of the folder
+cat >"$work/onboarding.js" <<'JS'
+        { until: function () { var b = rig.byName("onboarding-test-agent"); return b !== null && rig.shownChain(b); } },
+        600,
+        function () { rig.memo.shot("@DIR@/onboarding-before-test.png"); },
+        function () { rig.clickItem(rig.byName("onboarding-test-agent")); },
+        1500,
+        function () { rig.run(["/usr/bin/python3", "-I", "-c", "import sys; open(sys.argv[1], 'w').write('{\"ok\": true}')", rig.data() + "/agent-test.json"]); },
+        { until: function () { var b = rig.byName("onboarding-agent-next"); return b !== null && b.primary === true; } },
+        600,
+        function () { rig.memo.shot("@DIR@/onboarding-after-test.png"); },
+JS
+
 # round 71: Keep ends the line, and the plan for the new days stays, with a real click
 cat >"$work/keep.js" <<'JS'
         { until: function () { var l = rig.byName("setup-change"); return l !== null && rig.shownChain(l); } },
@@ -152,6 +224,14 @@ one() {
   fi
   summary+=("$person $width: $pictures pictures, finished=$done exit=$said warnings=$warnings record $record")
 }
+# returning PERSON WIDTH DIR: round 72's person, every page and both journeys
+returning() {
+  local person=$1 width=$2 dir=$3
+  one "$person" "$work/returning" "$width" "$dir"
+  journeyed "$person" "$work/returning" add "$work/show-all.js" "$width" "$dir" show-all add-list.png add-all.png
+  journeyed "$person" "$work/returning" onboarding "$work/onboarding.js" "$width" "$dir" onboarding \
+    onboarding-before-test.png onboarding-after-test.png
+}
 # the engine's colors from the shell's own theme: a caller's VITRUVIAN_THEME_DIR painted round 71's light pictures
 # in the dark theme's accent and attention
 for width in 1100 760; do
@@ -164,6 +244,7 @@ for width in 1100 760; do
   one ask-days "$work/ask-days" "$width" "$out/ask-days-$width"
   journeyed ask-days "$work/ask-days" plan "$work/prompts.js" "$width" "$out/ask-days-$width" prompts $prompt_shots
   journeyed ask-days "$work/ask-days" plan "$work/keep.js" "$width" "$out/ask-days-$width" keep after-keep.png
+  returning returning "$width" "$out/returning-$width"
 done
 BENCH_ENV=(env THEME=light VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-light")
 one mid-journey-light "$work/mid-journey" 1100 "$out/mid-journey-light-1100"
@@ -173,5 +254,6 @@ for width in 1100 760; do
     $prompt_shots
   journeyed ask-days-light "$work/ask-days" plan "$work/keep.js" "$width" "$out/ask-days-light-$width" keep \
     after-keep.png
+  returning returning-light "$width" "$out/returning-light-$width"
 done
 printf '%s\n' "${summary[@]}"

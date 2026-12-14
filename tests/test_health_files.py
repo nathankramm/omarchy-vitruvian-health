@@ -1,5 +1,6 @@
 """Round 65, D512: Add a document lists health files only (an export Vitruvian reads itself, a PDF whose own text
-reads as a health report, a photo from the last two weeks); everything else waits behind Show all files."""
+reads as a health report, and since round 72 a picture whose name says health); everything else waits behind Show all
+files."""
 
 import datetime
 import os
@@ -114,10 +115,11 @@ class TheListTest(unittest.TestCase):
         docs, others, _ = listed(folder(*files))
         self.assertEqual((docs, others), ([], ["labs.txt", "notes.md"]))
 
-    def test_a_photo_from_the_last_two_weeks_is_listed_and_an_older_one_is_not(self):
-        files = (("new.jpg", photo, 13), ("old.png", photo, 15))
+    def test_a_photo_named_for_health_is_listed_however_old_and_an_ordinary_one_is_not(self):
+        # round 72: a photo's name says whether it is one, never its age (tests/test_add_list_added.py)
+        files = (("new.jpg", photo, 1), ("lab-report.jpg", photo, 13), ("blood-panel.png", photo, 40))
         docs, others, _ = listed(folder(*files))
-        self.assertEqual((docs, others), (["new.jpg"], ["old.png"]))
+        self.assertEqual((docs, others), (["lab-report.jpg", "blood-panel.png"], ["new.jpg"]))
 
     def test_a_scan_is_taken_as_a_photo_is(self):
         files = (("scan-new.pdf", helpers.write_scan, 2), ("scan-old.pdf", helpers.write_scan, 30))

@@ -117,7 +117,8 @@ differs from the blueprint, they win.
 │                          # limit_rules.py = what Limits rules out by name, and every load cap, each held to what it names (D256)
 │                          # plan_flags.py = when the Plan tab asks for a rewrite: only when a plan written now would differ (D511)
 │                          # health_files.py = what Add lists from Downloads: exports, WHOOP's files, a PDF whose own text
-│                          # reads as a report, a recent photo or scan; the rest behind Show all files (D512)
+│                          # reads as a report, a photo or scan whose name says health; the rest behind Show all files (D512, D549)
+│                          # added_files.py = which of those the record read already: "Added Nov 11" in place of Add (D549)
 │                          # verbs_ask.py = Ask your agent: `ask` opens the default agent on ask-brief.json, one terminal at a
 │                          # time, in its own folder (D524, D528); ask_brief.py = ask-brief.json (D525), one read: each
 │                          # metric's latest values, the rest behind the read-only verbs, Definitions in their own file (D544)
@@ -131,6 +132,9 @@ differs from the blueprint, they win.
 │                          # ask_setup.py = ask-set-days, Ask your agent's one write: the training days after the person's
 │                          # yes, from its own run only; the window's line with Undo and Keep until answered (D539, D543)
 │                          # agent_writes.py = who may run each verb from an agent's run: every other write the person's (D539)
+│                          # one_read.py = the one-read ceiling both briefs keep: 51,200 bytes, 2,000 lines, 25,000 words
+│                          # brief_fit.py = plan-brief.json in one read: compact, the oldest earlier values left out, said (D557)
+│                          # agent_dates.py = an ISO date in an agent's text the window shows is refused (D551)
 ├── data/dictionary.json   # the 46 metrics (17 labs, D163): units, bounds, aliases, ratios
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)

@@ -91,7 +91,7 @@ class RefusalRoomTest(unittest.TestCase):
     def test_the_room_is_what_the_row_leaves(self):
         with open(os.path.join(helpers.REPO, "qml", "views", "AddPicker.qml"), encoding="utf-8") as f:
             qml = f.read()
-        self.assertIn("room: column.width - addFile.width - root.nameWidth - root.dateWidth - 3 * doc.spacing", qml)
+        self.assertIn("room: column.width - action.width - root.nameWidth - root.dateWidth - 3 * doc.spacing", qml)
         self.assertNotIn("Math.max(Style.space(200), column.width", qml)
 
 

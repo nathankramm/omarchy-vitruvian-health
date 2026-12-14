@@ -31,6 +31,9 @@ says only what each part is.
 - `fitness`: each test's `latest`, `ideal` and `met`. `latest` null means not done yet.
 - `history`, on a lab or a fitness test: its last earlier values, newest first. Read it for the
   direction; its numbers are old and plan-check won't trace them.
+- `left_out`, only when the brief had to leave older values out of `history` to fit one read: what
+  it left out, and the read-only command that prints them. A plan needs none of them; run it only
+  if the user asks about an older value.
 - `labs`, `labs_not_measured`, `daily_ideals`, `wearables_30_days`, `health_notes` and `stop_flags`:
   see below.
 - `training_profile`: where they train, equipment, days, minutes, limits and experience.
@@ -345,6 +348,8 @@ Otherwise, or when you can't search, leave `suggestion` out or "". Never under a
 - **Vitruvian does not uphold the plan.** No workout or meal logging, no adherence tracking, no
   prompts or reminders about the plan, and don't promise any. Vitruvian measures the outcome (the
   waist first); the user can make a new plan whenever they want.
+- **Dates as the window says them**: "Sep 7", or "Sep 7, 2025" when it is not this year, never 2025-09-07;
+  `plan-check` refuses an ISO date in any line.
 - **Write to the user, not about the software**: never "the engine", "the brief" or "the report", and never name
   Vitruvian: "at your next check-in", never "in Vitruvian". Never a field's name, a code or a value as it is
   stored ("3+", `focus_allowed`, "stop flag"): "over 3 years of training", never "experience 3+".

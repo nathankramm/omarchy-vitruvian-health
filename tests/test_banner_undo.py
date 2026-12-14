@@ -1,6 +1,7 @@
 """The banner's Undo asks first and is restorable like Remove (round 25, review B3): before, one click removed a lab
 report's values with no question, and the line vanished with no Restore."""
 
+import datetime
 import json
 import os
 import unittest
@@ -8,6 +9,14 @@ import unittest
 from test_seamless import HAS_SHELL, NEEDS, journey, sample
 
 PID = "01SAMPLEPROPOSAL0000000000"
+
+
+def this_morning():
+    """The banner's document checked today: a banner ends on its own a week on (round 72), and the sample is dated
+    today."""
+    return datetime.datetime.combine(datetime.date.today(), datetime.time(9)).astimezone().isoformat()
+
+
 STEPS = """
         { wait: "Undo" },
         function () { rig.say("banner", panel.card.intake.text); rig.clickItem(rig.byName("banner-undo")); }, 800,
@@ -34,7 +43,7 @@ class BannerUndoTest(unittest.TestCase):
     def setUpClass(cls):
         data = sample()
         with open(os.path.join(data, "intake.json"), "w", encoding="utf-8") as f:
-            json.dump({"proposal": PID, "at": "2026-10-30T09:00:00-05:00"}, f)
+            json.dump({"proposal": PID, "at": this_morning()}, f)
         cls.m = journey(data, "records", STEPS)
 
     def test_undo_asks_first_and_removes_nothing_yet(self):
@@ -70,7 +79,7 @@ class OnTheLineTest(unittest.TestCase):
     def test_remove_on_the_line_asks_on_the_line(self):
         data = sample()
         with open(os.path.join(data, "intake.json"), "w", encoding="utf-8") as f:
-            json.dump({"proposal": PID, "at": "2026-10-30T09:00:00-05:00"}, f)
+            json.dump({"proposal": PID, "at": this_morning()}, f)
         m = journey(data, "records", ON_THE_LINE)
         self.assertEqual((m["line_asks"], m["banner_asks"], m["undo_shown"]), ("true", "false", "true"), m)
 
@@ -81,9 +90,7 @@ class TheQuestionTest(unittest.TestCase):
 
         data = sample()
         with open(os.path.join(data, "intake.json"), "w", encoding="utf-8") as f:
-            json.dump({"proposal": PID, "at": "2026-10-30T09:00:00-05:00"}, f)
-        import datetime
-
+            json.dump({"proposal": PID, "at": this_morning()}, f)
         card, _ = helpers.run(data, "card", today=datetime.date.today().isoformat())
         # "Added 1 value from …" asks "Remove 1 value?": the same count, the same word
         count = " ".join(card["intake"]["text"].split()[1:3])

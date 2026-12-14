@@ -4,6 +4,7 @@ import hashlib
 import re
 
 from . import (
+    agent_dates,
     change_check,
     date_order,
     dictionary,
@@ -195,7 +196,8 @@ def notes_problems(notes):
     hit = LINK_OR_COMMAND.search(notes)
     if hit:
         return [f'notes say "{hit.group(0)}": say what the document held, never a link or a command']
-    return []
+    # the window shows notes under the banner: a date there reads as its dates do (round 72)
+    return agent_dates.reasons([("notes", notes)])
 
 
 def _row_shape(raw, seen):

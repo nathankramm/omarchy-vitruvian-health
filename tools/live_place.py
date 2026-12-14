@@ -15,7 +15,8 @@ TITLE = "Vitruvian"
 
 
 def free_workspace(spaces):
-    busy = {w["id"] for w in spaces if w.get("windows", 0) > 0}
+    """Hyprland lists special and scratch workspaces with no "id", or one outside 1 to 10: they are passed over."""
+    busy = {w.get("id") for w in spaces if w.get("id") in WORKSPACES and w.get("windows", 0) > 0}
     return next((n for n in WORKSPACES if n not in busy), None)
 
 

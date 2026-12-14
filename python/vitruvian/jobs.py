@@ -9,6 +9,8 @@ from . import intake, runs, unzip
 IMPORT_STALE_SECONDS = 15 * 60
 # the window waits at most 10 minutes for an agent's proposal (D112)
 ADD_WAIT_SECONDS = 10 * 60
+# a notice about one import or document ends on its own a week on, or at the next import or document (round 72)
+NOTICE_SECONDS = 7 * 24 * 60 * 60
 COACHING_SECONDS = 2 * 60 * 60
 # a run took under 2 minutes on the bench; past this the tab offers a way out (Q41)
 STUCK_SECONDS = 15 * 60
@@ -196,15 +198,34 @@ def ended_why(store):
 
 
 def notice(store):
-    """The line a job that went quiet leaves in the window, or ""."""
-    why = ended_why(store)
-    if why:
-        return why
+    """The line a job that went quiet leaves in the window, or "": for a week, and only until the next import or
+    document (round 72)."""
     name = unanswered(store)
-    if name:
-        return f"Your agent didn't answer about {name}. Add it again."
+    said = ended_why(store) or (f"Your agent didn't answer about {name}. Add it again." if name else "")
+    if said and _since(store, "request.json") and not _import_after(store, store.mtime("request.json")):
+        return said
     status = import_status(store)
-    return status["message"] if status and status.get("state") == "failed" else ""
+    if not (status and status.get("state") == "failed") or not _since(store, "status.json"):
+        return ""
+    return "" if _document_after(store, store.mtime("status.json")) else status["message"]
+
+
+def _since(store, name):
+    """`name` was written in the last week."""
+    age = age_of(store, name)
+    return age is not None and age <= NOTICE_SECONDS
+
+
+def _import_after(store, written):
+    status = store.read_json("status.json")
+    later = store.mtime("status.json")
+    return isinstance(status, dict) and "state" in status and later is not None and later > written
+
+
+def _document_after(store, written):
+    req = store.read_json("request.json")
+    later = store.mtime("request.json")
+    return isinstance(req, dict) and req.get("kind") in ("add", ADD_STOPPED) and later is not None and later > written
 
 
 def coaching(store):

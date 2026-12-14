@@ -1252,8 +1252,13 @@ def _import_job(ctx, args, reader):
     if len(args) != 1 or not os.path.isfile(args[0]):
         return cli.refuse(f"usage: {reader.VERB} <zip> [--scratch <folder>]")
     path = os.path.abspath(args[0])
+    # the last document's banner names the last thing added: an import is the next (round 72)
+    ctx.store.remove(intake.BANNER)
     run = new_id()
     fields = {"source": reader.SOURCE, "name": unzip.safe_name(os.path.basename(path)), "started": iso(ctx.now)}
+    # the zip's size beside its name: Add a document tells the zip this run read from a new export of that name (round
+    # 72)
+    fields["size"] = os.path.getsize(path)
     if not reader.is_export(path):
         # a zip cut short has lost its table of contents: it starts as a zip, never "not an export" (round 30, D1-8)
         said = DAMAGED_ZIP.format(export=reader.EXPORT) if cut_short(path) else f"This file is not {reader.EXPORT}."

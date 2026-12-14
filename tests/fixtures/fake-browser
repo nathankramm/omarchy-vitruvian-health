@@ -10,6 +10,11 @@ for a in "$@"; do
     file://*) src=${a#file://} ;;
   esac
 done
+# FAKE_BROWSER_CORE=FILE: the core-file size limit it was started with, soft then hard, as FILE.measure or FILE.print
+if [[ -n ${FAKE_BROWSER_CORE:-} ]]; then
+  pass=print; ((dump)) && pass=measure
+  printf '%s %s\n' "$(ulimit -S -c)" "$(ulimit -H -c)" > "$FAKE_BROWSER_CORE.$pass"
+fi
 # FAKE_BROWSER_CRASHES=FILE: the first run of a kind (measure or print) that finds no FILE.KIND makes it and dies
 # by a signal, as a real one now and then does on a busy machine
 if [[ -n ${FAKE_BROWSER_CRASHES:-} ]]; then

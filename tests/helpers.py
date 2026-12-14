@@ -6,6 +6,7 @@ PYTHONDONTWRITEBYTECODE=1. Importing this module fails the suite otherwise."""
 import itertools
 import json
 import os
+import resource
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,17 @@ def guard_problem(env):
 _problem = guard_problem(os.environ)
 if _problem:
     raise RuntimeError("test guard: " + _problem)
+
+
+def no_core_files():
+    """Every process a test starts leaves no core file when it crashes: a headless Chromium a test ends on purpose
+    aborts, and systemd-coredump kept its core each time (round 72, item 65). The soft limit only: a test may raise it
+    again for a child of its own."""
+    _, hard = resource.getrlimit(resource.RLIMIT_CORE)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, hard))
+
+
+no_core_files()
 
 
 def _account_home():

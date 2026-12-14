@@ -72,7 +72,7 @@ sed -i "s/^        implicitWidth: 1100$/        implicitWidth: $width/" "$work/c
 grep -q "implicitWidth: $width$" "$work/cfg/plugin/qml/Panel.qml" || { echo "health-bench: Panel.qml has no implicitWidth: 1100" >&2; exit 1; }
 rig_waits "$work/cfg/shell.qml" "$work"
 rig_watch "$work"
-env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
+env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$work/data" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
   timeout 600 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
 rig_unwatch

@@ -1,12 +1,13 @@
 """Intake saves on its own (D168): when a proposal passes proposal-check, its ready rows are
 saved at once; a flagged row waits on its document's Records line, and a banner says what was added (round 64)."""
 
+import datetime as dt
 import os
 
 from . import changelog, identity, jobs, profile, proposal
 from .clock import day_of, iso
 
-# the banner's document, until it is dismissed or the next document is sent
+# the banner's document, until it is dismissed, the next import or document, or a week on (round 72)
 BANNER = "intake.json"
 # the last proposal-check: the window waits for the agent's own check, never runs one (D168)
 CHECKED = "proposal-check.json"
@@ -191,7 +192,7 @@ def banner(v, held=None):
     "1 value from labs.pdf to check" when none saved; "Nothing Vitruvian tracks was found in labs.pdf."; or None (D168,
     round 64). `held`: the card's values that wait."""
     b = v.store.read_json(BANNER)
-    if not isinstance(b, dict) or not b.get("proposal"):
+    if not isinstance(b, dict) or not b.get("proposal") or _week_on(v, b):
         return None
     pid = b["proposal"]
     mine = [e for e in v.record.entries if e.get("proposal") == pid and e.get("source") == "document"]
@@ -211,6 +212,17 @@ def banner(v, held=None):
         "ask": f"Remove {changelog.plural(len(mine), 'value')}?",
         "note": note,
     }
+
+
+def _week_on(v, b):
+    """The banner ends on its own a week after its document was checked; its document's Records line keeps Remove
+    (round 72). One whose time can't be read ends as before: Dismiss, or the next import or document."""
+    try:
+        at = dt.datetime.fromisoformat(str(b.get("at")))
+    except ValueError:
+        return False
+    at = at if at.tzinfo else at.astimezone()
+    return (v.now - at).total_seconds() > jobs.NOTICE_SECONDS
 
 
 def _unsaved_text(store, pid, waiting):

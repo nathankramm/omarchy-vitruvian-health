@@ -69,7 +69,7 @@ ShellRoot {
     }
 }
 QML
-env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM=offscreen \
+env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM=offscreen \
   VITRUVIAN_HOME="$home" VITRUVIAN_DRY_LAUNCH=1 PYTHONDONTWRITEBYTECODE=1 \
   timeout 30 quickshell --no-color -vv -p "$work/cfg/shell.qml" >"$work/log" 2>&1 || true
 grep -E 'WARN|ERROR' "$work/log" | grep -v 'window masks\|HYPRLAND_INSTANCE_SIGNATURE' || true

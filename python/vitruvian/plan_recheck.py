@@ -10,7 +10,7 @@ where the record as it stood when the plan was accepted passes it: plan_flags sa
 import datetime as dt
 import re
 
-from . import brief, plan, weekdays
+from . import agent_dates, brief, plan, weekdays
 from .clock import time_order
 
 
@@ -121,8 +121,9 @@ def verdict(v, p, before, setup_changed=False):
 
 def _since_accepted(found):
     """The reasons today's check gives that a plan accepted before them may lack: a habit on a missed day, asked of a
-    new plan since round 71. A plan the person already has keeps showing; its next rewrite carries one."""
-    return [r for r in found if r != weekdays.NEED_MISSED]
+    new plan since round 71, and a date written as 2026-10-07, refused since round 72 (D551). A plan the person already
+    has keeps showing; its next rewrite carries one and says its dates the window's way."""
+    return [r for r in found if r != weekdays.NEED_MISSED and not agent_dates.is_reason(r)]
 
 
 def _today(v, p, before):

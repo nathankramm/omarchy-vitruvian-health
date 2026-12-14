@@ -102,9 +102,18 @@ VScroll {
         root.host.go(next);
     }
 
+    // the agent step's one go-ahead (round 72): Test it until the agent passed, then Next; Choose an agent while none
+    // is set. The other buttons are plain
+    readonly property bool agentSet: root.facts !== null && root.facts.agent_set === true
+    readonly property bool agentPassed: root.facts !== null && root.facts.agent_test === "passed"
+    onAgentPassedChanged: {
+        if (root.step === "agent")
+            Qt.callLater(root.takeKeys);
+    }
+
     // the keyboard goes with the step: the year box, hidden, kept it at the first check-in, so Enter saved the year
     // again and typing edited a box nobody saw (round 35, G-7). Never the agent's Test it: Enter there must not
-    // start an agent
+    // start an agent, so until the agent passed the keys wait where nothing is ringed (round 72)
     function takeKeys() {
         if (root.step === "height")
             feetBox.take();
@@ -112,8 +121,10 @@ VScroll {
             yearBox.take(false);
         else if (root.step === "checkin")
             startCheckin.forceActiveFocus();
-        else if (root.step === "agent")
+        else if (root.step === "agent" && root.agentPassed)
             agentNext.forceActiveFocus();
+        else if (root.step === "agent")
+            agentKeys.forceActiveFocus();
         else if (root.step === "exports")
             pickExport.forceActiveFocus();
     }
@@ -121,6 +132,12 @@ VScroll {
     // once the step's own controls are shown: a hidden item takes no focus
     onStepChanged: Qt.callLater(root.takeKeys)
     Component.onCompleted: root.takeKeys()
+
+    // where the agent step's keys wait before the test passed: no button, so none is ringed (round 72)
+    Item {
+        id: agentKeys
+        Accessible.ignored: true
+    }
 
     Column {
         id: column
@@ -314,18 +331,23 @@ VScroll {
             Row {
                 spacing: Zoom.px(parent, Style.spacing.lg)
                 VButton {
-                    visible: root.facts !== null && root.facts.agent_set
-                    text: root.facts && root.facts.agent_test === "passed" ? "Tested \u2713" : (root.facts && root.facts.agent_test === "waiting" ? "Testing\u2026" : "Test it")
-                    primary: true
+                    objectName: "onboarding-test-agent"
+                    visible: root.agentSet
+                    text: root.agentPassed ? "Tested \u2713" : (root.facts && root.facts.agent_test === "waiting" ? "Testing\u2026" : "Test it")
+                    primary: root.agentSet && !root.agentPassed
                     onClicked: root.host.testAgent()
                 }
                 VButton {
+                    objectName: "onboarding-choose-agent"
                     text: "Choose an agent"
+                    primary: !root.agentSet
                     onClicked: root.host.pickAgent()
                 }
                 VButton {
                     id: agentNext
+                    objectName: "onboarding-agent-next"
                     text: "Next"
+                    primary: root.agentPassed
                     onClicked: root.step = "exports"
                 }
             }

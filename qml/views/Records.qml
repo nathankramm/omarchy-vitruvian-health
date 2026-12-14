@@ -299,7 +299,7 @@ VScroll {
             color: root.host ? root.host.attention : Commons.Color.urgent
         }
 
-        // what the last document added, until dismissed or the next document (D168)
+        // what the last document added, until dismissed, the next import or document, or a week on (D168, round 72)
         Column {
             visible: root.card !== null && root.card.intake !== null && root.card.intake !== undefined
             width: column.width

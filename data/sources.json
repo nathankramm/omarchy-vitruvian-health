@@ -35,9 +35,9 @@
     "finding": "the allowable error between trained measurers, 12 mm at the waist: each site's measuring error in Vitruvian"
    },
    {
-    "cite": "Weight's day-to-day variation: PMID 15673099, 32353079",
-    "year": 2020,
-    "finding": "about 0.66% from day to day, so a change past +3.4/−3.3% is real at 99.9%: the weight's own change check"
+    "cite": "Cheuvront SN et al. Int J Sport Nutr Exerc Metab 2004;14:532–40. PMID 15673099",
+    "year": 2004,
+    "finding": "first-morning weight varied by 0.66% from day to day in 65 active men; with about 0.3% for the scale, a change past +3.4/−3.3% is real at 99.9%: the weight's own change check"
    }
   ]
  },
@@ -151,7 +151,7 @@
    "change_check": {"rcv_99_9": "+6.7/−6.3%", "cvi_pct": "1.4 (measurement + day-to-day)", "cva_pct": "in CVi", "sources": [{"pmid": "18160939", "year": 2008}, {"pmid": "22626254", "year": 2013}, {"pmid": "25274418", "year": 2014}, {"pmid": "32020062", "year": 2020}], "confidence": "Low-medium"},
    "what": "Around your waist at the navel.",
    "why": "The most important number: it tracks the fat that matters most for health, and it needs only a tape.",
-   "source": "0.445 × height, Vitruvian's choice, well inside the waist-to-height zone under 0.5 that health studies favor (Ashwell et al., Obes Rev 2012;13:275; Ashwell & Gibson 2016, PMID 26975935; Jayedi 2020, PMID 32967840; NICE obesity guidance, 2022 update: keep your waist under half your height)."
+   "source": "0.445 × height, Vitruvian's choice, well inside the waist-to-height zone under 0.5 that health studies favor (Ashwell et al., Obes Rev 2012;13:275, PMID 22106927; Ashwell & Gibson 2016, PMID 26975935; Jayedi 2020, PMID 32967840; NICE obesity guidance, 2022 update: keep your waist under half your height)."
   },
   "neck": {
    "what": "Around your neck, just below the Adam's apple."
@@ -195,26 +195,26 @@
   "vo2max": {
    "what": "The most oxygen your body can use: cardiorespiratory fitness.",
    "why": "Cardiorespiratory fitness is among the strongest predictors of long life, with no upper limit of benefit found.",
-   "source": "55 mL/kg/min: elite fitness for adult men. In 122,007 treadmill tests, the elite group (top 2.3% for age and sex) lived longest (Mandsager et al., JAMA Netw Open 2018;1:e183605).",
+   "source": "55 mL/kg/min: elite fitness for adult men. In 122,007 treadmill tests, the elite group (top 2.3% for age and sex) lived longest (Mandsager et al., JAMA Netw Open 2018;1:e183605, PMID 30646252).",
    "measure": "From a watch or a lab test.",
    "units": ["mL/kg/min"]
   },
   "pushups": {
    "what": "Full push-ups in a row.",
    "why": "A quick test of upper-body strength and endurance.",
-   "source": "41: in 1,104 male firefighters, more than 40 push-ups went with a 96% lower rate of cardiovascular events over 10 years than fewer than 10 (Yang et al., JAMA Netw Open 2019;2:e188341).",
+   "source": "41: in 1,104 male firefighters, more than 40 push-ups went with a 96% lower rate of cardiovascular events over 10 years than fewer than 10 (Yang et al., JAMA Netw Open 2019;2:e188341, PMID 30768197).",
    "units": ["reps"]
   },
   "one_leg_stand": {
    "what": "Standing on one leg, eyes open, without support.",
    "why": "A test of balance; in midlife, holding a 10-second stand goes with longer survival.",
-   "source": "10 s: in 1,702 adults aged 51–75, those who could stand on one leg for 10 seconds lived longer (Araujo et al., Br J Sports Med 2022;56:975).",
+   "source": "10 s: in 1,702 adults aged 51–75, those who could stand on one leg for 10 seconds lived longer (Araujo et al., Br J Sports Med 2022;56:975, PMID 35728834).",
    "units": ["s"]
   },
   "sit_to_stand": {
    "what": "Sitting down to the floor and rising, scored 0–10 (the sitting-rising test).",
    "why": "Strength, flexibility and balance in one move.",
-   "source": "10 of 10: in 2,002 adults aged 51–80, higher scores went with longer survival (Brito et al., Eur J Prev Cardiol 2014;21:892).",
+   "source": "10 of 10: in 2,002 adults aged 51–80, higher scores went with longer survival (Brito et al., Eur J Prev Cardiol 2014;21:892, PMID 23242910).",
    "units": ["points"]
   },
   "resting_hr": {
@@ -718,7 +718,7 @@
      "finding": "lower vitamin D (25-OH) in stress fractures, especially in men"
     }
    ],
-   "note": "Matters for bone stress only as impact volume rises; never for muscle or strength (Bislev, JBMR 2021, 54 RCTs; no benefit)."
+   "note": "Matters for bone stress only as impact volume rises; never for muscle or strength (Bislev, JBMR 2021, PMID 34405916, 54 RCTs; no benefit)."
   },
   "tsh": {
    "what": "Thyroid-stimulating hormone.",
@@ -760,7 +760,7 @@
      "finding": "oral iron raises ferritin, mainly when ≤ 12 µg/L"
     }
    ],
-   "note": "Never suggest iron unless ferritin is under the lab's range (overload risk); performance gain is modest (Houston, BMJ Open 2018; fatigue yes, VO₂ max no)."
+   "note": "Never suggest iron unless ferritin is under the lab's range (overload risk); performance gain is modest (Houston, BMJ Open 2018, PMID 29626044; fatigue yes, VO₂ max no)."
   },
   "testosterone_total": {
    "change_check": {"rcv_99_9": "+101/−50%", "cvi_pct": "14.35 (men 13.5–15.0)", "cva_pct": "4.5", "sources": [{"pmid": "36373220", "year": 2023}, {"pmid": "30922617", "year": 2019}], "confidence": "Medium"},
@@ -835,7 +835,7 @@
      "finding": "ALT upper limit 29–33 U/L in men; 3–5% weight loss improves steatosis"
     }
    ],
-   "note": "Tracks weight and diet, not training volume (exercise alone lowers liver fat but not ALT; Keating 2012); alcohol and hard training raise it."
+   "note": "Tracks weight and diet, not training volume (exercise alone lowers liver fat but not ALT; Keating 2012, PMID 22414768); alcohol and hard training raise it."
   },
   "hemoglobin": {
    "change_check": {"rcv_99_9": "+14/−12%", "cvi_pct": "2.70", "cva_pct": "0.73", "sources": [{"pmid": "29605821", "year": 2018}, {"pmid": "29303771", "year": 2018}], "confidence": "High"},

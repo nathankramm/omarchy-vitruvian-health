@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **489** | **488** | **1** | **0** | **106** |
+| **502** | **501** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -66,6 +66,9 @@ By round of first sighting:
 | R70 own runs (its audit of agent writes, its pictures) | 2 | 2 | 0 | 0 |
 | R71 (the owner's second Ask session, item 64) | 6 | 6 | 0 | 0 |
 | R71 own runs (its pictures of every view and its mutant run) | 2 | 2 | 0 | 0 |
+| R72 (the owner's live screenshots of v0.1.17, item 68) | 6 | 6 | 0 | 0 |
+| R72 carry-overs (items 63, 65, 66 and round 71's README picture) | 4 | 4 | 0 | 0 |
+| R72 own runs (the desktop's new Qt theme, its pictures of every view) | 3 | 3 | 0 | 0 |
 
 ## How to read it
 
@@ -958,6 +961,27 @@ to end and five things did not.
 | R71-7 | every-view's light pictures painted the dark theme's accent and attention | R71 own runs (its pictures of every view) | — | low | other | FIXED a87e26a9 (test_every_view.test_the_engine_paints_the_shells_theme; fails on bc688580): each run names the engine's theme folder as the shell's, so a caller's VITRUVIAN_THEME_DIR can't mix them | — |
 | R71-8 | Two guards no test reached: a hand-changed setup, a plan with no sessions | R71 own runs (its mutant run: 3 of 102 timed out) | — | low | other | FIXED 6a970683, c395cff7 (test_ask_set_days, test_missed_day; each fails on its mutant): a setup put back by hand shows no change line; a plan with no sessions is never asked for a missed-day line; then 102 of 102 killed | D543, D545 |
 
+## Round 72: v0.1.18 (2026-12-14)
+
+No review: the owner's live screenshots of v0.1.17 (item 68) and the carry-overs of rounds 70 and 71. Their L6 (the
+WHOOP files an agent read sit under Other documents) is no row: it was a question, decided with no change (D554).
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R72-1 | Add listed ordinary pictures, and offered Add on exports already imported | the owner's live screenshots, item 68 (L2) | — | medium | other | FIXED 9ac584e (test_add_list_added.py, test_health_files.py: 8 fail on ffde135): "Added Nov 11" in place of Add, after the files not added yet, offered again under Show all files; a picture only when its name says health | D549 |
+| R72-2 | A document's "Added n values" notice stayed until dismissed, a month on | the owner's live screenshots, item 68 (L3) | — | medium | other | FIXED 6f4af71 (test_notices_end.py: 8 fail on ffde135): the banner and the quiet-job notices end a week on, or at the next import or document | D550 |
+| R72-3 | An agent's notes and plan lines could say ISO dates | the owner's live screenshots, item 68 (L3) | — | low | other | FIXED c5821cf (test_agent_dates.py: 5 fail on ffde135): plan-check and proposal-check refuse one; the rules and both skills say so | D551 |
+| R72-4 | Daily said no data in 30 days without how new it was | the owner's live screenshots, item 68 (L4) | — | low | other | FIXED 9a8a721 (test_daily_newest.py: 4 fail on ffde135): "Newest data is from Nov 11. · Add ›" (schema 118) | D552 |
+| R72-5 | Onboarding's agent step showed two go-aheads, Test it and Next | the owner's live screenshots, item 68 (L5) | — | low | other | FIXED f13b340 (test_one_go_ahead.py: 3 fail on ffde135): Test it until the agent passed, then Next | D553 |
+| R72-6 | live_place.py's free-workspace raised KeyError on a workspace without an id | the owner's live screenshots, item 68 (L7) | — | low | other | FIXED ad6a866 (test_live_kit.py::PlaceTest: fails on ffde135): ids 1 to 10 only | D555 |
+| R72-7 | Each round's stopped test prints left Chromium core dumps and crash notices | item 65 | — | low | other | FIXED c238a72, 9aa4ab0 (test_print_no_core.py: 3 fail on ffde135): RLIMIT_CORE 0 on the print's browser and on every process a test starts; a crash is still journaled | D556 |
+| R72-8 | plan-brief.json took more than one read | item 66 | — | medium | other | FIXED 06d6ebf, caeb4af (test_plan_brief_ceiling.py: 5 fail on ffde135): written compact; where needed the oldest earlier values left out, said in `left_out` | D557 |
+| R72-9 | Five reference notes unchecked or unscoped; ten references without a PMID | item 63 (round 70's references) | — | low | other | FIXED d4c4707 (test_refs_round72.py: 15 subtests fail on ffde135) | D558 |
+| R72-10 | The README's Plan picture lacked round 71's missed-day line | round 71 left it | — | low | other | FIXED f0b41e4 (test_readme_images.py; its hash in tools/release-sweep.txt) | D559 |
+| R72-11 | Every offscreen bench logged the desktop Qt theme's two warnings | R72 own runs (test_live_kit failed on ffde135 too) | — | low | other | FIXED b004649 (test_bench_hermetic.py: 13 subtests fail on ffde135) | D560 |
+| R72-12 | Add's names sat 12 px past every Add with nothing added | R72 own runs (its pictures of every view) | — | low | other | FIXED 90650f5 (test_add_list_added.py::TheWindowTest: fails on e44aa9a): the first column as wide as the compact button | D549 |
+| R72-13 | A plan accepted with an ISO date would hide behind "doesn't pass" | R72 own runs (its pictures of every view) | — | medium | other | FIXED e44aa9a (test_agent_dates.py::AlreadyAcceptedTest: fails on c5821cf's recheck): it keeps showing, as D545's | D551 |
+
 ## Unsure
 
 **Merges I made where the review didn't name the repeat:**
@@ -1002,5 +1026,6 @@ to end and five things did not.
 - R27-E10 (e5ed15e).
 
 **Not rows:**
+- Round 72's L6, the WHOOP files an agent read under Other documents (decided, no change: D554).
 - The installed shell's `Ui/BarWidget.qml` differing from `lint/SHELL_SUMS` (a warning in rounds 28–32).
 - Round 26's "the bench was not rerun".

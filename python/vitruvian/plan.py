@@ -7,6 +7,7 @@ import os
 import re
 
 from . import (
+    agent_dates,
     dose,
     limit_claims,
     limit_orders,
@@ -105,8 +106,18 @@ class Allowed(list):
 # a note, a basis or a citation is evidence, never a value the plan may quote (C10, 5-review item 2)
 EVIDENCE_KEYS = {"note", "basis", "citations"}
 DATE_TEXT = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}\b")
-# `history` is old by definition: traced, it would let a lab's last value read as today's (B15)
-NOT_TRACED_KEYS = {"brief_id", "generated_at", "date", "start_date", "saved_at", "previous_plan", "history"}
+# `history` is old by definition: traced, it would let a lab's last value read as today's (B15); `left_out` says only
+# what the brief left out to fit one read (round 72)
+NOT_TRACED_KEYS = {
+    "brief_id",
+    "generated_at",
+    "date",
+    "start_date",
+    "saved_at",
+    "previous_plan",
+    "history",
+    "left_out",
+}
 # a plan's "30-day" is the brief's own window, not a number to trace (C10, N-9)
 WINDOW = re.compile(r"\b\d+-day\b")
 
@@ -204,6 +215,8 @@ def check(plan, brief):
     reasons += plan_words.meaning(plan, first) + plan_words.shrink_talk(plan) + plan_words.over_site_talk(plan, brief)
     reasons += plan_gear.check(plan, prof)
     reasons += _check_bare_numbers(plan, allowed, date_pattern(brief))
+    # a date in a line the window shows reads as the window's dates do (round 72)
+    reasons += agent_dates.reasons(word_text(plan))
     reasons += plan_binding.check(plan, brief)
     reasons += plan_intake.check_elsewhere(plan, brief) + plan_protein.check(word_text(plan), brief)
     reasons += plan_index.check_accounted(plan, brief, lambda text, where: _wording(text, where, allowed))

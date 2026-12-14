@@ -6,6 +6,7 @@ import os
 import re
 
 from . import (
+    added_files,
     changelog,
     checkin,
     daily,
@@ -26,7 +27,7 @@ from . import (
 from . import store as store_mod
 from .card import DASH, due_text
 from .clock import day_of
-from .record import PRIORITY, priority, written
+from .record import PRIORITY, Record, priority, written
 
 DAILY = ("resting_hr", "hrv_sdnn", "hrv_rmssd", "sleep_total", "steps")
 # a row says its status only when it needs a look: held or already recorded (D102)
@@ -73,6 +74,9 @@ def daily_rows(v):
 
 # one Daily row stands for both blood-pressure metrics
 ROW_METRICS = {"bp": ("bp_systolic", "bp_diastolic")}
+# Daily with no reading in 30 days says how new its newest is, and where more comes from (round 72, the owner's words)
+NEWEST = "Newest data is from {day}."
+ADD_LINK = "Add \u203a"
 
 
 def newest_date(v, mids):
@@ -80,6 +84,16 @@ def newest_date(v, mids):
     when that isn't the computer's own on that day (D452)."""
     newest = max((e for e in (v.record.current(m) for m in mids) if e), key=lambda e: day_of(e["date"]))
     return night_zone.dated(v.date(day_of(newest["date"])), newest)
+
+
+def daily_newest(v, rows):
+    """{text, link} when Daily has rows and none has a reading in the last 30 days, else None: a row with one says
+    its own average, and with no daily data at all the section's empty line stands."""
+    if not rows or any(r["mean30"] != NO_AVERAGE for r in rows):
+        return None
+    entries = [v.record.current(m) for r in rows for m in ROW_METRICS.get(r["id"], (r["id"],))]
+    newest = max(day_of(e["date"]) for e in entries if e)
+    return {"text": NEWEST.format(day=v.date(newest)), "link": ADD_LINK}
 
 
 def latest_text(v, row_id):
@@ -373,6 +387,7 @@ def health_view(v):
         + line_text(lines, "high_blood_pressure", "blood_pressure", "kidney", "hemoglobin", "tsh", "resting_hr"),
         # a neutral line under the Daily table: sleep at 9 h or more on average (D164)
         "daily_flags": daily_flags(v),
+        "daily_newest": daily_newest(v, rows_daily),
     }
 
 
@@ -573,7 +588,8 @@ def downloads_folder(env, store):
     return xdg.downloads(env)
 
 
-# the list names health files only (D512); the rest wait behind Show all files, newest first
+# the list names health files only (D512), those not added yet first (round 72); the rest wait behind Show all files,
+# newest first, with the files already added again
 LIST_LIMIT = 10
 OTHERS_LIMIT = 20
 # a PDF's text, a zip's or a CSV's first lines are read for the list this many times at most: past it, a file waits
@@ -608,8 +624,9 @@ def recent_docs(env, store, sysname, today):
             continue
         found.append((os.path.getmtime(path), name, path))
     found.sort(reverse=True)
-    health, others = _sorted_out(found, today)
-    docs = [_listed(f, sysname, today) for f in health]
+    fresh, added, others = _sorted_out(found, today, _added(store, today))
+    docs = [_listed(f, sysname, today) for f in fresh]
+    docs += [_listed(f, sysname, today, day) for f, day in added[: LIST_LIMIT - len(fresh)]]
     rest = [_listed(f, sysname, today) for f in others]
     unlisted = " ".join(t for t in (unlisted_text(unreadable), heic_text(photos)) if t)
     none = "" if docs else NO_HEALTH if rest else NOTHING
@@ -617,21 +634,45 @@ def recent_docs(env, store, sysname, today):
     return {"ok": True, "folder": folder, "title": title, **listed}
 
 
-def _sorted_out(found, today):
-    """The newest health files, and the newest of the rest; a file past MOST_READS reads is the rest's unread."""
-    health, others, reads = [], [], 0
+def _sorted_out(found, today, added):
+    """The newest health files not added yet; those added, each with the day it was (`added(path)`, or None); and the
+    newest of the rest, the added ones among them. A file past MOST_READS reads is the rest's unread."""
+    fresh, done, others, reads = [], [], [], 0
     for mtime, name, path in found:
-        if len(health) == LIST_LIMIT or reads == MOST_READS and health_files.needs_read(name):
+        if len(fresh) == LIST_LIMIT or reads == MOST_READS and health_files.needs_read(name):
             others.append((mtime, name, path))
             continue
         reads += health_files.needs_read(name)
-        (health if health_files.is_health(path, name, today) else others).append((mtime, name, path))
-    return health, others[:OTHERS_LIMIT]
+        if not health_files.is_health(path, name, today):
+            others.append((mtime, name, path))
+            continue
+        day = added(path)
+        if day is None:
+            fresh.append((mtime, name, path))
+        else:
+            done.append(((mtime, name, path), day))
+    # an added file is offered again under Show all files: a person may want it read again
+    others = sorted(others + [f for f, _ in done], reverse=True)
+    return fresh, done, others[:OTHERS_LIMIT]
 
 
-def _listed(found, sysname, today):
+def _added(store, today):
+    """The day Vitruvian read a file, or None: from the record's documents and import runs, read once."""
+    entries, _ = store.read_index()
+    record = Record(entries, today)
+    docs, runs = added_files.documents(record), added_files.imports(record, store)
+    return lambda path: added_files.added_day(path, docs, runs)
+
+
+def _listed(found, sysname, today, added=None):
+    """A file's row: "Added Oct 20" in `added` once Vitruvian read it, in place of Add (round 72)."""
     mtime, name, path = found
-    return {"name": name, "path": path, "modified": units.date_text(dt.date.fromtimestamp(mtime), sysname, today)}
+    return {
+        "name": name,
+        "path": path,
+        "modified": units.date_text(dt.date.fromtimestamp(mtime), sysname, today),
+        "added": "Added " + units.date_text(added, sysname, today) if added else "",
+    }
 
 
 HEIC = (".heic", ".heif")

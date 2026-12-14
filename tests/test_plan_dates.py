@@ -29,8 +29,11 @@ class DateTest(unittest.TestCase):
     def reasons(self, line):
         return plan.check(valid_plan(self.b, summary=f"Lose fat and keep muscle. {line}"), self.b)
 
-    def test_a_lab_with_its_iso_date_passes(self):
-        self.assertEqual(self.reasons(f"LDL-C was 112 mg/dL on {LAB_DAY}."), [])
+    def test_a_lab_with_its_iso_date_is_said_the_window_s_way(self):
+        """Round 72 (D551): the brief's own day traces no number, but the window says dates as "Oct 18"."""
+        got = self.reasons(f"LDL-C was 112 mg/dL on {LAB_DAY}.")
+        self.assertEqual(len(got), 1, got)
+        self.assertIn(f'the date {LAB_DAY} in the summary: write it as the window does, "{SHORT}"', got[0])
 
     def test_a_short_date_passes(self):
         self.assertEqual(self.reasons(f"Your LDL-C from {SHORT} is 112 mg/dL."), [])

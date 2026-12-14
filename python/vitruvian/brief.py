@@ -9,6 +9,7 @@ import re
 
 from . import (
     bodyfat,
+    brief_fit,
     changelog,
     daily,
     details,
@@ -1011,6 +1012,8 @@ def build(v, plans=None):
         "exercises": exercises(prof, {s["id"] for s in site_rows if s.get("status") == "over"}),
         "body_parts": profile.body_parts(),
     }
+    # one read for any agent (round 72): over the ceiling, the oldest earlier values go first, and it says so
+    brief = brief_fit.fitted(brief, v.store.path, v.sys)
     brief["brief_id"] = brief_id(brief)
     return brief
 
@@ -1094,7 +1097,7 @@ def _as_json(value):
 
 
 def keep(store, brief):
-    store.write_json(FILE, brief, sort_keys=False)
+    store.write_bytes(FILE, brief_fit.text(brief).encode("utf-8"))
 
 
 def write(v):

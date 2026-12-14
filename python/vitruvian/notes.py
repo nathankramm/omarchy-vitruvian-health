@@ -146,7 +146,7 @@ def loss_share(record, today):
     if shown is None or not days:
         return None
     cutoff = today - dt.timedelta(days=LOSS_DAYS)
-    # a loss over six to twelve months (Gaddey and Holder 2021): a weigh-in from years back is no reference
+    # a loss over six to twelve months (Bosch 2017, PMID 28388637): a weigh-in from years back is no reference
     # (round 35, A-3: 100 kg three years ago and 90 kg all year read "down more than 5% in 6 months")
     oldest = cutoff - dt.timedelta(days=LOSS_DAYS)
     older = [d for d in days if oldest <= d <= cutoff]

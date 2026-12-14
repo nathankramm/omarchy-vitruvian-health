@@ -20,19 +20,13 @@ from . import (
     views_add,
     views_plan,
 )
+from .one_read import fits
 
 # format 3 (round 71): the record as its latest and last few values, the rest behind the read-only verbs; Definitions
 # in their own file; a list of alike rows as columns and rows. Format 2's plain words stay (round 70)
 FORMAT = 3
 FILE = "ask-brief.json"
 DEFINITIONS_FILE = "ask-definitions.json"
-# what one read takes whole (round 71, the owner's Ask session: "Read 3 files · 1 failed"): Pi, the agent Omarchy's
-# local model runs in, reads at most 2000 lines or 50 KB of a file at once (pi-coding-agent 1.10.0, its read tool and
-# docs/extensions.md); Claude Code reads up to 25,000 tokens at once (2.1.346, its Read tool), more than 50 KB of this
-# file holds; and a ceiling of 25,000 words. A brief over it leaves out its oldest raw values first
-CEILING_BYTES = 50 * 1024
-CEILING_LINES = 2000
-CEILING_WORDS = 25_000
 # a metric with a value most days (a wearable's, the weight): its last 7 values, and its last 12 weeks a row a week
 DENSE = ("weight",)
 RECENT_DENSE_VALUES = 7
@@ -385,15 +379,10 @@ def text(value):
     return dumps(value) + "\n"
 
 
-def fits(written):
-    """The written file is one read for any agent: under the ceiling in bytes, lines and words."""
-    data = written.encode("utf-8")
-    return len(data) <= CEILING_BYTES and written.count("\n") <= CEILING_LINES and len(written.split()) <= CEILING_WORDS
-
-
 def fitted(v):
-    """The brief, under the ceiling when leaving out the record's older rows can bring it there: the oldest go first,
-    never a metric's latest value, the plan or anything else; None without a height."""
+    """The brief in one read (round 71, the owner's Ask session: "Read 3 files · 1 failed"), under the ceiling when
+    leaving out the record's older rows can bring it there: the oldest go first, never a metric's latest value, the
+    plan or anything else; None without a height."""
     made = base(v)
     if made is None:
         return None

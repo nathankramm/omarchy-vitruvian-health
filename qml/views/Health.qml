@@ -95,6 +95,16 @@ VScroll {
             VHeading {
                 text: "Daily"
             }
+            // no Daily row with a reading in 30 days: how new the newest is, and where more comes from (round 72)
+            VLinkedLine {
+                objectName: "health-daily-newest"
+                visible: root.health !== null && !!root.health.daily_newest
+                width: root.measure
+                opacity: 0.7
+                text: visible ? root.health.daily_newest.text : ""
+                link: visible ? root.health.daily_newest.link : ""
+                onClicked: root.host.goAfterClick("add")
+            }
             // what an empty section says, in the text color, as every empty view says it (round 18)
             VText {
                 width: root.measure

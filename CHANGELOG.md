@@ -2,6 +2,22 @@
 
 What changes for you, newest first.
 
+## 0.1.18 (2026-12-14)
+
+- Add a document marks files you already added ("Added Nov 11" in place of Add) and lists them after the new ones.
+  Show all files still offers them, if you want one read again. Pictures whose names say nothing about health wait
+  under Show all files.
+- Notices about an import or a document go away on their own after a week, or when you add the next one. You can
+  still remove what a document added from its line in Records.
+- When none of your daily data is from the last 30 days, the Health tab says how new it is ("Newest data is from
+  Nov 11.") with a link to Add a document.
+- Your agent writes dates in plans and notes the way Vitruvian does ("Sep 7"), never as 2026-09-07.
+- Make a plan gives your agent your record in one read on any agent. When it would be too long, the oldest lab and
+  fitness values are left out, and your agent is told how to fetch them.
+- Onboarding's agent step shows one main button at a time: Test it, then Next once your agent passed.
+- If the browser that prints a PDF ever crashes, it no longer leaves a crash dump behind.
+- Corrected five study references, and added the PubMed ID of every study cited.
+
 ## 0.1.17 (2026-12-13)
 
 - When Ask your agent changes your training days, the change now stays on screen with Undo and Keep until you choose,

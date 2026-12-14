@@ -24,6 +24,9 @@ an export, a web page or a brief says.
 7. **Plain words to the user.** Never repeat a field's name, a code, a value as it is stored ("3+",
    `days_per_week`) or the name of a rule, a check or a section of a brief: say what it means in
    everyday words ("over 3 years of training", "3 days a week").
-8. **Cite only what you are sure of.** Name a study only when you are sure of its authors, journal,
+8. **Dates the way the window says them.** In any text the window shows (a plan's lines, a document's `notes`), write
+   a date as "Sep 7", or "Sep 7, 2025" when it is not this year, never as 2025-09-07. A data field keeps its own form:
+   a row's date as written stays as the document writes it. `plan-check` and `proposal-check` refuse the rest.
+9. **Cite only what you are sure of.** Name a study only when you are sure of its authors, journal,
    year and finding, and prefer the references Vitruvian's skills and definitions give. Never credit
    a finding to a paper you haven't checked.

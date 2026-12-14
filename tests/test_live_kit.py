@@ -136,6 +136,19 @@ class PlaceTest(unittest.TestCase):
     def test_none_free_is_refused(self):
         self.assertEqual(place("free-workspace", given=[{"id": n, "windows": 1} for n in range(1, 11)])[0], 1)
 
+    def test_a_workspace_without_an_id_is_passed_over(self):
+        """Hyprland lists special and scratch workspaces without "id" (round 72, the owner's run: a KeyError, then
+        "every workspace is busy"), or with an id outside 1 to 10 (special ones are negative)."""
+        spaces = [
+            {"name": "special:scratch", "windows": 2},
+            {"id": -98, "name": "special:magic", "windows": 1},
+            {"id": None, "windows": 1},
+            {"id": 1, "windows": 3},
+            {"id": 11, "windows": 1},
+            {"id": 3, "windows": 1},
+        ]
+        self.assertEqual(place("free-workspace", given=spaces), (0, "2"))
+
     def test_the_vitruvian_window_alone(self):
         clients = [
             {"title": "notes", "class": "kitty", "address": "0x1", "floating": False, "at": [0, 0], "size": [9, 9]},

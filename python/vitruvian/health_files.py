@@ -1,6 +1,7 @@
 """Which files in Downloads are health files, for Add a document's list (round 65, D512): an export Vitruvian reads
-itself, a PDF whose own text reads as a health report, and a photo from the last two weeks. Everything else waits
-behind "Show all files". Standard library only: a PDF's text is read here, from its own streams, and goes nowhere."""
+itself, a PDF whose own text reads as a health report, and a picture whose name says health (round 72). Everything
+else waits behind "Show all files". Standard library only: a PDF's text is read here, from its own streams, and goes
+nowhere."""
 
 import datetime as dt
 import functools
@@ -12,8 +13,42 @@ import zlib
 from . import apple_health, dictionary, health_connect, whoop
 
 PHOTOS = (".png", ".jpg", ".jpeg", ".webp", ".gif")
-# a photo of a lab report is taken to be added: one older than two weeks is any photo
+# a scan with no text is taken to be added for two weeks: an older one is any scan
 PHOTO_DAYS = 14
+# a picture is a health file by its name alone (round 72, the owner's list: ordinary photos and screenshots among the
+# health files): a photo of a paper lab report is welcome, so a name that says so lists it, however old. Each a whole
+# word of the name, or with an "s"
+HINT_WORDS = frozenset(
+    {
+        "lab",
+        "laboratory",
+        "result",
+        "report",
+        "scan",
+        "blood",
+        "bloodwork",
+        "panel",
+        "cbc",
+        "lipid",
+        "a1c",
+        "hba1c",
+        "cholesterol",
+        "glucose",
+        "visit",
+        "doctor",
+        "clinic",
+        "medical",
+        "checkup",
+        "export",
+        "health",
+        "whoop",
+        "dexa",
+        "dxa",
+        "inbody",
+    }
+)
+# where a name's words part: a capital after a small letter ("LabResults")
+CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 # the exports Vitruvian reads itself (verbs_add.EXPORTS), recognized by what they hold
 EXPORTS = (apple_health, health_connect, whoop) if health_connect.ENABLED else (apple_health, whoop)
 # a PDF is read this far for its text, and a stream unpacked this far: a lab report is far smaller, and a larger PDF
@@ -53,21 +88,30 @@ COMMON_NAMES = {"alt", "chol", "trig", "trigs", "lpa", "fpg", "tc", "tg", "hb"}
 
 
 def is_health(path, name, today):
-    """A health file: a known export, a PDF that reads as a health report or has no text (a scan), a recent photo."""
+    """A health file: a known export, a PDF that reads as a health report or has no text (a scan), a picture whose name
+    says health."""
     low = name.lower()
     if low.endswith(".zip"):
         return export_zip(path)
     if low.endswith(".csv"):
         return name in whoop.OWN_FILES or whoop.is_own(path)
     if low.endswith(PHOTOS):
-        return recent(path, today)
+        return named_health(name)
     if low.endswith(".pdf"):
         return pdf_is_health(path, today)
     return False
 
 
+def named_health(name):
+    """A name that says health: "LabResults.png", "blood_panel.jpeg", "HbA1c.webp"; never "IMG_1234.jpg", "Screenshot
+    2026-10-29.png" or "labrador.jpg"."""
+    stem = os.path.splitext(name)[0]
+    words = re.findall(r"[a-z0-9]+", CAMEL.sub(" ", stem).lower())
+    return any(w in HINT_WORDS or (w.endswith("s") and w[:-1] in HINT_WORDS) for w in words)
+
+
 def pdf_is_health(path, today):
-    """Its own text reads as a health report; a scan, with no text to read, is taken as a photo is."""
+    """Its own text reads as a health report; a scan, with no text to read, is taken to be added for two weeks."""
     found = pdf_signals(path)
     if found is None:
         return recent(path, today)
