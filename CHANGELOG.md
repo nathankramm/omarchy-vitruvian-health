@@ -2,6 +2,20 @@
 
 What changes for you, newest first.
 
+## 0.1.17 (2026-12-13)
+
+- When Ask your agent changes your training days, the change now stays on screen with Undo and Keep until you choose,
+  also after your agent writes the plan for the new days. Undo then says what your plan still has ("Your plan still
+  has 4 days.") and offers Rewrite plan.
+- Ask your agent suggests other training days at most once, and asks yes or no only after you say you want them. It
+  never asks which days of the week, and sets them only when you name them.
+- Plans without set days say how to handle a missed day: do the days in order, and a missed one at your next chance.
+- When your days a week change, your agent rewrites the whole week for them instead of adding a day to the old ones.
+- Ask your agent checks your equipment before it names an exercise, and says so up front when nothing you have trains
+  a part of the body.
+- Ask your agent gets your record in one read on any agent: the latest values, your trends and your plan. It
+  fetches older values when a question needs them.
+
 ## 0.1.16 (2026-12-13)
 
 - Your setup can remember which days of the week you train. Under Days per week, Which days lets you pick them or

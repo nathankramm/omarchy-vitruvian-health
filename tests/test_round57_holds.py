@@ -5,13 +5,15 @@ too, the rule's own reason is what is pinned. Every value is synthetic."""
 import sys
 import unittest
 
+from test_coach import with_missed_day
 from test_no_limit_claim import _base, _check, _Kind, _put
 from vitruvian import plan
 
 
 def reasons(kind, field, text):
     _, b, _, _ = _Kind.get(kind)
-    return plan.check(_put(_base(b), field, text), b)
+    # the missed day's line where the brief asks for one, as the coach skill writes it (round 71)
+    return plan.check(with_missed_day(b, _put(_base(b), field, text)), b)
 
 
 def with_progression(kind, line):

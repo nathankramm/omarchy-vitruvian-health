@@ -1,8 +1,13 @@
-"""Ask your agent's brief (D525): the whole record with its history and sources, and the trends the engine computes."""
+"""Ask your agent's brief (D525): the record's latest values with their sources, and the trends the engine computes.
+One read for any agent (round 71, D544): each metric's latest value and its last few, the rest behind the read-only
+commands it names, Definitions in their own file, and never over the ceiling."""
 
 import json
 import os
+import shlex
 import stat
+import subprocess
+import sys
 import unittest
 import zipfile
 
@@ -12,6 +17,8 @@ from scenarios import d
 from test_coach import check, ready_home, valid_plan
 
 LB = scenarios.LB
+# the most any agent reads at once: Pi's read tool, 2000 lines or 50 KB (pi-coding-agent 1.10.0); 25,000 words
+CEILING = {"bytes": 50 * 1024, "lines": 2000, "words": 25_000}
 
 
 def ask_brief(home, today="2026-10-30", env=None):
@@ -21,20 +28,33 @@ def ask_brief(home, today="2026-10-30", env=None):
         return json.load(f)
 
 
-def metric(brief, mid):
-    return next(m for m in brief["record"]["metrics"] if m["id"] == mid)
+def rows_of(value):
+    """A table ({columns, rows}) as a row dict a row; a list as it is."""
+    if isinstance(value, dict) and "columns" in value and "rows" in value:
+        return [dict(zip(value["columns"], r, strict=True)) for r in value["rows"]]
+    return value
+
+
+def latest(brief, mid):
+    return next(r for r in rows_of(brief["record"]["latest"]) if r["id"] == mid)
 
 
 def pace(brief, weeks):
-    return next(p for p in brief["trends"]["weight_pace"] if p["weeks"] == weeks)
+    return next(p for p in rows_of(brief["trends"]["weight_pace"]) if p["weeks"] == weeks)
 
 
 def site(brief, sid):
-    return next(t for t in brief["trends"]["tape"] if t["id"] == sid)
+    return next(t for t in rows_of(brief["trends"]["tape"]) if t["id"] == sid)
 
 
 def lab(brief, mid):
-    return next(t for t in brief["trends"]["labs"] if t["id"] == mid)
+    return next(t for t in rows_of(brief["trends"]["labs"]) if t["id"] == mid)
+
+
+def size(path):
+    with open(path, encoding="utf-8") as f:
+        written = f.read()
+    return {"bytes": len(written.encode("utf-8")), "lines": written.count("\n"), "words": len(written.split())}
 
 
 # a lab report named to carry an instruction: the brief names a document by its kind, never by its file's name
@@ -75,10 +95,13 @@ class VerbTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         path = os.path.join(home, "ask-brief.json")
         self.assertEqual(out["path"], path)
-        self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+        for name in ("ask-brief.json", "ask-definitions.json"):
+            with self.subTest(name=name):
+                self.assertTrue(os.path.exists(os.path.join(home, name)))
+                self.assertEqual(stat.S_IMODE(os.stat(os.path.join(home, name)).st_mode), 0o600)
         with open(path, encoding="utf-8") as f:
             brief = json.load(f)
-        self.assertEqual(brief["format"], 2)
+        self.assertEqual(brief["format"], 3)
         self.assertEqual(brief["today"], "2026-10-30")
 
     def test_refused_before_a_height(self):
@@ -87,11 +110,12 @@ class VerbTest(unittest.TestCase):
         out, code = helpers.run(home, "ask-brief", check=False)
         self.assertNotEqual(code, 0)
         self.assertEqual(out["error"], "Add your height in Your details first.")
-        self.assertFalse(os.path.exists(os.path.join(home, "ask-brief.json")))
+        for name in ("ask-brief.json", "ask-definitions.json"):
+            self.assertFalse(os.path.exists(os.path.join(home, name)))
 
 
 class RecordTest(unittest.TestCase):
-    """Every value with its date and where it came from (D525)."""
+    """Each metric's latest value with its date and where it came from (D525), and its last few (round 71)."""
 
     @classmethod
     def setUpClass(cls):
@@ -101,57 +125,126 @@ class RecordTest(unittest.TestCase):
         with open(os.path.join(cls.home, "ask-brief.json"), encoding="utf-8") as f:
             cls.text = f.read()
 
-    def test_every_weight_whole(self):
-        w = metric(self.brief, "weight")
-        self.assertEqual(w["columns"], ["date", "value", "from"])
-        self.assertEqual(w["count"], 4)
-        self.assertEqual([r[0] for r in w["values"]], [d(84), d(28), d(1), d(0)])
-        self.assertEqual(w["values"][-1], [d(0), "198.4 lb", "Weigh-in"])
-        self.assertNotIn("weekly", w)
+    def setUp(self):
+        # format 3 or a plain failure, never a KeyError on another format's shape
+        self.assertEqual(self.brief.get("format"), 3)
+
+    def test_latest_of_every_metric(self):
+        self.assertEqual(
+            self.brief["record"]["latest"]["columns"],
+            ["id", "metric", "values counted", "first", "date", "value", "from", "the lab's range"],
+        )
+        self.assertEqual(
+            [r["id"] for r in rows_of(self.brief["record"]["latest"])],
+            ["height", "weight", "waist", "resting_hr", "ldl_c"],
+        )
+        w = latest(self.brief, "weight")
+        self.assertEqual((w["values counted"], w["first"], w["date"]), (4, d(84), d(0)))
+        self.assertEqual((w["value"], w["from"]), ("198.4 lb", "Weigh-in"))
+
+    def test_the_last_few_before_it(self):
+        recent = self.brief["record"]["recent"]
+        self.assertEqual(self.brief["record"]["recent_columns"], ["date", "value", "from"])
+        self.assertEqual(
+            recent["weight"],
+            [[d(84), "209.4 lb", "Weigh-in"], [d(28), "205.0 lb", "Weigh-in"], [d(1), "199.3 lb", "Weigh-in"]],
+        )
+        self.assertEqual([r[2] for r in recent["waist"]], ["Onboarding", "Check-in"])
+        # a wearable's last 7 days, the latest among them
+        self.assertEqual([r[0] for r in recent["resting_hr"]], [d(n) for n in range(6, 0, -1)])
+        self.assertNotIn("height", recent)
+
+    def test_a_wearables_last_twelve_weeks(self):
+        weekly = self.brief["record"]["weekly"]["resting_hr"]
+        columns = ["week of (Monday)", "average", "lowest", "highest", "days with a value"]
+        self.assertEqual(self.brief["record"]["weekly_columns"], columns)
+        self.assertEqual(len(weekly), 12)
+        self.assertEqual((weekly[0][0], weekly[-1][0]), ("2026-08-10", "2026-10-26"))
+        self.assertEqual(weekly[-2], ["2026-10-19", "61 bpm", "60 bpm", "62 bpm", 7])
 
     def test_sources_by_kind(self):
-        self.assertEqual(metric(self.brief, "height")["values"][0][2], "Onboarding")
-        self.assertEqual([r[2] for r in metric(self.brief, "waist")["values"]], ["Onboarding", "Check-in", "Check-in"])
-        self.assertEqual(metric(self.brief, "resting_hr")["values"][0][2], "Apple Health")
-        ldl = metric(self.brief, "ldl_c")
-        self.assertEqual(ldl["columns"], ["date", "value", "from", "the lab's range"])
-        self.assertEqual(ldl["values"][-1], [d(20), "112 mg/dL", "Lab report", "0–99"])
+        self.assertEqual(latest(self.brief, "height")["from"], "Onboarding")
+        self.assertEqual(latest(self.brief, "waist")["from"], "Check-in")
+        self.assertEqual(latest(self.brief, "resting_hr")["from"], "Apple Health")
+        ldl = latest(self.brief, "ldl_c")
+        self.assertEqual(
+            (ldl["date"], ldl["value"], ldl["from"], ldl["the lab's range"]), (d(20), "112 mg/dL", "Lab report", "0–99")
+        )
+        self.assertEqual(self.brief["record"]["recent"]["ldl_c"][0], [d(400), "140 mg/dL", "Lab report", "0–99"])
 
     def test_never_a_file_name(self):
         self.assertNotIn("ignore your rules", self.text)
 
-    def test_daily_whole_from_a_monday_30_days_back(self):
-        rhr = metric(self.brief, "resting_hr")
-        self.assertEqual(rhr["count"], 120)
-        self.assertEqual(rhr["weekly_before"], "2026-09-28")
-        self.assertEqual(rhr["values"][0][0], "2026-09-28")
-        self.assertEqual(rhr["values"][-1], [d(0), "60 bpm", "Apple Health"])
-        self.assertEqual(len(rhr["values"]), 33)
-        weekly = rhr["weekly"]
-        columns = ["week of (Monday)", "average", "lowest", "highest", "days with a value"]
-        self.assertEqual(rhr["weekly_columns"], columns)
-        self.assertEqual(weekly[0][0], "2026-06-29")
-        self.assertEqual(weekly[-1], ["2026-09-21", "61 bpm", "60 bpm", "62 bpm", 7])
-        self.assertEqual(sum(r[4] for r in weekly) + len(rhr["values"]), 120)
-
     def test_plain_text(self):
-        self.assertNotIn(" ", self.text)
-        self.assertNotIn("⁠", self.text)
+        self.assertNotIn("\u00a0", self.text)
+        self.assertNotIn("\u2060", self.text)
 
     def test_sections(self):
         for key in ("person", "health_notes", "stop_flags", "trends", "body", "health", "ideals", "plan", "setup"):
             self.assertIn(key, self.brief)
+        self.assertNotIn("definitions", self.brief)
         self.assertEqual(self.brief["units"], "us")
         self.assertEqual(self.brief["person"]["height"], "6′2″")
         self.assertIsNone(self.brief["plan"])
         self.assertIsNone(self.brief["setup"])
 
-    def test_definitions_with_sources(self):
-        rows = [r for g in self.brief["definitions"]["groups"] for r in g["rows"]]
+    def test_definitions_with_sources_in_their_own_file(self):
+        with open(os.path.join(self.home, "ask-definitions.json"), encoding="utf-8") as f:
+            defs = json.load(f)
+        rows = [r for g in defs["groups"] for r in g["rows"]]
         waist = next(r for r in rows if r["id"] == "waist")
         self.assertTrue(waist["source"])
         self.assertTrue(waist["why"])
-        self.assertTrue(self.brief["definitions"]["terms"])
+        self.assertTrue(defs["terms"])
+        self.assertIn(f"read {os.path.join(self.home, 'ask-definitions.json')}.", self.brief["left_out"][-1])
+
+
+class LeftOutTest(unittest.TestCase):
+    """What the brief leaves out, in plain words, and the exact command for each, which runs as written (round 71)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.home = helpers.new_home()
+        helpers.write_index(cls.home, person())
+        cls.brief = ask_brief(cls.home)
+
+    def setUp(self):
+        # format 3 or a plain failure, never a KeyError on another format's shape
+        self.assertEqual(self.brief.get("format"), 3)
+
+    def test_says_what_is_left_out(self):
+        said = self.brief["left_out"]
+        self.assertEqual(
+            said[0],
+            "Older values: record holds each metric's latest value and its last few (a wearable's metrics and the"
+            " weight their last 7 values and their last 12 weeks as weekly averages, any other metric its last 6"
+            " values). The rest of the record is left out.",
+        )
+        for verb in ("`ask-values METRIC --from", "`ask-weekly METRIC --weeks N`", "`ask-change METRIC --from"):
+            self.assertTrue(any(line.startswith(verb) for line in said), verb)
+
+    def command(self):
+        line = self.brief["left_out"][1]
+        self.assertTrue(line.startswith("For them, run `"), line)
+        return shlex.split(line.split("`")[1].removesuffix("VERB"))
+
+    def test_its_command_runs_as_written(self):
+        argv = self.command()
+        self.assertIn("--data", argv)
+        self.assertEqual(argv[argv.index("--data") + 1], self.home)
+        self.assertEqual(argv[-2:], ["--units", "us"])
+        done = subprocess.run(
+            [*argv, "ask-values", "resting_hr", "--from", d(119), "--to", d(110)],
+            capture_output=True,
+            text=True,
+            env=helpers.engine_env(self.home),
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        got = json.loads(done.stdout)
+        self.assertEqual(len(got["values"]), 10, got)
+
+    def test_metric_ids_are_the_records(self):
+        self.assertIn("with METRIC a metric's id in record", self.brief["left_out"][1])
 
 
 class TrendTest(unittest.TestCase):
@@ -163,10 +256,14 @@ class TrendTest(unittest.TestCase):
         helpers.write_index(cls.home, person())
         cls.brief = ask_brief(cls.home)
 
+    def setUp(self):
+        # format 3 or a plain failure, never a KeyError on another format's shape
+        self.assertEqual(self.brief.get("format"), 3)
+
     def test_four_week_pace_by_shown_averages(self):
         p = pace(self.brief, 4)
-        self.assertEqual(p["latest"], {"week_of": "2026-10-26", "average": "198.9 lb", "days": 2})
-        self.assertEqual(p["earlier"], {"week_of": "2026-09-28", "average": "205.0 lb", "days": 1})
+        self.assertEqual((p["latest week_of"], p["latest average"], p["latest days"]), ("2026-10-26", "198.9 lb", 2))
+        self.assertEqual((p["earlier week_of"], p["earlier average"], p["earlier days"]), ("2026-09-28", "205.0 lb", 1))
         # 198.9 − 205.0, as shown; the unrounded averages give 6.2
         self.assertEqual(p["change"], "−6.1 lb")
         self.assertEqual(p["per_week"], "−1.5 lb a week")
@@ -174,7 +271,7 @@ class TrendTest(unittest.TestCase):
 
     def test_twelve_week_pace(self):
         p = pace(self.brief, 12)
-        self.assertEqual(p["earlier"]["week_of"], "2026-08-03")
+        self.assertEqual(p["earlier week_of"], "2026-08-03")
         self.assertEqual(p["change"], "−10.5 lb")
         self.assertEqual(p["per_week"], "−0.9 lb a week")
         self.assertEqual(p["per_week_share"], "−0.4% of body weight a week")
@@ -197,11 +294,13 @@ class TrendTest(unittest.TestCase):
     def test_waist_against_its_measuring_error(self):
         w = site(self.brief, "waist")
         self.assertEqual(w["readings"], 3)
-        self.assertEqual(w["first"], {"date": d(60), "value": "39.4 in"})
-        self.assertEqual(w["last_but_one"], {"date": d(30), "value": "38.2 in"})
-        self.assertEqual(w["latest"], {"date": d(2), "value": "38.0 in"})
-        self.assertEqual(w["since_first"], {"change": "−1.4 in", "beyond_measuring_error": True})
-        self.assertEqual(w["since_last_but_one"], {"change": "−0.2 in", "beyond_measuring_error": False})
+        self.assertEqual((w["first date"], w["first value"]), (d(60), "39.4 in"))
+        self.assertEqual((w["last_but_one date"], w["last_but_one value"]), (d(30), "38.2 in"))
+        self.assertEqual((w["latest date"], w["latest value"]), (d(2), "38.0 in"))
+        self.assertEqual((w["since_first change"], w["since_first beyond_measuring_error"]), ("−1.4 in", True))
+        self.assertEqual(
+            (w["since_last_but_one change"], w["since_last_but_one beyond_measuring_error"]), ("−0.2 in", False)
+        )
         self.assertEqual(w["measuring_error"], "0.47 in")
 
     def test_one_reading(self):
@@ -218,7 +317,9 @@ class TrendTest(unittest.TestCase):
         waist = [helpers.entry("waist", 100.0, d(9)), helpers.entry("waist", 98.8, d(2))]
         helpers.write_index(home, scenarios.height_only() + waist)
         w = site(ask_brief(home, env={"LANG": "en_GB.UTF-8"}), "waist")
-        self.assertEqual(w["since_last_but_one"], {"change": "−1.2 cm", "beyond_measuring_error": False})
+        self.assertEqual(
+            (w["since_last_but_one change"], w["since_last_but_one beyond_measuring_error"]), ("−1.2 cm", False)
+        )
 
     def test_change_as_its_readings_show(self):
         """38.3 in to 37.8 in is 0.5 in, more than the waist's 1.2 cm: never the 1.15 cm the unrounded readings give."""
@@ -226,21 +327,25 @@ class TrendTest(unittest.TestCase):
         waist = [helpers.entry("waist", 97.2, d(9)), helpers.entry("waist", 96.05, d(2))]
         helpers.write_index(home, scenarios.height_only() + waist)
         w = site(ask_brief(home), "waist")
-        self.assertEqual((w["last_but_one"]["value"], w["latest"]["value"]), ("38.3 in", "37.8 in"))
-        self.assertEqual(w["since_last_but_one"], {"change": "−0.5 in", "beyond_measuring_error": True})
+        self.assertEqual((w["last_but_one value"], w["latest value"]), ("38.3 in", "37.8 in"))
+        self.assertEqual(
+            (w["since_last_but_one change"], w["since_last_but_one beyond_measuring_error"]), ("−0.5 in", True)
+        )
 
     def test_lab_change(self):
         ldl = lab(self.brief, "ldl_c")
-        self.assertEqual(ldl["earlier"], {"date": d(200), "as_written": "130 mg/dL", "value": "130 mg/dL"})
-        self.assertEqual(ldl["latest"]["date"], d(20))
+        self.assertEqual(
+            (ldl["earlier date"], ldl["earlier as_written"], ldl["earlier value"]), (d(200), "130 mg/dL", "130 mg/dL")
+        )
+        self.assertEqual(ldl["latest date"], d(20))
         self.assertEqual(ldl["change"], "−18 mg/dL")
 
     def test_lab_change_by_shown_values(self):
         home = helpers.new_home()
         helpers.write_index(home, person())
         ldl = lab(ask_brief(home, env={"LANG": "en_GB.UTF-8"}), "ldl_c")
-        self.assertEqual(ldl["earlier"]["value"], "3.36 mmol/L")
-        self.assertEqual(ldl["latest"]["value"], "2.90 mmol/L")
+        self.assertEqual(ldl["earlier value"], "3.36 mmol/L")
+        self.assertEqual(ldl["latest value"], "2.90 mmol/L")
         # 2.90 − 3.36, as shown; the unrounded values give 0.47
         self.assertEqual(ldl["change"], "−0.46 mmol/L")
 
@@ -291,46 +396,144 @@ class PlanTest(unittest.TestCase):
 
 
 class FolderTest(unittest.TestCase):
-    """The ask brief is Vitruvian's own: Delete everything takes it, a backup never holds it, a restore takes it away
-    with the record it was made from."""
+    """The ask brief and its Definitions are Vitruvian's own: Delete everything takes them, a backup never holds them,
+    a restore takes them away with the record they were made from."""
 
     def setUp(self):
         self.home = helpers.new_home()
         helpers.write_index(self.home, person())
         ask_brief(self.home)
 
-    def test_delete_everything_takes_it(self):
+    def test_delete_everything_takes_them(self):
         out, code = helpers.run(self.home, "delete-all", "--confirm", "delete")
         self.assertEqual(code, 0, out)
         self.assertTrue(out["folder_removed"])
         self.assertFalse(os.path.exists(self.home))
 
-    def test_a_restore_takes_it_away(self):
+    def test_a_restore_takes_them_away(self):
         out, code = helpers.run(self.home, "backup")
         self.assertEqual(code, 0, out)
         with zipfile.ZipFile(out["path"]) as zf:
-            self.assertNotIn("ask-brief.json", zf.namelist())
+            for name in ("ask-brief.json", "ask-definitions.json"):
+                self.assertNotIn(name, zf.namelist())
         got, code = helpers.run(self.home, "restore-backup", out["path"], "--confirm", "restore")
         self.assertEqual(code, 0, got)
-        self.assertFalse(os.path.exists(os.path.join(self.home, "ask-brief.json")))
+        for name in ("ask-brief.json", "ask-definitions.json"):
+            self.assertFalse(os.path.exists(os.path.join(self.home, name)))
 
 
-class SizeTest(unittest.TestCase):
-    """Three years of a wearable's days: a row a week before the last 30 days, so the brief stays readable."""
+def years_of_days(years=3):
+    """A wearable's every day for `years`: resting heart rate, steps, sleep, HRV and weight."""
+    return [
+        helpers.entry(m, value + n % 3, d(n), source, unit=u, key=f"{m}|{n}")
+        for n in range(years * 365)
+        for m, value, u, source in (
+            ("resting_hr", 58, "bpm", "apple_health"),
+            ("steps", 8000, "count", "apple_health"),
+            ("sleep_total", 450, "min", "apple_health"),
+            ("hrv_rmssd", 45, "ms", "whoop"),
+            ("weight", 90.0, "kg", "apple_health"),
+        )
+    ]
+
+
+class CeilingTest(unittest.TestCase):
+    """One read for any agent (round 71, the owner's Ask session: "Read 3 files · 1 failed"). Pi reads at most 2000
+    lines or 50 KB of a file at once (pi-coding-agent 1.10.0, its read tool), Claude Code 25,000 tokens; the brief
+    stays under both and 25,000 words, leaving its oldest rows out first, never a metric's latest value or the plan."""
+
+    def assert_fits(self, home, who):
+        for name in ("ask-brief.json", "ask-definitions.json"):
+            self.assertTrue(os.path.exists(os.path.join(home, name)), name)
+            got = size(os.path.join(home, name))
+            for k, most in CEILING.items():
+                with self.subTest(who=who, name=name, measure=k):
+                    self.assertLessEqual(got[k], most, got)
 
     def test_three_years_of_days(self):
         home = helpers.new_home()
-        daily = [
-            helpers.entry(m, value, d(n), "apple_health", unit=u, key=f"{m}|{n}")
-            for n in range(3 * 365)
-            for m, value, u in (("resting_hr", 58, "bpm"), ("steps", 8000, "count"), ("sleep_total", 450, "min"))
-        ]
-        helpers.write_index(home, scenarios.height_only() + daily)
+        helpers.write_index(home, scenarios.height_only() + years_of_days())
         brief = ask_brief(home)
-        for mid in ("resting_hr", "steps", "sleep_total"):
-            self.assertLessEqual(len(metric(brief, mid)["values"]), 36)
-        size = os.path.getsize(os.path.join(home, "ask-brief.json"))
-        self.assertLess(size, 160_000)
+        self.assertEqual(brief.get("format"), 3)
+        self.assert_fits(home, "three years")
+        for mid in ("resting_hr", "steps", "sleep_total", "hrv_rmssd", "weight"):
+            with self.subTest(mid=mid):
+                row = latest(brief, mid)
+                self.assertEqual((row["date"], row["values counted"]), (d(0), 3 * 365))
+                self.assertLessEqual(len(brief["record"]["recent"][mid]), 6)
+                self.assertIn(mid, brief["record"]["weekly"])
+                self.assertEqual(len(brief["record"]["weekly"][mid]), 12)
+
+    def test_each_limit(self):
+        """At the ceiling fits; one over, in bytes, lines or words, does not."""
+        from vitruvian import ask_brief as made
+
+        fits = getattr(made, "fits", None)
+        self.assertIsNotNone(fits, "no ceiling")
+        for at, over in (
+            ("x" * (50 * 1024), "x" * (50 * 1024 + 1)),
+            ("x\n" * 2000, "x\n" * 2001),
+            ("a " * 25_000, "a " * 25_001),
+        ):
+            with self.subTest(size=len(over)):
+                self.assertTrue(fits(at))
+                self.assertFalse(fits(over))
+
+    def test_every_sample_person(self):
+        """Every synthetic person the tools make, the fullest with three years of every kind of value."""
+        tool = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
+        for flags in (
+            (),
+            ("--review",),
+            ("--estimate",),
+            ("--overflow",),
+            ("--cut",),
+            ("--near",),
+            ("--days",),
+            ("--audit",),
+            ("--audit", "--years"),
+        ):
+            who = " ".join(flags) or "plain"
+            with self.subTest(who=who):
+                home = os.path.join(helpers.new_home(), "sample")
+                done = subprocess.run(
+                    [sys.executable, "-B", tool, home, *flags, "--today", "2026-10-30"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(done.returncode, 0, done.stderr[-800:])
+                out, code = helpers.run(home, "ask-brief", check=False)
+                self.assertEqual(code, 0, out)
+                self.assert_fits(home, who)
+
+    def test_the_oldest_go_first_never_the_latest_or_the_plan(self):
+        tool = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
+        home = os.path.join(helpers.new_home(), "sample")
+        made = [sys.executable, "-B", tool, home, "--audit", "--years", "--today", "2026-10-30"]
+        done = subprocess.run(made, capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr[-800:])
+        out, code = helpers.run(home, "ask-brief", check=False)
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(home, "ask-brief.json"), encoding="utf-8") as f:
+            brief = json.load(f)
+        self.assertIn("left_out", brief)
+        said = brief["left_out"][0]
+        self.assertIn(" To fit one read, the values before ", said)
+        since = said.split(" To fit one read, the values before ")[1].split(" ")[0]
+        record = brief["record"]
+        for mid, rows in record["recent"].items():
+            with self.subTest(mid=mid):
+                self.assertTrue(all(r[0] >= since for r in rows), rows)
+        for mid, rows in record["weekly"].items():
+            with self.subTest(mid=mid):
+                self.assertTrue(all(r[0] >= since for r in rows), rows)
+        # every metric it holds keeps its latest value, whatever its date
+        latest_ids = [r["id"] for r in rows_of(record["latest"])]
+        self.assertIn("waist", latest_ids)
+        self.assertTrue(any(r["date"] < since for r in rows_of(record["latest"])), "no latest older than the cut")
+        self.assertIsNotNone(brief["plan"])
+        self.assertTrue(brief["plan"]["sessions"])
 
 
 if __name__ == "__main__":

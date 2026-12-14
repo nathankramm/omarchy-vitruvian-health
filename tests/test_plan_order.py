@@ -8,7 +8,7 @@ import os
 import unittest
 
 import helpers
-from test_coach import ready_home, valid_plan
+from test_coach import MISSED_DAY, ready_home, valid_plan
 from vitruvian import plan
 from vitruvian.store import Store
 
@@ -95,7 +95,8 @@ class AcceptedTest(unittest.TestCase):
         out, code = helpers.run(home, "plan-check", env={"VITRUVIAN_NOW": stamp})
         self.assertEqual(code, 0, out)
         card, _ = helpers.run(home, "card")
-        return card["plan"]["habits"]
+        # the habit, without the missed day's line beside it (round 71)
+        return [h for h in card["plan"]["habits"] if h != MISSED_DAY]
 
     def test_a_second_and_a_third_plan_on_one_day_show(self):
         home, b = ready_home()

@@ -1,7 +1,7 @@
 """Ask your agent may change Your setup's training days, and only those (round 70, the owner's Ask session): after the
 person's yes in its chat, from the run of the Ask the window opened while it runs; never from a terminal, Make a plan's
 run, another agent's or an Ask that has ended. The window shows the change with Undo, which puts back exactly what was
-there, until the plan for it passes."""
+there, and Keep, until the person answers it: a plan passing for the new days leaves it (round 71, item 64)."""
 
 import json
 import os
@@ -197,6 +197,8 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         out, code = window(home, "setup-undo")
         self.assertEqual((code, out.get("text")), (0, "Your setup is back to 3 days a week."), out)
+        # the plan on file was written for these days: nothing to rewrite
+        self.assertNotIn("rewrite", out)
         self.assertEqual(setup_of(home), before)
         self.assertEqual(read(home, "plan-check.json"), plan_before)
         self.assertIsNone(card(home).get("setup_change"))
@@ -249,7 +251,31 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIsNone(card(home).get("setup_change"))
 
-    def test_the_plan_for_it_passing_takes_the_line_away_and_asks_nothing_more(self):
+    def test_the_persons_save_of_the_same_days_answers_it_too(self):
+        # their own save of Your setup, the agent's days kept, is their answer: the line goes and stays gone
+        home, _ = self.changed()
+        out, code = profile_save(home, {**HOME_GYM, "days_per_week": 4, "weekdays": MON_THU}, birth_year=None)
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(card(home).get("setup_change"))
+        out, code = window(home, "setup-undo")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(setup_of(home)["days_per_week"], 4)
+
+    def test_a_setup_no_longer_as_the_agent_left_it_shows_no_line(self):
+        # the line never says what isn't so: days written by anything but Undo, Keep or the person's save (a copy of
+        # Your setup put back by hand) leave no line naming the agent's
+        home, _ = self.changed()
+        saved = read(home, "training-profile.json")
+        saved["days_per_week"] = 5
+        saved.pop("weekdays", None)
+        with open(os.path.join(home, "training-profile.json"), "w", encoding="utf-8") as f:
+            json.dump(saved, f)
+        self.assertEqual(setup_of(home)["days_per_week"], 5)
+        self.assertIsNone(card(home).get("setup_change"))
+
+    def test_the_plan_for_it_passing_leaves_the_line(self):
+        # The owner's Ask session (round 71, item 64): the plan for the new days passed and took the line with it
+        # before they saw it. It stays until Undo or Keep.
         home, rid = self.changed()
         # before it comes, the tab says the setup changed without a second Rewrite to answer: the plan on file named
         # no weekdays, so it fails the check with them
@@ -259,9 +285,54 @@ class WindowTest(unittest.TestCase):
         out, code = four_day_plan(home, rid)
         self.assertEqual(code, 0, out)
         after = card(home)
-        self.assertIsNone(after.get("setup_change"))
+        self.assertEqual(after.get("setup_change"), LINE)
         self.assertIsNone(after["plan"]["setup_changed"])
         self.assertEqual([s["day"] for s in after["plan"]["sessions"]], ["Monday", "Tuesday", "Wednesday", "Thursday"])
+
+    def test_nothing_but_the_person_ends_it(self):
+        home, rid = self.changed()
+        out, code = four_day_plan(home, rid)
+        self.assertEqual(code, 0, out)
+        for verb in (("plan-check",), ("plan-brief",), ("ask-brief",), ("ask-weekly", "weight")):
+            with self.subTest(verb=verb[0]):
+                out, code = under(home, mark(rid), *verb)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(card(home).get("setup_change"), LINE)
+        for verb in (("log-weight", "80"), ("coach-confirm",)):
+            with self.subTest(verb=verb[0]):
+                helpers.run(home, *verb, check=False)
+                self.assertEqual(card(home).get("setup_change"), LINE)
+
+    def test_undo_after_the_plan_passed_says_what_the_plan_still_has(self):
+        home, rid = three_days()
+        before = setup_of(home)
+        out, code = under(home, mark(rid), "ask-set-days", "4", "--weekdays", "mon,tue,wed,thu")
+        self.assertEqual(code, 0, out)
+        out, code = four_day_plan(home, rid)
+        self.assertEqual(code, 0, out)
+        out, code = window(home, "setup-undo")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.get("text"), "Your setup is back to 3 days a week. Your plan still has 4 days.", out)
+        self.assertEqual(out.get("rewrite"), "Rewrite plan ›")
+        self.assertEqual(setup_of(home), before)
+        after = card(home)
+        self.assertIsNone(after.get("setup_change"))
+        # the Plan tab's own state for a setup changed under its plan, its Rewrite plan link offered again
+        tab = after["plan"].get("failed") or after["plan"].get("setup_changed") or {}
+        self.assertTrue(tab.get("text", "").startswith("Your setup changed"), after["plan"])
+        self.assertEqual(tab.get("link"), "Rewrite plan ›")
+
+    def test_keep_after_the_plan_passed_keeps_both(self):
+        home, rid = self.changed()
+        out, code = four_day_plan(home, rid)
+        self.assertEqual(code, 0, out)
+        out, code = window(home, "setup-keep")
+        self.assertEqual(code, 0, out)
+        after = card(home)
+        self.assertIsNone(after.get("setup_change"))
+        self.assertEqual(setup_of(home)["days_per_week"], 4)
+        self.assertIsNone(after["plan"]["setup_changed"])
+        self.assertEqual(len(after["plan"]["sessions"]), 4)
 
     def test_a_plan_that_still_passes_says_the_change_without_rewrite(self):
         home, rid = three_days()

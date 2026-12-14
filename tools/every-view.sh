@@ -13,6 +13,7 @@
 #                   those days; and through tools/journey-bench.sh with real clicks, dark and light: the change's line
 #                   (setup-change.png), Ask's question (ask-question.png), Rewrite plan's (plan-question.png), and the
 #                   window after Undo (after-undo.png, Your setup back to 3 days a week; setup-after-undo.png)
+#                   and after Keep (after-keep.png, round 71)
 #
 # and mid-journey and ask-days once more on the light theme, OUT/<person>-light-<width>/. The local model is a stand-in
 # (tests/standin_models.py): installed, not running, and short of memory (12 GB free for a 19.2 GB model), so Add offers
@@ -110,6 +111,15 @@ cat >"$work/prompts.js" <<'JS'
 JS
 
 prompt_shots="setup-change.png ask-question.png plan-question.png after-undo.png setup-after-undo.png"
+
+# round 71: Keep ends the line, and the plan for the new days stays, with a real click
+cat >"$work/keep.js" <<'JS'
+        { until: function () { var l = rig.byName("setup-change"); return l !== null && rig.shownChain(l); } },
+        function () { rig.clickItem(rig.byName("setup-change-cancel")); },
+        { until: function () { var l = rig.byName("setup-change"); return l === null || !rig.shownChain(l); } },
+        600,
+        function () { rig.memo.shot("@DIR@/after-keep.png"); },
+JS
 summary=()
 # journeyed PERSON DATA VIEW JOURNEY.js WIDTH DIR NAME SHOT...: a journey with real clicks, its pictures into DIR
 journeyed() {
@@ -142,8 +152,10 @@ one() {
   fi
   summary+=("$person $width: $pictures pictures, finished=$done exit=$said warnings=$warnings record $record")
 }
+# the engine's colors from the shell's own theme: a caller's VITRUVIAN_THEME_DIR painted round 71's light pictures
+# in the dark theme's accent and attention
 for width in 1100 760; do
-  BENCH_ENV=(env)
+  BENCH_ENV=(env THEME=dark VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-dark")
   one first-run - "$width" "$out/first-run-$width"
   one mid-journey "$work/mid-journey" "$width" "$out/mid-journey-$width"
   one near-ideal "$work/near-ideal" "$width" "$out/near-ideal-$width"
@@ -151,12 +163,15 @@ for width in 1100 760; do
     add-question.png add-memory.png
   one ask-days "$work/ask-days" "$width" "$out/ask-days-$width"
   journeyed ask-days "$work/ask-days" plan "$work/prompts.js" "$width" "$out/ask-days-$width" prompts $prompt_shots
+  journeyed ask-days "$work/ask-days" plan "$work/keep.js" "$width" "$out/ask-days-$width" keep after-keep.png
 done
-BENCH_ENV=(env THEME=light)
+BENCH_ENV=(env THEME=light VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-light")
 one mid-journey-light "$work/mid-journey" 1100 "$out/mid-journey-light-1100"
 for width in 1100 760; do
   one ask-days-light "$work/ask-days" "$width" "$out/ask-days-light-$width"
   journeyed ask-days-light "$work/ask-days" plan "$work/prompts.js" "$width" "$out/ask-days-light-$width" prompts \
     $prompt_shots
+  journeyed ask-days-light "$work/ask-days" plan "$work/keep.js" "$width" "$out/ask-days-light-$width" keep \
+    after-keep.png
 done
 printf '%s\n' "${summary[@]}"

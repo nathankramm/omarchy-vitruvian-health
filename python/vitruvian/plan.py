@@ -181,8 +181,9 @@ def check(plan, brief):
     reasons += _check_sessions(
         plan.get("sessions"), prof, allowed, bool(brief.get("town")), over, tied, growing=first == "growing"
     )
-    # Your setup's days, once it names them: the plan's days are on them (round 70)
-    reasons += weekdays.plan_reasons(plan.get("sessions"), prof)
+    # Your setup's days, once it names them: the plan's days are on them (round 70); with none, a habit on a missed day
+    # (round 71)
+    reasons += weekdays.plan_reasons(plan.get("sessions"), prof) + weekdays.missed_reasons(plan, prof)
     reasons += _check_progression(plan, prof, allowed)
     reasons += _check_actions(plan.get("habits"), allowed) + plan_habits.check(plan, profile.exercises())
     protein = (brief.get("nutrition") or {}).get("protein_g_per_day") or {}
@@ -991,12 +992,13 @@ def _dose_out(habit):
 
 
 def _check_actions(habits, allowed):
-    """Habits (D127): up to three lines, no time framing."""
+    """Habits (D127): up to three lines, no time framing; a line on a missed day besides (round 71)."""
     if not _is_text_list(habits):
         return ["habits must be a list of lines"]
     out = []
-    if len(habits) > MAX_ACTIONS:
-        out.append(f"{len(habits)} habits; at most {MAX_ACTIONS}")
+    counted = weekdays.counted_habits(habits)
+    if len(counted) > MAX_ACTIONS:
+        out.append(f"{len(counted)} habits; at most {MAX_ACTIONS}, and one on a missed day")
     for a in habits:
         if "\n" in a or len(a) > MAX_ACTION_CHARS:
             out.append(f"a habit must be one line of {MAX_ACTION_CHARS} characters or fewer")

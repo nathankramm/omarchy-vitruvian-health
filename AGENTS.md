@@ -119,15 +119,17 @@ differs from the blueprint, they win.
 │                          # health_files.py = what Add lists from Downloads: exports, WHOOP's files, a PDF whose own text
 │                          # reads as a report, a recent photo or scan; the rest behind Show all files (D512)
 │                          # verbs_ask.py = Ask your agent: `ask` opens the default agent on ask-brief.json, one terminal at a
-│                          # time, in its own folder (D524, D528); ask_brief.py = ask-brief.json, the whole record (D525)
+│                          # time, in its own folder (D524, D528); ask_brief.py = ask-brief.json (D525), one read: each
+│                          # metric's latest values, the rest behind the read-only verbs, Definitions in their own file (D544)
 │                          # ask_history.py = a metric's days, where each came from, its Monday weeks (D525, D526)
 │                          # ask_trends.py = the trends the brief quotes: the weight's pace, each tape site, each lab,
 │                          # the plan's age (D525); ask_read.py = ask-values, ask-weekly, ask-change: they only read (D526)
 │                          # consent.py = before an agent gets the record: Ask your agent's and Make a plan's question,
 │                          # the agent by name, what it gets, who else receives it; Add a document's paragraph (D533–D535)
-│                          # weekdays.py = which days Your setup trains on, if named: kept, said, held by plan-check (D537)
+│                          # weekdays.py = which days Your setup trains on, if named: kept, said, held by plan-check (D537);
+│                          # with none, a plan says how to handle a missed day (D545)
 │                          # ask_setup.py = ask-set-days, Ask your agent's one write: the training days after the person's
-│                          # yes, from its own run only; the window's line with Undo and Keep (D539)
+│                          # yes, from its own run only; the window's line with Undo and Keep until answered (D539, D543)
 │                          # agent_writes.py = who may run each verb from an agent's run: every other write the person's (D539)
 ├── data/dictionary.json   # the 46 metrics (17 labs, D163): units, bounds, aliases, ratios
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
@@ -160,7 +162,8 @@ differs from the blueprint, they win.
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
 ├── tools/synthetic_pdf.py  # a synthetic PDF with a text layer (or a font map, or none): the tests' and the sample's documents (D512)
-├── tools/audit_fixture.py  # the maximal audit sample, sample_fixture.py --audit: every surface at its fullest (D194)
+├── tools/audit_fixture.py  # the maximal audit sample, sample_fixture.py --audit: every surface at its fullest (D194);
+│                          # --audit --years adds three years of every kind of value, the ask brief's ceiling (D544)
 ├── tools/scroll-bench.sh, tools/reference-bench.sh   # offscreen scroll and Definitions measures (D148, D149, D152)
 ├── tools/checkin-bench.sh  # offscreen check-in: fix a site already entered, then save (D152)
 ├── tools/bench-rig.sh     # what the benches share to wait on the window, never on the clock: the engine's runs noted, settled(), later() (D468)
@@ -216,7 +219,7 @@ python3 -B tools/golden.py diff BEFORE AFTER [--fields FILE]   # identical, or o
 tools/release.sh --dry-run # lists exactly the runtime files
 tools/release.sh [--stage] PUBLIC                  # a release on PUBLIC, a clone of the public repo; local only (D445)
 tools/release-snapshot.sh COMMIT OUTDIR | --tree TREEISH OUTDIR  # the public tree, after the privacy sweep (D203)
-python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit] [--cut|--near] [--days]   # a synthetic sample folder dated today (D54, D194, D501, D539)
+python3 -B tools/sample_fixture.py OUT [--review|--estimate|--overflow|--audit [--years]] [--cut|--near] [--days]   # a synthetic sample folder dated today (D54, D194, D501, D539, D544)
 tools/render.sh VIEW DATA OUT.png [units]          # one window view, offscreen, nothing installed (D26)
 python3 -B tools/readme_hero.py [--any-font] OUT | --check | --strip IN OUT   # the README's hero: needs Inter; --check compares pixels (D463)
 tools/scroll-bench.sh VIEW DATA                     # px per notch and swipe, frame time, offscreen (D148)

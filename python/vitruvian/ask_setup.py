@@ -1,8 +1,10 @@
 """The one write Ask your agent may make (round 70): Your setup's days a week and which days, after the person's yes in
 its chat, only from the run of the Ask the window opened and only while it runs. The window says so under its header
-with Undo, which puts back exactly what was there."""
+with Undo, which puts back exactly what was there, and Keep; the line stays until one of them, or the person's own
+save of Your setup (round 71, the owner's Ask session: the plan for the new days passed seconds after the change, and
+took the line with it before anyone looked)."""
 
-from . import cli, jobs, launch, profile, runs, weekdays
+from . import cli, jobs, launch, plan, profile, runs, weekdays
 from .clock import iso
 
 FILE = "setup-change.json"
@@ -27,6 +29,9 @@ TITLE = "Your agent changed Your setup:"
 UNDO = "Undo"
 KEEP = "Keep"
 UNDONE = "Your setup is back to {days}."
+# after Undo, the plan written for the agent's days stays as it was: said beside it, with the way to a plan for these
+PLAN_STILL = "Your plan still has {sessions}."
+REWRITE = "Rewrite plan \u203a"
 NOTHING = "There's no change to undo now."
 WINDOW_ONLY = "Only you can answer this, in Vitruvian's window."
 
@@ -111,8 +116,9 @@ def verb_ask_set_days(ctx, args):
 
 
 def shown(store):
-    """The change the window shows, or None: not yet answered, Your setup still as the agent left it, and no plan
-    passed since (the plan it was made for came, so the line's work is done)."""
+    """The change the window shows, or None: until Undo, Keep or the person's own save of Your setup answers it. A
+    plan passing never does (round 71). A setup no longer as the agent left it, which only a restore can make once
+    the person's save answers the line, shows none: the line never says what isn't so."""
     note = store.read_json(FILE)
     if not isinstance(note, dict) or note.get("format") != FORMAT or note.get("ended"):
         return None
@@ -121,10 +127,14 @@ def shown(store):
     saved = profile.load(store)
     if not saved or _days(saved) != note["after"]:
         return None
-    changed_at = store.mtime(FILE)
-    if changed_at is None or jobs.passed_since(store, changed_at):
-        return None
     return note
+
+
+def answered_by_person(store, now):
+    """The person saved Your setup themselves: the line's question is theirs answered."""
+    note = shown(store)
+    if note is not None:
+        store.write_json(FILE, {**note, "ended": "saved", "ended_at": iso(now)})
 
 
 def line(store):
@@ -156,7 +166,28 @@ def verb_setup_undo(ctx, args):
         back["days_per_week"] = before["days_per_week"]
         profile.save(ctx.store, back | ({"weekdays": before["weekdays"]} if before["weekdays"] else {}), ctx.now)
         ctx.store.write_json(FILE, {**note, "ended": "undone", "ended_at": iso(ctx.now)})
-    return {"ok": True, "text": UNDONE.format(days=profile.days_text(before))}, cli.EXIT_OK
+        written_for = plan_after_undo(ctx.store)
+    out = {"ok": True, "text": UNDONE.format(days=profile.days_text(before))}
+    if written_for is None:
+        return out, cli.EXIT_OK
+    if written_for != before["days_per_week"]:
+        out["text"] += " " + PLAN_STILL.format(sessions=f"{written_for} {'day' if written_for == 1 else 'days'}")
+    out["rewrite"] = REWRITE
+    return out, cli.EXIT_OK
+
+
+def plan_after_undo(store):
+    """The number of days in the plan on file when it was written for a setup other than the one Undo put back (a plan
+    for the agent's days passed before Undo), else None. The Plan tab then says Your setup changed, and Undo's line
+    offers Rewrite plan, with "Your plan still has 4 days." when its days differ."""
+    plans = plan.accepted_plans(store)
+    saved = profile.load(store)
+    if not plans or not saved:
+        return None
+    written_for = plans[-1].get("setup_id")
+    if not written_for or written_for == profile.setup_id(profile.setup_part(saved)):
+        return None
+    return len(plans[-1].get("sessions") or [])
 
 
 def verb_setup_keep(ctx, args):

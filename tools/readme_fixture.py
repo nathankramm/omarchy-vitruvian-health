@@ -366,6 +366,8 @@ def plan_of(b):
         f"Eat a little under your daily energy use: about {sample.calorie_figure(b)} a day.",
         "summary": f"Your waist is {waist['you']} against an ideal of {waist['ideal']}" + SUMMARY,
     }
+    # no days named in his setup: the missed day's line, as plan-check asks (round 71)
+    body = sample.missed_day(b, body)
     return {**body, "accounted": sample.accounted_rows(b, body)}
 
 

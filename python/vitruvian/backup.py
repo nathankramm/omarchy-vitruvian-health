@@ -46,6 +46,7 @@ LEFTOVERS = (
     "request-name.json",
     "plan-brief.json",
     "ask-brief.json",
+    "ask-definitions.json",
     "ask.json",
     "setup-change.json",
     "plan.json",

@@ -10,6 +10,7 @@ import unittest
 import helpers
 import scenarios
 from test_coach import (
+    MISSED_DAY,
     check,
     exercise,
     one_day,
@@ -417,7 +418,7 @@ class KeptPlansTest(unittest.TestCase):
         names = sorted(os.listdir(os.path.join(home, "plans")))
         self.assertEqual(names, ["2026-10-30-2.json", "2026-10-30.json"])
         shown = helpers.run(home, "card")[0]["plan"]["habits"]
-        self.assertEqual(shown, ["The second plan"])
+        self.assertEqual(shown, ["The second plan", MISSED_DAY])
 
     def test_a_third_is_kept_too(self):
         home, b = ready_home()

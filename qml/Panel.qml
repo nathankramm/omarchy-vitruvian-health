@@ -48,10 +48,14 @@ Item {
     property bool noticeGood: false
     // "Choose an agent ›" after the notice: Ask your agent with no agent set (D524)
     property bool noticePick: false
+    // "Rewrite plan ›" after the notice, the engine's words: Undo put back the days of a plan written for the agent's
+    // (round 71)
+    property string noticeRewrite: ""
     // a notice set anew is a problem until its good news is said after the text, and has no link until one is set
     onNoticeChanged: {
         root.noticeGood = false;
         root.noticePick = false;
+        root.noticeRewrite = "";
     }
     // what a control just did, for the view to paint beside that control (round 18): {view, slot, text,
     // good, link, file, pick}. The notice line under the header keeps only what the header's own controls
@@ -621,12 +625,24 @@ Item {
         });
     }
 
-    // Undo or Keep on the line saying Ask your agent changed the training days (round 70): the engine's words after it
+    // Undo or Keep on the line saying Ask your agent changed the training days (round 70): the engine's words after it,
+    // and after an Undo that leaves a plan written for the agent's days, its Rewrite plan (round 71)
     function answerSetupChange(verb) {
         engine.run([verb], function (result, code) {
             root.notice = result ? (result.ok ? result.text : result.error) : "Vitruvian couldn't change Your setup. Try again.";
             root.noticeGood = result !== null && result.ok === true;
+            root.noticeRewrite = result !== null && result.ok === true && result.rewrite ? result.rewrite : "";
         });
+    }
+
+    // the notice's link: the agents panel, or Rewrite plan's question on the Plan tab
+    function noticeLinked() {
+        if (root.noticePick) {
+            root.pickAgent();
+            return;
+        }
+        root.go("plan");
+        root.coach(false, "", true);
     }
 
     // Make a plan: with no saved setup, Your setup opens first and its Save starts the plan (D124); then the question
@@ -1043,9 +1059,9 @@ Item {
                     // the header's own feedback and the engine's failure; a quiet job says so on Records and
                     // Add a document, where documents are added (U10, round 18)
                     text: root.notice !== "" ? root.notice : engine.error
-                    link: root.notice !== "" && root.noticePick ? "Choose an agent ›" : ""
+                    link: root.notice === "" ? "" : (root.noticePick ? "Choose an agent ›" : root.noticeRewrite)
                     color: root.notice !== "" && root.noticeGood ? Commons.Color.foreground : engine.attentionColor
-                    onClicked: root.pickAgent()
+                    onClicked: root.noticeLinked()
                 }
             }
 
@@ -1130,7 +1146,8 @@ Item {
             }
 
             // Ask your agent changed the training days after the person's yes: the change and its Undo on every tab,
-            // until the plan for it passes or Keep (round 70). No key answers it: it is no question
+            // until Undo, Keep or the person's own save of Your setup (round 70, round 71). No key answers it: it is
+            // no question
             VPrompt {
                 id: setupChangeLine
                 objectName: "setup-change"

@@ -43,7 +43,7 @@ def ask_prompt(home, sysname, request_id=""):
     bin_ = f"{launch.engine_command()} {launch.engine_flags(home, sysname)}"
     return (
         f"{launch.request_line(request_id)}"
-        f"Read {ab}: my whole record, my trends and my plan, from Vitruvian. "
+        f"Read {ab}: my record, my trends and my plan, from Vitruvian, in one read. "
         f"Follow {launch.skill('vitruvian-ask')} and {launch.rules()} "
         "(if your harness has no skill mechanism, read those files). "
         'Greet me with "What would you like to know?" and answer my questions from it. '
@@ -130,7 +130,7 @@ def ended_ids(last):
 
 
 def verb_ask_brief(ctx, args):
-    """Writes ask-brief.json from the whole record (D525)."""
+    """Writes ask-brief.json from the record, and the Definitions beside it (D525, round 71)."""
     if args:
         return cli.refuse("usage: ask-brief")
     v = view(ctx)

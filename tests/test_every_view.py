@@ -65,6 +65,25 @@ class EveryViewTest(unittest.TestCase):
         with open(os.path.join(helpers.REPO, "tools", "journey-bench.sh"), encoding="utf-8") as f:
             self.assertIn('cp "tests/fixtures/theme-$theme/colors.toml"', f.read())
 
+    def test_keep_dark_and_light_at_both_widths(self):
+        """Round 71: Keep ends the line the agent's change left, with a real click, in both themes."""
+        text = script()
+        self.assertIn('rig.clickItem(rig.byName("setup-change-cancel"));', text)
+        self.assertIn('rig.memo.shot("@DIR@/after-keep.png")', text)
+        self.assertEqual(text.count('journeyed ask-days "$work/ask-days" plan "$work/keep.js"'), 1)
+        self.assertEqual(text.count('journeyed ask-days-light "$work/ask-days" plan "$work/keep.js"'), 1)
+
+    def test_the_engine_paints_the_shells_theme(self):
+        """Round 71: a caller's VITRUVIAN_THEME_DIR gave the engine the dark theme under the light shell, so the light
+        pictures painted the dark theme's accent and attention. Each run names the engine's theme as the shell's."""
+        runs = re.findall(r"^\s*BENCH_ENV=\((.*)\)$", script(), re.MULTILINE)
+        self.assertEqual(len(runs), 2, runs)
+        for run in runs:
+            with self.subTest(run=run):
+                theme = re.search(r"\bTHEME=(dark|light)\b", run)
+                self.assertIsNotNone(theme, run)
+                self.assertIn(f'VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-{theme.group(1)}"', run)
+
     def test_it_writes_only_its_out_folder_and_its_scratch(self):
         text = script()
         for target in re.findall(r"(?<![<2&-])>\s*(\S+)", text):

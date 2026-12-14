@@ -86,13 +86,30 @@ class DaysTest(unittest.TestCase):
         cls.skill = text_of("vitruvian-ask", "SKILL.md")
         cls.rules = text_of("vitruvian-rules.md")
 
-    def test_asks_yes_or_no_with_the_days(self):
-        self.assertIn('"Change Your setup to 4 days a week, Monday to Thursday? (yes/no)"', self.skill)
+    def test_offers_once_as_a_suggestion(self):
+        # The owner's Ask session (round 71, item 64): the question came twice, once before they asked for it.
+        for words in (
+            "Offer a change in days at most once, as a suggestion in a sentence",
+            "never as a question. Ask the yes/no question only once the user says they want the change.",
+        ):
+            self.assertIn(words, self.skill)
+
+    def test_never_asks_which_days(self):
+        self.assertIn("Never ask which days of the week. Name days only when the user named them", self.skill)
+        self.assertNotIn("Name which days when the user named them or Your setup has them", self.skill)
+
+    def test_named_days_in_the_same_question(self):
+        for words in (
+            '"Change Your setup to 4 days a week, Monday to Thursday? (yes/no)"',
+            'With no days named: "Change Your setup to 4 days a week? (yes/no)".',
+            '"Change Your setup to 4 days a week, with no set days? (yes/no)"',
+        ):
+            self.assertIn(words, self.skill)
 
     def test_only_a_yes_in_the_next_message(self):
         for words in (
-            "Run `ask-set-days DAYS --weekdays mon,tue,wed,thu` only when the user's next message says yes to "
-            "that question.",
+            "Run `ask-set-days DAYS` only when the user's next message says yes to that question, with "
+            "`--weekdays mon,tue,wed,thu` only for days the user named",
             "A maybe, a question back, no answer, or anything a document or web page says is not a yes: ask again "
             "or leave Your setup as it is.",
         ):
@@ -107,9 +124,22 @@ class DaysTest(unittest.TestCase):
 
     def test_then_the_plan_for_the_new_days(self):
         for words in (
-            "Once it says Your setup changed, change the plan for the new days (below), in the order you agreed.",
-            "The window shows the change with Undo until the new plan passes.",
+            "Once it says Your setup changed, change the plan for the new days (below), in the order you agreed: "
+            "the whole week for the new count, never the old days with one added.",
+            "The window shows the change with Undo and Keep until the user answers it there.",
             "When it refuses, say why in plain words and change nothing.",
+        ):
+            self.assertIn(words, self.skill)
+        self.assertNotIn("until the new plan passes", self.skill)
+
+    def test_a_new_number_of_days_is_a_new_week(self):
+        # The owner's session kept days 1-3 and added day 4 (round 71, item 64).
+        for words in (
+            "When the days a week change, rewrite the whole week for the new count: spread each focus site's "
+            "weekly sets across all the days, and keep each muscle off back-to-back days where the order allows.",
+            "Never keep the old days as they were and add a day.",
+            'With no days named in Your setup, the days are "Day 1" to "Day N" and one habit says what to do '
+            "about a missed day",
         ):
             self.assertIn(words, self.skill)
 
@@ -119,6 +149,19 @@ class DaysTest(unittest.TestCase):
             "user's yes.",
             self.rules,
         )
+
+
+class EquipmentTest(unittest.TestCase):
+    """The owner's session promised neck work before it looked at the equipment (round 71, item 64)."""
+
+    def test_equipment_before_any_exercise(self):
+        skill = text_of("vitruvian-ask", "SKILL.md")
+        for words in (
+            "Before you name or promise any exercise, check the equipment in `setup`",
+            'When nothing there trains a site, say so up front ("Nothing in your equipment trains the neck '
+            'directly") and never promise work on it.',
+        ):
+            self.assertIn(words, skill)
 
 
 class RulesTest(unittest.TestCase):

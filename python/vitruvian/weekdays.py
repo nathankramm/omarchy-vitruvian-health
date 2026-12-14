@@ -119,3 +119,43 @@ def plan_reasons(sessions, prof):
         if day:
             seen.append(day)
     return out
+
+
+# with no days named, a plan's days go in order and a missed one moves (round 71, the owner's decision): one habit says
+# so in the plan's own voice. plan-check asks for it, and it counts beside the habits, not among their three
+MISSED_LINE = "Do the days in order. If you miss one, do it at your next chance and keep going."
+# a habit about a missed day: a miss or a skip, and a day or a session
+MISSED = re.compile(r"\b(?:miss|skip)\w*\b", re.I)
+DAY_WORD = re.compile(r"\b(?:days?|sessions?|workouts?)\b", re.I)
+NEED_MISSED = (
+    f'with no days named in Your setup, one habit says what to do about a missed day, for example "{MISSED_LINE}"'
+)
+
+
+def missed_line(habit):
+    """A habit that says what to do about a missed day."""
+    return isinstance(habit, str) and bool(MISSED.search(habit)) and bool(DAY_WORD.search(habit))
+
+
+def counted_habits(habits):
+    """The habits the cap counts: all but the first that says what to do about a missed day."""
+    out, skipped = [], False
+    for h in habits:
+        if not skipped and missed_line(h):
+            skipped = True
+            continue
+        out.append(h)
+    return out
+
+
+def missed_reasons(plan, prof):
+    """plan-check's refusal when Your setup names no days and no habit says what to do about a missed day; [] when the
+    setup names its days, the plan has no sessions, or a habit says it."""
+    if saved(prof):
+        return []
+    sessions, habits = plan.get("sessions"), plan.get("habits")
+    if not isinstance(sessions, list) or not sessions:
+        return []
+    if isinstance(habits, list) and any(missed_line(h) for h in habits):
+        return []
+    return [NEED_MISSED]

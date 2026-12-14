@@ -165,6 +165,26 @@ def priority_parts(brief):
     return sites[:2] or ["hold"], "; eat about what holds your weight steady.", "Build muscle at a steady weight."
 
 
+# with no days named in Your setup, plan-check asks for a habit on a missed day (round 71)
+MISSED_DAY = "Do the days in order. If you miss one, do it at your next chance and keep going."
+MISSED = re.compile(r"\b(?:miss|skip)\w*\b", re.I)
+DAY_WORD = re.compile(r"\b(?:days?|sessions?|workouts?)\b", re.I)
+
+
+def with_missed_day(brief, p):
+    """The plan with the missed-day habit added where plan-check asks for one and it has none: sessions, no days named,
+    no stop."""
+    habits, sessions = p.get("habits"), p.get("sessions")
+    if brief.get("training_days") or brief.get("stop_flags") or not isinstance(habits, list):
+        return p
+    if not isinstance(sessions, list) or not sessions:
+        return p
+    # plan-check's own test: a miss or a skip, and a day, a session or a workout
+    if any(isinstance(h, str) and MISSED.search(h) and DAY_WORD.search(h) for h in habits):
+        return p
+    return {**p, "habits": [*habits, MISSED_DAY]}
+
+
 def valid_plan(brief, **over):
     focus, eating, summary = priority_parts(brief)
     p = {
@@ -181,10 +201,16 @@ def valid_plan(brief, **over):
         p["summary"] = waist_line(brief) + p["summary"]
     p.setdefault("progression", progression_for(p))
     p.setdefault("accounted", accounted_rows(brief, p))
-    return p
+    return with_missed_day(brief, p)
 
 
 def check(home, plan):
+    """plan-check on `plan`, with the missed day's line added where the brief on file asks for one and the plan has
+    none (round 71): a test about something else keeps testing it."""
+    brief_path = os.path.join(home, "plan-brief.json")
+    if isinstance(plan, dict) and os.path.exists(brief_path):
+        with open(brief_path, encoding="utf-8") as f:
+            plan = with_missed_day(json.load(f), plan)
     with open(os.path.join(home, "plan.json"), "w") as f:
         json.dump(plan, f)
     return helpers.run(home, "plan-check")
@@ -1015,7 +1041,8 @@ class HabitsAndWeatherTest(unittest.TestCase):
         self.assertTrue(any("schedule word in a habit: this week" in r for r in out["reasons"]))
         check(home, valid_plan(b))
         card = helpers.run(home, "card")[0]
-        self.assertEqual(card["plan"]["habits"], ["Walk after dinner"])
+        # with no days named, the missed day's line beside it (round 71)
+        self.assertEqual(card["plan"]["habits"], ["Walk after dinner", MISSED_DAY])
         plan_qml = text_of("qml", "views", "Plan.qml")
         self.assertIn('text: "Habits"', plan_qml)
         self.assertNotIn("This week", plan_qml)

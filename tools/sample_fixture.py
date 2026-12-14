@@ -2,6 +2,7 @@
 """Writes a synthetic sample-data folder for screenshots (§5.1 sample mode, §13 P4).
 
     python3 -B tools/sample_fixture.py OUT [--review | --estimate] [--cut | --near] [--days] [--today YYYY-MM-DD]
+    python3 -B tools/sample_fixture.py OUT --audit [--years]
 
 Every value is invented: a 6'2" man twelve weeks into a cut with a saved home-gym
 setup (town only, D124) and a plan made through plan-brief (D118), six full tape
@@ -25,6 +26,9 @@ change from 3 days a week waits in the window for Undo or Keep (round 70's shots
 documents, a full downloads list, a long plan and a long pending review.
 --audit writes the maximal audit sample instead (tools/audit_fixture.py): every
 surface at its fullest, for benches and audits only.
+--years adds three years of history behind the audit sample: daily wearable data and weigh-ins, the tape every two
+weeks, labs every six months, the fitness tests every three months and a yearly DEXA scan (round 71: the ask brief's
+size is measured on it).
 The folder holds SAMPLE, so the window shows the SAMPLE DATA badge.
 """
 
@@ -329,13 +333,22 @@ def accounted_rows(b, p):
 def sample_plan(b, days=False):
     """A plan whose every number comes from the brief `b` (D118), under its priority (D125), each
     exercise with its full dose and each session inside the setup's 60 minutes (D137). `days`: on Monday to
-    Thursday, each session named by its day, the upper body twice."""
+    Thursday, each session named by its day, the upper body twice; else Day 1 to 3, with the habit on a missed day."""
     p = plan_body(b)
     if days:
         upper, lower, rowing = p["sessions"]
         named = [("Monday", upper), ("Tuesday", lower), ("Wednesday", rowing), ("Thursday", upper)]
         p["sessions"] = [{**s, "name": day + ":" + s["name"].split(":", 1)[1]} for day, s in named]
-    return {**p, "accounted": accounted_rows(b, p)}
+    return {**missed_day(b, p), "accounted": accounted_rows(b, p)}
+
+
+# with no days named in Your setup, the plan says what to do about a missed day (round 71)
+MISSED_DAY = "Do the days in order. If you miss one, do it at your next chance and keep going."
+
+
+def missed_day(b, p):
+    """The plan with its habit on a missed day when the brief names no days."""
+    return p if b.get("training_days") else {**p, "habits": [*p["habits"], MISSED_DAY]}
 
 
 # --days (round 70): the days Ask's agent set after his yes, and the setup it changed
@@ -563,7 +576,7 @@ def plan_through_brief(out, w, long_plan=False, audit=None, days=False):
     v = card.View(st, {}, "us", today, now)
     b = brief.write(v)
     if audit:
-        p = audit.plan_body(b, accounted_rows, calorie_figure)
+        p = missed_day(b, audit.plan_body(b, accounted_rows, calorie_figure))
     else:
         p = overflow_plan(b) if long_plan else sample_plan(b, days)
     reasons = plan.check(p, b)
@@ -725,15 +738,15 @@ def dump(path, obj):
     os.chmod(path, 0o600)
 
 
-def write(out, today, review, estimate=False, many=False, audit=False, cut=False, near=False, days=False):
+def write(out, today, review, estimate=False, many=False, audit=False, cut=False, near=False, days=False, years=False):
     if os.path.realpath(out) == os.path.realpath(REAL_DATA):
         raise SystemExit("sample_fixture: refusing to write the real data folder")
     # the README's Sample data steps run this from an install: a record moved elsewhere is refused too (round 49)
     if os.path.isdir(out) and os.listdir(out) and not os.path.exists(os.path.join(out, "SAMPLE")):
         raise SystemExit(f"sample_fixture: {out} is not empty and is not a sample: name a new folder")
     w = Writer(today, made_at(today))
-    if audit:
-        return write_audit(out, w)
+    if audit or years:
+        return write_audit(out, w, years)
     os.makedirs(os.path.join(out, "plans"), mode=0o700, exist_ok=True)
     os.chmod(out, 0o700)
     body(w, measured=not estimate, start_kg=NEAR_START_KG if near else CUT_START_KG if cut else START_KG, near=near)
@@ -771,8 +784,9 @@ def write(out, today, review, estimate=False, many=False, audit=False, cut=False
         agent_check(out, w)
 
 
-def write_audit(out, w):
-    """The maximal audit sample: the sample's body and DEXA scan, then every other surface at its fullest."""
+def write_audit(out, w, years=False):
+    """The maximal audit sample: the sample's body and DEXA scan, then every other surface at its fullest; with
+    `years`, three years of history behind it."""
     # run with -I, the tool's own folder is not on the path
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import audit_fixture as audit
@@ -785,6 +799,8 @@ def write_audit(out, w):
     audit.fitness(w)
     audit.lab_docs(w, proposal_id)
     audit.visits(w, proposal_id)
+    if years:
+        audit.years(w, proposal_id, RATIOS, H)
     w.entries.sort(key=lambda e: (e["date"][:10], e["id"]))
     with open(os.path.join(out, "index.jsonl"), "w", encoding="utf-8") as f:
         for e in w.entries:
@@ -820,7 +836,8 @@ def main(argv):
     cut = "--cut" in args
     near = "--near" in args
     days = "--days" in args
-    flags = ("--review", "--estimate", "--overflow", "--audit", "--cut", "--near", "--days")
+    years = "--years" in args
+    flags = ("--review", "--estimate", "--overflow", "--audit", "--cut", "--near", "--days", "--years")
     args = [a for a in args if a not in flags]
     today = os.environ.get("VITRUVIAN_TODAY") or dt.date.today().isoformat()
     if "--today" in args:
@@ -830,10 +847,11 @@ def main(argv):
     if len(args) != 1:
         print(__doc__)
         return 2
-    write(os.path.abspath(args[0]), dt.date.fromisoformat(today), review, estimate, many, audit, cut, near, days)
+    write(os.path.abspath(args[0]), dt.date.fromisoformat(today), review, estimate, many, audit, cut, near, days, years)
     extra = " with a pending review" if review else " without measured body fat" if estimate else ""
     extra = " that overflows every view" if many else extra
-    extra = ", the maximal audit sample" if audit else extra
+    extra = ", the maximal audit sample" if audit or years else extra
+    extra += " with three years of history" if years else ""
     extra += ", heavier, on a cut" if cut else ""
     extra += ", close to his ideal" if near else ""
     extra += ", Monday to Thursday after Ask's change" if days else ""

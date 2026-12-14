@@ -24,7 +24,28 @@ class CoachSkillTest(unittest.TestCase):
         said = text(COACH)
         self.assertIn('each session\'s `name` opens with its day ("Monday: upper body")', said)
         self.assertIn("in the week's order, Monday first; plan-check refuses a day Your setup doesn't name", said)
-        self.assertIn('With none, name them "Day 1: …".', said)
+        self.assertIn('With none, name them "Day 1: …" to "Day N: …", in order', said)
+
+    def test_with_no_days_a_missed_day_line(self):
+        # Round 71 (item 64): a plan with no weekdays says how to shift a missed day.
+        said = text(COACH)
+        self.assertIn(
+            "add one habit in the plan's own voice on doing the days in order and on a missed day, for example \"Do "
+            'the days in order. If you miss one, do it at your next chance and keep going."',
+            said,
+        )
+        self.assertIn("It counts beside the habits, not among their three", said)
+        self.assertIn('"Do the days in order. If you miss one, do it at your next chance and keep going."],', said)
+
+    def test_a_new_number_of_days_rewrites_the_week(self):
+        said = text(COACH)
+        for words in (
+            "When the setup's days a week differ from `previous_plan`'s number of sessions, rewrite the whole week "
+            "for the new count: spread each focus site's weekly sets across all the days, and keep each muscle off "
+            "back-to-back days where the order allows.",
+            "Never keep the old days as they were and add a day, or drop the last one.",
+        ):
+            self.assertIn(words, said)
 
 
 if __name__ == "__main__":

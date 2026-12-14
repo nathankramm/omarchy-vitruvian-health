@@ -83,11 +83,14 @@ class OpensTest(unittest.TestCase):
         self.assertIs(job["watch"], True)
         self.assertTrue(self.prompt.startswith(f"Vitruvian request {job['request_id']}. "))
         self.assertTrue(os.path.exists(os.path.join(self.home, "ask-brief.json")))
-        self.assertEqual(read(self.home, "ask-brief.json")["format"], 2)
+        self.assertEqual(read(self.home, "ask-brief.json")["format"], 3)
+        # Definitions beside it, named in the brief: one read for the brief, one more when a question needs them
+        self.assertTrue(os.path.exists(os.path.join(self.home, "ask-definitions.json")))
 
     def test_the_prompt_names_every_file_and_verb(self):
         for words in (
-            f"Read {os.path.join(self.home, 'ask-brief.json')}",
+            f"Read {os.path.join(self.home, 'ask-brief.json')}: my record, my trends and my plan, from Vitruvian, in"
+            " one read.",
             f"Follow {ASK_SKILL} and {RULES} (if your harness has no skill mechanism, read those files).",
             'Greet me with "What would you like to know?"',
             "`ask-values METRIC`",
@@ -219,13 +222,13 @@ class OpenTerminalTest(unittest.TestCase):
         out, code = helpers.run(self.home, "delete-all", "--confirm", "delete")
         self.assertEqual(code, 0, out)
         # the backup made above stays, by design: Ask's own files go
-        for name in ("ask.json", "ask-brief.json", unzip.FOLDER):
+        for name in ("ask.json", "ask-brief.json", "ask-definitions.json", unzip.FOLDER):
             self.assertFalse(os.path.exists(os.path.join(self.home, name)), name)
 
     def test_a_restore_takes_them_away(self):
         out, code = helpers.run(self.home, "restore-backup", self.backup["path"], "--confirm", "restore")
         self.assertEqual(code, 0, out)
-        for name in ("ask.json", "ask-brief.json"):
+        for name in ("ask.json", "ask-brief.json", "ask-definitions.json"):
             self.assertFalse(os.path.exists(os.path.join(self.home, name)), name)
 
 

@@ -15,7 +15,7 @@ import claims
 import helpers
 from test_ages import teen
 from test_bp_stop_holds import bp, home_with
-from test_coach import HOME_GYM, coach_home, exercise, one_day, profile_save, read, valid_plan
+from test_coach import HOME_GYM, coach_home, exercise, one_day, profile_save, read, valid_plan, with_missed_day
 from test_holds_read import growing_plan
 from test_lab_fallback import lab
 from test_lean import home_at
@@ -152,6 +152,9 @@ def _put(p, field, text):
 
 
 def _check(home, p):
+    # the missed day's line, where the brief asks for one, as the coach skill writes it (round 71)
+    with open(os.path.join(home, "plan-brief.json"), encoding="utf-8") as f:
+        p = with_missed_day(json.load(f), p)
     with open(os.path.join(home, "plan.json"), "w", encoding="utf-8") as f:
         json.dump(p, f)
     return helpers.run(home, "plan-check", check=False)

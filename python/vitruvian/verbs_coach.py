@@ -6,6 +6,7 @@ import time
 
 from . import (
     agent,
+    ask_setup,
     brief,
     cli,
     consent,
@@ -117,6 +118,8 @@ def verb_profile_save(ctx, args):
     # D163: the birth year moved to Your details; carry an older setup's year there first
     details.migrate(ctx.store, ctx.now)
     profile.save(ctx.store, clean, ctx.now)
+    # the person's own save answers the line saying Ask's agent changed the days (round 71)
+    ask_setup.answered_by_person(ctx.store, ctx.now)
     return {
         "ok": True,
         "line": profile.line(clean, ctx.sys),

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 import helpers
+from test_coach import MISSED_DAY
 
 TOOL = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
 
@@ -107,7 +108,9 @@ class SampleTest(unittest.TestCase):
         for name in sorted(os.listdir(folder)):
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 p = json.load(f)
-            self.assertEqual(p["habits"], ["Spend the 5-minute warm-up on easy rowing and band pull-aparts."], name)
+            # and the missed day's line beside it: no days named (round 71)
+        kept = ["Spend the 5-minute warm-up on easy rowing and band pull-aparts.", MISSED_DAY]
+        self.assertEqual(p["habits"], kept, name)
 
     def test_the_sample_says_what_a_short_set_changes_once(self):
         """D193: once for the whole Progression, in its first line, never once per kind."""

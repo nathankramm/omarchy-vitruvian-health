@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **481** | **480** | **1** | **0** | **106** |
+| **489** | **488** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -64,6 +64,8 @@ By round of first sighting:
 | R69 (the marketplace review of #17946, and the owner's audit of every way out) | 6 | 6 | 0 | 0 |
 | R70 (the owner's Ask session and his screenshot, items 61 and 62) | 7 | 7 | 0 | 0 |
 | R70 own runs (its audit of agent writes, its pictures) | 2 | 2 | 0 | 0 |
+| R71 (the owner's second Ask session, item 64) | 6 | 6 | 0 | 0 |
+| R71 own runs (its pictures of every view and its mutant run) | 2 | 2 | 0 | 0 |
 
 ## How to read it
 
@@ -939,6 +941,22 @@ question (item 62): one line, easy to miss. And what the round's own audit and p
 | R70-7 | A question under the header was one line, easy to miss | the owner's screenshot of 0.1.15's Ask question (item 62) | — | medium | other | FIXED e4c039e (test_prompt.py, test_prompt_window.py; all fail on ca1f56e but the no-question key guard): one box in the accent, bold first words, real buttons, its opener selected; Enter and Esc only while one is open | D538 |
 | R70-8 | An agent's run could make any of the person's writes | R70 (its audit of every write an agent can make) | — | medium | record | FIXED 32bfbc9 (test_ask_set_days.PersonOnlyTest; fails on ca1f56e): every verb classed; a person's write from an agent's run is refused in plain words | D539 |
 | R70-9 | After Undo, "Nothing has changed since your plan was written" stayed | R70 own runs (its pictures of every view) | — | low | other | FIXED 32bfbc9 (test_ask_set_days_window.test_undo_ends_nothing_has_changed; failed on the tree before the fix): a change of the setup's line takes that result away | D539 |
+
+## Round 71: v0.1.17 (2026-12-13)
+
+No review: the owner's second real Ask session on v0.1.16 (item 64 of his notes), where the change of days worked end
+to end and five things did not.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R71-1 | The setup-change line vanished once the plan for it passed | the owner's Ask session, item 64 | — | medium | other | FIXED 3550457 (test_ask_set_days.py, 4 fail on 23d38cb; test_ask_set_days_window.py, 2 of 2 fail): the line stays until Undo, Keep or the person's own save; Undo after the plan passed says "Your setup is back to 3 days a week. Your plan still has 4 days. · Rewrite plan ›"; 5 mutants | D543 |
+| R71-2 | The ask brief took more than one read | the owner's Ask session, item 64 | — | medium | other | FIXED b16a843 (test_ask_brief.py, 27 tests fail on 23d38cb): latest values, trends and the plan in one file under 50 KB and 2,000 lines (Pi's read) and 25,000 words (Claude Code's); older days behind ask-values, ask-weekly and ask-change, said with the command; the oldest dropped first past the ceiling; 14 mutants | D544 |
+| R71-3 | A plan with no set days said nothing about a missed day | the owner's Ask session, item 64 | — | low | other | FIXED 459e520 (test_missed_day.py, 5 fail on 23d38cb; test_weekdays_skill.py): Day 1…N in order, and plan-check asks one habit on a missed day when Your setup names no weekdays; 8 mutants | D545 |
+| R71-4 | Ask asked which weekdays before the person wanted any | the owner's Ask session, item 64 | — | low | other | FIXED 6c1d4f8 (test_ask_skill.py, 7 fail on 23d38cb): other days offered once as a suggestion; yes or no only once the person wants them; weekdays named only when the person names them | D546 |
+| R71-5 | A new day a week was appended, not the week rebalanced | the owner's Ask session, item 64 | — | low | other | FIXED 1a46b6a (test_weekdays_skill.py, 3 fail on 23d38cb; test_ask_skill.py): both skills rewrite the whole week when the days a week change | D547 |
+| R71-6 | Ask promised exercises the person's equipment can't do | the owner's Ask session, item 64 | — | low | other | FIXED 75fec0a (test_ask_skill.py): the Ask skill reads the equipment before naming an exercise, and says so when nothing trains a part ("Nothing in your equipment trains the neck directly") | D548 |
+| R71-7 | every-view's light pictures painted the dark theme's accent and attention | R71 own runs (its pictures of every view) | — | low | other | FIXED a87e26a9 (test_every_view.test_the_engine_paints_the_shells_theme; fails on bc688580): each run names the engine's theme folder as the shell's, so a caller's VITRUVIAN_THEME_DIR can't mix them | — |
+| R71-8 | Two guards no test reached: a hand-changed setup, a plan with no sessions | R71 own runs (its mutant run: 3 of 102 timed out) | — | low | other | FIXED 6a970683, c395cff7 (test_ask_set_days, test_missed_day; each fails on its mutant): a setup put back by hand shows no change line; a plan with no sessions is never asked for a missed-day line; then 102 of 102 killed | D543, D545 |
 
 ## Unsure
 

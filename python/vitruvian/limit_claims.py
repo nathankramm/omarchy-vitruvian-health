@@ -588,8 +588,15 @@ EFFORT_HELD = re.compile(
     r"(?:intensity|effort|pace)\b"
 )
 TAIL_FORMS.extend((PROTEIN_FORM, ENERGY_FORM, PROTEIN_AT_MEALS, EFFORT_HELD))
+# a missed day's line (round 71): the days in order, and a missed one done at the next chance. It moves a day, never a
+# load, an amount, a meal or an effort, so a hold reads it whole
+MISSED_DAY_FORM = re.compile(
+    r"\bdo (?:the|your) (?:days|sessions) in order\b"
+    r"|\bif you miss (?:one|a day|a session)\b,? do it (?:at|on) your next (?:chance|day)(?: and keep going)?\b",
+    re.IGNORECASE,
+)
 # the closed forms a habit and the paragraph are read with
-HABIT_FORMS = (INDEX_NAMES, SPARED, PROTEIN_AT_MEALS, EFFORT_HELD)
+HABIT_FORMS = (INDEX_NAMES, SPARED, PROTEIN_AT_MEALS, EFFORT_HELD, MISSED_DAY_FORM)
 PROSE_FORMS = (BODY_FIGURE, INDEX_NAMES, SPARED, PROTEIN_AT_MEALS, EFFORT_HELD)
 FOOD_FORMS = (PROTEIN_FORM, ENERGY_FORM)
 

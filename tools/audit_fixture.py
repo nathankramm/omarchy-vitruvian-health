@@ -125,6 +125,63 @@ def fitness(w):
     w.add("sit_to_stand", 8, 30, "checkin", "score")
 
 
+# --years (round 71): three years of history behind the audit sample, every measurement kind, so the ask brief is
+# measured on a record far longer than the window's own samples
+YEARS_DAYS = 3 * 365
+# every two weeks a tape check-in, every six months a lab report, every three months the fitness tests
+TAPE_EVERY, LAB_EVERY, FITNESS_EVERY = 14, 182, 91
+
+
+def years(w, proposal_id, tape_sites, height_cm):
+    """The audit sample's three years before its own days: daily wearable data, a weigh-in every day, the tape, labs,
+    fitness tests and a yearly DEXA scan, each older than what the audit sample already holds."""
+    daily(w, range(31, YEARS_DAYS + 1))
+    for ago in range(85, YEARS_DAYS + 1):
+        w.add("weight", 98.0 + 6.0 * ago / YEARS_DAYS + (ago % 5) * 0.2, ago, "quick", "kg")
+    for ago in range(84, YEARS_DAYS + 1, TAPE_EVERY):
+        grown = 1 + 0.06 * ago / YEARS_DAYS
+        w.add("waist", 92.2 * grown, ago, "checkin", "cm")
+        for site, ratio in tape_sites.items():
+            w.add(site, ratio * height_cm * (grown if site in ("hips", "neck", "chest") else 1), ago, "checkin", "cm")
+    for n, ago in enumerate(range(LAB_EVERY, YEARS_DAYS + 1, LAB_EVERY)):
+        if ago in (400, 430):
+            continue
+        doc = {"sha256": f"{0x50 + n:02x}" * 32, "name": f"audit-twice-yearly-lab-report-{n + 1:02d}.pdf"}
+        for metric, label, value, unit, rng, _ in LABS:
+            w.add(
+                metric,
+                round(value * (1 + 0.01 * (n % 4)), 1),
+                ago,
+                "document",
+                unit,
+                doc=doc,
+                lab_range=rng,
+                approved_via="window",
+                proposal=proposal_id(60 + n),
+                orig={"value": f"{round(value * (1 + 0.01 * (n % 4)), 1):g}", "unit": unit, "label": label},
+            )
+    for ago in range(FITNESS_EVERY, YEARS_DAYS + 1, FITNESS_EVERY):
+        if ago in (200,):
+            continue
+        w.add("vo2max", 36.0 + (ago % 4), ago, "apple_health", "mL/kg/min", key=f"vo2max|{w.day(ago)}|Audit Watch")
+        w.add("pushups", 90 + (ago % 9), ago, "checkin", "count")
+        w.add("one_leg_stand", 10 + (ago % 3), ago, "checkin", "s")
+        w.add("sit_to_stand", 7 + (ago % 2), ago, "checkin", "score")
+    for n, ago in enumerate((365, 730, 1095)):
+        doc = {"sha256": f"{0x70 + n:02x}" * 32, "name": f"audit-yearly-dexa-scan-{n + 1}.pdf"}
+        w.add(
+            "body_fat_pct",
+            19.5 + n,
+            ago,
+            "document",
+            "%",
+            doc=doc,
+            approved_via="window",
+            proposal=proposal_id(80 + n),
+            orig={"value": f"{19.5 + n:g}", "unit": "%", "label": "Total body fat"},
+        )
+
+
 def visits(w, proposal_id):
     """A dozen visit notes with long file names, so Records lists many documents."""
     for i in range(12):

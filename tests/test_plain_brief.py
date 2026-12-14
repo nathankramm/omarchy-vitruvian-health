@@ -37,7 +37,10 @@ def stand_in_answers(brief):
     experience = setup.get("experience") or (saved.get("experience") or {}).get("level", "")
     days = setup.get("days") or f"{saved.get('days_per_week')} days a week"
     flags = [f if isinstance(f, str) else f.get("id", "") for f in brief.get("stop_flags") or []]
-    resting = next(r for r in brief["ideals"]["daily_ideals"] if r.get("id") == "resting_hr")
+    daily = brief["ideals"]["daily_ideals"]
+    # a table since round 71: its columns once, a row an ideal
+    rows = [dict(zip(daily["columns"], r, strict=True)) for r in daily["rows"]] if isinstance(daily, dict) else daily
+    resting = next(r for r in rows if r.get("id") == "resting_hr")
     return [
         f"How long have I trained? You've been {experience}.",
         f"How many days do I train? Your setup says {days}.",

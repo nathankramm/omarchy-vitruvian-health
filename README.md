@@ -37,7 +37,7 @@ your computer.
 - **Ask your agent.** It asks first: it names the agent that will get your whole record, your trends and your plan,
   and who else sees it if the agent is hosted, and opens nothing until you click **Ask**. Then ask it anything. A
   change to your plan goes through Vitruvian's check like any other. It can change your training days too, only after
-  your yes in its chat, and the window shows the change with **Undo**.
+  your yes in its chat, and the window shows the change with **Undo** and **Keep** until you choose.
 - **On the bar.** Hover the figure for your waist against its ideal and your latest readings; click it to log a
   weigh-in, add a document or open the window.
 - **Your record, on your computer.** **Back up** saves it as one zip, **Restore from a backup** puts one back, and **Copy for
@@ -565,13 +565,14 @@ questions and no box to type in: ask anything there.
   writes a new plan as Make a plan does, from a fresh summary of your record and the same rules, until Vitruvian's
   check passes; then it is on the Plan tab. A change to Your setup's equipment, minutes or Limits is yours to make on
   the Plan tab first.
-- **Your training days, after your yes.** Ask for other days and your agent asks first, in plain words: "Change Your
-  setup to 4 days a week, Monday to Thursday? (yes/no)". Only your yes in your next message changes them, and only
-  the days a week and which days: nothing else in Your setup changes this way, and no other agent, terminal or earlier
-  Ask can change them. A box under the header on every tab then says "Your agent changed Your setup: 4 days a week,
-  Monday to Thursday." with **Undo**, which puts back exactly what was there and leaves the plan as it is ("Your
-  setup is back to 3 days a week."), and **Keep**. It goes once the plan for the new days passes, and your agent writes
-  that plan as for any change.
+- **Your training days, after your yes.** Say you want other days and your agent asks first, in plain words: "Change
+  Your setup to 4 days a week? (yes/no)", with the days of the week only when you named them ("Monday to Thursday").
+  Only your yes in your next message changes them, and only the days a week and which days: nothing else in Your
+  setup changes this way, and no other agent, terminal or earlier Ask can change them. A box under the header on
+  every tab then says "Your agent changed Your setup: 4 days a week." with **Undo**, which puts back exactly what was
+  there and leaves the plan as it is ("Your setup is back to 3 days a week. Your plan still has 4 days." with
+  **Rewrite plan**), and **Keep**. It stays until you choose one, or save Your setup yourself, and your agent rewrites
+  the whole week for the new days as for any change. A plan with no set days says how to handle a missed day.
 - **It never writes your record.** To add a value, use Add a document or a check-in.
 
 What your agent reads goes to its provider under your account with them, as for Make a plan (see What leaves your

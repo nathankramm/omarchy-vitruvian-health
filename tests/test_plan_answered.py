@@ -10,7 +10,7 @@ import sys
 import unittest
 
 import helpers
-from test_coach import HOME_GYM, check, coach_home, profile_save, read, run_coach, valid_plan
+from test_coach import HOME_GYM, MISSED_DAY, check, coach_home, profile_save, read, run_coach, valid_plan
 from test_sample_stamps import make
 from vitruvian import verbs_coach
 
@@ -97,13 +97,14 @@ class OwnersMorningTest(unittest.TestCase):
             for k, v in read(home, os.path.join("plans", f"{TODAY}.json")).items()
             if k in ("format", "focus", "sessions", "progression", "habits", "food", "summary", "accounted")
         }
-        plan.update(brief_id=b["brief_id"], habits=["Spend the 5-minute warm-up on easy rowing."])
+        # with no days named, the missed day's line beside it (round 71)
+        plan.update(brief_id=b["brief_id"], habits=["Spend the 5-minute warm-up on easy rowing.", MISSED_DAY])
         with open(os.path.join(home, "plan.json"), "w", encoding="utf-8") as f:
             json.dump(plan, f)
         out, code = helpers.run(home, "plan-check", today=TODAY, env={"VITRUVIAN_NOW": f"{TODAY}T08:13:45-06:00"})
         self.assertEqual(code, 0, out)
         card, _ = helpers.run(home, "card", today=TODAY)
-        self.assertEqual(card["plan"]["habits"], ["Spend the 5-minute warm-up on easy rowing."])
+        self.assertEqual(card["plan"]["habits"], ["Spend the 5-minute warm-up on easy rowing.", MISSED_DAY])
         self.assertIsNone(card["plan"]["setup_changed"])
         out, code = helpers.run(home, "coach", today=TODAY, env={"VITRUVIAN_NOW": f"{TODAY}T08:14:30-06:00"})
         self.assertEqual((code, out["current"]), (0, True))

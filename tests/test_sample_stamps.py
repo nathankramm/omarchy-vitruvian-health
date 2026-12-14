@@ -14,6 +14,7 @@ import time
 import unittest
 
 import helpers
+from test_coach import MISSED_DAY
 
 TOOL = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
 STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)?$")
@@ -104,14 +105,15 @@ class PlanAfterTheSampleTest(unittest.TestCase):
             sample = json.load(f)
         resent = {k: v for k, v in sample.items() if k in ("format", "brief_id", "focus", "sessions", "progression")}
         resent.update({k: sample[k] for k in ("habits", "food", "summary", "accounted")})
-        resent["habits"] = ["Spend the 5-minute warm-up on easy rowing."]
+        # with no days named, the missed day's line beside it (round 71)
+        resent["habits"] = ["Spend the 5-minute warm-up on easy rowing.", MISSED_DAY]
         with open(os.path.join(folder, "plan.json"), "w", encoding="utf-8") as f:
             json.dump(resent, f)
         env = {"VITRUVIAN_NOW": "2026-11-11T08:13:45-06:00"}
         out, code = helpers.run(folder, "plan-check", today="2026-11-11", env=env)
         self.assertEqual(code, 0, out)
         card, _ = helpers.run(folder, "card", today="2026-11-11")
-        self.assertEqual(card["plan"]["habits"], ["Spend the 5-minute warm-up on easy rowing."])
+        self.assertEqual(card["plan"]["habits"], ["Spend the 5-minute warm-up on easy rowing.", MISSED_DAY])
 
 
 if __name__ == "__main__":

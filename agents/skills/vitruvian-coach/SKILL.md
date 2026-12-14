@@ -153,7 +153,10 @@ on its own.
 
 `previous_plan` is the last accepted plan, sessions included. `since_previous_plan` is what changed
 since it started: use its words, never your own arithmetic. When there is a previous plan, keep the
-exercises that still fit the setup and the index, and change what the changes call for. Write the
+exercises that still fit the setup and the index, and change what the changes call for. When the setup's
+days a week differ from `previous_plan`'s number of sessions, rewrite the whole week for the new count:
+spread each focus site's weekly sets across all the days, and keep each muscle off back-to-back days where
+the order allows. Never keep the old days as they were and add a day, or drop the last one. Write the
 summary, food and habits new; never copy them. When `since_previous_plan` has `waist`, say how far the
 waist moved, by its number, in the summary. Its numbers are old: plan-check won't trace them.
 
@@ -171,7 +174,8 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
    {"id":"rower_intervals","name":"Row intervals","minutes":12,"effort":"intervals","hard_s":30,"easy_s":90,
     "workaround":"","bad_weather":""}]}],
  "progression":{"lifts":"…","holds":"…","cardio":"…"},
- "habits":["Spend the 5-minute warm-up on easy rowing."],
+ "habits":["Spend the 5-minute warm-up on easy rowing.",
+   "Do the days in order. If you miss one, do it at your next chance and keep going."],
  "food":"Protein 150–205 g a day, 40–50 g a meal across 4 meals. Eat a little under your daily energy use.",
  "summary":"…","suggestion":"",
  "accounted":[{"ids":["hips","neck"],"line":"These come down as you lose fat."}]}
@@ -179,7 +183,10 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
 
 - **sessions**: at most the setup's days per week. When the brief has `training_days`, the sessions go on those
   days: each session's `name` opens with its day ("Monday: upper body"), each day at most once, in the week's order,
-  Monday first; plan-check refuses a day Your setup doesn't name. With none, name them "Day 1: …". Every exercise names an `id` from the brief's
+  Monday first; plan-check refuses a day Your setup doesn't name. With none, name them "Day 1: …" to "Day N: …", in
+  order, and add one habit in the plan's own voice on doing the days in order and on a missed day, for example "Do
+  the days in order. If you miss one, do it at your next chance and keep going." It counts beside the habits, not
+  among their three; plan-check asks for it with no days named, and under a hold reads it only in those words. Every exercise names an `id` from the brief's
   `exercises`: the catalog this setup allows, and nothing more is needed from it. Its `name` may
   add a variant ("partial range") but shares a word with the catalog's name, and never names
   equipment the setup lacks in any spelling ("KB", "SkiErg", "the tread", "incline"), nor does any other
@@ -291,7 +298,8 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
   more clause, only for when progress stalls (for example, after two sessions short) and for what to do
   at the setup's top weight. A number here is a dose, yours to choose. plan-check refuses a kind left
   out and never judges your step.
-- **habits**: up to 3, one line of 80 characters or fewer, with no time framing ("this week"). A habit
+- **habits**: up to 3, and the missed-day line besides when Your setup names no days (**sessions**, above), each
+  one line of 80 characters or fewer, with no time framing ("this week"). A habit
   serves the plan's focus, never a fitness test or an ideal already met; none is better than filler.
   A habit adds what the days and Food don't already say, or there is none.
 - **summary**: 120 words or fewer, to the user, about habits and the body.

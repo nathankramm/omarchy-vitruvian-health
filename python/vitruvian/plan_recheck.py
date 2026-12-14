@@ -10,7 +10,7 @@ where the record as it stood when the plan was accepted passes it: plan_flags sa
 import datetime as dt
 import re
 
-from . import brief, plan
+from . import brief, plan, weekdays
 from .clock import time_order
 
 
@@ -119,6 +119,12 @@ def verdict(v, p, before, setup_changed=False):
     return FAIL, found
 
 
+def _since_accepted(found):
+    """The reasons today's check gives that a plan accepted before them may lack: a habit on a missed day, asked of a
+    new plan since round 71. A plan the person already has keeps showing; its next rewrite carries one."""
+    return [r for r in found if r != weekdays.NEED_MISSED]
+
+
 def _today(v, p, before):
     """plan-check's reasons against the brief built from today's record, in the person's units and the other (round
     36): [] when either passes."""
@@ -128,7 +134,7 @@ def _today(v, p, before):
         b = brief.build(now, before)
         if b is None:
             continue
-        got = plan.check(document(p, b["brief_id"]), b)
+        got = _since_accepted(plan.check(document(p, b["brief_id"]), b))
         if not got:
             return []
         found = found or got
@@ -142,7 +148,7 @@ def passes_as_accepted(v, p, before, setup_changed):
         b = brief.build(then, before) if then is not None else None
         if b is None:
             continue
-        found = plan.check(document(p, b["brief_id"]), b)
+        found = _since_accepted(plan.check(document(p, b["brief_id"]), b))
         if not (_not_the_setups(found) if setup_changed else found):
             return True
     return False
