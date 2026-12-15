@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **502** | **501** | **1** | **0** | **106** |
+| **508** | **507** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -69,6 +69,8 @@ By round of first sighting:
 | R72 (the owner's live screenshots of v0.1.17, item 68) | 6 | 6 | 0 | 0 |
 | R72 carry-overs (items 63, 65, 66 and round 71's README picture) | 4 | 4 | 0 | 0 |
 | R72 own runs (the desktop's new Qt theme, its pictures of every view) | 3 | 3 | 0 | 0 |
+| R73 (the marketplace review of #17946, and the owner's live screenshots, item 71) | 3 | 3 | 0 | 0 |
+| R73 own runs (reading round 72's match, its pictures of every view, its audit of every path to a read) | 3 | 3 | 0 | 0 |
 
 ## How to read it
 
@@ -981,6 +983,20 @@ WHOOP files an agent read sit under Other documents) is no row: it was a questio
 | R72-11 | Every offscreen bench logged the desktop Qt theme's two warnings | R72 own runs (test_live_kit failed on ffde135 too) | — | low | other | FIXED b004649 (test_bench_hermetic.py: 13 subtests fail on ffde135) | D560 |
 | R72-12 | Add's names sat 12 px past every Add with nothing added | R72 own runs (its pictures of every view) | — | low | other | FIXED 90650f5 (test_add_list_added.py::TheWindowTest: fails on e44aa9a): the first column as wide as the compact button | D549 |
 | R72-13 | A plan accepted with an ISO date would hide behind "doesn't pass" | R72 own runs (its pictures of every view) | — | medium | other | FIXED e44aa9a (test_agent_dates.py::AlreadyAcceptedTest: fails on c5821cf's recheck): it keeps showing, as D545's | D551 |
+
+## Round 73: v0.1.19 (2026-12-14)
+
+The marketplace review of 0.1.17 (#17946, HANCORE-linux, a Medium at 733cf77), and the owner's live screenshots, item
+71: Add's list on records earlier versions made, and Vitruvian's own files among the health files.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R73-1 | A drop's question dropped its reader; a switch sent the document hosted | marketplace review #17946 (HANCORE-linux, at 733cf77) | — | medium | privacy | FIXED e2a744a (test_reader_named.py: 22 of 23 fail on 192e91e, none raise; test_reader_switch.py, the journey: 4 of 6 fail, the two unswitched reads pass there too): every question carries the reader it named and the flags its answer passes; add, add-many and add-text refuse a reader or default agent changed since and read nothing; a reader chosen while it is open, in the window or elsewhere, withdraws it with a line; 9 mutants | D562 |
+| R73-2 | Add offered Add on files an earlier version's record shows read | the owner's live screenshots, item 71 (L2) | — | low | other | FIXED eccb4db (test_add_list_legacy.py: 6 fail on 192e91e, none raise): a document by its content under any name; documents dropped together while all are beside it; a WHOOP zip whose files an agent read, alone or together; an export found inside another zip keeps that zip in its run; 7 mutants | D563 |
+| R73-3 | Vitruvian's own PDFs and pictures were listed as health files | the owner's live screenshots, item 71 | — | low | other | FIXED 9fc23b3 (test_add_list_own.py: 4 fail on 192e91e, none raise): the names Save PDF, Save plan as PDF, Copy for your agent and Back up write, and "vitruvian-…", wait behind Show all files; 4 mutants | D564 |
+| R73-4 | An added document's day was the last of any document of its name | R73 own runs (reading round 72's match) | — | low | other | FIXED eccb4db (test_add_list_legacy.py::ContentTest: fails on 192e91e): its own content's day | D563 |
+| R73-5 | The withdrawn line stayed under the next file's question | R73 own runs (its pictures of every view) | — | low | other | FIXED 545f73e (test_reader_switch.py::test_the_next_question_takes_the_line_s_place: fails on 9fc23b3): the next question takes its place | D562 |
+| R73-6 | With the local model gone, a drop asked about Claude, then said "You changed the reader" | R73 own runs (its audit of every path to a read) | — | low | other | FIXED 6e099f9 (test_reader_named.py::TheLocalModelGoneTest, test_reader_switch.py: 3 fail on 879e1e2): the drop asks nothing and says the local model isn't set up any more; Or type it names the reader chosen; 2 mutants | D562 |
 
 ## Unsure
 

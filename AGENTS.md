@@ -97,7 +97,8 @@ differs from the blueprint, they win.
 │                          # face_widths.py = the print face's widths, made by tools/print_widths.py: where a piece of a line fits (D459)
 │                          # retest.py = when a value reads as old: every limit, for the display (D185)
 │                          # jobs.py = what an import, an Add and a plan are doing: no overlap, a way out, no silence (D180)
-│                          # reader.py = what reads a document: the default agent, or the local model; the memory warning (D499)
+│                          # reader.py = what reads a document: the default agent, or the local model; the memory warning (D499);
+│                          # the reader a question named, the one its answer reads with, or nothing (D562)
 │                          # localmodel.py = Omarchy's local model via `omarchy models`: which one, its peak memory, running, stop
 │                          # local_watch.py = beside a local read: the 3 GiB floor, a server gone; it never stops the model (D529)
 │                          # local_offer.py = Stop the local model ›: the offer once a local read ends while the model runs, at
@@ -117,8 +118,10 @@ differs from the blueprint, they win.
 │                          # limit_rules.py = what Limits rules out by name, and every load cap, each held to what it names (D256)
 │                          # plan_flags.py = when the Plan tab asks for a rewrite: only when a plan written now would differ (D511)
 │                          # health_files.py = what Add lists from Downloads: exports, WHOOP's files, a PDF whose own text
-│                          # reads as a report, a photo or scan whose name says health; the rest behind Show all files (D512, D549)
-│                          # added_files.py = which of those the record read already: "Added Nov 11" in place of Add (D549)
+│                          # reads as a report, a photo or scan whose name says health; the rest behind Show all files (D512, D549);
+│                          # never Vitruvian's own files (D564)
+│                          # added_files.py = which of those the record read already: "Added Nov 11" in place of Add (D549),
+│                          # on a record an earlier version made too (D563)
 │                          # verbs_ask.py = Ask your agent: `ask` opens the default agent on ask-brief.json, one terminal at a
 │                          # time, in its own folder (D524, D528); ask_brief.py = ask-brief.json (D525), one read: each
 │                          # metric's latest values, the rest behind the read-only verbs, Definitions in their own file (D544)
@@ -302,7 +305,8 @@ as it is (D467). A test must fail on its mutant, not raise.
   `os.replace`), folder 0700, files 0600, `umask 077`. An agent-written file
   is re-chmodded to 0600 when the engine reads it.
 - Read verbs (`card`, `report`, `recent-docs`, `readers`, `agent-test status`,
-  `open-folder`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`) never create the folder.
+  `open-folder`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`, `add-ask-check`) never create
+  the folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the
   folder if it is empty.
 

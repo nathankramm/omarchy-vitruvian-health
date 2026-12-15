@@ -7,6 +7,14 @@ from . import agent, localmodel, prefs
 TITLE = "Read documents with:"
 AGENT = "agent"
 LOCAL = "local"
+# the reader a question names before a document is read (round 73, #17946): the default agent, the local model, or
+# Vitruvian itself for an export it imports. Its answer passes the one named, and is refused when that changed since
+IMPORT = "import"
+NAMED = (AGENT, LOCAL, IMPORT)
+# a reader chosen since the question was asked: it goes, and nothing is read
+CHANGED = "You changed the reader, so nothing was read. Add it again."
+AGENT_CHANGED = "Your default agent changed, so nothing was read. Add it again."
+NOT_AN_EXPORT = "{name} changed since Vitruvian asked and isn't an export now, so nothing was read. Add it again."
 # said under the choice whichever is chosen: what stays here is the local model's to claim, never the agent's
 NOTE = (
     "The local model keeps your documents on this computer. It needs a lot of free memory (about {gb}\u00a0GB for "
@@ -67,10 +75,38 @@ def offer(env, store):
 def chosen(env, store, asked=""):
     """(reader, model row): "local" with the model it uses, or "agent" with None. `asked` is this Add's own choice,
     else the one saved. A local choice with no model left is ("local", None): the caller refuses it."""
-    want = asked or prefs.reader(store)
-    if want != LOCAL or _default_is_local(env):
+    if not _reads_here(asked or prefs.reader(store), env):
         return AGENT, None
     return LOCAL, localmodel.model(env)
+
+
+def _reads_here(want, env):
+    """The local model reads: it was chosen, and the default agent isn't it already."""
+    return want == LOCAL and not _default_is_local(env)
+
+
+def reader_now(env, store):
+    """The reader an Add would read with now, by name, with no model looked up."""
+    return LOCAL if _reads_here(prefs.reader(store), env) else AGENT
+
+
+def how(env, named):
+    """The flags a question's answer passes for the reader it named (round 73, #17946): the default agent by its
+    line, for a hosted read."""
+    if named == AGENT:
+        return ["--reader", AGENT, "--agent", agent.default_agent(env)]
+    return ["--reader", named]
+
+
+def changed(env, store, named, line, instead=False):
+    """The words a question's answer is refused with when the reader it named isn't the one chosen now, or "": a reader
+    chosen since (to the local model or away from it), or another default agent than the one it named. The memory
+    question's other answer (`instead`) reads with the agent it names in place of the local model chosen."""
+    if not instead and reader_now(env, store) != named:
+        return CHANGED
+    if named == AGENT and agent.default_agent(env) != line:
+        return AGENT_CHANGED
+    return ""
 
 
 def memory_ask(env, row):
@@ -92,4 +128,7 @@ def memory_ask(env, row):
         details = SHORT_DETAILS.format(**said, need=localmodel.gb_up(peak + floor), peak=localmodel.gb_up(peak))
     # its first sentence in bold, as every question the window asks (round 70)
     out = {"title": title, "details": details, "text": f"{title} {details}"}
-    return {**out, "anyway": ANYWAY, "other": OTHER.format(agent=who(env))}
+    # each answer's flags, passed as they are (round 73, #17946): the local model it asks about, or the agent its other
+    # answer names, by its line
+    answers = {"anyway_how": [*how(env, LOCAL), "--anyway"], "other_how": [*how(env, AGENT), "--instead"]}
+    return {**out, "anyway": ANYWAY, "other": OTHER.format(agent=who(env)), **answers, "changed": CHANGED}

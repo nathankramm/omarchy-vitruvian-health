@@ -11,8 +11,10 @@ STEPS = """
         function () {
             var path = panel.droppedPath("file:///nowhere/caf%E9%20lab.pdf");
             rig.say("path", path);
-            panel.add(path);
-        }, 2500,
+            panel.dropped([path]);
+        },
+        { until: function () { return panel.dropAsk !== null; } },
+        function () { panel.confirmDrop(); }, 2500,
         function () { rig.say("result", panel.result ? panel.result.text : (panel.notice || "")); },
 """
 

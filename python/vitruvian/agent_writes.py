@@ -21,6 +21,7 @@ READ = frozenset(
         "ask-confirm",
         "coach-confirm",
         "add-ask",
+        "add-ask-check",
         "export-copy",
         "ask-values",
         "ask-weekly",

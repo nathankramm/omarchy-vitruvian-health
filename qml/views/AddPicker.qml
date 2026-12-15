@@ -29,6 +29,11 @@ VScroll {
     property var offer: null
     // what your agent sees and who else receives what it reads, from the engine (round 69)
     property string privacy: ""
+    // the flags Or type it passes for each reader its button can name, so that one reads (round 73, #17946)
+    property var how: null
+    // the reader chosen, as the engine reads it: the one Or type it names where no choice is offered (round 73)
+    property string chosen: "agent"
+    readonly property string named: root.offer !== null ? root.offer.chosen : root.chosen
     // the file list's first column: Add, or the day a file was added in its place (round 72), as wide as the widest;
     // Add is a compact button, padded as VButton pads one
     readonly property real actionWidth: Math.max(Math.ceil(addLabel.advanceWidth) + 2 * Zoom.px(parent, Style.spacing.sm), widestAdded)
@@ -62,8 +67,13 @@ VScroll {
     }
 
     function chooseReader(id) {
+        // a question open for another reader goes first (round 73, #17946)
+        root.host.readerChosen(id);
         root.host.run(["reader-set", id], function (result, code) {
-            if (result && result.ok && root.offer !== null)
+            if (!result || !result.ok)
+                return;
+            root.chosen = id;
+            if (root.offer !== null)
                 root.offer = Object.assign({}, root.offer, {
                     "chosen": id
                 });
@@ -75,6 +85,8 @@ VScroll {
             if (result && result.ok) {
                 root.offer = result.offer;
                 root.privacy = result.privacy || "";
+                root.how = result.how;
+                root.chosen = result.chosen || "agent";
             }
         });
         root.host.run(["recent-docs"], function (result, code) {
@@ -94,9 +106,10 @@ VScroll {
 
     function sendTyped() {
         const text = typedBox.text.trim();
-        if (text === "")
+        if (text === "" || root.how === null)
             return;
-        root.host.sendToAgent(["add-text", text], "typed");
+        // the reader its button names
+        root.host.sendToAgent(["add-text", text], root.how[root.named], "typed");
     }
 
     Column {
@@ -228,7 +241,7 @@ VScroll {
                     id: sendButton
                     objectName: "add-send"
                     anchors.verticalCenter: typedBox.verticalCenter
-                    text: root.offer !== null && root.offer.chosen === "local" ? "Read with the local model" : "Send to your agent"
+                    text: root.named === "local" ? "Read with the local model" : "Send to your agent"
                     primary: typedBox.text.trim() !== ""
                     onClicked: root.sendTyped()
                 }

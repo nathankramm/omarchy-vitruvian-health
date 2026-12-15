@@ -88,7 +88,7 @@ class OfferTest(unittest.TestCase):
 
     def test_never_for_a_document_the_default_agent_read(self):
         self.models.start()
-        out, code = send(self.home, self.models, "--reader", "agent")
+        out, code = send(self.home, self.models, "--reader", "agent", "--agent", "claude", "--instead")
         self.assertEqual(code, 0, out)
         helpers.run(self.home, "add-stop", env=self.models.env())
         self.assertIsNone(offer_of(self.home, self.models)[0])
@@ -197,7 +197,7 @@ class ClickTest(unittest.TestCase):
 
     def test_never_after_a_read_by_the_default_agent(self):
         helpers.run(self.home, "add-stop", env=self.models.env())
-        out, code = send(self.home, self.models, "--reader", "agent")
+        out, code = send(self.home, self.models, "--reader", "agent", "--agent", "claude", "--instead")
         self.assertEqual(code, 0, out)
         helpers.run(self.home, "add-stop", env=self.models.env())
         out, code = self.click()

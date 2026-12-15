@@ -444,34 +444,85 @@ Item {
             Quickshell.execDetached(["xdg-open", root.result.file]);
     }
 
-    // Add a document, a pick from Downloads, or a drop: a document goes to the agent,
-    // a health export (D140) to the importer; either way the window waits for the result. A refusal sits
-    // beside what was added (`slot`: the file's row, or "typed"); a drop has no row, so Add's own line.
-    function add(path, slot) {
-        root.sendToAgent(["add", path], slot || "drop");
+    // a drop asks first (round 35, M12): a file dropped anywhere went to the agent at once, and what leaves the
+    // computer can't be taken back. {paths, kind, text, button, reader, how, changed} while the Add view asks it: the
+    // reader it named and the flags its answer passes, so that reader reads (round 73, #17946)
+    property var dropAsk: null
+    // a local read short of memory (round 64): {args, slot, text, anyway, other, how of each, changed} while the Add
+    // view asks it
+    property var memoryAsk: null
+    // the files whose change can change the reader a question named: the reader chosen and the default agent
+    property var askWatch: []
+
+    // a question's reader changed while it waited: it goes, its line says so, and nothing is read
+    function withdrawAsk(line) {
+        root.dropAsk = null;
+        root.memoryAsk = null;
+        root.report("add", "drop", line, false);
     }
 
-    // a drop asks first (round 35, M12): a file dropped anywhere went to the agent at once, and what leaves the
-    // computer can't be taken back. {paths, kind, text, button} while the Add view asks it
-    property var dropAsk: null
-    // a local read short of memory (round 64): {args, slot, text, anyway, other} while the Add view asks it
-    property var memoryAsk: null
+    // a reader chosen on Add while a question is open: one that names another goes at once, before the choice is
+    // even saved. An export's question names Vitruvian itself, which no choice here changes
+    function readerChosen(id) {
+        const ask = root.dropAsk !== null ? root.dropAsk : root.memoryAsk;
+        if (ask !== null && ask.reader !== "import" && ask.reader !== id)
+            root.withdrawAsk(ask.changed);
+    }
+
+    // the reader chosen or the default agent changed elsewhere (a terminal, Omarchy's agents panel) while a question
+    // waits: the engine says whether it still names the reader that would read
+    function recheckAsk() {
+        const ask = root.dropAsk !== null ? root.dropAsk : root.memoryAsk;
+        if (ask === null)
+            return;
+        engine.run(["add-ask-check"].concat(ask.how), function (result, code) {
+            const open = root.dropAsk === ask || root.memoryAsk === ask;
+            if (open && result && result.ok && result.withdraw !== "")
+                root.withdrawAsk(result.withdraw);
+        });
+    }
+    FileView {
+        path: root.askWatch.length > 0 ? root.askWatch[0] : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.recheckAsk()
+    }
+    FileView {
+        path: root.askWatch.length > 1 ? root.askWatch[1] : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.recheckAsk()
+    }
 
     function dropped(paths) {
         if (paths.length === 0)
             return;
         engine.run(["add-ask"].concat(paths), function (result, code) {
-            if (!result || !result.ok)
+            // a drop refused before any question (the local model chosen and gone since): its line says why
+            if (!result || !result.ok) {
+                if (result && result.error) {
+                    if (root.view !== "add")
+                        root.go("add");
+                    root.report("add", "drop", result.error, false);
+                }
                 return;
+            }
             // one question at a time (round 70): Enter and Esc answer the one shown
             root.cancelAgent();
+            // the line the last question left (a reader changed, a refusal) goes with the next (round 73's pictures)
+            if (root.result !== null && root.result.view === "add" && root.result.slot === "drop" && !root.result.good)
+                root.result = null;
+            root.askWatch = result.watch;
             root.dropAsk = {
                 "paths": paths,
                 "kind": result.kind,
                 "title": result.title,
                 "details": result.details,
                 "text": result.text,
-                "button": result.button
+                "button": result.button,
+                "reader": result.reader,
+                "how": result.how,
+                "changed": result.changed
             };
             if (root.view !== "add")
                 root.go("add");
@@ -483,14 +534,16 @@ Item {
         root.dropAsk = null;
         if (ask === null)
             return;
-        if (ask.paths.length === 1)
-            root.add(ask.paths[0]);
-        else
-            root.sendToAgent(["add-many"].concat(ask.paths), "drop");
+        // a document goes to the reader the question named, an export to its importer, never to one chosen since
+        // (round 73, #17946); the window waits for the result
+        const verb = ask.paths.length === 1 ? ["add", ask.paths[0]] : ["add-many"].concat(ask.paths);
+        root.sendToAgent(verb, ask.how, "drop");
     }
 
-    function sendToAgent(verbArgs, slot) {
-        engine.run(verbArgs, function (result, code) {
+    // an Add, with the flags of the reader its question or button named (`how`). A refusal sits beside what was added
+    // (`slot`: "typed", or "drop" for Add's own line)
+    function sendToAgent(verbArgs, how, slot) {
+        engine.run(verbArgs.concat(how), function (result, code) {
             // short of memory, a local read asks: read anyway, or with the default agent; never refused (round 64)
             if (result && result.memory_ask) {
                 root.memoryAsk = {
@@ -500,7 +553,12 @@ Item {
                     "details": result.memory_ask.details,
                     "text": result.memory_ask.text,
                     "anyway": result.memory_ask.anyway,
-                    "other": result.memory_ask.other
+                    "other": result.memory_ask.other,
+                    "reader": "local",
+                    "how": how,
+                    "anywayHow": result.memory_ask.anyway_how,
+                    "otherHow": result.memory_ask.other_how,
+                    "changed": result.memory_ask.changed
                 };
                 if (root.view !== "add")
                     root.go("add");
@@ -524,12 +582,12 @@ Item {
         });
     }
 
-    // the memory warning's answer: the same Add again, with --anyway or --reader agent
-    function answerMemory(extra) {
+    // the memory warning's answer: the same Add again, read anyway, or with the agent its other answer names
+    function answerMemory(anyway) {
         const ask = root.memoryAsk;
         root.memoryAsk = null;
         if (ask !== null)
-            root.sendToAgent(ask.args.concat(extra), ask.slot);
+            root.sendToAgent(ask.args, anyway ? ask.anywayHow : ask.otherHow, ask.slot);
     }
 
     // Ask your agent and Make a plan ask first, every time (round 69): {job, agent, text, go, cancel, seconds,
@@ -1122,8 +1180,8 @@ Item {
                 goAhead: false
                 go: visible ? root.memoryAsk.anyway : ""
                 cancel: visible ? root.memoryAsk.other : ""
-                onAccepted: root.answerMemory(["--anyway"])
-                onCanceled: root.answerMemory(["--reader", "agent"])
+                onAccepted: root.answerMemory(true)
+                onCanceled: root.answerMemory(false)
             }
 
             // the local model still running once a local read has ended, or at the memory floor, with the person's

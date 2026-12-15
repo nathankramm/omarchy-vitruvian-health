@@ -104,26 +104,81 @@ def verb_add(ctx, args):
     return _send(ctx, sha, rel, unzip.safe_name(os.path.basename(path)))
 
 
-def _reader_flags(ctx, args):
-    """An Add's own `--reader agent|local` and `--anyway`, after its first argument, kept on ctx for its send: the
-    memory warning's two buttons (round 64). A file the window passes is an absolute path, never a flag."""
-    rest, asked, anyway = args[:1], "", False
-    i = 1
+def _reader_flags(ctx, args, first=1):
+    """An Add's own flags after its first argument, kept on ctx for its send. `--reader` is the reader the window's
+    question named and `--agent` the agent it named for a hosted read (round 73, #17946); `--anyway` and `--instead`
+    are the memory question's answers, read anyway or with the agent it names instead (round 64). A file the window
+    passes is an absolute path, never a flag, and the first argument (typed text too) is never read as one."""
+    rest, reading = args[:first], {"asked": "", "agent": None, "anyway": False, "instead": False}
+    i = first
     while i < len(args):
-        if args[i] == "--anyway":
-            anyway, i = True, i + 1
-        elif args[i] == "--reader" and i + 1 < len(args) and args[i + 1] in prefs.READERS:
-            asked, i = args[i + 1], i + 2
-        else:
-            rest.append(args[i])
+        flag = args[i]
+        if flag in SWITCHES:
+            reading[SWITCHES[flag]] = True
             i += 1
-    ctx.reading = {"asked": asked, "anyway": anyway}
+        elif flag in NAMING and i + 1 < len(args):
+            reading[NAMING[flag]] = args[i + 1]
+            i += 2
+        else:
+            rest.append(flag)
+            i += 1
+    ctx.reading = reading
     return rest
 
 
-def _reading(verb):
+SWITCHES = {"--anyway": "anyway", "--instead": "instead"}
+NAMING = {"--reader": "asked", "--agent": "agent"}
+
+
+HOW_USAGE = "usage: {verb} … [--reader agent --agent AGENT [--instead] | --reader local [--anyway] | --reader import]"
+
+
+def _flags_wrong(reading, files):
+    """Flags no question passes: a hosted read with no agent named, an agent with no hosted read, an export named for
+    typed text."""
+    named = reading["asked"]
+    if named and named not in reader_mod.NAMED:
+        return True
+    # a hosted read names its agent, and only a hosted read does
+    if (named == reader_mod.AGENT) != (reading["agent"] is not None):
+        return True
+    if named == reader_mod.IMPORT and not files:
+        return True
+    if reading["instead"] and named != reader_mod.AGENT:
+        return True
+    return reading["anyway"] and named not in ("", reader_mod.LOCAL)
+
+
+def _asked_for(ctx, paths):
+    """The refusal of a question's answer whose reader isn't the one that would read now, or None: nothing is read
+    (round 73, #17946: a document the question said stays here went to the hosted agent chosen while it was open). An
+    Add typed in a terminal names none, and the reader chosen reads it."""
+    named = ctx.reading["asked"]
+    if not named:
+        return None
+    if named == reader_mod.IMPORT:
+        changed = next((p for p in paths if not _is_export_zip(p)), None)
+        name = unzip.safe_name(os.path.basename(changed or ""))
+        return cli.refuse(reader_mod.NOT_AN_EXPORT.format(name=name)) if changed else None
+    said = reader_mod.changed(ctx.env, ctx.store, named, ctx.reading["agent"], ctx.reading["instead"])
+    return cli.refuse(said) if said else None
+
+
+def _is_export_zip(given):
+    path = os.path.abspath(os.path.expanduser(given))
+    if not path.lower().endswith(".zip") or os.path.islink(path) or not os.path.isfile(path):
+        return False
+    return export_reader(path) is not None
+
+
+def _reading(verb, name, files=True):
+    """The verb, its reader's flags read and its question's reader checked first."""
+
     def run(ctx, args):
-        return verb(ctx, _reader_flags(ctx, args))
+        rest = _reader_flags(ctx, args)
+        if _flags_wrong(ctx.reading, files):
+            return cli.refuse(HOW_USAGE.format(verb=name))
+        return _asked_for(ctx, rest if files else []) or verb(ctx, rest)
 
     return run
 
@@ -187,24 +242,44 @@ def verb_add_ask(ctx, args):
     exports = [p for p in paths if p.lower().endswith(".zip") and os.path.isfile(p) and export_reader(p) is not None]
     if len(exports) == len(paths) == 1:
         details = "Vitruvian reads this export itself: the file never goes to your agent."
-        return _asked("import", f"Import {said}?", details, "Import"), cli.EXIT_OK
+        return _asked(ctx, reader_mod.IMPORT, f"Import {said}?", details, "Import"), cli.EXIT_OK
     how, row = reader_mod.chosen(ctx.env, ctx.store)
-    if how == reader_mod.LOCAL and row is not None:
+    # the local model chosen and gone since: said now, never a question naming a reader the person didn't choose, whose
+    # answer would be refused (round 73)
+    if how == reader_mod.LOCAL and row is None:
+        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.env)))
+    if how == reader_mod.LOCAL:
         details = "It reads all of it here, and nothing leaves this computer."
-        return _asked("add", f"Read {said} with the local model?", details, LOCAL_BUTTON), cli.EXIT_OK
+        return _asked(ctx, how, f"Read {said} with the local model?", details, LOCAL_BUTTON), cli.EXIT_OK
     line = agent.default_agent(ctx.env)
     who = consent.who(line) if line else "your agent"
     reads = f"{consent.capital(who)} reads all of it, including your name and anything else on it."
     # who else receives it, as Ask your agent and Make a plan say it (round 69)
     details = f"{reads} {consent.receives(line)}" if line else reads
-    return _asked("add", f"Send {said} to {who}?", details, "Send to your agent"), cli.EXIT_OK
+    return _asked(ctx, reader_mod.AGENT, f"Send {said} to {who}?", details, "Send to your agent"), cli.EXIT_OK
 
 
-def _asked(kind, title, details, button):
+def _asked(ctx, reader, title, details, button):
     """A drop's question as the window asks it (round 70): its first words in bold, then the details, and the whole
-    sentence."""
+    sentence. With it, the reader it names and the flags its answer passes, so that reader reads (round 73, #17946);
+    the words the window says when the reader changes while it is open; and the files whose change can do that, the
+    reader chosen and the default agent."""
     said = {"title": title, "details": details, "text": f"{title} {details}"}
-    return {"ok": True, "kind": kind, **said, "button": button}
+    kind = "import" if reader == reader_mod.IMPORT else "add"
+    named = {"reader": reader, "how": reader_mod.how(ctx.env, reader), "changed": reader_mod.CHANGED}
+    watch = [ctx.store.p(prefs.FILE), agent.defaults_file(ctx.env)]
+    return {"ok": True, "kind": kind, **said, "button": button, **named, "watch": watch}
+
+
+def verb_add_ask_check(ctx, args):
+    """add-ask-check <its flags>: whether a question still open names the reader that would read now, asked when the
+    reader chosen or the default agent changes while it waits. `withdraw` is the line the window says in its place,
+    or "". Reads nothing, starts nothing; an export's question never changes by these."""
+    rest = _reader_flags(ctx, args, first=0)
+    if rest or not ctx.reading["asked"] or _flags_wrong(ctx.reading, True):
+        return cli.refuse(HOW_USAGE.format(verb="add-ask-check"))
+    refused = None if ctx.reading["asked"] == reader_mod.IMPORT else _asked_for(ctx, [])
+    return {"ok": True, "withdraw": refused[0]["error"] if refused else ""}, cli.EXIT_OK
 
 
 def verb_add_many(ctx, args):
@@ -417,7 +492,8 @@ def _add_zip(ctx, path):
     if found.export:
         nested, reader = found.export
         beside = [(found.names.get(f, posixpath.basename(f)), BESIDE_AN_EXPORT) for f in found.files]
-        return _naming_unread(_add_export(ctx, nested, reader, found.folder), zip_name, beside + found.unread)
+        started = _add_export(ctx, nested, reader, found.folder, within=path)
+        return _naming_unread(started, zip_name, beside + found.unread)
     if not found.files:
         unzip.tidy(found.folder, parent)
         return cli.refuse(f"Nothing in {zip_name} is something Vitruvian tracks.")
@@ -481,7 +557,8 @@ WHOOP_UNREAD = (
 )
 
 
-def _add_export(ctx, path, reader, scratch=None):
+def _add_export(ctx, path, reader, scratch=None, within=None):
+    """The import started on its own; `within`, the zip the export was found in, which its run keeps (round 73)."""
     name = unzip.safe_name(os.path.basename(path))
     # checked and claimed under the lock: two Adds of one export started together both imported, every value saved
     # twice (round 35, D1-3)
@@ -493,6 +570,8 @@ def _add_export(ctx, path, reader, scratch=None):
     # the zip's path in the run's environment, never on its command line, which any user can read (R24-E8); the verb
     # stays there, since a running import is told by it (jobs.importing)
     given = [path, "--scratch", scratch] if scratch else [path]
+    if within:
+        given += ["--within", within]
     argv = [*launch.engine_argv(), "--data", ctx.store.path, reader.VERB, cli.ARGS_FLAG]
     started = launch.start(ctx.env, argv, extra_env={cli.ARGS_ENV: json.dumps(given)})
     return {"ok": True, "kind": "import", "name": reader.NAME, **started}, cli.EXIT_OK
@@ -1229,11 +1308,13 @@ def _import(ctx, args, reader):
     """The background import job: status.json says how far it is, and how it ended; imports/<run>.json keeps the run
     for Records, those that add nothing too (round 26). An export found inside another zip names its scratch copy,
     deleted when the job ends."""
-    scratch = None
+    scratch, within = None, None
+    if len(args) == 5 and args[3] == "--within":
+        args, within = args[:3], args[4]
     if len(args) == 3 and args[1] == "--scratch":
         args, scratch = args[:1], args[2]
     try:
-        return _import_job(ctx, args, reader)
+        return _import_job(ctx, args, reader, within)
     finally:
         unzip.tidy(scratch, ctx.store.p(unzip.FOLDER))
 
@@ -1248,9 +1329,9 @@ def cut_short(path):
     return starts and not zipfile.is_zipfile(path)
 
 
-def _import_job(ctx, args, reader):
+def _import_job(ctx, args, reader, within=None):
     if len(args) != 1 or not os.path.isfile(args[0]):
-        return cli.refuse(f"usage: {reader.VERB} <zip> [--scratch <folder>]")
+        return cli.refuse(f"usage: {reader.VERB} <zip> [--scratch <folder> [--within <zip>]]")
     path = os.path.abspath(args[0])
     # the last document's banner names the last thing added: an import is the next (round 72)
     ctx.store.remove(intake.BANNER)
@@ -1259,6 +1340,9 @@ def _import_job(ctx, args, reader):
     # the zip's size beside its name: Add a document tells the zip this run read from a new export of that name (round
     # 72)
     fields["size"] = os.path.getsize(path)
+    # and the zip it was found in, as the person downloaded it, by its name and size (round 73)
+    if within and os.path.isfile(within):
+        fields["within"] = {"name": unzip.safe_name(os.path.basename(within)), "size": os.path.getsize(within)}
     if not reader.is_export(path):
         # a zip cut short has lost its table of contents: it starts as a zip, never "not an export" (round 30, D1-8)
         said = DAMAGED_ZIP.format(export=reader.EXPORT) if cut_short(path) else f"This file is not {reader.EXPORT}."
@@ -1337,7 +1421,11 @@ def verb_readers(ctx, args):
     offer = reader_mod.offer(ctx.env, ctx.store)
     # the paragraph above every way to send a document: the agent by name, and who else receives what it reads
     privacy = consent.add_privacy(agent.default_agent(ctx.env), offer is not None)
-    return {"ok": True, "offer": offer, "privacy": privacy}, cli.EXIT_OK
+    # what Or type it passes for the reader its button names, so that one reads (round 73, #17946)
+    how = {named: reader_mod.how(ctx.env, named) for named in prefs.READERS}
+    # and the reader chosen, which its button names where no choice is offered: a local model gone since (round 73)
+    chosen = reader_mod.reader_now(ctx.env, ctx.store)
+    return {"ok": True, "offer": offer, "privacy": privacy, "how": how, "chosen": chosen}, cli.EXIT_OK
 
 
 def verb_reader_set(ctx, args):
@@ -1352,10 +1440,11 @@ def verb_recent_docs(ctx, args):
 
 
 VERBS = {
-    "add": _reading(verb_add),
-    "add-text": _reading(verb_add_text),
-    "add-many": _reading(verb_add_many),
+    "add": _reading(verb_add, "add"),
+    "add-text": _reading(verb_add_text, "add-text", files=False),
+    "add-many": _reading(verb_add_many, "add-many"),
     "add-ask": verb_add_ask,
+    "add-ask-check": verb_add_ask_check,
     "proposal-check": verb_proposal_check,
     "approve": verb_approve,
     "forget": verb_forget,

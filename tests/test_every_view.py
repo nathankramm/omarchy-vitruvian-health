@@ -2,7 +2,8 @@
 760 px, through tools/ipc-bench.sh, and Add's memory warning through tools/journey-bench.sh. Read, never run here (a
 whole run takes minutes; tests/test_live_kit.py runs the bench it calls): its people, its widths, its stand-ins for the
 local model, and where it writes. And tools/sample_fixture.py --near, its near-ideal person, --days, round 70's
-person whose Ask changed his training days, and round 72's returning person, dark and light. All synthetic."""
+person whose Ask changed his training days, round 72's returning person and round 73's drop questions and
+legacy record, dark and light. All synthetic."""
 
 import os
 import re
@@ -97,6 +98,35 @@ class EveryViewTest(unittest.TestCase):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
                 # painted by its journey, and named among the pictures its journey is counted by
                 self.assertEqual(text.count(f"{shot}.png"), 2)
+
+    def test_the_drop_questions_and_the_legacy_record_dark_and_light_at_both_widths(self):
+        """Round 73: a drop's question for each reader, the line in its place after the reader is switched each way
+        while it is open, and Add's list on the record earlier versions left, with Vitruvian's own files behind Show
+        all files, in both themes."""
+        text = script()
+        for person in ("near-ideal", "near-ideal-light"):
+            with self.subTest(person):
+                self.assertEqual(text.count(f'journeyed {person} "$work/near-ideal" add "$work/drops.js"'), 1)
+        for person in ("legacy", "legacy-light"):
+            with self.subTest(person):
+                self.assertEqual(text.count(f'journeyed {person} "$work/legacy" add "$work/legacy.js"'), 1)
+        for reader in ("local", "agent"):
+            with self.subTest(reader):
+                self.assertIn(f'rig.clickItem(rig.byName("reader-{reader}"));', text)
+        self.assertEqual(text.count("panel.dropped(["), 3)
+        for shot in ("drop-local", "drop-withdrawn", "drop-agent", "drop-withdrawn-local", "drop-import"):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+                self.assertIn(f"{shot}.png", text.split('drop_shots="', 1)[-1].split('"', 1)[0])
+        for shot in ("legacy-list", "legacy-all"):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+                self.assertEqual(text.count(f"{shot}.png"), 3)
+        shapes = ('old_run("export.zip"', 'read("_ ".join(names)', 'read("lipids.pdf_ panel.pdf"', 'read("a1c.pdf"')
+        for shape in shapes:
+            with self.subTest(shape):
+                self.assertIn(shape, text)
+        self.assertIn('path("vitruvian-health.png")', text)
 
     def test_the_engine_paints_the_shells_theme(self):
         """Round 71: a caller's VITRUVIAN_THEME_DIR gave the engine the dark theme under the light shell, so the light

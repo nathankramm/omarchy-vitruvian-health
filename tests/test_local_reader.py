@@ -283,6 +283,10 @@ class SendTest(unittest.TestCase):
                 "text": SHORT,
                 "anyway": "Read anyway",
                 "other": "Read with Claude",
+                # each answer's flags, the reader it names (round 73, #17946)
+                "anyway_how": ["--reader", "local", "--anyway"],
+                "other_how": ["--reader", "agent", "--agent", "claude", "--instead"],
+                "changed": "You changed the reader, so nothing was read. Add it again.",
             },
         )
         self.assertFalse(os.path.exists(os.path.join(self.home, "request.json")))
@@ -315,7 +319,7 @@ class SendTest(unittest.TestCase):
 
     def test_read_with_the_default_agent(self):
         self.models.free(9.4)
-        out, code = send(self.home, self.models, "--reader", "agent")
+        out, code = send(self.home, self.models, "--reader", "agent", "--agent", "claude", "--instead")
         self.assertEqual(code, 0, out)
         self.assertNotIn(LOCAL_LAUNCH, out["command"])
         self.assertIn('exec omarchy-agent-prompt "$1"', out["command"])
@@ -505,7 +509,7 @@ class WatchTest(unittest.TestCase):
         sent = self.sent()
         self.models.start()
         helpers.run(self.home, "add-stop", env={**self.models.env(), "VITRUVIAN_MODELS_BIN": ""})
-        out, code = send(self.home, self.models, "--reader", "agent")
+        out, code = send(self.home, self.models, "--reader", "agent", "--agent", "claude", "--instead")
         self.assertEqual(code, 0, out)
         watch(self.home, sent, self.models)
         self.left_running()

@@ -1,7 +1,7 @@
 """Which files in Downloads are health files, for Add a document's list (round 65, D512): an export Vitruvian reads
-itself, a PDF whose own text reads as a health report, and a picture whose name says health (round 72). Everything
-else waits behind "Show all files". Standard library only: a PDF's text is read here, from its own streams, and goes
-nowhere."""
+itself, a PDF whose own text reads as a health report, and a picture whose name says health (round 72); never one of
+Vitruvian's own (round 73). Everything else waits behind "Show all files". Standard library only: a PDF's text is read
+here, from its own streams, and goes nowhere."""
 
 import datetime as dt
 import functools
@@ -47,6 +47,14 @@ HINT_WORDS = frozenset(
         "inbody",
     }
 )
+# Vitruvian's own files are never health files, whatever they hold (round 73, the owner's Add list): Save PDF's and Copy
+# for your agent's "Vitruvian 2026-11-03.pdf" and ".html" (verbs_export.free_name, export.TITLE), Save plan as PDF's
+# "Vitruvian plan 2026-11-03.pdf" (plan_export.TITLE), Back up's "Vitruvian backup 2026-11-16.zip" and the one made
+# before a restore (backup.free_name, backup.TITLE and BEFORE), each " 2", " 3", … the same day; and any name starting
+# "vitruvian-": the PDFs and screenshots Vitruvian's tools leave
+OWN_TITLES = ("Vitruvian", "Vitruvian plan", "Vitruvian backup", "Vitruvian backup before restore")
+OWN_NAME = re.compile("(?:" + "|".join(map(re.escape, OWN_TITLES)) + r") \d{4}-\d{2}-\d{2}(?: \d+)?\.(?:pdf|html|zip)")
+OWN_PREFIX = "vitruvian-"
 # where a name's words part: a capital after a small letter ("LabResults")
 CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 # the exports Vitruvian reads itself (verbs_add.EXPORTS), recognized by what they hold
@@ -91,6 +99,8 @@ def is_health(path, name, today):
     """A health file: a known export, a PDF that reads as a health report or has no text (a scan), a picture whose name
     says health."""
     low = name.lower()
+    if vitruvians_own(name):
+        return False
     if low.endswith(".zip"):
         return export_zip(path)
     if low.endswith(".csv"):
@@ -118,9 +128,15 @@ def pdf_is_health(path, today):
     return reads_as_report(found)
 
 
+def vitruvians_own(name):
+    """A file Vitruvian or its tools wrote: "Vitruvian 2026-11-03.pdf", "Vitruvian backup 2026-11-16 2.zip",
+    "vitruvian-plan.pdf"; never "Vitruvian notes.pdf" or "lab-vitruvian.pdf"."""
+    return name.lower().startswith(OWN_PREFIX) or OWN_NAME.fullmatch(name) is not None
+
+
 def needs_read(name):
     """Whether telling a health file from another reads its content: a PDF's text, a zip's names, a CSV's first line."""
-    return name.lower().endswith((".pdf", ".zip", ".csv"))
+    return name.lower().endswith((".pdf", ".zip", ".csv")) and not vitruvians_own(name)
 
 
 def export_zip(path):

@@ -2,6 +2,15 @@
 
 What changes for you, newest first.
 
+## 0.1.19 (2026-12-14)
+
+- When you add a document, the reader the question names is the one that reads it. If you change the reader while the
+  question is open, nothing is read and the question goes away. If the local model you chose is no longer set up, Add
+  says so as soon as you drop a file.
+- Add a document recognizes more of the files you added before: a document you downloaded again under another name,
+  documents you dropped together, and a WHOOP export whose files your agent read.
+- Vitruvian's own PDFs and pictures no longer show up among your health files. Show all files still lists them.
+
 ## 0.1.18 (2026-12-14)
 
 - Add a document marks files you already added ("Added Nov 11" in place of Add) and lists them after the new ones.
