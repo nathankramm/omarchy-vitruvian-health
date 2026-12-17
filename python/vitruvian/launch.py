@@ -11,7 +11,7 @@ import shutil
 import subprocess
 from typing import NamedTuple
 
-from . import consent
+from . import consent, local_words
 from .dictionary import PLUGIN_ROOT
 
 # the agent menu itself: "omarchy-agent --pick" opens it only while no default is set, so with Codex set but missing
@@ -33,15 +33,32 @@ def dry(env):
 
 class Snapshot(NamedTuple):
     """The agent an action names and opens, read once (round 74, #17946): the line in Omarchy's defaults, "" with none
-    set; and for a default of Omarchy's local model, the model it opens, which Omarchy would look up at launch."""
+    set; and for Omarchy's local model, the model it opens and the computer that runs it, which Omarchy would look up at
+    launch: one id for both, "recipe" here and "host/recipe" on a paired computer, and its name (round 75)."""
 
     line: str
     model: str = ""
+    title: str = ""
 
     @property
     def name(self):
-        """As the question names it, the local model in words."""
-        return consent.who(self.line)
+        """As a line about its run names it, the local model in words."""
+        return consent.who(self.line, self.model)
+
+    @property
+    def full(self):
+        """As the question names it: the local model with its model and the computer that runs it."""
+        return local_words.full(self.model, self.title) if consent.is_local(self.line) else self.name
+
+    @property
+    def host(self):
+        """The paired computer that runs the local model, or "" for this one, or for any other agent."""
+        return local_words.host(self.model)
+
+    @property
+    def how(self):
+        """The flags a question's answer passes for the agent it named, and only that agent opens."""
+        return ["--agent", self.line, *(["--local-model", self.model] if consent.is_local(self.line) else [])]
 
 
 # Omarchy's local model, as its defaults and omarchy-agent name it
@@ -51,7 +68,30 @@ LOCAL = "local"
 def snapshot(env, line):
     from . import localmodel  # it reads `dry` here, so it is imported here, not at the top
 
-    return Snapshot(line, localmodel.opened(env) if line == LOCAL else "")
+    return Snapshot(line, *(localmodel.opened(env) if line == LOCAL else ()))
+
+
+def answered(args):
+    """(the agent, its model or None) as a question's answer passes them, `--agent AGENT [--local-model MODEL]`, or
+    None for any other arguments: the local model always comes with its model, and no other agent does."""
+    flags = {"--agent": None, "--local-model": None}
+    if len(args) % 2 or any(flag not in flags for flag in args[::2]):
+        return None
+    flags.update(zip(args[::2], args[1::2], strict=True))
+    line, model = flags["--agent"], flags["--local-model"]
+    if line is None or consent.is_local(line) != (model is not None):
+        return None
+    return line, model
+
+
+def changed(opens, line, model):
+    """The refusal of an answer whose agent, or whose local model or its computer, isn't the one that would open now, or
+    None. The window asks again about a local model that changed (`ask_again`, round 75, #17946)."""
+    if opens.line != line:
+        return {"ok": False, "error": consent.CHANGED}
+    if model is not None and opens.model != model:
+        return {"ok": False, "error": consent.LOCAL_CHANGED, "ask_again": True}
+    return None
 
 
 # omarchy-agent with --agent opens the agent named and never reads the default; omarchy-agent-prompt, and omarchy-agent
@@ -136,7 +176,15 @@ def no_agent(env, who):
         return {"ok": False, "error": "No default agent is set.", "pick": PICK}
     if not _installed(env, who.line):
         return {"ok": False, "error": NOT_INSTALLED.format(who=consent.capital(who.name)), "pick": PICK}
-    return _cannot_open(env, who)
+    return no_model(who) or _cannot_open(env, who)
+
+
+def no_model(who):
+    """The refusal of Omarchy's local model with none to open, or None: no question is asked about it, and it gets
+    nothing."""
+    if who.line != LOCAL or who.model:
+        return None
+    return {"ok": False, "error": NO_MODEL, "pick": PICK}
 
 
 # a test's stand-in agents and omarchy-agent, as VITRUVIAN_MODELS_BIN holds the local model's: under a test nothing is
@@ -166,8 +214,6 @@ def _cannot_open(env, who):
     the agent it is named and stops there (--check, as its own omarchy-agent-resume asks)."""
     if dry(env) and STAND_INS not in env:
         return None
-    if who.line == LOCAL and not who.model:
-        return {"ok": False, "error": NO_MODEL, "pick": PICK}
     code, said = _omarchy_agent(env, *_named(who), "--check")
     if code == 0 or UNKNOWN.format(flag="--check") in said:
         return None

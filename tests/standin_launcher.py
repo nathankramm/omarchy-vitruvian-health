@@ -121,6 +121,12 @@ class Launcher:
         except OSError:
             return ""
 
+    def forget(self):
+        """What was opened and looked up so far, put away between two cases of one test."""
+        for name in ("opened", "default-asked"):
+            if os.path.exists(os.path.join(self.dir, name)):
+                os.remove(os.path.join(self.dir, name))
+
     def opened(self):
         """[(agent, model, prompt)] of every agent opened."""
         parts = self._read("opened").split("\0")[:-1]

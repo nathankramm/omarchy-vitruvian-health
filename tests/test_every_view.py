@@ -49,7 +49,7 @@ class EveryViewTest(unittest.TestCase):
         self.assertIn("rig.shot(path);", text)
         self.assertLess(text.find("rig.memo.backdrop.color = rig.win.color;"), text.find("rig.shot(path);"))
         self.assertEqual(re.findall(r'rig\.shot\("', text), [])
-        self.assertIn('{ cat "$work/shot.js"; sed "s|@DIR@|$dir|g" "$steps"; }', text)
+        self.assertIn('{ cat "$work/shot.js" "$work/pin.js"; sed "s|@DIR@|$dir|g" "$steps"; }', text)
 
     def test_ask_days_dark_and_light_at_both_widths(self):
         """Round 70: the change Ask's agent made, Ask's and Rewrite plan's questions and Undo, in both themes."""
@@ -113,8 +113,8 @@ class EveryViewTest(unittest.TestCase):
         for reader in ("local", "agent"):
             with self.subTest(reader):
                 self.assertIn(f'rig.clickItem(rig.byName("reader-{reader}"));', text)
-        # three, and the one whose agent is gone (round 74)
-        self.assertEqual(text.count("panel.dropped(["), 4)
+        # three, the one whose agent is gone (round 74), and the local model's three (round 75)
+        self.assertEqual(text.count("panel.dropped(["), 7)
         for shot in ("drop-local", "drop-withdrawn", "drop-agent", "drop-withdrawn-local", "drop-import"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
@@ -142,6 +142,37 @@ class EveryViewTest(unittest.TestCase):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
                 self.assertEqual(text.count(f"{shot}.png"), 3)
+
+    def test_the_local_models_questions_here_and_paired_dark_and_light_at_both_widths(self):
+        """Round 75: every question about the local model, on this computer and on a paired one, and the line and the
+        question asked again once it changed, in both themes. The pin is a scratch file; nothing asks either model."""
+        text = script()
+        for person, out in (("near-ideal", "near-ideal-$width"), ("near-ideal-light", "near-ideal-light-$width")):
+            with self.subTest(person):
+                self.assertEqual(text.count(f'  locally {person} "$width" "$out/{out}"'), 1)
+        self.assertIn("VITRUVIAN_AGENT_FILE=$work/agent-local VITRUVIAN_LOCAL_MODEL_FILE=$work/pin journeyed", text)
+        self.assertIn('VITRUVIAN_LOCAL_MODEL_FILE=$work/pin journeyed "$person" "$work/near-ideal" add', text)
+        self.assertIn("printf 'local\\n' >\"$work/agent-local\"", text)
+        for pin in ('rig.memo.pin("qwen3-30b-a3b")', 'rig.memo.pin("den/qwen3-30b-a3b")'):
+            self.assertIn(pin, text)
+        shots = (
+            "ask-local-here",
+            "ask-again",
+            "ask-local-paired",
+            "plan-local-here",
+            "plan-local-paired",
+            "drop-default-paired",
+            "drop-default-here",
+            "onboarding-local-here",
+            "onboarding-local-paired",
+            "add-local-paired",
+            "drop-local-paired",
+            "drop-again",
+        )
+        for shot in shots:
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+                self.assertEqual(text.count(f"{shot}.png"), 2)
 
     def test_the_engine_paints_the_shells_theme(self):
         """Round 71: a caller's VITRUVIAN_THEME_DIR gave the engine the dark theme under the light shell, so the light

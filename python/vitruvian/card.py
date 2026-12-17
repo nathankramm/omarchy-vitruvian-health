@@ -24,7 +24,7 @@ from .clock import day_of
 from .plan_text import numbers as numbers_in
 from .record import Record
 
-SCHEMA = 119
+SCHEMA = 120
 NEEDS_DATA = "Needs a weigh-in and a waist measurement"
 # the estimate's one line, in Definitions, the export and the README (D174)
 ESTIMATE_NOTE = "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise."
@@ -514,7 +514,6 @@ def quick(v, status="", importing=False):
 
 
 def onboarding(v):
-    name = agent.default_agent(v.env)
     return {
         "has_height": v.body["height_cm"] is not None,
         "has_checkin": checkin.last_tape_day(v.record) is not None,
@@ -526,9 +525,7 @@ def onboarding(v):
         "birth_year_button": "Next",
         # what a dim Next waits for (D187)
         "birth_year_waits": f"Next waits for a year from {details.FIRST_BIRTH_YEAR} to {v.today.year}.",
-        # the command is `name`; a person reads Claude, Codex, Gemini (D175)
-        "agent_name": agent.display_name(name),
-        "agent_set": bool(name),
+        "agent_set": bool(agent.default_agent(v.env)),
         "exports": exports("onboarding"),
         # Add a document's steps: the same source, its last step naming the list below (D190)
         "add_exports": exports("add"),

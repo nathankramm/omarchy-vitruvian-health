@@ -68,11 +68,13 @@ def import_status(store):
 
 
 def opened_agent(store, name="request.json"):
-    """The agent a job opened, as Omarchy's defaults named it then (round 74, #17946), or "": a request an earlier
-    version wrote kept none, and the words about it name the default, as before."""
+    """(the agent a job opened, as Omarchy's defaults named it then, its local model): the line is "" for a request an
+    earlier version wrote, which kept none, and the words about it name the default, as before (round 74, #17946); the
+    model's id says the computer that runs it (round 75)."""
     req = store.read_json(name)
-    line = req.get("agent") if isinstance(req, dict) else None
-    return line if isinstance(line, str) else ""
+    kept = [req.get(key) if isinstance(req, dict) else None for key in ("agent", "local_model")]
+    line, model = (value if isinstance(value, str) else "" for value in kept)
+    return line, model
 
 
 def alive(req):

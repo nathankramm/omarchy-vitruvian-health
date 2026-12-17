@@ -349,7 +349,7 @@ class TheLocalModelsDefaultTest(Named):
     def test_a_paired_computers(self):
         self.pinned("another-computer/big")
         out, code = self.run_("add", a_document())
-        self.opens(out, code, who="local", name="the local model", model="another-computer/big")
+        self.opens(out, code, who="local", name="the local model on another-computer", model="another-computer/big")
 
     def test_with_none_pinned_the_one_started_last(self):
         self.models.last(BIG)

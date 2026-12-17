@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **514** | **513** | **1** | **0** | **106** |
+| **518** | **517** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -73,6 +73,8 @@ By round of first sighting:
 | R73 own runs (reading round 72's match, its pictures of every view, its audit of every path to a read) | 3 | 3 | 0 | 0 |
 | R74 (the marketplace review of #17946, and the owner's live screenshots, item 74) | 3 | 3 | 0 | 0 |
 | R74 own runs (the suite on December 16, its pictures of every view) | 3 | 3 | 0 | 0 |
+| R75 (the marketplace review of #17946, item 79) | 2 | 2 | 0 | 0 |
+| R75 own runs (its own test and its pictures of every view, December 17) | 2 | 2 | 0 | 0 |
 
 ## How to read it
 
@@ -1013,6 +1015,18 @@ The marketplace review of 0.1.19 (#17946, HANCORE-linux, a Medium at 9f482d7), a
 | R74-4 | A held value's wrapped reason sat 1 px above its buttons' words | R74 own runs (test_zoom_layout on December 16) | — | low | other | FIXED 0ca33583 (test_held_dates.py::WrappedReasonTest: fails on 0b84850) | D568 |
 | R74-5 | Two window tests failed from the 16th of a month to the 3rd | R74 own runs | — | low | other | FIXED 0a005691 (test_sample.py::AuditDayTest: fails on 0b84850): the sample's lab day always reads both ways | D569 |
 | R74-6 | "Due Feb 15, 2027" sat 4 px above the words on Start fitness tests | R74 own runs (its pictures of every view) | — | low | other | FIXED 3daa9be7 (test_health_view.py::StatusLineTest, 1100 and 760 px: both fail on 0b84850): the line centers on the button, not on the row and its padding | D571 |
+
+## Round 75: v0.1.21 (2026-12-17)
+
+The marketplace review of 0.1.20 (#17946, HANCORE-linux, a Medium at 2f38024), and the owner's item 79: where a local
+read goes.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R75-1 | An answer about the local model looked its model and computer up again | marketplace review #17946 (HANCORE-linux, at 2f38024) | — | medium | privacy | FIXED 59973ce8 (test_local_model_bound.py: 19 of 20 fail on 62897def, none raise, the 20th a guard for a terminal's add and coach, which no question precedes; test_local_model_window.py: 11 of 11 fail): every question and button names the model and the computer that runs it, its answer passes both back as one id, the launch names it with omarchy-agent --local-model, and a model or computer changed since reads, writes and opens nothing and is asked again with no default; 22 mutants | D572 |
+| R75-2 | A local read said it stayed here when a paired computer ran it | the owner's item 79 | — | low | privacy | FIXED 59973ce8, 20dee919 (test_local_model_bound.py::WhereItGoesTest: 7 of 7 fail on 62897def; test_local_readme.py: 6 of 7; test_ask_readme.py::SectionTest::test_the_privacy_line): Add's reader follows a paired computer's pin, as Omarchy does; every sentence says where the read goes, to that computer over your network and to no provider; no memory question, watcher or offer to stop it for a paired computer; 13 mutants | D573 |
+| R75-3 | A test's own engine call asked the real omarchy models status once | R75 own runs (strengthening its own test) | — | low | privacy | FIXED 44dbd5aa (test_guard.py::OmarchysOwnTest): the call passes the dry mark; each test process stops a run of Omarchy's own commands, or pi, before it starts; it only read Omarchy's status, nothing started or stopped | D574 |
+| R75-4 | Add's page named the paired computer under a question about this one | R75 own runs (its pictures of every view) | — | low | privacy | FIXED aa974b0c (test_local_model_window.py::DropTest::test_the_page_follows_the_pin and test_local_model_bound.py::WhereItGoesTest::test_add_names_the_files_its_words_follow: both fail on 5f7d8ab9): the page reads its reader's words again when the pin, the default agent or the reader chosen changes, as a drop's question already did; 1 mutant | D575 |
 
 ## Unsure
 

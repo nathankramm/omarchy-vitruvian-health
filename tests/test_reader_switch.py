@@ -98,7 +98,7 @@ class ReaderSwitchTest(unittest.TestCase):
         home = person()
         choose_local(home, self.models)
         m = self.walk(home, switch_to("agent") + PRESS)
-        self.assertTrue(m["asked"].startswith("Read synthetic-lipids.pdf with the local model?"), m)
+        self.assertTrue(m["asked"].startswith("Read synthetic-lipids.pdf with the local model (Qwen3 30B) on "), m)
         self.assert_nothing_read(m)
         self.assertEqual(m["named"], "local")
 
@@ -142,7 +142,7 @@ class ReaderSwitchTest(unittest.TestCase):
         """Round 73's own pictures: the line stayed under the next file's question, which the switch didn't touch."""
         again = OPEN % {"path": json.dumps(self.path)}
         m = self.walk(person(), switch_to("local") + PRESS + again + LINE)
-        self.assertTrue(m["asked"].startswith("Read synthetic-lipids.pdf with the local model?"), m)
+        self.assertTrue(m["asked"].startswith("Read synthetic-lipids.pdf with the local model (Qwen3 30B) on "), m)
         self.assertEqual((m["still"], m["line_after"]), ("true", ""), m)
 
     def test_the_local_model_gone_says_so_and_asks_nothing(self):
@@ -158,7 +158,7 @@ class ReaderSwitchTest(unittest.TestCase):
 """
         full = {**gone.env(), "VITRUVIAN_DOWNLOADS": self.downloads}
         m = journey(home, "add", steps, env=full)
-        self.assertTrue(m.get("line", "").startswith("The local model isn't set up on this computer any more"), m)
+        self.assertTrue(m.get("line", "").startswith("The local model isn't set up any more"), m)
         self.assertEqual(m.get("asked"), "false", m)
 
 

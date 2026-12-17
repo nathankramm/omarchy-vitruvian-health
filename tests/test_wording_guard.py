@@ -42,7 +42,19 @@ def problems(text):
 # ---- exemptions (Part C10): the text an agent reads, and names that are not prose -----------------
 
 # card keys whose value is an id, a path, a command or the agent's own document
-EXEMPT_KEYS = {"id", "metric", "proposal", "folder", "figure", "generated", "agent", "theme", "numbers", "groups_ids"}
+EXEMPT_KEYS = {
+    "id",
+    "metric",
+    "proposal",
+    "folder",
+    "figure",
+    "generated",
+    "agent",
+    "theme",
+    "numbers",
+    "groups_ids",
+    "agent_how",
+}
 # engine strings only an agent or a terminal reads, by the file and the fragment that names them
 AGENT_FACING = {
     "cli.py": ("usage:",),

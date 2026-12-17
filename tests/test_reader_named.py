@@ -19,10 +19,10 @@ from test_local_reader import BIG, LIST, Models
 CHANGED = "You changed the reader, so nothing was read. Add it again."
 AGENT_CHANGED = "Your default agent changed, so nothing was read. Add it again."
 GONE = (
-    "The local model isn't set up on this computer any more, so nothing was sent. Set it up again, or choose Claude "
-    "under Read documents with."
+    "The local model isn't set up any more, so nothing was sent. Set it up again, or choose Claude under Read "
+    "documents with."
 )
-LOCAL = ["--reader", "local"]
+LOCAL = ["--reader", "local", "--local-model", BIG]
 CLAUDE = ["--reader", "agent", "--agent", "claude"]
 
 
@@ -86,7 +86,7 @@ class TheQuestionNamesItsReaderTest(Reading):
         self.choose("local")
         out = self.asked(a_document())
         self.assertEqual((out["reader"], out["how"], out.get("changed")), ("local", LOCAL, CHANGED))
-        self.assertTrue(out["text"].startswith("Read synthetic-lipids.txt with the local model?"), out)
+        self.assertTrue(out["text"].startswith("Read synthetic-lipids.txt with the local model (Qwen3 30B) on "), out)
 
     def test_a_hosted_question_names_its_agent(self):
         out = self.asked(a_document())
@@ -264,7 +264,7 @@ class FlagsNoQuestionPassesTest(Reading):
             ["--reader", "agent"],
             ["--agent", "claude"],
             ["--reader", "elsewhere"],
-            ["--reader", "local", "--instead"],
+            [*LOCAL, "--instead"],
             ["--reader", "agent", "--agent", "claude", "--anyway"],
         ):
             with self.subTest(flags=flags):

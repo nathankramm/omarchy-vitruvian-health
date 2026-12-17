@@ -36,6 +36,7 @@ from . import (
     launch,
     local_offer,
     local_watch,
+    local_words,
     localmodel,
     parse,
     prefs,
@@ -106,10 +107,11 @@ def verb_add(ctx, args):
 
 def _reader_flags(ctx, args, first=1):
     """An Add's own flags after its first argument, kept on ctx for its send. `--reader` is the reader the window's
-    question named and `--agent` the agent it named for a hosted read (round 73, #17946); `--anyway` and `--instead`
-    are the memory question's answers, read anyway or with the agent it names instead (round 64). A file the window
-    passes is an absolute path, never a flag, and the first argument (typed text too) is never read as one."""
-    rest, reading = args[:first], {"asked": "", "agent": None, "anyway": False, "instead": False}
+    question named, `--agent` the agent it named for a hosted read (round 73, #17946), and `--local-model` the local
+    model it named, with the computer that runs it (round 75); `--anyway` and `--instead` are the memory question's
+    answers, read anyway or with the agent it names instead (round 64). A file the window passes is an absolute path,
+    never a flag, and the first argument (typed text too) is never read as one."""
+    rest, reading = args[:first], {"asked": "", "agent": None, "model": None, "anyway": False, "instead": False}
     i = first
     while i < len(args):
         flag = args[i]
@@ -127,20 +129,26 @@ def _reader_flags(ctx, args, first=1):
 
 
 SWITCHES = {"--anyway": "anyway", "--instead": "instead"}
-NAMING = {"--reader": "asked", "--agent": "agent"}
+NAMING = {"--reader": "asked", "--agent": "agent", "--local-model": "model"}
 
 
-HOW_USAGE = "usage: {verb} … [--reader agent --agent AGENT [--instead] | --reader local [--anyway] | --reader import]"
+HOW_USAGE = (
+    "usage: {verb} … [--reader agent --agent AGENT [--local-model MODEL] [--instead] | --reader local --local-model "
+    "MODEL [--anyway] | --reader import]"
+)
 
 
 def _flags_wrong(reading, files):
-    """Flags no question passes: a hosted read with no agent named, an agent with no hosted read, an export named for
-    typed text."""
+    """Flags no question passes: a hosted read with no agent named, an agent with no hosted read, the local model with
+    no model named, an export named for typed text."""
     named = reading["asked"]
     if named and named not in reader_mod.NAMED:
         return True
     # a hosted read names its agent, and only a hosted read does
     if (named == reader_mod.AGENT) != (reading["agent"] is not None):
+        return True
+    # the local model, chosen here or the default agent, is named with its model, and nothing else is (round 75)
+    if (named == reader_mod.LOCAL or consent.is_local(reading["agent"])) != (reading["model"] is not None):
         return True
     if named == reader_mod.IMPORT and not files:
         return True
@@ -161,7 +169,23 @@ def _asked_for(ctx, paths):
         name = unzip.safe_name(os.path.basename(changed or ""))
         return cli.refuse(reader_mod.NOT_AN_EXPORT.format(name=name)) if changed else None
     said = reader_mod.changed(ctx.store, ctx.agent, named, ctx.reading["agent"], ctx.reading["instead"])
-    return cli.refuse(said) if said else None
+    return cli.refuse(said) if said else _model_changed(ctx)
+
+
+def _model_changed(ctx):
+    """The refusal of an answer about the local model when the model, or the computer that runs it, isn't the one that
+    would read now, or None (round 75, #17946): nothing is read, and the window asks again naming the one it is now."""
+    asked = ctx.reading["model"]
+    if asked is None:
+        return None
+    reading = _how(ctx)
+    if reading["how"] == reader_mod.LOCAL and reading["row"] is None:
+        return _model_gone(ctx)
+    return cli.refuse(consent.LOCAL_CHANGED, ask_again=True) if _opens(ctx).model != asked else None
+
+
+def _model_gone(ctx):
+    return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.agent)))
 
 
 def _is_export_zip(given):
@@ -195,7 +219,12 @@ def _how(ctx):
 def _opens(ctx):
     """The agent this Add opens: the default, or the local model chosen, by its own name (round 74, #17946)."""
     row = _how(ctx)["row"]
-    return launch.Snapshot(launch.LOCAL, row["id"]) if row else ctx.opens
+    return _local(row) if row else ctx.opens
+
+
+def _local(row):
+    """The local model chosen as an Add opens it: its model, the computer that runs it, and its name (round 75)."""
+    return launch.Snapshot(launch.LOCAL, row["id"], localmodel.name(row))
 
 
 def _cannot_open(ctx):
@@ -208,11 +237,11 @@ def _local_blocked(ctx):
     with both numbers and two ways on (round 64: warn, never block)."""
     reading = _how(ctx)
     if reading["row"] is None:
-        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.agent)))
+        return _model_gone(ctx)
     missing = _cannot_open(ctx)
     if missing:
         return missing
-    ask = None if reading["anyway"] else reader_mod.memory_ask(ctx.env, reading["row"], ctx.agent)
+    ask = None if reading["anyway"] else reader_mod.memory_ask(ctx.env, reading["row"], ctx.opens)
     return cli.refuse(ask["text"], memory_ask=ask) if ask else None
 
 
@@ -239,7 +268,7 @@ def typed_name(ctx):
     return "Typed note \u00b7 " + units.date_text(ctx.today, ctx.sys)
 
 
-LOCAL_BUTTON = "Read with the local model"
+HERE = "It reads all of it here, and nothing leaves this computer."
 
 
 def verb_add_ask(ctx, args):
@@ -258,39 +287,55 @@ def verb_add_ask(ctx, args):
     # the local model chosen and gone since: said now, never a question naming a reader the person didn't choose, whose
     # answer would be refused (round 73)
     if how == reader_mod.LOCAL and row is None:
-        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.agent)))
+        return _model_gone(ctx)
     if how == reader_mod.LOCAL:
-        details = "It reads all of it here, and nothing leaves this computer."
-        return _asked(ctx, how, f"Read {said} with the local model?", details, LOCAL_BUTTON), cli.EXIT_OK
-    line = ctx.agent
-    who = consent.who(line) if line else "your agent"
+        opens = _local(row)
+        goes = local_words.goes(opens.model, "It goes" if len(names) == 1 else "They go")
+        title, details = f"Read {said} with {opens.full}?", goes if opens.host else HERE
+        return _asked(ctx, how, title, details, local_words.button(opens.model, opens.title), row), cli.EXIT_OK
+    opens = ctx.opens
+    # no question names a local model that isn't there (round 75)
+    missing = launch.no_model(opens)
+    if missing:
+        return missing, cli.EXIT_REFUSED
+    who = opens.name if opens.line else "your agent"
     reads = f"{consent.capital(who)} reads all of it, including your name and anything else on it."
     # who else receives it, as Ask your agent and Make a plan say it (round 69)
-    details = f"{reads} {consent.receives(line)}" if line else reads
-    return _asked(ctx, reader_mod.AGENT, f"Send {said} to {who}?", details, "Send to your agent"), cli.EXIT_OK
+    details = f"{reads} {consent.receives(opens)}" if opens.line else reads
+    to = opens.full if opens.line else who
+    return _asked(ctx, reader_mod.AGENT, f"Send {said} to {to}?", details, "Send to your agent"), cli.EXIT_OK
 
 
-def _asked(ctx, reader, title, details, button):
+def _asked(ctx, reader, title, details, button, row=None):
     """A drop's question as the window asks it (round 70): its first words in bold, then the details, and the whole
-    sentence. With it, the reader it names and the flags its answer passes, so that reader reads (round 73, #17946);
-    the words the window says when the reader changes while it is open; and the files whose change can do that, the
-    reader chosen and the default agent."""
+    sentence. With it, the reader it names and the flags its answer passes, so that reader reads (round 73, #17946),
+    the local model (`row`) by its model and its computer (round 75); the words the window says when the reader changes
+    while it is open; and the files whose change can do that, the reader chosen, the default agent and the local model
+    Omarchy pins."""
     said = {"title": title, "details": details, "text": f"{title} {details}"}
     kind = "import" if reader == reader_mod.IMPORT else "add"
-    named = {"reader": reader, "how": reader_mod.how(ctx.agent, reader), "changed": reader_mod.CHANGED}
-    watch = [ctx.store.p(prefs.FILE), agent.defaults_file(ctx.env)]
-    return {"ok": True, "kind": kind, **said, "button": button, **named, "watch": watch}
+    named = {"reader": reader, "how": reader_mod.how(ctx.opens, reader, row), "changed": reader_mod.CHANGED}
+    return {"ok": True, "kind": kind, **said, "button": button, **named, "watch": _watched(ctx)}
+
+
+def _watched(ctx):
+    """The files whose change changes what Add a document names as its reader: the reader chosen, the default agent and
+    the local model Omarchy pins, with the computer that runs it."""
+    files = (ctx.store.p(prefs.FILE), agent.defaults_file(ctx.env), localmodel.pin_file(ctx.env))
+    return [path for path in files if path]
 
 
 def verb_add_ask_check(ctx, args):
     """add-ask-check <its flags>: whether a question still open names the reader that would read now, asked when the
-    reader chosen or the default agent changes while it waits. `withdraw` is the line the window says in its place,
-    or "". Reads nothing, starts nothing; an export's question never changes by these."""
+    reader chosen, the default agent or the local model pinned changes while it waits. `withdraw` is the line the window
+    says in its place, or "", and `ask_again` says to ask about the local model it is now (round 75). Reads nothing,
+    starts nothing; an export's question never changes by these."""
     rest = _reader_flags(ctx, args, first=0)
     if rest or not ctx.reading["asked"] or _flags_wrong(ctx.reading, True):
         return cli.refuse(HOW_USAGE.format(verb="add-ask-check"))
     refused = None if ctx.reading["asked"] == reader_mod.IMPORT else _asked_for(ctx, [])
-    return {"ok": True, "withdraw": refused[0]["error"] if refused else ""}, cli.EXIT_OK
+    said = refused[0] if refused else {"error": ""}
+    return {"ok": True, "withdraw": said["error"], "ask_again": "ask_again" in said}, cli.EXIT_OK
 
 
 def verb_add_many(ctx, args):
@@ -412,15 +457,17 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
         # its run is watched by the id in its prompt (round 23); Pi's, which a local model opens in, isn't one Vitruvian
         # watches by its command line: the timed wait and Stop waiting
         "watch": launch.watchable(opens.line),
-        # every word about this read names the agent it opened, whatever the default is later (round 74)
+        # every word about this read names the agent it opened, whatever the default is later (round 74), and the local
+        # model with the computer that runs it (round 75)
         "agent": opens.line,
+        "local_model": opens.model,
         # the computer's own way round for a date like 03/04/2026, from its locale: "" leaves it to Units (round 64)
         "date_order": date_order.computer(ctx.env),
     }
     if row:
         # Omarchy's launcher starts the model when it isn't running; Vitruvian never stops it on its own, only at the
         # person's click, which the window offers once the read ends with the memory the model holds (round 68)
-        request["local"] = {"recipe": row["id"], "ram_gib": localmodel.peak_gib(row)}
+        request["local"] = {"recipe": opens.model, "name": opens.title, "ram_gib": localmodel.peak_gib(row)}
     key = secrets.token_hex(12)
     request["answer_key_sha256"] = proposal.answer_key_hash(key)
     if found:
@@ -456,7 +503,10 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
     started = launch.open_agent(ctx.env, opens, prompt, cwd)
     out = {"ok": True, "kind": "add", "request_id": request["request_id"], **started}
     if row:
-        out.update({"reader": reader_mod.LOCAL, "watcher": _watch_local(ctx, request)})
+        out["reader"] = reader_mod.LOCAL
+        # this computer's memory and server are what it watches: a paired computer's are its own (round 75)
+        if not opens.host:
+            out["watcher"] = _watch_local(ctx, request)
     return out, cli.EXIT_OK
 
 
@@ -1434,14 +1484,30 @@ def verb_readers(ctx, args):
     """What Add a document offers to read with (round 64): the default agent, and the local model where it can."""
     if args:
         return cli.refuse("usage: readers")
-    offer = reader_mod.offer(ctx.env, ctx.store, ctx.agent)
+    row = reader_mod.offered(ctx.env, ctx.agent)
     # the paragraph above every way to send a document: the agent by name, and who else receives what it reads
-    privacy = consent.add_privacy(ctx.agent, offer is not None)
+    privacy = consent.add_privacy(ctx.opens, row)
     # what Or type it passes for the reader its button names, so that one reads (round 73, #17946)
-    how = {named: reader_mod.how(ctx.agent, named) for named in prefs.READERS}
-    # and the reader chosen, which its button names where no choice is offered: a local model gone since (round 73)
-    chosen = reader_mod.reader_now(ctx.store, ctx.agent)
-    return {"ok": True, "offer": offer, "privacy": privacy, "how": how, "chosen": chosen}, cli.EXIT_OK
+    how = {named: reader_mod.how(ctx.opens, named, row) for named in prefs.READERS}
+    local = local_words.button(row["id"], localmodel.name(row)) if row else LOCAL_GONE_BUTTON
+    mine = local_words.button(ctx.opens.model, ctx.opens.title) if ctx.opens.model else "Send to your agent"
+    out = {
+        "offer": reader_mod.offer(ctx.store, ctx.agent, row),
+        "privacy": privacy,
+        "how": how,
+        # its button's own words for each, which no question follows: the local model's, chosen here or the default
+        # agent, say which model and where it runs (round 75)
+        "buttons": {reader_mod.AGENT: mine, reader_mod.LOCAL: local},
+        # the reader chosen, which the button names where no choice is offered: a local model gone since (round 73)
+        "chosen": reader_mod.reader_now(ctx.store, ctx.agent),
+        # and the files whose change changes all of these words, which the window reads again then (round 75)
+        "watch": _watched(ctx),
+    }
+    return {"ok": True, **out}, cli.EXIT_OK
+
+
+# the local model chosen and gone since: there is none to name, and its answer says so and sends nothing
+LOCAL_GONE_BUTTON = "Read with the local model"
 
 
 def verb_reader_set(ctx, args):

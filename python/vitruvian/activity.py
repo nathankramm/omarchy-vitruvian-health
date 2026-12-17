@@ -10,7 +10,7 @@ RESULT_SECONDS = 2 * 60
 
 def _reads(v, req):
     """Who reads the document: the local model for a local read (round 64), else the agent its Add opened (round 74)."""
-    return "the local model" if isinstance(req, dict) and req.get("local") else views_plan.agent_name(v)
+    return views_plan.agent_name(v, start=False)
 
 
 def _minutes(store, name):
@@ -64,7 +64,9 @@ def adding_line(v):
 def coaching_line(v):
     took = _minutes(v.store, "request.json")
     if jobs.unwatched(v.store):
-        return _line("coach", f"Waiting for {views_plan.agent_name(v)}'s plan{took}", True, None, "coach-reset")
+        return _line(
+            "coach", f"Waiting for {views_plan.agent_name(v, start=False)}'s plan{took}", True, None, "coach-reset"
+        )
     text = f"{views_plan.agent_name(v)} is writing your plan in a terminal window{took}"
     return _line("coach", text, True)
 

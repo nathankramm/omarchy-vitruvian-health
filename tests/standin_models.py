@@ -86,8 +86,9 @@ def state(folder):
 
 
 def installed(folder):
+    """{id: name} of the installed models, as the list and the status name them."""
     with open(os.path.join(folder, "list.json"), encoding="utf-8") as f:
-        return [r["id"] for r in json.load(f) if r.get("installed")]
+        return {r["id"]: r.get("name") or r["id"] for r in json.load(f) if r.get("installed")}
 
 
 def status(folder):
@@ -96,8 +97,8 @@ def status(folder):
     now = state(folder)
     sub = {"active": "running", "failed": "failed"}.get(now, "dead")
     models = {
-        rid: {"unit": now, "sub_state": sub, "endpoint": f"http://127.0.0.1:{port}/v1", "name": rid}
-        for rid in installed(folder)
+        rid: {"unit": now, "sub_state": sub, "endpoint": f"http://127.0.0.1:{port}/v1", "name": name}
+        for rid, name in installed(folder).items()
     }
     # the model started last, as Omarchy keeps it (round 74)
     last = os.path.join(folder, "last")

@@ -8,6 +8,7 @@ from . import (
     ask_setup,
     brief,
     changelog,
+    consent,
     details,
     dictionary,
     dose,
@@ -48,11 +49,14 @@ REWRITE_LINK = verbs_coach.REWRITE
 UNCHECKED = "Your agent wrote a plan but didn't run Vitruvian's check."
 
 
-def agent_name(v, job="request.json"):
+def agent_name(v, job="request.json", start=True):
     """The agent a job opened as a person reads it, the default now where its request kept none, or "Your agent" with
-    none set: a default changed since wrote nothing here (round 74)."""
-    name = jobs.opened_agent(v.store, job) or agent.default_agent(v.env)
-    return agent.display_name(name) if name else "Your agent"
+    none set: a default changed since wrote nothing here (round 74). The local model goes with the paired computer that
+    runs it (round 75). `start`: it opens the sentence."""
+    line, model = jobs.opened_agent(v.store, job)
+    line = line or agent.default_agent(v.env)
+    said = consent.who(line, model) if line else "your agent"
+    return consent.capital(said) if start else said
 
 
 def running_text(v):
@@ -63,10 +67,7 @@ def running_text(v):
 
 def _whose(v, start):
     """ "Claude's", or "Your agent's" ("your agent's" inside a sentence) with none set."""
-    name = jobs.opened_agent(v.store) or agent.default_agent(v.env)
-    if name:
-        return f"{agent.display_name(name)}'s"
-    return "Your agent's" if start else "your agent's"
+    return f"{agent_name(v, start=start)}'s"
 
 
 def gone_text(v):

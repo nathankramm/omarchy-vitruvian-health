@@ -9,7 +9,7 @@ ZOOM_KEY = "zoom_percent"
 SETUP_KEY = "setup_done"
 ZOOMS = (80, 90, 100, 110, 120, 130, 140, 150)
 NO_ZOOM = 100
-# what reads a document: the default agent, or Omarchy's local model on this computer (round 64)
+# what reads a document: the default agent, or Omarchy's local model (round 64)
 READER_KEY = "reader"
 READERS = ("agent", "local")
 

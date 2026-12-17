@@ -54,8 +54,9 @@ def helpers_extra_read_verbs():
         ["ask-change", "waist", "--from", "2026-10-01"],
     ]
     # whether an open question's reader still reads (round 73, #17946)
-    asked = [["add-ask-check", "--reader", "local"], ["add-ask-check", "--reader", "agent", "--agent", "claude"]]
-    return [["recent-docs"], ["readers"], ["proposal-check"], ["agent-test", "status"], *ask, *asked]
+    local = ["add-ask-check", "--reader", "local", "--local-model", "qwen3-30b-a3b"]
+    asked = [local, ["add-ask-check", "--reader", "agent", "--agent", "claude"]]
+    return [["recent-docs"], ["readers"], ["agent-step"], ["proposal-check"], ["agent-test", "status"], *ask, *asked]
 
 
 class ModesTest(unittest.TestCase):

@@ -59,7 +59,7 @@ class CardShapeTest(unittest.TestCase):
         card, _ = helpers.run(home, "card")
         for key in ("schema", "bar", "quick", "body", "checkin", "onboarding", "theme", "start_view", "units"):
             self.assertIn(key, card)
-        self.assertEqual(card["schema"], 119)
+        self.assertEqual(card["schema"], 120)
         self.assertEqual(card["start_view"], "body")
 
     def test_onboarding_without_height(self):
@@ -68,7 +68,7 @@ class CardShapeTest(unittest.TestCase):
         self.assertEqual((card["bar"]["attention"], card["bar"]["spinning"]), (False, False))
         self.assertEqual(card["quick"]["status"], "")
         self.assertIsNone(card["body"])
-        self.assertEqual(card["onboarding"]["agent_name"], "Claude")
+        self.assertTrue(card["onboarding"]["agent_line"].startswith("Yours is Claude, your Omarchy default."))
 
     def test_onboarding_offers_both_exports(self):
         """D146, D198: Apple Health export.zip and Android Health Connect.zip in the same step."""

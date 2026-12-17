@@ -34,7 +34,9 @@ differs from the blueprint, they win.
   running it, the agents and `omarchy-agent` are looked up only in
   `VITRUVIAN_AGENT_BIN` (`tests/standin_launcher.py`, round 74), and the local model's `omarchy` and `pi` only in
   `VITRUVIAN_MODELS_BIN`, the stand-ins' folder (`tests/standin_models.py`):
-  no test asks, starts or stops the real local model.
+  no test asks, starts or stops the real local model. A test that calls the
+  engine itself passes an env with one of them set; a test process stops any
+  run of Omarchy's own commands, or `pi`, before it starts (`tests/helpers.py`, D574).
 - **The engine makes no network calls** (`tests/test_engine_rules.py` checks
   the imports) and uses the Python standard library only.
 - **The record is append-only.** `index.jsonl` is written by the engine only;
@@ -103,6 +105,7 @@ differs from the blueprint, they win.
 │                          # launch.py = the one way an agent opens: always the agent named, omarchy-agent --agent, from the one
 │                          # snapshot the words, the check and the request used; gone, nothing is sent (D565)
 │                          # localmodel.py = Omarchy's local model via `omarchy models`: which one, its peak memory, running, stop
+│                          # local_words.py = which local model and which computer runs it, in every question and line (D572, D573)
 │                          # local_watch.py = beside a local read: the 3 GiB floor, a server gone; it never stops the model (D529)
 │                          # local_offer.py = Stop the local model ›: the offer once a local read ends while the model runs, at
 │                          # the floor too, and the person's click, the only stop in Vitruvian (D530)
@@ -308,7 +311,7 @@ as it is (D467). A test must fail on its mutant, not raise.
   `os.replace`), folder 0700, files 0600, `umask 077`. An agent-written file
   is re-chmodded to 0600 when the engine reads it.
 - Read verbs (`card`, `report`, `recent-docs`, `readers`, `agent-test status`,
-  `open-folder`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`, `add-ask-check`) never create
+  `open-folder`, `agent-step`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`, `add-ask-check`) never create
   the folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the
   folder if it is empty.

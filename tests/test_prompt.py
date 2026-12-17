@@ -73,7 +73,7 @@ class LocalModelTest(unittest.TestCase):
         self.assertEqual(
             (offer.get("title"), offer.get("details"), offer.get("link")),
             (
-                "The local model is still running and holding about 20 GB of memory.",
+                "The local model (Qwen3 30B) is still running on this computer and holding about 20 GB of memory.",
                 "If you stop it, it stops for every app that uses it.",
                 "Stop the local model",
             ),
@@ -90,8 +90,8 @@ class LocalModelTest(unittest.TestCase):
             (offer.get("title"), offer.get("details")),
             (
                 "This computer ran short of memory, so Vitruvian stopped waiting for this read.",
-                "Nothing from it was saved. The local model is still running. If you stop it, it stops for every app "
-                "that uses it.",
+                "Nothing from it was saved. The local model (Qwen3 30B) is still running on this computer. If you "
+                "stop it, it stops for every app that uses it.",
             ),
         )
 

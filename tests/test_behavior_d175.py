@@ -211,7 +211,7 @@ class SetupRefusals(unittest.TestCase):
 class CardRules(unittest.TestCase):
     def test_e7_agent_names_are_proper_nouns(self):
         card = card_of(scenarios.height_only())
-        self.assertEqual(card["onboarding"]["agent_name"], "Claude")
+        self.assertTrue(card["onboarding"]["agent_line"].startswith("Yours is Claude, your Omarchy default."))
         self.assertEqual(
             [agent.display_name(n) for n in ("codex", "gemini", "opencode", "")], ["Codex", "Gemini", "OpenCode", ""]
         )
@@ -456,7 +456,7 @@ class Schema51Migration(unittest.TestCase):
         with open(os.path.join(home, "index.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(old_note) + "\n")
         card = helpers.run(home, "card")[0]
-        self.assertEqual(card["schema"], 119)
+        self.assertEqual(card["schema"], 120)
         self.assertNotIn("reasons", card["plan"])
         self.assertEqual(card["plan"]["failed"]["passed"], "The plan below is your last plan that passed.")
         typed = next(g for g in card["records"]["groups"] if g["id"] == "typed")
@@ -465,7 +465,7 @@ class Schema51Migration(unittest.TestCase):
 
     def test_the_window_paints_this_schema(self):
         with open(os.path.join(helpers.REPO, "qml", "Engine.qml"), encoding="utf-8") as f:
-            self.assertIn("schema: 119", f.read().replace("property int ", "").replace("readonly ", ""))
+            self.assertIn("schema: 120", f.read().replace("property int ", "").replace("readonly ", ""))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,15 @@
 
 What changes for you, newest first.
 
+## 0.1.21 (2026-12-17)
+
+- When your agent is the local model, Vitruvian names the model and the computer that runs it, and sends nothing if
+  either changes before you answer; it asks again. This holds for Ask your agent, Make a plan and Rewrite plan, Add a
+  document, and Test it.
+- Vitruvian now says where a local read goes when the local model runs on another of your computers: to that computer
+  over your network, and nothing to a provider. Add a document's local reader now uses that computer's model too, as
+  your agent does, and doesn't warn about this computer's memory for it.
+
 ## 0.1.20 (2026-12-16)
 
 - Vitruvian opens exactly the agent its question or button names, even if your default agent changes a moment later. If

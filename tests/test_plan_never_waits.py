@@ -157,7 +157,7 @@ class RewriteTest(unittest.TestCase):
     def test_only_rewrite_is_taken(self):
         home, _ = passed_home()
         out, code = helpers.run(home, "coach", "--again")
-        self.assertEqual((code, out["error"]), (1, "usage: coach [--rewrite] [--agent AGENT]"))
+        self.assertEqual((code, out["error"]), (1, "usage: coach [--rewrite] [--agent AGENT [--local-model MODEL]]"))
 
 
 class WindowTest(unittest.TestCase):
@@ -181,7 +181,7 @@ class WindowTest(unittest.TestCase):
         panel = self.read("Panel.qml")
         # the question first, then the plan, each with Rewrite's flag (round 69)
         self.assertIn('rewrite === true ? ["coach-confirm", "--rewrite"] : ["coach-confirm"]', panel)
-        self.assertIn('rewrite === true ? ["coach", "--rewrite", "--agent", line] : ["coach", "--agent", line]', panel)
+        self.assertIn('(rewrite === true ? ["coach", "--rewrite"] : ["coach"]).concat(how)', panel)
         self.assertIn('else if (root.result.rewrite)\n            root.coach(false, "", true);', panel)
 
 

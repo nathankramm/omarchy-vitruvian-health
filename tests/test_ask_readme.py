@@ -60,8 +60,8 @@ class SectionTest(unittest.TestCase):
 
     def test_the_privacy_line(self):
         self.assertIn(
-            "What your agent reads goes to its provider under your account with them, as for Make a plan (see What"
-            " leaves your computer).",
+            "What your agent reads goes to its provider under your account with them, or with Omarchy's local model to "
+            "the computer that runs it, as for Make a plan (see What leaves your computer).",
             self.ask,
         )
 

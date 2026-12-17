@@ -11,6 +11,7 @@ import unittest
 import helpers
 import scenarios
 from test_add import check, row, write_proposal
+from test_local_reader import BIG, Models
 
 ROUND62 = os.path.join(helpers.FIXTURES, "round62")
 PHOTO = os.path.join(ROUND62, "IMG_20261030_184417.jpg")
@@ -23,11 +24,11 @@ ROWS = [
 ]
 
 
-def added(document, agent=None):
+def added(document, agent=None, env=None):
     """A folder with a height and this document added; returns (home, request_id, env)."""
     home = helpers.new_home()
     helpers.write_index(home, scenarios.height_only())
-    env = {}
+    env = dict(env or {})
     if agent:
         path = os.path.join(home, "..", "agent-" + agent)
         with open(path, "w", encoding="utf-8") as f:
@@ -49,8 +50,14 @@ def request(home):
 
 
 class OnlyFlaggedTest(unittest.TestCase):
+    def models(self):
+        """The local model's stand-ins, for a default agent of the local model: one to open (round 75)."""
+        models = Models(self)
+        models.last(BIG)
+        return models.env()
+
     def read(self, document, agent=None, rows=ROWS):
-        home, rid, env = added(document, agent)
+        home, rid, env = added(document, agent, self.models() if agent == "local" else None)
         write_proposal(home, rid, rows)
         out, code = check(home)
         self.assertEqual(code, 0, out)
@@ -73,7 +80,7 @@ class OnlyFlaggedTest(unittest.TestCase):
     def test_no_request_is_marked_risky(self):
         for document, agent in ((PHOTO, None), (SCAN, None), (TEXT, "local")):
             with self.subTest(document=os.path.basename(document), agent=agent):
-                home, _, _ = added(document, agent)
+                home, _, _ = added(document, agent, self.models() if agent == "local" else None)
                 self.assertNotIn("risky", request(home))
 
     def test_a_text_pdf_with_one_leading_zero_holds_only_that_one(self):

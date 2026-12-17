@@ -141,8 +141,8 @@ through, so don't type them. "400 Broadway" and "Via Roma 10" are two. Of a valu
 number and unit as the document wrote them when they are plain, and no other words written beside them. Your agent sees your measurements,
 labs, age and Your setup, where you train and the Limits you set included. A document is different: your agent reads all of
 it, including your name and anything else on it, and Vitruvian keeps a copy of it in its folder, as
-it keeps a typed note. To share less, add only the part with the results, or read documents with the
-local model on this computer (see Reading documents on this computer).
+it keeps a typed note. To share less, add only the part with the results, or read documents with
+Omarchy's local model (see Reading documents with the local model).
 
 ### What leaves your computer
 
@@ -156,17 +156,22 @@ once with Delete everything. Vitruvian's own code makes no network calls, and th
 with every host name unresolvable and a proxy that isn't there, so it reaches no network either.
 
 The only things that leave your computer are what **your agent** reads, sent to **your
-agent's provider** under your account with them. Before Make a plan or Ask your agent opens your agent, a box under
+agent's provider** under your account with them, or, when the local model runs on another of your computers, to that
+computer. Before Make a plan or Ask your agent opens your agent, a box under
 the window's header asks first, every time: it names the agent, lists what it gets from your record, and says who else
 receives it. Claude sends it to Anthropic, Codex to OpenAI, Antigravity and Gemini to Google and Grok to xAI, unless
 you set that agent up with another provider. An agent that runs any provider's model (OpenCode, Pi and others) is
-said as "If OpenCode uses a hosted model, that provider receives it." Omarchy's local model runs on this computer, or
-on a paired computer if you set Omarchy to use one. Only the box's own button (**Ask** or **Make a plan**, or Enter)
+said as "If OpenCode uses a hosted model, that provider receives it." When your agent is Omarchy's local model, the box
+names the model and the computer that runs it: "Ask the local model (Qwen3 30B) on this computer?", or "… on den, a
+paired computer?" when you set Omarchy to use one, and then what your agent reads goes to that computer over your
+network. Neither sends anything to a provider. If the model or the computer changes before you answer, nothing is sent
+and the box asks again. Only the box's own button (**Ask** or **Make a plan**, or Enter)
 writes anything for the agent or opens it; **Cancel**, Esc, closing the window or a minute without a click opens
 nothing. The right-click menu's Make a plan and Ask your agent open the window on that same box. A dropped document asks the same
 way before it is sent, and Add a document names your agent and who else receives what it reads.
 
-- **Add a document:** the document you add, as it is, unless the local model on this computer reads it.
+- **Add a document:** the document you add, as it is, unless the local model on this computer reads it. A local model
+  on a paired computer gets it over your network.
   **Vitruvian 0.1 does not remove names, dates of birth or record numbers from documents before your agent reads
   them.**
 - **Make a plan:** a summary of your record (your measurements and gaps, 4-week changes, wearable
@@ -201,7 +206,7 @@ writes, a hold in Records for any value that changed a lot, and Undo and Remove 
 user account can stop an agent in auto mode from running Vitruvian's own commands; the record notes
 which values were saved automatically and which you confirmed in the window. Vitruvian can't sandbox the
 agent either: Omarchy's launcher builds its command and starts it in a terminal of its own, and Vitruvian
-hands it only the agent's name and a prompt (for the local model, the model's name too). Every job's agent starts in one empty folder of Vitruvian's, `unpacked/zip-agentjob`, emptied
+hands it only the agent's name and a prompt (for the local model, the model's name and its paired computer's too). Every job's agent starts in one empty folder of Vitruvian's, `unpacked/zip-agentjob`, emptied
 for each job (Ask your agent's is its own, `unpacked/zip-agentask`), so an agent that asks whether to trust its folder
 (Claude Code does) asks once, the first time. What the
 job needs is a copy in Vitruvian's folder: a document under its hash,
@@ -248,11 +253,17 @@ window · 2 min") and then what it did. With an agent whose terminal Vitruvian c
 prompt on its command line), the line says "Waiting for Codex's answer about lab-report.pdf" with **Stop waiting ›**
 beside it.
 
-### Reading documents on this computer
+### Reading documents with the local model
 
 With Pi and a local model set up in Omarchy (`omarchy models`), Add a document offers **Read documents with:** your
-default agent or **Local model on this computer**. Read with the local model, a document never leaves your computer.
-Make a plan always uses your default agent.
+default agent or the local model, by its name and the computer that runs it: **Local model (Qwen3 30B) on this
+computer**. Read with a local model on this computer, a document never leaves it. Make a plan always uses your default
+agent.
+
+If you set Omarchy's local model to one on a paired computer, Vitruvian reads with that one and says so: **Local model
+(Qwen3 30B) on den**. Each document then goes to that computer over your network, and nothing goes to a provider. The
+question before each read names the model and the computer, and if either changes before you answer, nothing is sent and
+Vitruvian asks again. The rest of this section is about a model on this computer.
 
 The local model needs a lot of free memory, and Add a document says how much for the model you have ("about 20 GB for
 Qwen3 30B"). Before each read Vitruvian compares the memory free with what the model needs plus 3 GB for everything
@@ -263,8 +274,8 @@ computer ran short of memory, so Vitruvian stopped waiting for this read. Nothin
 stops by itself, it says that at once. Each read's values are checked as any agent's are.
 
 Vitruvian never stops the local model by itself. When a read ends, or memory runs short, while the model is still
-running, the window says so, with how much memory it holds ("The local model is still running and holding about 20 GB
-of memory."), and offers **Stop the local model**. It stops the model only when you click it, at that moment, and for
+running, the window says so, with how much memory it holds ("The local model (Qwen3 30B) is still running on this
+computer and holding about 20 GB of memory."), and offers **Stop the local model**. It stops the model only when you click it, at that moment, and for
 every app that uses the model, as the window says before you click.
 
 ### Apple Health export
@@ -577,8 +588,8 @@ questions and no box to type in: ask anything there.
   the whole week for the new days as for any change. A plan with no set days says how to handle a missed day.
 - **It never writes your record.** To add a value, use Add a document or a check-in.
 
-What your agent reads goes to its provider under your account with them, as for Make a plan (see What leaves your
-computer). While a plan is being made, a document is being read or your Ask terminal is still open, Ask your agent
+What your agent reads goes to its provider under your account with them, or with Omarchy's local model to the computer
+that runs it, as for Make a plan (see What leaves your computer). While a plan is being made, a document is being read or your Ask terminal is still open, Ask your agent
 says so and opens nothing new: close that terminal to start again. Before you enter your height, it isn't offered.
 
 ## Definitions

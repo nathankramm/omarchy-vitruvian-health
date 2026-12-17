@@ -29,8 +29,10 @@ VScroll {
     property var offer: null
     // what your agent sees and who else receives what it reads, from the engine (round 69)
     property string privacy: ""
-    // the flags Or type it passes for each reader its button can name, so that one reads (round 73, #17946)
+    // the flags Or type it passes for each reader its button can name, so that one reads (round 73, #17946), and the
+    // button's words for each: the local model's say which model, and on which computer (round 75)
     property var how: null
+    property var buttons: null
     // the reader chosen, as the engine reads it: the one Or type it names where no choice is offered (round 73)
     property string chosen: "agent"
     readonly property string named: root.offer !== null ? root.offer.chosen : root.chosen
@@ -82,15 +84,29 @@ VScroll {
         });
     }
 
-    Component.onCompleted: {
+    function readReaders() {
         root.host.run(["readers"], function (result, code) {
             if (result && result.ok) {
                 root.offer = result.offer;
                 root.privacy = result.privacy || "";
                 root.how = result.how;
+                root.buttons = result.buttons;
                 root.chosen = result.chosen || "agent";
+                root.host.readersWatch = result.watch || [];
             }
         });
+    }
+    // what was typed was refused, or a file its words follow changed: the reader its button names may not be the one
+    // that reads now (round 75)
+    Connections {
+        target: root.host
+        function onReadersStaleChanged() {
+            root.readReaders();
+        }
+    }
+
+    Component.onCompleted: {
+        root.readReaders();
         root.host.run(["recent-docs"], function (result, code) {
             if (result && result.ok) {
                 const names = result.docs.concat(result.others || []).map(d => addWidth.advanceWidth(d.name));
@@ -149,7 +165,7 @@ VScroll {
             text: root.privacy
         }
 
-        // Read documents with: the default agent, or the local model on this computer, and what the local model
+        // Read documents with: the default agent, or the local model by its name and computer, and what the local model
         // needs; shown only where it can read (round 64). Make a plan always uses the default agent
         Column {
             objectName: "readers"
@@ -243,7 +259,7 @@ VScroll {
                     id: sendButton
                     objectName: "add-send"
                     anchors.verticalCenter: typedBox.verticalCenter
-                    text: root.named === "local" ? "Read with the local model" : "Send to your agent"
+                    text: root.buttons !== null ? root.buttons[root.named] : "Send to your agent"
                     primary: typedBox.text.trim() !== ""
                     onClicked: root.sendTyped()
                 }

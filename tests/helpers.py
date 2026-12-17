@@ -119,6 +119,66 @@ def _no_persons_folders(event, args):
 
 sys.addaudithook(_no_persons_folders)
 
+# Omarchy's own commands and the local model's: a test runs their stand-ins only. Round 75's own test called the
+# engine with an env that wasn't a dry run's, and the engine asked the real `omarchy models status` once; this process
+# now stops such a run before it starts
+OMARCHY_BINS = tuple(
+    os.path.realpath(os.path.join(root, "bin"))
+    for root in (
+        os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"),
+        os.path.join(ACCOUNT_HOME, ".local", "share", "omarchy"),
+    )
+)
+# each audited event that starts a program: the place of its program and of its env
+EXEC_EVENTS = {"subprocess.Popen": (0, 3), "os.exec": (0, 2), "os.posix_spawn": (0, 2)}
+
+
+class OmarchyReached(BaseException):
+    """A test started Omarchy's own command or the local model's: a BaseException, as PersonsFolderReached."""
+
+
+def _suites_own(path):
+    roots = {os.path.realpath(tempfile.gettempdir()), os.path.realpath(os.environ["VITRUVIAN_HOME"])}
+    return any(path.startswith(root + os.sep) for root in roots)
+
+
+def real_program(path):
+    """True when `path` is Omarchy's own command, or Omarchy's or the local model's by its name outside the suite's
+    temporary folders, where every stand-in is."""
+    if not path:
+        return False
+    if any(path.startswith(folder + os.sep) for folder in OMARCHY_BINS):
+        return True
+    name = os.path.basename(path)
+    return (name.startswith("omarchy") or name == "pi") and not _suites_own(path)
+
+
+def program(executable, env):
+    """The file a run of `executable` starts: by its path, or found on the PATH its env gives it, as exec finds it."""
+    try:
+        name = os.fsdecode(executable)
+    except TypeError:
+        return ""
+    if os.sep in name:
+        return os.path.realpath(name)
+    for folder in os.get_exec_path(env):
+        found = os.path.join(folder, name)
+        if os.path.isfile(found):
+            return os.path.realpath(found)
+    return ""
+
+
+def _no_real_omarchy(event, args):
+    places = EXEC_EVENTS.get(event)
+    if places is None:
+        return
+    executable, env = args[places[0]], args[places[1]]
+    if real_program(program(executable, env)):
+        raise OmarchyReached(f"test guard: {event} would start {executable}, not a stand-in")
+
+
+sys.addaudithook(_no_real_omarchy)
+
 sys.dont_write_bytecode = True
 # the suite's own temp root; each test makes its folders inside it
 os.makedirs(os.environ["VITRUVIAN_HOME"], mode=0o700, exist_ok=True)

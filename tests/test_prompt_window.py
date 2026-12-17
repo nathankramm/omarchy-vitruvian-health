@@ -155,7 +155,8 @@ class LocalModelTest(unittest.TestCase):
         )
         m = journey(home, "body", steps, env=models.env())
         self.assertNotIn("miss", m)
-        self.assertEqual(m["title"], "The local model is still running and holding about 20 GB of memory.", m)
+        title = "The local model (Qwen3 30B) is still running on this computer and holding about 20 GB of memory."
+        self.assertEqual(m["title"], title, m)
         self.assertEqual((m["go"], m["accent"], m["acted"]), ("Stop the local model|true", "true", "0"), m)
         self.assertEqual(models.stops(), [])
 

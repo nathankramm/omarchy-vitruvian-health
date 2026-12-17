@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import ".."
@@ -106,6 +107,32 @@ VScroll {
     // is set. The other buttons are plain
     readonly property bool agentSet: root.facts !== null && root.facts.agent_set === true
     readonly property bool agentPassed: root.facts !== null && root.facts.agent_test === "passed"
+    // the local model's line and Test it's flags for it (round 75): which model and which computer is a process to ask,
+    // so the card says no flags and this step asks: as it opens, when Omarchy pins another, and after a Test it
+    // refused. Never with each card, which every verb reads again
+    property var localStep: null
+    readonly property bool asksStep: root.step === "agent" && root.agentSet && root.facts.agent_how.length === 0
+    readonly property var agentHow: root.asksStep ? (root.localStep !== null ? root.localStep.how : []) : (root.facts ? root.facts.agent_how : [])
+    function readStep() {
+        if (!root.asksStep)
+            return;
+        root.host.run(["agent-step"], function (result, code) {
+            if (result && result.ok)
+                root.localStep = result;
+        });
+    }
+    onAsksStepChanged: root.readStep()
+    FileView {
+        path: root.asksStep && root.localStep !== null ? root.localStep.watch : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.readStep()
+    }
+    function testAgent() {
+        if (root.agentHow.length > 0)
+            root.host.testAgent(root.agentHow, root.readStep);
+    }
+
     onAgentPassedChanged: {
         if (root.step === "agent")
             Qt.callLater(root.takeKeys);
@@ -326,7 +353,8 @@ VScroll {
             }
             VText {
                 width: column.width
-                text: root.facts && root.facts.agent_set ? "Yours is " + root.facts.agent_name + ", your Omarchy default. Vitruvian checks everything it writes." : "No default agent is set yet. Choose an agent opens Omarchy's list to pick one."
+                objectName: "onboarding-agent-line"
+                text: !root.agentSet ? "No default agent is set yet. Choose an agent opens Omarchy's list to pick one." : (root.asksStep && root.localStep !== null ? root.localStep.line : root.facts.agent_line)
             }
             Row {
                 spacing: Zoom.px(parent, Style.spacing.lg)
@@ -335,7 +363,7 @@ VScroll {
                     visible: root.agentSet
                     text: root.agentPassed ? "Tested \u2713" : (root.facts && root.facts.agent_test === "waiting" ? root.facts.agent_testing : "Test it")
                     primary: root.agentSet && !root.agentPassed
-                    onClicked: root.host.testAgent()
+                    onClicked: root.testAgent()
                 }
                 VButton {
                     objectName: "onboarding-choose-agent"

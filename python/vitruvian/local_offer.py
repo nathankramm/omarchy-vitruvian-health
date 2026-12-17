@@ -3,22 +3,22 @@ floor too, and the person's click that answers it (round 68, the marketplace rev
 way Vitruvian ever stops the model: Omarchy runs one server for every app that uses it, so the offer says so before
 the click. The offer goes once the model no longer runs, and never shows for a document the default agent read."""
 
-from . import cli, jobs, launch, localmodel, runs
+from . import cli, jobs, launch, local_words, localmodel, runs
 
 # a button, as the window's every go-ahead is (round 70)
 LINK = "Stop the local model"
 ACTION = "local-model-stop"
 # said before the click: the stop is Omarchy's, for the one server every app shares
 EVERY_APP = "If you stop it, it stops for every app that uses it."
-AFTER = "The local model is still running and holding about {gb} GB of memory."
+AFTER = "{model} is still running on this computer and holding about {gb} GB of memory."
 # a model Omarchy has no measure for
-AFTER_UNSIZED = "The local model is still running."
+AFTER_UNSIZED = "{model} is still running on this computer."
 FLOOR_TITLE = "This computer ran short of memory, so Vitruvian stopped waiting for this read."
-FLOOR = f"{FLOOR_TITLE} Nothing from it was saved. The local model is still running."
+FLOOR = f"{FLOOR_TITLE} Nothing from it was saved. {AFTER_UNSIZED}"
 STOPPED = "Stopped the local model."
 ALREADY = "The local model had already stopped."
 FAILED = "Vitruvian couldn't stop the local model. Try again."
-NO_READ = "No document was read with the local model."
+NO_READ = "No document was read with a local model on this computer."
 READING = "The local model is still reading a document. Wait for it, or stop waiting first."
 WINDOW_ONLY = "Only Stop the local model in Vitruvian's window stops it."
 # the card asks Omarchy no longer than this: a slow answer never holds the window up
@@ -26,10 +26,17 @@ CARD_SECONDS = 5
 
 
 def _recipe(req):
-    """The model a request's local read used, or "": a document the default agent read, or a plan, has none."""
+    """The model of this computer's a request's local read used, or "": a document the default agent read, or a plan,
+    has none, and a paired computer's model is never this one's to stop (round 75)."""
     local = req.get("local") if isinstance(req, dict) else None
     recipe = local.get("recipe") if isinstance(local, dict) else None
-    return recipe if isinstance(recipe, str) else ""
+    return recipe if isinstance(recipe, str) and not local_words.host(recipe) else ""
+
+
+def _named(req):
+    """The model by its name, as the read's question said it; "The local model" for a read from an earlier version."""
+    name = req["local"].get("name")
+    return f"The local model ({name})" if isinstance(name, str) and name else "The local model"
 
 
 def _last_local_read(store):
@@ -54,12 +61,13 @@ def offer(ctx):
     req = _last_local_read(ctx.store)
     if req is None or not localmodel.running(ctx.env, req["local"]["recipe"], CARD_SECONDS):
         return None
-    if _short_of_memory(req):
-        title, attention = FLOOR_TITLE, True
+    model, attention = _named(req), _short_of_memory(req)
+    if attention:
+        title = FLOOR_TITLE
     else:
         peak = localmodel.peak_gib(req["local"])
-        title, attention = AFTER.format(gb=localmodel.gb_up(peak)) if peak else AFTER_UNSIZED, False
-    text = f"{FLOOR} {EVERY_APP}" if attention else f"{title} {EVERY_APP}"
+        title = AFTER.format(model=model, gb=localmodel.gb_up(peak)) if peak else AFTER_UNSIZED.format(model=model)
+    text = f"{FLOOR.format(model=model)} {EVERY_APP}" if attention else f"{title} {EVERY_APP}"
     details = text[len(title) :].strip()
     return {"title": title, "details": details, "text": text, "link": LINK, "action": ACTION, "attention": attention}
 

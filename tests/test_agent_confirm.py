@@ -15,6 +15,7 @@ from standin_launcher import opens
 from test_ask_brief import person
 from test_ask_launch import WINDOW, ask
 from test_coach import HOME_GYM, coach_home, profile_save
+from test_local_reader import BIG, Models
 from test_plan_answered import passed_home
 from vitruvian import verbs_ask, verbs_coach
 
@@ -105,10 +106,12 @@ class AgentTest(unittest.TestCase):
                 )
 
     def test_the_local_model(self):
+        models = Models(self)
+        models.last(BIG)
         self.assertEqual(
-            self.asked("local")["text"],
-            f"Ask the local model? {ASK_GETS} The local model runs on this computer, or on a paired computer if you "
-            "set Omarchy to use one.",
+            question(a_home(), env={**self.agent("local"), **models.env()})["text"],
+            f"Ask the local model (Qwen3 30B) on this computer? {ASK_GETS} It runs on this computer, and nothing goes "
+            "to a provider.",
         )
 
     def test_the_agent_named_is_the_one_its_link_opens(self):
@@ -195,7 +198,7 @@ class AskWritesNothingTest(unittest.TestCase):
         home = a_home()
         before = tree(home)
         out, code = helpers.run(home, "ask", env=WINDOW, check=False)
-        self.assertEqual((code, out.get("error")), (1, "usage: ask --agent AGENT"))
+        self.assertEqual((code, out.get("error")), (1, "usage: ask --agent AGENT [--local-model MODEL]"))
         self.assertEqual(tree(home), before)
 
     def test_a_terminal_opens_nothing(self):
@@ -354,11 +357,14 @@ class WindowSourceTest(unittest.TestCase):
         self.assertIn('openWindow("", "ask")', text)
 
     def test_the_window_runs_ask_and_coach_only_with_the_agent_named(self):
+        """With the flags its question passes back: the agent, and the local model's model and computer (round 75)."""
         text = self.qml("Panel.qml")
-        self.assertIn('run(["ask", "--agent", line]', text)
-        self.assertNotIn('run(["ask"]', text)
-        # Ask, and Make a plan with and without Rewrite
-        self.assertEqual(text.count('"--agent"'), 3)
+        self.assertIn('run(["ask"].concat(how)', text)
+        self.assertIn('run((rewrite === true ? ["coach", "--rewrite"] : ["coach"]).concat(how)', text)
+        self.assertNotIn('run(["ask"], ', text)
+        self.assertIn("root.askNow(asked.how);", text)
+        self.assertIn("root.coachNow(asked.how, asked.rewrite);", text)
+        self.assertEqual(text.count('"--agent"'), 0)
 
 
 if __name__ == "__main__":

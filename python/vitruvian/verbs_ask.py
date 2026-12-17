@@ -79,22 +79,24 @@ def verb_ask_confirm(ctx, args):
     refused = _refused(ctx, v)
     if refused:
         return refused
-    return {"ok": True, "confirm": consent.confirm(v, "ask", ctx.agent)}, cli.EXIT_OK
+    return {"ok": True, "confirm": consent.confirm(v, "ask", ctx.opens)}, cli.EXIT_OK
 
 
 def verb_ask(ctx, args):
     """Ask, the answer to the window's question (D528, round 69): the ask brief, then the agent the question named,
-    opened on it in Ask's own folder. Refused from an agent's run or a terminal, and when the default agent changed
-    since the question."""
-    if len(args) != 2 or args[0] != "--agent":
-        return cli.refuse("usage: ask --agent AGENT")
+    opened on it in Ask's own folder. Refused from an agent's run or a terminal, and when the default agent, or its
+    local model or the computer that runs it (round 75), changed since the question."""
+    asked = launch.answered(args)
+    if asked is None:
+        return cli.refuse("usage: ask --agent AGENT [--local-model MODEL]")
     if runs.under(launch.REQUEST_MARK) or not runs.from_window(ctx.env):
         return cli.refuse(WINDOW_ONLY)
     v = view(ctx)
     if v.body["height_cm"] is None:
         return cli.refuse(NO_HEIGHT)
-    if ctx.agent != args[1]:
-        return cli.refuse(consent.CHANGED)
+    changed = launch.changed(ctx.opens, *asked)
+    if changed:
+        return changed, cli.EXIT_REFUSED
     with ctx.store.locked():
         refused = _refused(ctx, v)
         if refused:
@@ -111,6 +113,7 @@ def verb_ask(ctx, args):
             "watch": launch.watchable(ctx.agent),
             # the agent opened, as a second Ask names it while this one is open (round 74)
             "agent": ctx.agent,
+            "local_model": ctx.opens.model,
             "workspace": workspace,
         }
         ctx.store.write_json(jobs.ASK_FILE, request)

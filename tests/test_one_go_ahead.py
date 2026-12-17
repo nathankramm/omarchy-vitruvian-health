@@ -90,7 +90,7 @@ TEST_IT = """
         function () { rig.clickItem(rig.byName("onboarding-test-agent")); },
         { until: function () { return rig.byName("onboarding-test-agent").text !== "Test it"; } },
         function () { rig.say("testing", rig.byName("onboarding-test-agent").text); rig.run(["/bin/sh", "-c", %s]); },
-        { until: function () { return panel.card.onboarding.agent_name === "Codex"; } }, 300,
+        { until: function () { return panel.card.onboarding.agent_line.indexOf("Yours is Codex,") === 0; } }, 300,
         function () { rig.say("later", rig.byName("onboarding-test-agent").text); },
 """
 

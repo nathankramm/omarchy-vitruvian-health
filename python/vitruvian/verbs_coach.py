@@ -5,7 +5,6 @@ import os
 import time
 
 from . import (
-    agent,
     ask_setup,
     brief,
     cli,
@@ -14,6 +13,7 @@ from . import (
     jobs,
     lab_stops,
     launch,
+    localmodel,
     notes,
     plan,
     plan_recheck,
@@ -228,14 +228,14 @@ def _gate(ctx):
 
 
 def _coach_args(args, confirming=False):
-    """(rewrite, the agent the question named or None) from `coach [--rewrite] [--agent AGENT]`, or None: the question
-    itself takes no agent."""
-    rest, line = list(args), None
-    if not confirming and len(rest) >= 2 and rest[-2] == "--agent":
-        rest, line = rest[:-2], rest[-1]
-    if rest not in ([], ["--rewrite"]):
-        return None
-    return rest == ["--rewrite"], line
+    """(rewrite, the agent the question named and its local model, or None) from `coach [--rewrite] [--agent AGENT
+    [--local-model MODEL]]`, or None: the question itself takes no agent."""
+    rewrite = args[:1] == ["--rewrite"]
+    rest = args[1:] if rewrite else args
+    if not rest:
+        return rewrite, None
+    asked = None if confirming else launch.answered(rest)
+    return (rewrite, asked) if asked else None
 
 
 def _first(ctx, v, rewrite):
@@ -272,20 +272,22 @@ def verb_coach_confirm(ctx, args):
     first = _first(ctx, v, parsed[0])
     if first:
         return first
-    return {"ok": True, "confirm": consent.confirm(v, "coach", ctx.agent)}, cli.EXIT_OK
+    return {"ok": True, "confirm": consent.confirm(v, "coach", ctx.opens)}, cli.EXIT_OK
 
 
 def verb_coach(ctx, args):
     """Make a plan; `--rewrite` (Rewrite plan) writes one even when the plan on file answers this very brief. The
-    window's Make a plan button passes `--agent`, the agent its question named: another since opens nothing."""
+    window's Make a plan button passes `--agent`, the agent its question named, with the local model's model and
+    computer (round 75): another since opens nothing."""
     parsed = _coach_args(args)
     if parsed is None:
-        return cli.refuse("usage: coach [--rewrite] [--agent AGENT]")
+        return cli.refuse("usage: coach [--rewrite] [--agent AGENT [--local-model MODEL]]")
     if runs.under(launch.REQUEST_MARK):
         return cli.refuse(AGENT_RUN)
-    rewrite, line = parsed
-    if line is not None and ctx.agent != line:
-        return cli.refuse(consent.CHANGED)
+    rewrite, asked = parsed
+    changed = launch.changed(ctx.opens, *asked) if asked else None
+    if changed:
+        return changed, cli.EXIT_REFUSED
     v = view(ctx)
     first = _first(ctx, v, rewrite)
     if first:
@@ -304,6 +306,7 @@ def verb_coach(ctx, args):
         "watch": launch.watchable(ctx.agent),
         # the agent opened to write it, as every word about this plan's run names it (round 74)
         "agent": ctx.agent,
+        "local_model": ctx.opens.model,
         # what the last plan-check refused, for Rewrite plan: data, never on the agent's command line (review E8)
         "last_reasons": last_reasons(ctx.store),
         "workspace": workspace,
@@ -364,9 +367,32 @@ def verb_plan_check(ctx, args):
 TESTING = "Testing {who}\u2026"
 
 
-def agent_testing(ctx):
-    line = jobs.opened_agent(ctx.store, "agent-test.json") or ctx.agent
-    return TESTING.format(who=agent.display_name(line) if line else "your agent")
+# the agent step's own line: the agent Test it opens, and for the local model which one and where it runs (round 75)
+YOURS = "Yours is {who}, your Omarchy default. Vitruvian checks everything it writes."
+
+
+def agent_step(ctx):
+    """What the first run's agent step says of the agent, and the flags Test it passes for it, so the one named is the
+    one tested. Which local model is a process to ask, so the card, read all day by the bar, passes no flags for it:
+    the step asks agent-step."""
+    line, model = jobs.opened_agent(ctx.store, "agent-test.json")
+    line = line or ctx.agent
+    testing = TESTING.format(who=consent.who(line, model) if line else "your agent")
+    if not ctx.agent:
+        return {"agent_testing": testing, "agent_line": "", "agent_how": []}
+    opens = launch.Snapshot(ctx.agent)
+    how = [] if consent.is_local(ctx.agent) else opens.how
+    return {"agent_testing": testing, "agent_line": YOURS.format(who=opens.full), "agent_how": how}
+
+
+def verb_agent_step(ctx, args):
+    """agent-step: the agent step's line and Test it's flags, with the local model and the computer that runs it, and
+    the file whose change can change them."""
+    if args:
+        return cli.refuse("usage: agent-step")
+    line = YOURS.format(who=ctx.opens.full) if ctx.agent else ""
+    how = ctx.opens.how if ctx.agent else []
+    return {"ok": True, "line": line, "how": how, "watch": localmodel.pin_file(ctx.env)}, cli.EXIT_OK
 
 
 def agent_test_state(store):
@@ -386,6 +412,13 @@ def agent_test_state(store):
 def verb_agent_test(ctx, args):
     if args == ["status"]:
         return {"ok": True, "state": agent_test_state(ctx.store)}, cli.EXIT_OK
+    # the window passes the agent its line named (round 75); one typed in a terminal tests the default
+    asked = launch.answered(args) if args else None
+    if args and asked is None:
+        return cli.refuse("usage: agent-test [status | --agent AGENT [--local-model MODEL]]")
+    changed = launch.changed(ctx.opens, *asked) if asked else None
+    if changed:
+        return changed, cli.EXIT_REFUSED
     missing = launch.no_agent(ctx.env, ctx.opens)
     if missing:
         return missing, cli.EXIT_REFUSED
@@ -393,7 +426,7 @@ def verb_agent_test(ctx, args):
     _tidy_workspace(ctx.store, ctx.store.read_json("agent-test.json", agent_written=True))
     workspace = unzip.workspace(ctx.store.p(unzip.FOLDER), stable=jobs.stable_free(ctx.store))
     test = {"ok": False, "started": iso(ctx.now), "request_id": new_id(), "watch": launch.watchable(ctx.agent)}
-    test.update({"agent": ctx.agent, "workspace": workspace})
+    test.update({"agent": ctx.agent, "local_model": ctx.opens.model, "workspace": workspace})
     ctx.store.write_json("agent-test.json", test)
     prompt = (
         f"{launch.request_line(test['request_id'])}"
@@ -424,5 +457,6 @@ VERBS = {
     "coach-confirm": verb_coach_confirm,
     "coach-reset": verb_coach_reset,
     "plan-check": verb_plan_check,
+    "agent-step": verb_agent_step,
     "agent-test": verb_agent_test,
 }

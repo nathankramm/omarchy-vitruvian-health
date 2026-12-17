@@ -451,12 +451,13 @@ Item {
     // a local read short of memory (round 64): {args, slot, text, anyway, other, how of each, changed} while the Add
     // view asks it
     property var memoryAsk: null
-    // the files whose change can change the reader a question named: the reader chosen and the default agent
+    // the files whose change can change the reader a question named: the reader chosen, the default agent, and the
+    // local model Omarchy pins with the computer that runs it
     property var askWatch: []
 
     // a question's reader changed while it waited: it goes, its line says so, and nothing is read
     function withdrawAsk(line) {
-        root.dropAsk = null;
+        root.cancelDrop();
         root.memoryAsk = null;
         root.report("add", "drop", line, false);
     }
@@ -477,9 +478,53 @@ Item {
             return;
         engine.run(["add-ask-check"].concat(ask.how), function (result, code) {
             const open = root.dropAsk === ask || root.memoryAsk === ask;
-            if (open && result && result.ok && result.withdraw !== "")
+            if (!open || !result || !result.ok || result.withdraw === "")
+                return;
+            if (result.ask_again)
+                root.askAddAgain(ask.verb, ask.slot, result.withdraw);
+            else
                 root.withdrawAsk(result.withdraw);
         });
+    }
+
+    // the local model, or the computer that runs it, changed since a question or a button named it (round 75,
+    // #17946): nothing was sent. A file's question is asked again about the one it is now, its line above it; what
+    // was typed stays in its box, whose button names the new one
+    function askAddAgain(verbArgs, slot, line) {
+        root.cancelDrop();
+        root.memoryAsk = null;
+        if (slot === "drop") {
+            root.dropped(verbArgs.slice(1), line);
+            return;
+        }
+        if (root.view !== "add")
+            root.go("add");
+        root.report("add", slot, line, false);
+        root.readersStale += 1;
+    }
+    // counts each refusal of what was typed, and each change of a file `readersWatch` names: Add a document reads its
+    // words, its button's and its flags again
+    property int readersStale: 0
+    // the files whose change changes Add a document's words, from `readers` (round 75): the reader chosen, the default
+    // agent and the local model Omarchy pins, so the page never names a computer its question doesn't
+    property var readersWatch: []
+    FileView {
+        path: root.readersWatch.length > 0 ? root.readersWatch[0] : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.readersStale += 1
+    }
+    FileView {
+        path: root.readersWatch.length > 1 ? root.readersWatch[1] : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.readersStale += 1
+    }
+    FileView {
+        path: root.readersWatch.length > 2 ? root.readersWatch[2] : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.readersStale += 1
     }
     FileView {
         path: root.askWatch.length > 0 ? root.askWatch[0] : ""
@@ -493,8 +538,15 @@ Item {
         printErrors: false
         onFileChanged: root.recheckAsk()
     }
+    FileView {
+        path: root.askWatch.length > 2 ? root.askWatch[2] : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.recheckAsk()
+    }
 
-    function dropped(paths) {
+    // `again`: the line that says why a question is asked a second time (round 75), "" for a drop or a click
+    function dropped(paths, again) {
         if (paths.length === 0)
             return;
         engine.run(["add-ask"].concat(paths), function (result, code) {
@@ -503,7 +555,8 @@ Item {
                 if (result && result.error) {
                     if (root.view !== "add")
                         root.go("add");
-                    root.report("add", "drop", result.error, false);
+                    const pick = result.pick !== undefined;
+                    root.report("add", "drop", result.error, false, "", pick ? "Choose an agent ›" : "", pick);
                 }
                 return;
             }
@@ -513,8 +566,11 @@ Item {
             if (root.result !== null && root.result.view === "add" && root.result.slot === "drop" && !root.result.good)
                 root.result = null;
             root.askWatch = result.watch;
+            root.cancelDrop();
             root.dropAsk = {
-                "paths": paths,
+                "verb": paths.length === 1 ? ["add", paths[0]] : ["add-many"].concat(paths),
+                "slot": "drop",
+                "again": !!again,
                 "kind": result.kind,
                 "title": result.title,
                 "details": result.details,
@@ -526,28 +582,33 @@ Item {
             };
             if (root.view !== "add")
                 root.go("add");
+            if (again)
+                root.notice = again;
         });
     }
 
     function confirmDrop() {
         const ask = root.dropAsk;
-        root.dropAsk = null;
+        root.cancelDrop();
         if (ask === null)
             return;
         // a document goes to the reader the question named, an export to its importer, never to one chosen since
         // (round 73, #17946); the window waits for the result
-        const verb = ask.paths.length === 1 ? ["add", ask.paths[0]] : ["add-many"].concat(ask.paths);
-        root.sendToAgent(verb, ask.how, "drop");
+        root.sendToAgent(ask.verb, ask.how, ask.slot);
     }
 
     // an Add, with the flags of the reader its question or button named (`how`). A refusal sits beside what was added
     // (`slot`: "typed", or "drop" for Add's own line)
     function sendToAgent(verbArgs, how, slot) {
         engine.run(verbArgs.concat(how), function (result, code) {
+            if (result && result.ask_again) {
+                root.askAddAgain(verbArgs, slot, result.error);
+                return;
+            }
             // short of memory, a local read asks: read anyway, or with the default agent; never refused (round 64)
             if (result && result.memory_ask) {
                 root.memoryAsk = {
-                    "args": verbArgs,
+                    "verb": verbArgs,
                     "slot": slot,
                     "title": result.memory_ask.title,
                     "details": result.memory_ask.details,
@@ -567,6 +628,8 @@ Item {
             if (!result || !result.ok) {
                 if (root.view !== "add")
                     root.go("add");
+                if (slot !== "drop")
+                    root.readersStale += 1;
                 const pick = result !== null && result.pick !== undefined;
                 root.report("add", slot, result ? result.error : "Vitruvian could not add that file. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
                 return;
@@ -587,11 +650,11 @@ Item {
         const ask = root.memoryAsk;
         root.memoryAsk = null;
         if (ask !== null)
-            root.sendToAgent(ask.args, anyway ? ask.anywayHow : ask.otherHow, ask.slot);
+            root.sendToAgent(ask.verb, anyway ? ask.anywayHow : ask.otherHow, ask.slot);
     }
 
-    // Ask your agent and Make a plan ask first, every time (round 69): {job, agent, text, go, cancel, seconds,
-    // rewrite} while the line under the header asks which agent gets what. Only its link opens the agent; Cancel,
+    // Ask your agent and Make a plan ask first, every time (round 69): {job, agent, how, text, go, cancel, seconds,
+    // rewrite, again} while the line under the header asks which agent gets what. Only its link opens the agent; Cancel,
     // closing the window or its seconds without a click open nothing, and nothing was written
     property var agentConfirm: null
     Timer {
@@ -600,19 +663,23 @@ Item {
         onTriggered: root.cancelAgent()
     }
 
-    function showConfirm(confirm, rewrite) {
-        root.notice = "";
+    // `again`: why it is asked a second time, said above it (round 75)
+    function showConfirm(confirm, rewrite, again) {
+        root.notice = again || "";
         // one question at a time (round 70): a drop's question waiting on Add a document is a no
         root.dropAsk = null;
         root.memoryAsk = null;
         root.agentConfirm = Object.assign({}, confirm, {
-            "rewrite": rewrite === true
+            "rewrite": rewrite === true,
+            "again": !!again
         });
         agentConfirmWait.restart();
     }
 
     function cancelAgent() {
         agentConfirmWait.stop();
+        if (root.agentConfirm !== null && root.agentConfirm.again)
+            root.notice = "";
         root.agentConfirm = null;
     }
 
@@ -624,7 +691,21 @@ Item {
         return root.dropAsk !== null && root.view === "add" ? "drop" : "";
     }
 
+    // a question asked again has no default (round 75): its answer is a click, never an Enter meant for the last one
+    function askedAgain() {
+        const open = root.openQuestion();
+        return open === "agent" ? root.agentConfirm.again : (open === "drop" && root.dropAsk.again);
+    }
+
+    function cancelDrop() {
+        if (root.dropAsk !== null && root.dropAsk.again)
+            root.notice = "";
+        root.dropAsk = null;
+    }
+
     function answerQuestion(yes) {
+        if (yes && root.askedAgain())
+            return;
         const open = root.openQuestion();
         if (open === "agent" && yes)
             root.confirmAgent();
@@ -633,7 +714,7 @@ Item {
         else if (open === "drop" && yes)
             root.confirmDrop();
         else if (open === "drop")
-            root.dropAsk = null;
+            root.cancelDrop();
     }
 
     // the question's go-ahead: its own job, for the agent it named
@@ -643,18 +724,18 @@ Item {
         if (asked === null)
             return;
         if (asked.job === "ask")
-            root.askNow(asked.agent);
+            root.askNow(asked.how);
         else
-            root.coachNow(asked.agent, asked.rewrite);
+            root.coachNow(asked.how, asked.rewrite);
     }
 
     // Ask your agent (D524): the question first (round 69). Why it can't open now is said under the header instead,
-    // with the way on when no agent is set
-    function askAgent() {
+    // with the way on when no agent is set. `again`: the local model changed since the last question (round 75)
+    function askAgent(again) {
         root.cancelAgent();
         engine.run(["ask-confirm"], function (result, code) {
             if (result && result.ok) {
-                root.showConfirm(result.confirm, false);
+                root.showConfirm(result.confirm, false, again);
                 return;
             }
             root.notice = result ? result.error : "Vitruvian could not open your agent. Try again.";
@@ -662,9 +743,14 @@ Item {
         });
     }
 
-    // Ask › (D528): the ask brief, then the agent the question named; what happened is said under the header
-    function askNow(line) {
-        engine.run(["ask", "--agent", line], function (result, code) {
+    // Ask › (D528): the ask brief, then the agent the question named (`how`, its flags); what happened is said under
+    // the header
+    function askNow(how) {
+        engine.run(["ask"].concat(how), function (result, code) {
+            if (result && result.ask_again) {
+                root.askAgent(result.error);
+                return;
+            }
             root.notice = result ? (result.ok ? result.text : result.error) : "Vitruvian could not open your agent. Try again.";
             root.noticeGood = result !== null && result.ok === true;
             root.noticePick = result !== null && result.pick !== undefined;
@@ -709,7 +795,8 @@ Item {
     // `justSaved`: Your setup's Save calls this before the card shows the new setup (live,
     // 2026-10-31: the stale card reopened the setup instead of starting the plan)
     // `rewrite`: Rewrite plan, which writes a new plan even when the one on file answers this very brief (round 63)
-    function coach(justSaved, dropped, rewrite) {
+    // `again`: why the question is asked a second time, the local model having changed since the last (round 75)
+    function coach(justSaved, dropped, rewrite, again) {
         // with no setup Your setup opens first; under a stop flag none is needed (the plan is
         // only the doctor line)
         if (justSaved !== true && root.card !== null && root.card.plan && !root.card.plan.setup.ready && root.card.plan.stop === "") {
@@ -720,13 +807,17 @@ Item {
         root.cancelAgent();
         engine.run(rewrite === true ? ["coach-confirm", "--rewrite"] : ["coach-confirm"], function (result, code) {
             if (root.coachFirst(result, dropped))
-                root.showConfirm(result.confirm, rewrite === true);
+                root.showConfirm(result.confirm, rewrite === true, again);
         });
     }
 
-    // Make a plan ›: the plan brief, then the agent the question named
-    function coachNow(line, rewrite) {
-        engine.run(rewrite === true ? ["coach", "--rewrite", "--agent", line] : ["coach", "--agent", line], function (result, code) {
+    // Make a plan ›: the plan brief, then the agent the question named (`how`, its flags)
+    function coachNow(how, rewrite) {
+        engine.run((rewrite === true ? ["coach", "--rewrite"] : ["coach"]).concat(how), function (result, code) {
+            if (result && result.ask_again) {
+                root.coach(false, "", rewrite, result.error);
+                return;
+            }
             // the plan below already answers this very brief: its line says so beside Make a plan
             if (root.coachFirst(result, ""))
                 // the Plan tab's own line says the plan is on its way, and where (D187)
@@ -819,14 +910,16 @@ Item {
         root.startAfterSave = false;
     }
 
-    // a refusal sits beside Test it (round 18)
-    function testAgent() {
-        engine.run(["agent-test"], function (result, code) {
+    // Test it, for the agent its line names (`how`, its flags), whose line is read again after a refusal (`refused`,
+    // round 75); a refusal sits beside it (round 18)
+    function testAgent(how, refused) {
+        engine.run(["agent-test"].concat(how), function (result, code) {
             if (result && result.ok) {
                 engine.startJob("agent_test");
             } else {
                 const pick = result !== null && result.pick !== undefined;
                 root.report("onboarding", "agent", result ? result.error : "Vitruvian could not test your agent. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
+                refused();
             }
         });
     }
@@ -1137,6 +1230,7 @@ Item {
                 title: visible ? root.agentConfirm.title : ""
                 details: visible ? root.agentConfirm.details : ""
                 text: visible ? root.agentConfirm.text : ""
+                goAhead: !visible || !root.agentConfirm.again
                 go: visible ? root.agentConfirm.go : ""
                 cancel: visible ? root.agentConfirm.cancel : ""
                 onAccepted: root.confirmAgent()
@@ -1156,10 +1250,11 @@ Item {
                 title: visible ? root.dropAsk.title : ""
                 details: visible ? root.dropAsk.details : ""
                 text: visible ? root.dropAsk.text : ""
+                goAhead: !visible || !root.dropAsk.again
                 go: visible ? root.dropAsk.button : ""
                 cancel: "Cancel"
                 onAccepted: root.confirmDrop()
-                onCanceled: root.dropAsk = null
+                onCanceled: root.cancelDrop()
             }
 
             // a local read short of memory: both numbers and two ways on, never a refusal (round 64). Neither is the

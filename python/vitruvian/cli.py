@@ -45,7 +45,8 @@ class Ctx:
 
     @functools.cached_property
     def opens(self):
-        """That agent as a run opens it, with the model of Omarchy's local model: looked up once, and only to open."""
+        """That agent as a run names and opens it, with the model of Omarchy's local model and the computer that runs it
+        (round 75): looked up once, and only where a question or a launch needs it."""
         return launch.snapshot(self.env, self.agent)
 
 

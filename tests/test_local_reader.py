@@ -49,8 +49,8 @@ SHORT = (
     "3 GB for everything else. It can slow this computer down or freeze it."
 )
 FLOOR = (
-    "This computer has 2 GB of memory free, under the 3 GB it needs for everything besides the local model. Reading "
-    "now can slow this computer down or freeze it."
+    "This computer has 2 GB of memory free, under the 3 GB it needs for everything besides the local model (Qwen3 "
+    "30B). Reading now can slow this computer down or freeze it."
 )
 # round 68: at the floor the read ends and the model is left running, whoever started it
 MEMORY_SHORT = (
@@ -198,7 +198,7 @@ class OfferedTest(unittest.TestCase):
         self.assertEqual(offer["title"], "Read documents with:")
         self.assertEqual(
             offer["choices"],
-            [{"id": "agent", "label": "Claude"}, {"id": "local", "label": "Local model on this computer"}],
+            [{"id": "agent", "label": "Claude"}, {"id": "local", "label": "Local model (Qwen3 30B) on this computer"}],
         )
         self.assertEqual((offer["chosen"], offer["note"]), ("agent", NOTE))
 
@@ -263,7 +263,7 @@ class SendTest(unittest.TestCase):
         self.assertEqual(out["command"][:-1], opens("local", BIG))
         req = read(self.home, "request.json")
         # its peak memory, as Omarchy measured it, for the offer to stop it once the read ends (round 68)
-        self.assertEqual(req["local"], {"recipe": BIG, "ram_gib": 19.2})
+        self.assertEqual(req["local"], {"recipe": BIG, "name": "Qwen3 30B", "ram_gib": 19.2})
         self.assertIn("watcher", out, out)
         self.assertEqual(out["watcher"]["command"][-3:], ["local-watch", req["request_id"], BIG])
 
@@ -271,7 +271,9 @@ class SendTest(unittest.TestCase):
         self.models.start()
         out, code = send(self.home, self.models)
         self.assertEqual(code, 0, out)
-        self.assertEqual(read(self.home, "request.json")["local"], {"recipe": BIG, "ram_gib": 19.2})
+        self.assertEqual(
+            read(self.home, "request.json")["local"], {"recipe": BIG, "name": "Qwen3 30B", "ram_gib": 19.2}
+        )
 
     def test_short_of_memory_it_warns_with_both_numbers_and_sends_nothing(self):
         self.models.free(9.4)
@@ -288,7 +290,7 @@ class SendTest(unittest.TestCase):
                 "anyway": "Read anyway",
                 "other": "Read with Claude",
                 # each answer's flags, the reader it names (round 73, #17946)
-                "anyway_how": ["--reader", "local", "--anyway"],
+                "anyway_how": ["--reader", "local", "--local-model", BIG, "--anyway"],
                 "other_how": ["--reader", "agent", "--agent", "claude", "--instead"],
                 "changed": "You changed the reader, so nothing was read. Add it again.",
             },
@@ -342,7 +344,7 @@ class SendTest(unittest.TestCase):
         gone = Models(self, rows=[r for r in LIST if r["kind"] != "text"])
         out, code = send(self.home, gone)
         self.assertEqual(code, 1, out)
-        self.assertIn("The local model isn't set up on this computer any more, so nothing was sent.", out["error"])
+        self.assertIn("The local model isn't set up any more, so nothing was sent.", out["error"])
         self.assertFalse(os.path.exists(os.path.join(self.home, "request.json")))
 
     def test_the_question_before_sending_says_where_it_goes(self):
@@ -354,9 +356,10 @@ class SendTest(unittest.TestCase):
         out, code = helpers.run(self.home, "add-ask", path, env=self.models.env())
         self.assertEqual(code, 0, out)
         said = (
-            "Read synthetic-lipids.txt with the local model? It reads all of it here, and nothing leaves this computer."
+            "Read synthetic-lipids.txt with the local model (Qwen3 30B) on this computer? It reads all of it here, and "
+            "nothing leaves this computer."
         )
-        self.assertEqual((out["text"], out["button"]), (said, "Read with the local model"))
+        self.assertEqual((out["text"], out["button"]), (said, "Read with Qwen3 30B on this computer"))
 
     def test_the_status_line_names_the_local_model(self):
         self.assertEqual(send(self.home, self.models)[1], 0)
@@ -684,7 +687,8 @@ class WindowTest(unittest.TestCase):
         self.assertEqual((m["note"].replace("\u00a0", " "), m["agent_first"]), (NOTE, "true"))
         self.assertIn("about 20\u00a0GB", m["note"])
         self.assertEqual(
-            (m["send_button"], m["ask_button"]), ("Read with the local model", "Read with the local model")
+            (m["send_button"], m["ask_button"]),
+            ("Read with Qwen3 30B on this computer", "Read with Qwen3 30B on this computer"),
         )
         self.assertEqual((m["warning"], m["anyway"], m["other"]), ("true", "Read anyway", "Read with Claude"))
         # the first Add warned and sent nothing; the second went to the default agent

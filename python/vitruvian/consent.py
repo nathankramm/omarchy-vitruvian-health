@@ -6,7 +6,7 @@ agent is its maker's own, and what it gets is listed from what the record holds.
 
 import os
 
-from . import agent, details, dictionary, plan, profile
+from . import agent, details, dictionary, local_words, plan, profile
 
 # the question waits this long for an answer, then goes, and nothing opens
 SECONDS = 60
@@ -17,6 +17,9 @@ QUESTION = {"ask": "Ask {who}?", "coach": "Make a plan with {who}?"}
 WHOLE = {"ask": "your whole record", "coach": "a summary of your record"}
 # the default agent changed between the question and its answer: what would open isn't what the question named
 CHANGED = "Your default agent changed since Vitruvian asked, so nothing opened. Try again."
+# the local model, or the computer that runs it, changed between the question and its answer (round 75, #17946): nothing
+# was sent to either, and the window asks again about the one it would be now
+LOCAL_CHANGED = "The local model changed since Vitruvian asked, so nothing was sent. Ask again."
 
 # the agents a maker runs the model for, each checked on this machine (round 69): Omarchy's own omarchy-default-agent,
 # omarchy-install-ai-cli and agents panel usage collectors (Anthropic's OAuth usage endpoint for Claude Code, OpenAI's
@@ -27,9 +30,6 @@ MAKERS = {"claude": "Anthropic", "codex": "OpenAI", "agy": "Google", "gemini": "
 MAKER = "{who} sends {what} to {maker}, unless you set {who} up with another provider."
 # an agent that runs any provider's model (OpenCode, Pi), or one not checked: said as a condition, never a name
 HOSTED = "If {who} uses a hosted model, that provider receives {what}."
-# Omarchy's local model opens in Pi on this computer's model, or on one a paired computer shares
-LOCAL = "{who} runs on this computer, or on a paired computer if you set Omarchy to use one."
-THE_LOCAL_MODEL = "the local model"
 
 # what a group of the record is called in the list, in the order it is said; height is said on its own
 GROUPS = (("body", "measurements"), ("daily", "wearable data"), ("fitness", "fitness tests"), ("labs", "labs"))
@@ -48,21 +48,27 @@ def command(line):
     return os.path.basename(words[0]) if words else ""
 
 
-def who(line):
-    """The agent as the question names it: Omarchy's name for it, and the local model in words."""
-    return THE_LOCAL_MODEL if command(line) == "local" else agent.display_name(line)
+def is_local(line):
+    """Omarchy's local model, as its defaults name it."""
+    return command(line) == "local"
+
+
+def who(line, model=""):
+    """The agent as a line about its run names it: Omarchy's name for it, and the local model in words, with the paired
+    computer that runs it."""
+    return local_words.short(model) if is_local(line) else agent.display_name(line)
 
 
 def capital(words):
     return words[:1].upper() + words[1:]
 
 
-def receives(line, what="it"):
-    """Who else receives what the agent reads: its maker where the agent is the maker's own, a paired computer for the
-    local model, else a condition."""
-    name, said = command(line), who(line)
-    if name == "local":
-        return LOCAL.format(who=capital(said))
+def receives(opens, what="it"):
+    """Who else receives what the agent in the snapshot reads, after a question that named it: the computer that runs
+    the local model, the agent's maker where it is the maker's own, else a condition."""
+    if is_local(opens.line):
+        return local_words.goes(opens.model)
+    name, said = command(opens.line), opens.name
     if name in MAKERS:
         return MAKER.format(who=said, what=what, maker=MAKERS[name])
     return HOSTED.format(who=said, what=what)
@@ -127,14 +133,15 @@ def gets(v, job):
     return f"It gets {WHOLE[job]}: {listed([p for p in parts if p])}."
 
 
-def confirm(v, job, line):
+def confirm(v, job, opens):
     """The question under the header: its first words (`title`, in bold), what the agent gets and who else receives it
-    (`details`), the whole sentence (`text`), its go-ahead and Cancel. The window passes `agent` back with the go-ahead,
-    so the agent that opens is the one the question named."""
-    title, details = QUESTION[job].format(who=who(line)), f"{gets(v, job)} {receives(line)}"
+    (`details`), the whole sentence (`text`), its go-ahead and Cancel. The window passes `how` back with the go-ahead:
+    the agent the question named, and for the local model the model and its computer, so that one opens (round 75)."""
+    title, details = QUESTION[job].format(who=opens.full), f"{gets(v, job)} {receives(opens)}"
     return {
         "job": job,
-        "agent": line,
+        "agent": opens.line,
+        "how": opens.how,
         "title": title,
         "details": details,
         "text": f"{title} {details}",
@@ -144,30 +151,33 @@ def confirm(v, job, line):
     }
 
 
-def add_privacy(line, local_offered):
+def add_privacy(opens, offered):
     """Add a document's own paragraph, above everything on it that sends a document: what the agent sees of the record,
     that a document goes whole, and who else receives it (round 69). Vitruvian can't prove it keeps no name typed
-    into a free-text box or held in a document, so it says what it asks for (D192)."""
-    said = who(line) if line else "your agent"
+    into a free-text box or held in a document, so it says what it asks for (D192). `offered` is the local model the
+    choice under it offers, or None."""
+    said = opens.name if opens.line else "your agent"
     out = [
         "Vitruvian asks for no name, address or ID numbers.",
         f"{capital(said)} sees your measurements, labs, age, where you train and the Limits you set.",
         f"A document sent to {said} is different: {said} reads all of it, including your name and anything else on it.",
         f"A zip that isn't an export is the same: {said} reads every document and data file in it.",
     ]
-    if line:
-        out.append(receives(line, "what it reads"))
-    out.append(LESS + _less_way(line, local_offered))
+    if is_local(opens.line) and opens.model:
+        out.append(local_words.runs(opens.model, opens.title))
+    elif opens.line and not is_local(opens.line):
+        out.append(receives(opens, "what it reads"))
+    out.append(LESS + _less_way(opens.line, offered))
     return " ".join(out)
 
 
 LESS = "To share less, add only the part with the results"
 
 
-def _less_way(line, local_offered):
+def _less_way(line, offered):
     """The way to share less that this computer has: none when the default agent is the local model already."""
-    if command(line) == "local":
+    if is_local(line):
         return "."
-    if local_offered:
-        return ", or read it with the local model on this computer."
+    if offered:
+        return f", or read it with the local model on {local_words.place(offered['id'])}."
     return ", or set a default agent that runs a local model."

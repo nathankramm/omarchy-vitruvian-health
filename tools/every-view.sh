@@ -29,7 +29,15 @@
 # and near-ideal's drop questions (round 73): one for each reader, with the local model, the agent and an export
 # dropped (drop-local.png, drop-agent.png, drop-import.png), and the line in the question's place after the reader is
 # switched while it is open, each way (drop-withdrawn.png, drop-withdrawn-local.png), dark and light; with his agent not
-# installed (round 74), what a drop's answer and Make a plan say (gone-add.png, gone-plan.png), dark and light; and mid-journey, ask-days and returning once more on the light theme, OUT/<person>-light-<width>/. The local model is a stand-in
+# installed (round 74), what a drop's answer and Make a plan say (gone-add.png, gone-plan.png), dark and light; and
+# (round 75) every question about the local model, on this computer and on den, a paired computer: with the local model
+# his default agent, Ask's (ask-local-here.png, ask-local-paired.png), the line and the question asked again once the
+# model changed before Ask (ask-again.png), Rewrite plan's (plan-local-here.png, plan-local-paired.png), a drop's
+# (drop-default-paired.png, drop-default-here.png) and onboarding's agent step (onboarding-local-here.png,
+# onboarding-local-paired.png); with the local model chosen
+# under Add, its choice and note (add-local-paired.png), a drop's question (drop-local-paired.png) and the question
+# asked again (drop-again.png), dark and light; and mid-journey, ask-days and returning once more on the light theme,
+# OUT/<person>-light-<width>/. The local model is a stand-in
 # (tests/standin_models.py): installed, not running, and short of memory (12 GB free for a 19.2 GB model), so Add offers
 # it and warns. Nothing installed, nothing on screen, no agent and no model started. Ends with one line a person and
 # width: its pictures, and whether every bench finished, logged no warning and left its record as it was.
@@ -385,13 +393,96 @@ cat >"$work/gone.js" <<JS
         600,
         function () { rig.memo.shot("@DIR@/gone-plan.png"); },
 JS
+# round 75: the local model by its name and computer. Omarchy's pin is a scratch file each journey sets as it starts,
+# a model here or one den, a paired computer, runs; nothing asks either
+printf 'local\n' >"$work/agent-local"
+cat >"$work/pin.js" <<JS
+        function () {
+            rig.memo.pin = function (model) {
+                var write = "import os, sys; open(sys.argv[1] + '.new', 'w').write(sys.argv[2]); os.replace(sys.argv[1] + '.new', sys.argv[1])";
+                rig.run(["/usr/bin/python3", "-I", "-c", write, "$work/pin", model]);
+            };
+        },
+JS
+cat >"$work/local-default.js" <<JS
+        function () { rig.memo.pin("qwen3-30b-a3b"); }, 800,
+        function () { rig.click("Ask your agent", true); },
+        { until: function () { var c = rig.byName("agent-confirm-go"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/ask-local-here.png"); },
+        function () { rig.memo.pin("den/qwen3-30b-a3b"); }, 800,
+        function () { rig.clickItem(rig.byName("agent-confirm-go")); },
+        { until: function () { var c = rig.byName("agent-confirm"); return c !== null && rig.shownChain(c) && c.text.indexOf("on den") !== -1; } },
+        600,
+        function () { rig.memo.shot("@DIR@/ask-again.png"); },
+        function () { rig.esc(); },
+        { until: function () { var c = rig.byName("agent-confirm"); return c === null || !rig.shownChain(c); } },
+        function () { rig.click("Ask your agent", true); },
+        { until: function () { var c = rig.byName("agent-confirm-go"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/ask-local-paired.png"); },
+        function () { rig.esc(); },
+        function () { rig.memo.pin("qwen3-30b-a3b"); }, 800,
+        function () { panel.coach(false, "", true); },
+        { until: function () { var c = rig.byName("agent-confirm-go"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/plan-local-here.png"); },
+        function () { rig.esc(); },
+        function () { rig.memo.pin("den/qwen3-30b-a3b"); }, 800,
+        function () { panel.coach(false, "", true); },
+        { until: function () { var c = rig.byName("agent-confirm-go"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/plan-local-paired.png"); },
+        function () { rig.esc(); },
+        function () { panel.go("add"); },
+        { wait: "Or type it" },
+        function () { panel.dropped(["$work/downloads/synthetic-lipids.pdf"]); },
+        { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); } },
+        600,
+        function () { rig.memo.shot("@DIR@/drop-default-paired.png"); },
+        function () { rig.esc(); },
+        function () { rig.memo.pin("qwen3-30b-a3b"); }, 800,
+        function () { panel.dropped(["$work/downloads/synthetic-lipids.pdf"]); },
+        { until: function () { var c = rig.byName("drop-ask"); return c !== null && rig.shownChain(c) && c.text.indexOf("on this computer") !== -1; } },
+        600,
+        function () { rig.memo.shot("@DIR@/drop-default-here.png"); },
+        function () { rig.esc(); },
+        function () { panel.go("onboarding"); panel.onboardingStep = "agent"; },
+        { until: function () { var l = rig.byName("onboarding-agent-line"); return l !== null && l.text.indexOf("on this computer") !== -1; } },
+        600,
+        function () { rig.memo.shot("@DIR@/onboarding-local-here.png"); },
+        function () { rig.memo.pin("den/qwen3-30b-a3b"); },
+        { until: function () { var l = rig.byName("onboarding-agent-line"); return l !== null && l.text.indexOf("on den") !== -1; } },
+        600,
+        function () { rig.memo.shot("@DIR@/onboarding-local-paired.png"); },
+JS
+local_default_shots="ask-local-here.png ask-again.png ask-local-paired.png plan-local-here.png plan-local-paired.png
+  drop-default-paired.png drop-default-here.png onboarding-local-here.png onboarding-local-paired.png"
+cat >"$work/local-reader.js" <<JS
+        function () { rig.memo.pin("den/qwen3-30b-a3b"); }, 800,
+        { wait: "Read documents with:" },
+        function () { rig.clickItem(rig.byName("reader-local")); },
+        { until: function () { return rig.byName("reader-local").selected === true; } },
+        600,
+        function () { rig.memo.shot("@DIR@/add-local-paired.png"); },
+        function () { panel.dropped(["$work/downloads/synthetic-lipids.pdf"]); },
+        { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); } },
+        600,
+        function () { rig.memo.shot("@DIR@/drop-local-paired.png"); },
+        function () { rig.memo.pin("qwen3-30b-a3b"); },
+        { until: function () { var c = rig.byName("drop-ask"); return c !== null && rig.shownChain(c) && c.text.indexOf("on this computer") !== -1; } },
+        600,
+        function () { rig.memo.shot("@DIR@/drop-again.png"); },
+        function () { rig.esc(); },
+JS
+local_reader_shots="add-local-paired.png drop-local-paired.png drop-again.png"
 summary=()
 # journeyed PERSON DATA VIEW JOURNEY.js WIDTH DIR NAME SHOT...: a journey with real clicks, its pictures into DIR
 journeyed() {
   local person=$1 data=$2 view=$3 steps=$4 width=$5 dir=$6 name=$7
   shift 7
   mkdir -p "$dir"
-  { cat "$work/shot.js"; sed "s|@DIR@|$dir|g" "$steps"; } >"$dir/$name.js"
+  { cat "$work/shot.js" "$work/pin.js"; sed "s|@DIR@|$dir|g" "$steps"; } >"$dir/$name.js"
   "${BENCH_ENV[@]}" tools/journey-bench.sh "$data" "$view" "$dir/$name.js" "$width" >"$dir/$name.txt" 2>&1 || true
   rm -f "$dir/$name.js"
   local shot
@@ -416,6 +507,14 @@ one() {
     record="unchanged but check-in's note"
   fi
   summary+=("$person $width: $pictures pictures, finished=$done exit=$said warnings=$warnings record $record")
+}
+# locally PERSON WIDTH DIR: round 75's questions about the local model, with it his default agent, then chosen under Add
+locally() {
+  local person=$1 width=$2 dir=$3
+  VITRUVIAN_AGENT_FILE=$work/agent-local VITRUVIAN_LOCAL_MODEL_FILE=$work/pin journeyed "$person" "$work/near-ideal" \
+    plan "$work/local-default.js" "$width" "$dir" local-default $local_default_shots
+  VITRUVIAN_LOCAL_MODEL_FILE=$work/pin journeyed "$person" "$work/near-ideal" add "$work/local-reader.js" "$width" \
+    "$dir" local-reader $local_reader_shots
 }
 # returning PERSON WIDTH DIR: round 72's person, every page and both journeys
 returning() {
@@ -443,6 +542,7 @@ for width in 1100 760; do
     "$out/near-ideal-$width" gone gone-add.png gone-plan.png
   journeyed legacy "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-$width" legacy legacy-list.png \
     legacy-all.png
+  locally near-ideal "$width" "$out/near-ideal-$width"
 done
 BENCH_ENV=(env THEME=light VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-light")
 one mid-journey-light "$work/mid-journey" 1100 "$out/mid-journey-light-1100"
@@ -459,5 +559,6 @@ for width in 1100 760; do
     "$out/near-ideal-light-$width" gone gone-add.png gone-plan.png
   journeyed legacy-light "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-light-$width" legacy \
     legacy-list.png legacy-all.png
+  locally near-ideal-light "$width" "$out/near-ideal-light-$width"
 done
 printf '%s\n' "${summary[@]}"

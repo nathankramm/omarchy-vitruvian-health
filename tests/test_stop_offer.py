@@ -18,10 +18,12 @@ from test_seamless import HAS_SHELL, NEEDS, journey
 from vitruvian import runs
 
 EVERY_APP = "If you stop it, it stops for every app that uses it."
-AFTER = f"The local model is still running and holding about 20 GB of memory. {EVERY_APP}"
+STILL = "The local model (Qwen3 30B) is still running on this computer"
+AFTER_TITLE = f"{STILL} and holding about 20 GB of memory."
+AFTER = f"{AFTER_TITLE} {EVERY_APP}"
 FLOOR = (
-    "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. The "
-    f"local model is still running. {EVERY_APP}"
+    "This computer ran short of memory, so Vitruvian stopped waiting for this read. Nothing from it was saved. "
+    f"{STILL}. {EVERY_APP}"
 )
 # once the model no longer runs, the floor's own notice
 MEMORY_SHORT = (
@@ -30,7 +32,6 @@ MEMORY_SHORT = (
 )
 # a button since round 70, as every go-ahead is
 LINK = "Stop the local model"
-AFTER_TITLE = "The local model is still running and holding about 20 GB of memory."
 WINDOW = {runs.TEST_WINDOW: "1"}
 WINDOW_ONLY = "Only Stop the local model in Vitruvian's window stops it."
 BIN = os.path.join(helpers.ENGINE_ROOT, "bin", "vitruvian")
@@ -115,7 +116,7 @@ class OfferTest(unittest.TestCase):
         models.start()
         check(self.home, out["request_id"], models)
         offered, _ = offer_of(self.home, models)
-        self.assertEqual((offered or {}).get("text"), f"The local model is still running. {EVERY_APP}")
+        self.assertEqual((offered or {}).get("text"), f"{STILL}. {EVERY_APP}")
 
     def test_at_the_floor_the_offer_says_it_and_the_notice_waits(self):
         sent = self.sent()
@@ -201,7 +202,7 @@ class ClickTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         helpers.run(self.home, "add-stop", env=self.models.env())
         out, code = self.click()
-        self.assertEqual((code, out.get("error")), (1, "No document was read with the local model."))
+        self.assertEqual((code, out.get("error")), (1, "No document was read with a local model on this computer."))
         self.assertEqual(self.models.stops(), [])
 
 
