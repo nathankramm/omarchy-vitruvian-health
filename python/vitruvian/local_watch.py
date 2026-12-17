@@ -72,14 +72,14 @@ def tick(ctx, first, seen_up):
         return False, seen_up
     free = localmodel.available_gib(ctx.env)
     if free is not None and free < localmodel.FLOOR_GIB:
-        end(ctx, req, MEMORY_SHORT.format(agent=reader.who(ctx.env)), short_of_memory=True)
+        end(ctx, req, MEMORY_SHORT.format(agent=reader.who(ctx.agent)), short_of_memory=True)
         return False, seen_up
     state = localmodel.state(ctx.env, first["recipe"])
     if state in localmodel.RUNNING:
         return True, True
     if (seen_up and state in DOWN) or state == "failed":
         what = jobs.document_name(jobs.read_request(ctx.store))
-        end(ctx, req, SERVER_GONE.format(name=what, agent=reader.who(ctx.env)))
+        end(ctx, req, SERVER_GONE.format(name=what, agent=reader.who(ctx.agent)))
         return False, seen_up
     return True, seen_up
 

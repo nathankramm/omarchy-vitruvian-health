@@ -7,7 +7,7 @@ import unittest
 
 import helpers
 from test_coach import check, coach_home, read, run_coach, valid_plan
-from test_run_gone import StandIn
+from test_run_gone import StandIn, unnamed
 from vitruvian import runs
 
 READY = "Your plan is ready. You can close Claude's window."
@@ -45,6 +45,7 @@ class ReadyTest(unittest.TestCase):
 
     def test_with_no_agent_name_it_says_your_agent(self):
         home, b = asked()
+        unnamed(home)
         passed(home, b)
         block = coach_of(home, env={"VITRUVIAN_AGENT_FILE": "/nonexistent/agent"})
         self.assertEqual(block["ready"], "Your plan is ready. You can close your agent's window.")

@@ -85,7 +85,7 @@ class EveryViewTest(unittest.TestCase):
         self.assertIn('banner["at"] = checked.isoformat(timespec="seconds")', text)
         self.assertIn('("status.json", None, now - dt.timedelta(days=45)),', text)
         self.assertIn("os.utime(path, (when.timestamp(), when.timestamp()))", text)
-        for name in ("Lab results.png", "IMG_2041.png"):
+        for name in ("Lab results.png", "IMG_2041.png", "records-export.png"):
             with self.subTest(name):
                 self.assertIn(f'>"$work/returning/downloads/{name}"', text)
         self.assertIn('  returning returning "$width" "$out/returning-$width"', text)
@@ -93,7 +93,7 @@ class EveryViewTest(unittest.TestCase):
         self.assertIn('rm -f "$work/returning/downloads/sample-scan-0"{1,2,3,4,5,6,7,8}.pdf', text)
         self.assertIn('rig.clickItem(rig.byName("add-show-all"));', text)
         self.assertIn('rig.clickItem(rig.byName("onboarding-test-agent"));', text)
-        for shot in ("add-list", "add-all", "onboarding-before-test", "onboarding-after-test"):
+        for shot in ("add-list", "add-all", "onboarding-before-test", "onboarding-testing", "onboarding-after-test"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
                 # painted by its journey, and named among the pictures its journey is counted by
@@ -113,7 +113,8 @@ class EveryViewTest(unittest.TestCase):
         for reader in ("local", "agent"):
             with self.subTest(reader):
                 self.assertIn(f'rig.clickItem(rig.byName("reader-{reader}"));', text)
-        self.assertEqual(text.count("panel.dropped(["), 3)
+        # three, and the one whose agent is gone (round 74)
+        self.assertEqual(text.count("panel.dropped(["), 4)
         for shot in ("drop-local", "drop-withdrawn", "drop-agent", "drop-withdrawn-local", "drop-import"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
@@ -127,6 +128,20 @@ class EveryViewTest(unittest.TestCase):
             with self.subTest(shape):
                 self.assertIn(shape, text)
         self.assertIn('path("vitruvian-health.png")', text)
+
+    def test_an_agent_that_is_gone_dark_and_light_at_both_widths(self):
+        """Round 74: with his agent not installed, what a drop's answer and Make a plan say, in both themes; the agents
+        are looked up in an empty folder, never on this computer."""
+        text = script()
+        self.assertIn('mkdir -p "$work/no-agents"', text)
+        for person in ("near-ideal", "near-ideal-light"):
+            with self.subTest(person):
+                run = f'VITRUVIAN_AGENT_BIN=$work/no-agents journeyed {person} "$work/near-ideal" add "$work/gone.js"'
+                self.assertEqual(text.count(run), 1)
+        for shot in ("gone-add", "gone-plan"):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+                self.assertEqual(text.count(f"{shot}.png"), 3)
 
     def test_the_engine_paints_the_shells_theme(self):
         """Round 71: a caller's VITRUVIAN_THEME_DIR gave the engine the dark theme under the light shell, so the light

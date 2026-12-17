@@ -34,7 +34,7 @@ def zipped(members, method=zipfile.ZIP_DEFLATED):
 
 class AgentTerminalTest(unittest.TestCase):
     def test_the_terminal_keeps_the_users_umask(self):
-        self.assertNotIn("umask", " ".join(launch.agent_command("x")))
+        self.assertNotIn("umask", " ".join(launch.agent_command(launch.Snapshot("claude"), "x")))
 
     def test_rewrites_reasons_stay_off_the_command_line(self):
         h = coach_home()

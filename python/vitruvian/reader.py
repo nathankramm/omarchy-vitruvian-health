@@ -2,7 +2,7 @@
 model is offered only where Pi and an installed model are, and Make a plan always uses the default agent. A local
 read short of memory is warned about with both numbers and never refused (the owner: warn, never block)."""
 
-from . import agent, localmodel, prefs
+from . import agent, launch, localmodel, prefs
 
 TITLE = "Read documents with:"
 AGENT = "agent"
@@ -47,69 +47,68 @@ GONE = (
 )
 
 
-def who(env):
-    """The default agent's display name, "your agent" when none is set."""
-    name = agent.default_agent(env)
-    return agent.display_name(name) if name else "your agent"
+def who(line):
+    """The default agent's display name, "your agent" when none is set. Here and below, `line` is the default agent as
+    this run read it, once (round 74, #17946): the name said and the flags passed are always the same agent's."""
+    return agent.display_name(line) if line else "your agent"
 
 
-def _default_is_local(env):
-    words = agent.default_agent(env).split()
-    return bool(words) and words[0] == "local"
+def _default_is_local(line):
+    return line.split()[:1] == [launch.LOCAL]
 
 
-def offer(env, store):
+def offer(env, store, line):
     """The choice Add a document shows, or None: no Pi, no installed model, or a default agent that is the local
     model already."""
-    if _default_is_local(env):
+    if _default_is_local(line):
         return None
     row = localmodel.model(env)
     if row is None:
         return None
     peak = localmodel.peak_gib(row)
     note = NOTE.format(gb=localmodel.gb_up(peak), name=localmodel.name(row)) if peak else NOTE_UNSIZED
-    choices = [{"id": AGENT, "label": who(env)}, {"id": LOCAL, "label": localmodel.LABEL}]
+    choices = [{"id": AGENT, "label": who(line)}, {"id": LOCAL, "label": localmodel.LABEL}]
     return {"title": TITLE, "choices": choices, "chosen": prefs.reader(store), "note": note}
 
 
-def chosen(env, store, asked=""):
+def chosen(env, store, line, asked=""):
     """(reader, model row): "local" with the model it uses, or "agent" with None. `asked` is this Add's own choice,
     else the one saved. A local choice with no model left is ("local", None): the caller refuses it."""
-    if not _reads_here(asked or prefs.reader(store), env):
+    if not _reads_here(asked or prefs.reader(store), line):
         return AGENT, None
     return LOCAL, localmodel.model(env)
 
 
-def _reads_here(want, env):
+def _reads_here(want, line):
     """The local model reads: it was chosen, and the default agent isn't it already."""
-    return want == LOCAL and not _default_is_local(env)
+    return want == LOCAL and not _default_is_local(line)
 
 
-def reader_now(env, store):
+def reader_now(store, line):
     """The reader an Add would read with now, by name, with no model looked up."""
-    return LOCAL if _reads_here(prefs.reader(store), env) else AGENT
+    return LOCAL if _reads_here(prefs.reader(store), line) else AGENT
 
 
-def how(env, named):
+def how(line, named):
     """The flags a question's answer passes for the reader it named (round 73, #17946): the default agent by its
     line, for a hosted read."""
     if named == AGENT:
-        return ["--reader", AGENT, "--agent", agent.default_agent(env)]
+        return ["--reader", AGENT, "--agent", line]
     return ["--reader", named]
 
 
-def changed(env, store, named, line, instead=False):
+def changed(store, line, named, asked, instead=False):
     """The words a question's answer is refused with when the reader it named isn't the one chosen now, or "": a reader
-    chosen since (to the local model or away from it), or another default agent than the one it named. The memory
-    question's other answer (`instead`) reads with the agent it names in place of the local model chosen."""
-    if not instead and reader_now(env, store) != named:
+    chosen since (to the local model or away from it), or another default agent than the one it named (`asked`). The
+    memory question's other answer (`instead`) reads with the agent it names in place of the local model chosen."""
+    if not instead and reader_now(store, line) != named:
         return CHANGED
-    if named == AGENT and agent.default_agent(env) != line:
+    if named == AGENT and line != asked:
         return AGENT_CHANGED
     return ""
 
 
-def memory_ask(env, row):
+def memory_ask(env, row, line):
     """The warning before a local read short of memory, or None: free memory against the model's peak and a 3 GiB
     floor, or the floor alone when the model runs already. Never a refusal: the person reads anyway or elsewhere."""
     free = localmodel.available_gib(env)
@@ -130,5 +129,5 @@ def memory_ask(env, row):
     out = {"title": title, "details": details, "text": f"{title} {details}"}
     # each answer's flags, passed as they are (round 73, #17946): the local model it asks about, or the agent its other
     # answer names, by its line
-    answers = {"anyway_how": [*how(env, LOCAL), "--anyway"], "other_how": [*how(env, AGENT), "--instead"]}
-    return {**out, "anyway": ANYWAY, "other": OTHER.format(agent=who(env)), **answers, "changed": CHANGED}
+    answers = {"anyway_how": [*how(line, LOCAL), "--anyway"], "other_how": [*how(line, AGENT), "--instead"]}
+    return {**out, "anyway": ANYWAY, "other": OTHER.format(agent=who(line)), **answers, "changed": CHANGED}

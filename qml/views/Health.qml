@@ -214,6 +214,7 @@ VScroll {
                 topPadding: Zoom.px(parent, Style.spacing.xxl) - Zoom.px(parent, Style.spacing.sm)
                 spacing: Zoom.px(parent, Style.spacing.xxl)
                 VButton {
+                    id: startFitness
                     objectName: "start-fitness"
                     text: root.health ? root.health.fitness_status.button : ""
                     primary: root.health !== null && root.health.fitness_status.due
@@ -222,7 +223,8 @@ VScroll {
                 // the status, then fitness tests just saved, " · " between them: beside the button that
                 // starts them (round 18)
                 Row {
-                    anchors.verticalCenter: parent.verticalCenter
+                    // level with the button, not with the row: the row's padding is above both
+                    anchors.verticalCenter: startFitness.verticalCenter
                     spacing: root.wordSpace
                     VText {
                         text: root.health ? root.health.fitness_status.text : ""

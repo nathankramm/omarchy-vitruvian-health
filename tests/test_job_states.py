@@ -8,8 +8,9 @@ from unittest import mock
 
 import helpers
 import scenarios
+from standin_launcher import omarchy_opens
 from test_coach import check, coach_home, read, run_coach, text_of, valid_plan
-from test_run_gone import StandIn
+from test_run_gone import StandIn, unnamed
 from vitruvian import jobs, launch, verbs_add, verbs_coach, views_plan
 from vitruvian.store import Store
 
@@ -86,6 +87,7 @@ class StuckPlanTest(unittest.TestCase):
 
     def test_with_no_agent_name_it_says_your_agent(self):
         home = ready_home()
+        unnamed(home)
         block = coach_of(home, env={"VITRUVIAN_AGENT_FILE": "/nonexistent/agent"})
         self.assertTrue(block["reason"].startswith("Your agent is writing your plan in a terminal window;"))
 
@@ -197,21 +199,15 @@ class CleanStartTest(unittest.TestCase):
 class AgentCommandTest(unittest.TestCase):
     """U9: a command that isn't installed used to launch into nothing (M-103)."""
 
-    def env(self, agent_file, path):
-        return {"VITRUVIAN_AGENT_FILE": agent_file, "PATH": path, "HOME": "/nonexistent"}
-
-    def agent_file(self, line):
-        path = os.path.join(helpers.new_home() + "-agent")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(line + "\n")
-        return path
+    def env(self, path):
+        return {"PATH": path, "HOME": "/nonexistent"}
 
     def test_a_missing_command_is_refused_by_name(self):
         # whatever this machine's login shell finds: Omarchy r8441 installs claude at /usr/bin (round 42, T2)
         with mock.patch.object(launch, "in_login_path", return_value=False):
-            out = launch.no_agent(self.env(self.agent_file("claude"), "/nonexistent"))
+            out = launch.no_agent(self.env("/nonexistent"), launch.Snapshot("claude"))
         self.assertIsNotNone(out)
-        self.assertEqual(out["error"], "Claude isn't installed. Pick another agent.")
+        self.assertEqual(out["error"], "Claude isn't installed, so nothing was sent. Pick another agent.")
         self.assertEqual(out["pick"], launch.PICK)
 
     def test_an_installed_command_passes(self):
@@ -221,14 +217,15 @@ class AgentCommandTest(unittest.TestCase):
         with open(tool, "w", encoding="utf-8") as f:
             f.write("#!/bin/sh\n")
         os.chmod(tool, 0o755)
-        self.assertIsNone(launch.no_agent(self.env(self.agent_file("myagent --yes"), folder)))
+        with omarchy_opens():
+            self.assertIsNone(launch.no_agent(self.env(folder), launch.Snapshot("myagent --yes")))
 
     def test_no_agent_set_is_as_it_was(self):
-        self.assertEqual(launch.no_agent(self.env("/nonexistent/file", "/bin"))["error"], "No default agent is set.")
+        self.assertEqual(launch.no_agent(self.env("/bin"), launch.Snapshot(""))["error"], "No default agent is set.")
 
     def test_a_dry_run_never_looks(self):
-        env = {**self.env(self.agent_file("claude"), "/nonexistent"), "VITRUVIAN_DRY_LAUNCH": "1"}
-        self.assertIsNone(launch.no_agent(env))
+        env = {**self.env("/nonexistent"), "VITRUVIAN_DRY_LAUNCH": "1"}
+        self.assertIsNone(launch.no_agent(env, launch.Snapshot("claude")))
 
 
 class QuietJobTest(unittest.TestCase):

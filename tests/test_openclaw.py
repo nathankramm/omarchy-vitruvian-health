@@ -10,32 +10,32 @@ import unittest
 from unittest import mock
 
 import helpers  # noqa: F401  (puts the engine on the path)
+from standin_launcher import omarchy_opens
 from vitruvian import launch
 
 
-def env_with(agent, package_answer):
+def no_agent(agent, package_answer):
     folder = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
-    with open(os.path.join(folder, "agent"), "w", encoding="utf-8") as f:
-        f.write(agent + "\n")
     stub = os.path.join(folder, "omarchy-pkg-present")
     with open(stub, "w", encoding="utf-8") as f:
         f.write(f"#!/bin/sh\nexit {package_answer}\n")
     os.chmod(stub, stat.S_IRWXU)
-    return {"PATH": folder, "VITRUVIAN_AGENT_FILE": os.path.join(folder, "agent"), "HOME": folder}
+    with omarchy_opens():
+        return launch.no_agent({"PATH": folder, "HOME": folder}, launch.Snapshot(agent))
 
 
 class OpenClawTest(unittest.TestCase):
     def test_the_package_without_the_command(self):
-        self.assertIsNone(launch.no_agent(env_with("openclaw", 0)))
+        self.assertIsNone(no_agent("openclaw", 0))
 
     def test_neither_is_refused(self):
-        got = launch.no_agent(env_with("openclaw", 1))
+        got = no_agent("openclaw", 1)
         self.assertIn("isn't installed", got["error"])
 
     def test_another_agent_needs_its_command(self):
         # whatever this machine's login shell finds: Omarchy r8441 installs claude at /usr/bin (round 42, T2)
         with mock.patch.object(launch, "in_login_path", return_value=False):
-            got = launch.no_agent(env_with("claude", 0))
+            got = no_agent("claude", 0)
         self.assertIn("isn't installed", got["error"])
 
 

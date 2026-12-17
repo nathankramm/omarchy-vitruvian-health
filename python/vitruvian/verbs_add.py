@@ -160,7 +160,7 @@ def _asked_for(ctx, paths):
         changed = next((p for p in paths if not _is_export_zip(p)), None)
         name = unzip.safe_name(os.path.basename(changed or ""))
         return cli.refuse(reader_mod.NOT_AN_EXPORT.format(name=name)) if changed else None
-    said = reader_mod.changed(ctx.env, ctx.store, named, ctx.reading["agent"], ctx.reading["instead"])
+    said = reader_mod.changed(ctx.store, ctx.agent, named, ctx.reading["agent"], ctx.reading["instead"])
     return cli.refuse(said) if said else None
 
 
@@ -187,9 +187,20 @@ def _how(ctx):
     """(reader, model row) for this Add, read once: the local model's list is a process of its own."""
     reading = getattr(ctx, "reading", None) or {"asked": "", "anyway": False}
     if "how" not in reading:
-        reading["how"], reading["row"] = reader_mod.chosen(ctx.env, ctx.store, reading["asked"])
+        reading["how"], reading["row"] = reader_mod.chosen(ctx.env, ctx.store, ctx.agent, reading["asked"])
         ctx.reading = reading
     return reading
+
+
+def _opens(ctx):
+    """The agent this Add opens: the default, or the local model chosen, by its own name (round 74, #17946)."""
+    row = _how(ctx)["row"]
+    return launch.Snapshot(launch.LOCAL, row["id"]) if row else ctx.opens
+
+
+def _cannot_open(ctx):
+    missing = launch.no_agent(ctx.env, _opens(ctx))
+    return (missing, cli.EXIT_REFUSED) if missing else None
 
 
 def _local_blocked(ctx):
@@ -197,8 +208,11 @@ def _local_blocked(ctx):
     with both numbers and two ways on (round 64: warn, never block)."""
     reading = _how(ctx)
     if reading["row"] is None:
-        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.env)))
-    ask = None if reading["anyway"] else reader_mod.memory_ask(ctx.env, reading["row"])
+        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.agent)))
+    missing = _cannot_open(ctx)
+    if missing:
+        return missing
+    ask = None if reading["anyway"] else reader_mod.memory_ask(ctx.env, reading["row"], ctx.agent)
     return cli.refuse(ask["text"], memory_ask=ask) if ask else None
 
 
@@ -217,10 +231,7 @@ def _send_blocked(ctx):
         return cli.refuse(KEEP_FIRST)
     if _how(ctx)["how"] == reader_mod.LOCAL:
         return _local_blocked(ctx)
-    missing = launch.no_agent(ctx.env)
-    if missing:
-        return missing, cli.EXIT_REFUSED
-    return None
+    return _cannot_open(ctx)
 
 
 def typed_name(ctx):
@@ -243,15 +254,15 @@ def verb_add_ask(ctx, args):
     if len(exports) == len(paths) == 1:
         details = "Vitruvian reads this export itself: the file never goes to your agent."
         return _asked(ctx, reader_mod.IMPORT, f"Import {said}?", details, "Import"), cli.EXIT_OK
-    how, row = reader_mod.chosen(ctx.env, ctx.store)
+    how, row = reader_mod.chosen(ctx.env, ctx.store, ctx.agent)
     # the local model chosen and gone since: said now, never a question naming a reader the person didn't choose, whose
     # answer would be refused (round 73)
     if how == reader_mod.LOCAL and row is None:
-        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.env)))
+        return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.agent)))
     if how == reader_mod.LOCAL:
         details = "It reads all of it here, and nothing leaves this computer."
         return _asked(ctx, how, f"Read {said} with the local model?", details, LOCAL_BUTTON), cli.EXIT_OK
-    line = agent.default_agent(ctx.env)
+    line = ctx.agent
     who = consent.who(line) if line else "your agent"
     reads = f"{consent.capital(who)} reads all of it, including your name and anything else on it."
     # who else receives it, as Ask your agent and Make a plan say it (round 69)
@@ -266,7 +277,7 @@ def _asked(ctx, reader, title, details, button):
     reader chosen and the default agent."""
     said = {"title": title, "details": details, "text": f"{title} {details}"}
     kind = "import" if reader == reader_mod.IMPORT else "add"
-    named = {"reader": reader, "how": reader_mod.how(ctx.env, reader), "changed": reader_mod.CHANGED}
+    named = {"reader": reader, "how": reader_mod.how(ctx.agent, reader), "changed": reader_mod.CHANGED}
     watch = [ctx.store.p(prefs.FILE), agent.defaults_file(ctx.env)]
     return {"ok": True, "kind": kind, **said, "button": button, **named, "watch": watch}
 
@@ -389,6 +400,7 @@ def verb_add_text(ctx, args):
 def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
     """The request the agent reads, and the agent started: one document, or what a zip held (round 26)."""
     doc_path = found.folder if found else ctx.store.p(rel)
+    row, opens = _how(ctx)["row"], _opens(ctx)
     request = {
         "format": 1,
         "kind": "add",
@@ -397,18 +409,18 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
         # the file's name stays beside it, in jobs.NAME_FILE: never in what the agent reads (round 37, R24-D2)
         "document": {"sha256": sha, "path": doc_path, "typed": typed},
         "started": iso(ctx.now),
-        # its run is watched by the id in its prompt (round 23)
-        "watch": launch.watchable(ctx.env),
+        # its run is watched by the id in its prompt (round 23); Pi's, which a local model opens in, isn't one Vitruvian
+        # watches by its command line: the timed wait and Stop waiting
+        "watch": launch.watchable(opens.line),
+        # every word about this read names the agent it opened, whatever the default is later (round 74)
+        "agent": opens.line,
         # the computer's own way round for a date like 03/04/2026, from its locale: "" leaves it to Units (round 64)
         "date_order": date_order.computer(ctx.env),
     }
-    row = _how(ctx)["row"] if _how(ctx)["how"] == reader_mod.LOCAL else None
-    if row is not None:
+    if row:
         # Omarchy's launcher starts the model when it isn't running; Vitruvian never stops it on its own, only at the
         # person's click, which the window offers once the read ends with the memory the model holds (round 68)
         request["local"] = {"recipe": row["id"], "ram_gib": localmodel.peak_gib(row)}
-        # Pi's run isn't one Vitruvian watches by its command line: the timed wait and Stop waiting
-        request["watch"] = False
     key = secrets.token_hex(12)
     request["answer_key_sha256"] = proposal.answer_key_hash(key)
     if found:
@@ -416,6 +428,11 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
     # read once, now, while the document is here: does it say RMSSD or name a wearable that reports it (round 26)
     files = [os.path.join(found.folder, f) for f in found.files] if found else [doc_path]
     request["document"]["rmssd"] = hrv.named(name, files)
+    # asked again once the files are copied, however long that took: an agent gone since gets nothing (round 74)
+    missing = _cannot_open(ctx)
+    if missing:
+        unzip.tidy(found.folder if found else None, ctx.store.p(unzip.FOLDER))
+        return missing
     # checked again under the folder's lock as it is written: two Adds started together both passed the first check
     # and both launched (round 30, D1-10)
     with ctx.store.locked():
@@ -436,12 +453,11 @@ def _send(ctx, sha, rel, name, found=None, typed=False, dropped=False):
         prompt = launch.add_prompt(doc_path, ctx.store.path, ctx.sys, request["request_id"], key)
     # a zip's job starts in its own copy, which holds only its files; one document's, in an empty folder of its own
     cwd = found.folder if found else _workspace(ctx, request)
-    if row is None:
-        started = launch.start(ctx.env, launch.agent_command(prompt), cwd=cwd)
-        return {"ok": True, "kind": "add", "request_id": request["request_id"], **started}, cli.EXIT_OK
-    started = launch.start(ctx.env, launch.local_command(row["id"], prompt), cwd=cwd)
-    out = {"ok": True, "kind": "add", "reader": reader_mod.LOCAL, "request_id": request["request_id"], **started}
-    return {**out, "watcher": _watch_local(ctx, request)}, cli.EXIT_OK
+    started = launch.open_agent(ctx.env, opens, prompt, cwd)
+    out = {"ok": True, "kind": "add", "request_id": request["request_id"], **started}
+    if row:
+        out.update({"reader": reader_mod.LOCAL, "watcher": _watch_local(ctx, request)})
+    return out, cli.EXIT_OK
 
 
 def _watch_local(ctx, request):
@@ -1418,13 +1434,13 @@ def verb_readers(ctx, args):
     """What Add a document offers to read with (round 64): the default agent, and the local model where it can."""
     if args:
         return cli.refuse("usage: readers")
-    offer = reader_mod.offer(ctx.env, ctx.store)
+    offer = reader_mod.offer(ctx.env, ctx.store, ctx.agent)
     # the paragraph above every way to send a document: the agent by name, and who else receives what it reads
-    privacy = consent.add_privacy(agent.default_agent(ctx.env), offer is not None)
+    privacy = consent.add_privacy(ctx.agent, offer is not None)
     # what Or type it passes for the reader its button names, so that one reads (round 73, #17946)
-    how = {named: reader_mod.how(ctx.env, named) for named in prefs.READERS}
+    how = {named: reader_mod.how(ctx.agent, named) for named in prefs.READERS}
     # and the reader chosen, which its button names where no choice is offered: a local model gone since (round 73)
-    chosen = reader_mod.reader_now(ctx.env, ctx.store)
+    chosen = reader_mod.reader_now(ctx.store, ctx.agent)
     return {"ok": True, "offer": offer, "privacy": privacy, "how": how, "chosen": chosen}, cli.EXIT_OK
 
 

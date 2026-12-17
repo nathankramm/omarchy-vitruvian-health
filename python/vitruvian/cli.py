@@ -5,11 +5,26 @@ Global options, anywhere on the line: --data PATH (the widget's dataPath),
 VITRUVIAN_ARGS, a JSON list of strings: the window's typed text and values never ride on a command line, which any
 user on the machine can read, while a process's environment is its owner's alone (round 37, R24-E8)."""
 
+import functools
 import json
 import os
 import sys
 
-from . import card, checkin, checkin_draft, clock, failure, jobs, prefs, store, theme, trends, units
+from . import (
+    agent,
+    card,
+    checkin,
+    checkin_draft,
+    clock,
+    failure,
+    jobs,
+    launch,
+    prefs,
+    store,
+    theme,
+    trends,
+    units,
+)
 
 EXIT_OK, EXIT_REFUSED, EXIT_USAGE = 0, 1, 2
 
@@ -21,6 +36,17 @@ class Ctx:
         self.sys = units.system(env, units_setting)
         self.today = clock.today(env)
         self.now = clock.now(env)
+
+    @functools.cached_property
+    def agent(self):
+        """The default agent, as Omarchy's defaults name it, read once a run (round 74, #17946): what a run says and
+        what it opens are one agent."""
+        return agent.default_agent(self.env)
+
+    @functools.cached_property
+    def opens(self):
+        """That agent as a run opens it, with the model of Omarchy's local model: looked up once, and only to open."""
+        return launch.snapshot(self.env, self.agent)
 
 
 def split_globals(argv):

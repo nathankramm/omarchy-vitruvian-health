@@ -206,13 +206,15 @@ Column {
                     }
                 }
             }
-            // why it waits, then ✓ and ✗, centered on one line, the buttons beside the reason they answer (D173)
+            // why it waits, then ✓ and ✗, level with its first line, beside the reason they answer (D173)
             Row {
                 id: answers
                 spacing: Zoom.px(parent, Style.spacing.lg)
                 VText {
                     objectName: "held-why"
-                    anchors.verticalCenter: parent.verticalCenter
+                    // its first line level with the buttons' words, however many lines it takes: centered, one that
+                    // wrapped sat 1 px above them (round 74)
+                    y: Math.round((drop.height - nameMetrics.height) / 2)
                     visible: text !== ""
                     width: Math.min(implicitWidth, line.width - [keep, rmssd, drop].reduce((taken, b) => taken + (b.visible ? b.width + answers.spacing : 0), 0))
                     text: line.modelData.status_text

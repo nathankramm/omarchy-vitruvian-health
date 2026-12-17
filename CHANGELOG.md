@@ -2,6 +2,17 @@
 
 What changes for you, newest first.
 
+## 0.1.20 (2026-12-16)
+
+- Vitruvian opens exactly the agent its question or button names, even if your default agent changes a moment later. If
+  that agent can't be opened, nothing is sent, and no other agent is opened in its place. An Omarchy too old to open an
+  agent by name sends nothing either: Vitruvian asks you to update it.
+- Add a document no longer lists pictures as health files just because their name says export. Show all files still
+  lists them.
+- In Add a document, file names line up whether or not you added a file before. "Added Nov 11" now follows the file's
+  date.
+- Small alignment fixes in Health and Records.
+
 ## 0.1.19 (2026-12-14)
 
 - When you add a document, the reader the question names is the one that reads it. If you change the reader while the

@@ -49,7 +49,9 @@ def doc_of(home):
     from vitruvian.store import Store
 
     now = dt.datetime(2026, 10, 30, 9, 0, tzinfo=dt.timezone(dt.timedelta(hours=-5)))
-    ctx = types.SimpleNamespace(store=Store(home), env=dict(os.environ), sys="us", today=scenarios.TODAY, now=now)
+    ctx = types.SimpleNamespace(
+        store=Store(home), env=dict(os.environ), sys="us", today=scenarios.TODAY, now=now, agent="claude"
+    )
     return verbs_export.document(ctx)
 
 

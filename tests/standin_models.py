@@ -99,7 +99,12 @@ def status(folder):
         rid: {"unit": now, "sub_state": sub, "endpoint": f"http://127.0.0.1:{port}/v1", "name": rid}
         for rid in installed(folder)
     }
-    return {"models": models}
+    # the model started last, as Omarchy keeps it (round 74)
+    last = os.path.join(folder, "last")
+    if not os.path.exists(last):
+        return {"models": models}
+    with open(last, encoding="utf-8") as f:
+        return {"models": models, "last": f.read().strip()}
 
 
 def stop(folder, recipe):

@@ -308,7 +308,7 @@ class BriefTest(unittest.TestCase):
     def test_the_prompt_is_printed_not_run(self):
         out, _ = run_coach(coach_home())
         self.assertFalse(out["launched"])
-        prompt = out["command"][5]
+        prompt = out["command"][-1]
         for part in ("plan-brief.json", "vitruvian-coach/SKILL.md", "plan-check", "--data", "Ask me nothing"):
             self.assertIn(part, prompt)
         for gone in ("profile-save", "Interview", "interview"):
@@ -1166,7 +1166,7 @@ class AgentTestTest(unittest.TestCase):
         home = helpers.new_home()
         out, code = helpers.run(home, "agent-test")
         self.assertEqual((code, out["launched"]), (0, False))
-        self.assertIn("agent-test.json", out["command"][5])
+        self.assertIn("agent-test.json", out["command"][-1])
         status, _ = helpers.run(home, "agent-test", "status")
         self.assertEqual(status["state"], "waiting")
         with open(os.path.join(home, "agent-test.json"), "w") as f:

@@ -57,7 +57,7 @@ class ReadmeTest(unittest.TestCase):
             " **Cancel** buttons.",
             self.ask,
         )
-        self.assertIn("Only **Ask** (or Enter) writes your record for the agent and opens your default agent", self.ask)
+        self.assertIn("Only **Ask** (or Enter) writes your record for the agent and opens the agent it named", self.ask)
         self.assertNotIn("One click opens", self.ask)
 
     def test_make_a_plan_says_it_too(self):

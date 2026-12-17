@@ -34,11 +34,13 @@ VScroll {
     // the reader chosen, as the engine reads it: the one Or type it names where no choice is offered (round 73)
     property string chosen: "agent"
     readonly property string named: root.offer !== null ? root.offer.chosen : root.chosen
-    // the file list's first column: Add, or the day a file was added in its place (round 72), as wide as the widest;
-    // Add is a compact button, padded as VButton pads one
-    readonly property real actionWidth: Math.max(Math.ceil(addLabel.advanceWidth) + 2 * Zoom.px(parent, Style.spacing.sm), widestAdded)
+    // the file list's first column: Add, a compact button, padded as VButton pads one. Its width alone, so every name
+    // starts at one place whether or not a file says when it was added (round 74)
+    readonly property real actionWidth: Math.ceil(addLabel.advanceWidth) + 2 * Zoom.px(parent, Style.spacing.sm)
+    // what "Added Nov 11" takes after the date, where any file listed says it
+    readonly property real addedRoom: widestAdded > 0 ? widestAdded + Zoom.px(parent, Style.spacing.lg) : 0
     // the file list's name column: the longest name it shows, never wider than the measure allows
-    readonly property real nameWidth: Math.min(root.measure - actionWidth - dateWidth - 2 * Zoom.px(parent, Style.spacing.lg), Math.max(Zoom.px(parent, Style.space(160)), widestName))
+    readonly property real nameWidth: Math.min(root.measure - actionWidth - dateWidth - addedRoom - 2 * Zoom.px(parent, Style.spacing.lg), Math.max(Zoom.px(parent, Style.space(160)), widestName))
     readonly property real dateWidth: longestDate.advanceWidth
     property real widestName: 0
     property real widestAdded: 0
@@ -303,8 +305,8 @@ VScroll {
             required property var modelData
             objectName: "add-file"
             spacing: Zoom.px(parent, Style.spacing.lg)
-            // a row's own action at the row's height, as Records' Remove (D187, round 18); a file Vitruvian already
-            // read says when in its place, and is offered again under Show all files (round 72)
+            // a row's own action at the row's height, as Records' Remove (D187, round 18); none on a file Vitruvian
+            // already read, which says when beside its date and is offered again under Show all files (round 72)
             Item {
                 id: action
                 anchors.verticalCenter: parent.verticalCenter
@@ -319,16 +321,9 @@ VScroll {
                     // sent a passport to the agent's provider (round 38, M18)
                     onClicked: root.host.dropped([doc.modelData.path])
                 }
-                VText {
-                    objectName: "add-added"
-                    visible: !addFile.visible
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: doc.modelData.added || ""
-                    wrapMode: Text.NoWrap
-                    dim: true
-                }
             }
             VText {
+                objectName: "add-name"
                 anchors.verticalCenter: parent.verticalCenter
                 width: root.nameWidth
                 text: doc.modelData.name
@@ -341,11 +336,20 @@ VScroll {
                 text: doc.modelData.modified
                 dim: true
             }
+            VText {
+                id: added
+                objectName: "add-added"
+                visible: text !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: doc.modelData.added || ""
+                wrapMode: Text.NoWrap
+                dim: true
+            }
             // exactly the room the row leaves, so a long refusal wraps there and is never cut at the edge; a
             // floor of 200 px pushed it past a narrow window's edge (round 25)
             VResult {
                 anchors.verticalCenter: parent.verticalCenter
-                room: column.width - action.width - root.nameWidth - root.dateWidth - 3 * doc.spacing
+                room: column.width - action.width - root.nameWidth - root.dateWidth - (added.visible ? added.width + doc.spacing : 0) - 3 * doc.spacing
                 host: root.host
                 view: "add"
                 slot: doc.modelData.path

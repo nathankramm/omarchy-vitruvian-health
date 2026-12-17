@@ -8,11 +8,12 @@ import os
 import tempfile
 import unittest
 
+from standin_launcher import Launcher
 from test_seamless import HAS_SHELL, NEEDS, journey, sample
 
 # each button by its name, or on a tree from before the names by its label: the test reads the same buttons on both
 BUTTONS = (
-    ("onboarding-test-agent", ["Test it", "Testing\u2026", "Tested \u2713"]),
+    ("onboarding-test-agent", ["Test it", "Testing\u2026", "Testing Claude\u2026", "Tested \u2713"]),
     ("onboarding-choose-agent", ["Choose an agent"]),
     ("onboarding-agent-next", ["Next"]),
 )
@@ -81,6 +82,28 @@ class NoAgentTest(unittest.TestCase):
 """ + said("none")
         m = journey(sample(), "onboarding", steps, env={"VITRUVIAN_AGENT_FILE": none})
         self.assertEqual(m["none"], "onboarding-choose-agent=go onboarding-agent-next=plain", m)
+
+
+TEST_IT = """
+        2000,
+        function () { panel.onboardingStep = "agent"; }, 1500,
+        function () { rig.clickItem(rig.byName("onboarding-test-agent")); },
+        { until: function () { return rig.byName("onboarding-test-agent").text !== "Test it"; } },
+        function () { rig.say("testing", rig.byName("onboarding-test-agent").text); rig.run(["/bin/sh", "-c", %s]); },
+        { until: function () { return panel.card.onboarding.agent_name === "Codex"; } }, 300,
+        function () { rig.say("later", rig.byName("onboarding-test-agent").text); },
+"""
+
+
+@unittest.skipUnless(HAS_SHELL, NEEDS)
+class WaitingTest(unittest.TestCase):
+    def test_test_it_names_the_agent_it_opened(self):
+        """The button while it waits: the agent the click opened, then too once another is the default."""
+        launcher = Launcher()
+        change = json.dumps(f"echo codex >'{launcher.dir}/default'")
+        m = journey(sample(), "onboarding", TEST_IT % change, env=launcher.env())
+        self.assertNotIn("miss", m)
+        self.assertEqual((m["testing"], m["later"]), ("Testing Claude\u2026", "Testing Claude\u2026"), m)
 
 
 if __name__ == "__main__":

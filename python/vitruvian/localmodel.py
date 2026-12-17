@@ -70,6 +70,22 @@ def pinned(env):
         return ""
 
 
+def opened(env):
+    """The model Omarchy's "local" default opens, worked out as omarchy-agent and omarchy-agent-resume do: the one
+    pinned, a paired computer's ("host/recipe") or one set up here, else the one started last; "" with neither. Read
+    with the agent's own line, so a pin changed a moment later opens no other (round 74)."""
+    want = pinned(env)
+    if "/" in want:
+        return want
+    status = omarchy(env, "models", "status", "--json")
+    if not isinstance(status, dict):
+        return ""
+    if want and want in (status.get("models") or {}):
+        return want
+    last = status.get("last")
+    return last if isinstance(last, str) else ""
+
+
 def _installed(rows):
     """The installed text models a list names, each with its id."""
     if not isinstance(rows, list):

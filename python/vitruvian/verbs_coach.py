@@ -252,7 +252,7 @@ def _first(ctx, v, rewrite):
         return cli.refuse(NO_BIRTH_YEAR, details=True)
     if details.too_young(ctx.store, ctx.today):
         return cli.refuse(details.TOO_YOUNG, details=True)
-    missing = launch.no_agent(ctx.env)
+    missing = launch.no_agent(ctx.env, ctx.opens)
     if missing:
         return missing, cli.EXIT_REFUSED
     if not rewrite and brief.answered(v) and not _fails_now(v):
@@ -272,7 +272,7 @@ def verb_coach_confirm(ctx, args):
     first = _first(ctx, v, parsed[0])
     if first:
         return first
-    return {"ok": True, "confirm": consent.confirm(v, "coach", agent.default_agent(ctx.env))}, cli.EXIT_OK
+    return {"ok": True, "confirm": consent.confirm(v, "coach", ctx.agent)}, cli.EXIT_OK
 
 
 def verb_coach(ctx, args):
@@ -284,12 +284,12 @@ def verb_coach(ctx, args):
     if runs.under(launch.REQUEST_MARK):
         return cli.refuse(AGENT_RUN)
     rewrite, line = parsed
+    if line is not None and ctx.agent != line:
+        return cli.refuse(consent.CHANGED)
     v = view(ctx)
     first = _first(ctx, v, rewrite)
     if first:
         return first
-    if line is not None and agent.default_agent(ctx.env) != line:
-        return cli.refuse(consent.CHANGED)
     b = brief.write(v)
     # the last job's own folder goes, as an Add's does; this one starts in a new empty one (round 38, M20)
     _tidy_workspace(ctx.store, ctx.store.read_json("request.json"))
@@ -301,7 +301,9 @@ def verb_coach(ctx, args):
         "brief_id": b["brief_id"],
         "started": iso(ctx.now),
         # its run is watched by the id in its prompt (round 23)
-        "watch": launch.watchable(ctx.env),
+        "watch": launch.watchable(ctx.agent),
+        # the agent opened to write it, as every word about this plan's run names it (round 74)
+        "agent": ctx.agent,
         # what the last plan-check refused, for Rewrite plan: data, never on the agent's command line (review E8)
         "last_reasons": last_reasons(ctx.store),
         "workspace": workspace,
@@ -311,7 +313,7 @@ def verb_coach(ctx, args):
     # the agent starts clean: the last plan is in the brief, and a leftover would be read instead (N-5)
     ctx.store.remove("plan.json")
     ctx.store.remove("plan-check.json")
-    started = launch.start(ctx.env, launch.agent_command(prompt), cwd=workspace)
+    started = launch.open_agent(ctx.env, ctx.opens, prompt, workspace)
     return {"ok": True, "kind": "coach", "brief_id": b["brief_id"], **started}, cli.EXIT_OK
 
 
@@ -358,6 +360,15 @@ def verb_plan_check(ctx, args):
     return {"ok": True, "checked": checked, "not_checked": not_checked, "read_yourself": reading}, cli.EXIT_OK
 
 
+# Test it's button while it waits: the agent the click opened, whatever the default is by then (round 74)
+TESTING = "Testing {who}\u2026"
+
+
+def agent_testing(ctx):
+    line = jobs.opened_agent(ctx.store, "agent-test.json") or ctx.agent
+    return TESTING.format(who=agent.display_name(line) if line else "your agent")
+
+
 def agent_test_state(store):
     """none | waiting | passed | failed, from agent-test.json."""
     t = store.read_json("agent-test.json", agent_written=True)
@@ -375,21 +386,21 @@ def agent_test_state(store):
 def verb_agent_test(ctx, args):
     if args == ["status"]:
         return {"ok": True, "state": agent_test_state(ctx.store)}, cli.EXIT_OK
-    missing = launch.no_agent(ctx.env)
+    missing = launch.no_agent(ctx.env, ctx.opens)
     if missing:
         return missing, cli.EXIT_REFUSED
     target = ctx.store.p("agent-test.json")
     _tidy_workspace(ctx.store, ctx.store.read_json("agent-test.json", agent_written=True))
     workspace = unzip.workspace(ctx.store.p(unzip.FOLDER), stable=jobs.stable_free(ctx.store))
-    test = {"ok": False, "started": iso(ctx.now), "request_id": new_id(), "watch": launch.watchable(ctx.env)}
-    test["workspace"] = workspace
+    test = {"ok": False, "started": iso(ctx.now), "request_id": new_id(), "watch": launch.watchable(ctx.agent)}
+    test.update({"agent": ctx.agent, "workspace": workspace})
     ctx.store.write_json("agent-test.json", test)
     prompt = (
         f"{launch.request_line(test['request_id'])}"
         f"Vitruvian is checking that it can reach you. Write exactly {json.dumps({'ok': True})} "
         f'to {target} (replace the file), then print exactly "{launch.DONE}" and stop. Do nothing else.'
     )
-    started = launch.start(ctx.env, launch.agent_command(prompt), cwd=workspace)
+    started = launch.open_agent(ctx.env, ctx.opens, prompt, workspace)
     return {"ok": True, **started}, cli.EXIT_OK
 
 

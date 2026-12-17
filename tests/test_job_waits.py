@@ -89,9 +89,9 @@ class DoneLineTest(unittest.TestCase):
         helpers.write_index(home, scenarios.height_only())
         out, code = helpers.run(home, "add", test_add.LAB)
         self.assertEqual(code, 0, out)
-        self.assertTrue(out["command"][5].endswith(f'print exactly "{DONE}" and stop.'), out["command"][5])
+        self.assertTrue(out["command"][-1].endswith(f'print exactly "{DONE}" and stop.'), out["command"][-1])
         out, _ = helpers.run(test_coach.coach_home(), "agent-test")
-        self.assertIn(DONE, out["command"][5])
+        self.assertIn(DONE, out["command"][-1])
         with open(
             os.path.join(helpers.REPO, "agents", "skills", "vitruvian-intake", "SKILL.md"), encoding="utf-8"
         ) as f:
@@ -99,10 +99,10 @@ class DoneLineTest(unittest.TestCase):
 
     def test_coach_stays_open(self):
         out, _ = test_coach.run_coach(test_coach.coach_home())
-        self.assertNotIn(DONE, out["command"][5])
+        self.assertNotIn(DONE, out["command"][-1])
         # D163: the user may reply in the terminal; the agent rewrites through plan-check
-        self.assertIn("I may reply with anything the plan should know", out["command"][5])
-        self.assertIn("run plan-check again until it passes", out["command"][5])
+        self.assertIn("I may reply with anything the plan should know", out["command"][-1])
+        self.assertIn("run plan-check again until it passes", out["command"][-1])
 
 
 class WindowQmlTest(unittest.TestCase):

@@ -9,6 +9,7 @@ import unittest
 
 import helpers
 import scenarios
+from standin_launcher import opens
 from test_ask_brief import person
 from test_run_gone import StandIn
 from vitruvian import cli, jobs, runs, unzip, verbs_ask, verbs_coach
@@ -69,7 +70,7 @@ class OpensTest(unittest.TestCase):
         self.assertEqual(self.out["kind"], "ask")
         self.assertEqual(self.out["text"], "Claude is open in a terminal with your record. Ask it anything there.")
         self.assertTrue(self.out["dry_run"])
-        self.assertEqual(self.out["command"][:4], ["setsid", "bash", "-lc", 'exec omarchy-agent-prompt "$1"'])
+        self.assertEqual(self.out["command"][:-1], opens("claude"))
 
     def test_in_asks_own_folder(self):
         folder = os.path.join(self.home, unzip.FOLDER, "zip-agentask")

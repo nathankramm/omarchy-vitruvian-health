@@ -47,6 +47,18 @@ class StandIn:
         self.proc.wait()
 
 
+def unnamed(home, name="request.json"):
+    """A job an earlier version started: it didn't note which agent it opened (before round 74)."""
+    path = os.path.join(home, name)
+    stat = os.stat(path)
+    with open(path, encoding="utf-8") as f:
+        job = json.load(f)
+    del job["agent"]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(job, f)
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+
+
 def coach_of(home, **kw):
     card, _ = helpers.run(home, "card", **kw)
     return card["coach"], card["waiting"]["coach"]
@@ -137,6 +149,7 @@ class CoachTest(unittest.TestCase):
 
     def test_with_no_agent_name_it_says_your_agent(self):
         home = asked_home()
+        unnamed(home)
         age(home, "request.json", runs.GONE_SECONDS + 5)
         block, _ = coach_of(home, env={"VITRUVIAN_AGENT_FILE": "/nonexistent/agent"})
         self.assertEqual(block["reason"], "Your agent's terminal window closed before your plan came back.")

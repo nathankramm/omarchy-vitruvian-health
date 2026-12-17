@@ -16,13 +16,16 @@ import zipfile
 import helpers
 import scenarios
 from test_health_connect import at, hcf, write
-from vitruvian import store, unzip, verbs_add
+from vitruvian import launch, store, unzip, verbs_add
 
 
 def _ctx(home):
     now = dt.datetime(2026, 10, 30, 9, 0, tzinfo=dt.timezone(dt.timedelta(hours=-5)))
     env = dict(os.environ, VITRUVIAN_HOME=home, VITRUVIAN_DRY_LAUNCH="1")
-    return types.SimpleNamespace(store=store.Store(home), env=env, today=now.date(), now=now, sys="us")
+    claude = launch.Snapshot("claude")
+    return types.SimpleNamespace(
+        store=store.Store(home), env=env, today=now.date(), now=now, sys="us", agent=claude.line, opens=claude
+    )
 
 
 def _zip(name, text):

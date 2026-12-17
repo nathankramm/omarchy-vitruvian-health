@@ -67,6 +67,14 @@ def import_status(store):
     return shown
 
 
+def opened_agent(store, name="request.json"):
+    """The agent a job opened, as Omarchy's defaults named it then (round 74, #17946), or "": a request an earlier
+    version wrote kept none, and the words about it name the default, as before."""
+    req = store.read_json(name)
+    line = req.get("agent") if isinstance(req, dict) else None
+    return line if isinstance(line, str) else ""
+
+
 def alive(req):
     """A watched agent's run still carries the request's id: its terminal is open (round 23)."""
     return isinstance(req, dict) and bool(req.get("watch")) and runs.carried(req.get("request_id")) is True

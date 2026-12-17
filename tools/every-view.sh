@@ -15,10 +15,11 @@
 #                   window after Undo (after-undo.png, Your setup back to 3 days a week; setup-after-undo.png)
 #                   and after Keep (after-keep.png, round 71)
 #     returning     tools/sample_fixture.py --audit dated 45 days ago (round 72): Daily's newest data is old, the export
-#                   in Downloads was imported 10 days ago (Added), a picture whose name says nothing of health waits
-#                   behind Show all files (add-list.png, add-all.png), the document's notice was checked 8 days ago
-#                   and is gone from Records, and onboarding's agent step before and after Test it
-#                   (onboarding-before-test.png, onboarding-after-test.png), dark and light
+#                   in Downloads was imported 10 days ago (Added), a picture whose name says nothing of health and one
+#                   named for an export (round 74) wait behind Show all files (add-list.png, add-all.png), the
+#                   document's notice was checked 8 days ago and is gone from Records, and onboarding's agent step
+#                   before Test it, while it waits ("Testing Claude…", round 74) and after (onboarding-before-test.png,
+#                   onboarding-testing.png, onboarding-after-test.png), dark and light
 #     legacy        the record earlier versions left (round 73): exports imported before runs kept a size, a WHOOP
 #                   export whose files an agent read alone and one whose files it read dropped together, two lab
 #                   reports dropped together, one read under another name, an export changed since its run, and
@@ -27,7 +28,8 @@
 #
 # and near-ideal's drop questions (round 73): one for each reader, with the local model, the agent and an export
 # dropped (drop-local.png, drop-agent.png, drop-import.png), and the line in the question's place after the reader is
-# switched while it is open, each way (drop-withdrawn.png, drop-withdrawn-local.png), dark and light; and mid-journey, ask-days and returning once more on the light theme, OUT/<person>-light-<width>/. The local model is a stand-in
+# switched while it is open, each way (drop-withdrawn.png, drop-withdrawn-local.png), dark and light; with his agent not
+# installed (round 74), what a drop's answer and Make a plan say (gone-add.png, gone-plan.png), dark and light; and mid-journey, ask-days and returning once more on the light theme, OUT/<person>-light-<width>/. The local model is a stand-in
 # (tests/standin_models.py): installed, not running, and short of memory (12 GB free for a 19.2 GB model), so Add offers
 # it and warns. Nothing installed, nothing on screen, no agent and no model started. Ends with one line a person and
 # width: its pictures, and whether every bench finished, logged no warning and left its record as it was.
@@ -65,6 +67,7 @@ rm -f "$work/returning/downloads/sample-scan-0"{1,2,3,4,5,6,7,8}.pdf
 cp -p "$work/downloads/synthetic-lipids.pdf" "$work/returning/downloads/"
 printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/Lab results.png"
 printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/IMG_2041.png"
+printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/records-export.png"
 python3 -I -B - "$work/returning" "$work/returning/downloads/export.zip" <<'PY'
 import datetime as dt
 import json
@@ -305,7 +308,9 @@ cat >"$work/onboarding.js" <<'JS'
         600,
         function () { rig.memo.shot("@DIR@/onboarding-before-test.png"); },
         function () { rig.clickItem(rig.byName("onboarding-test-agent")); },
-        1500,
+        { until: function () { return rig.byName("onboarding-test-agent").text.indexOf("Testing") === 0; } },
+        600,
+        function () { rig.memo.shot("@DIR@/onboarding-testing.png"); },
         function () { rig.run(["/usr/bin/python3", "-I", "-c", "import sys; open(sys.argv[1], 'w').write('{\"ok\": true}')", rig.data() + "/agent-test.json"]); },
         { until: function () { var b = rig.byName("onboarding-agent-next"); return b !== null && b.primary === true; } },
         600,
@@ -362,6 +367,24 @@ cat >"$work/legacy.js" <<'JS'
         600,
         function () { rig.memo.shot("@DIR@/legacy-all.png"); },
 JS
+# round 74: an agent that isn't installed gets nothing and no other does; what Add and the Plan tab say, the agents
+# looked up in an empty folder
+mkdir -p "$work/no-agents"
+cat >"$work/gone.js" <<JS
+        { wait: "Read documents with:" },
+        function () { panel.dropped(["$work/downloads/synthetic-lipids.pdf"]); },
+        { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); } },
+        function () { rig.clickItem(rig.byName("drop-ask-go")); },
+        { wait: "so nothing was sent" },
+        600,
+        function () { rig.memo.shot("@DIR@/gone-add.png"); },
+        function () { rig.click("Plan", true); },
+        { until: function () { var b = rig.byName("plan-make"); return b !== null && rig.shownChain(b); } },
+        function () { rig.clickItem(rig.byName("plan-make")); },
+        { wait: "so nothing was sent" },
+        600,
+        function () { rig.memo.shot("@DIR@/gone-plan.png"); },
+JS
 summary=()
 # journeyed PERSON DATA VIEW JOURNEY.js WIDTH DIR NAME SHOT...: a journey with real clicks, its pictures into DIR
 journeyed() {
@@ -400,7 +423,7 @@ returning() {
   one "$person" "$work/returning" "$width" "$dir"
   journeyed "$person" "$work/returning" add "$work/show-all.js" "$width" "$dir" show-all add-list.png add-all.png
   journeyed "$person" "$work/returning" onboarding "$work/onboarding.js" "$width" "$dir" onboarding \
-    onboarding-before-test.png onboarding-after-test.png
+    onboarding-before-test.png onboarding-testing.png onboarding-after-test.png
 }
 # the engine's colors from the shell's own theme: a caller's VITRUVIAN_THEME_DIR painted round 71's light pictures
 # in the dark theme's accent and attention
@@ -416,6 +439,8 @@ for width in 1100 760; do
   journeyed ask-days "$work/ask-days" plan "$work/keep.js" "$width" "$out/ask-days-$width" keep after-keep.png
   returning returning "$width" "$out/returning-$width"
   journeyed near-ideal "$work/near-ideal" add "$work/drops.js" "$width" "$out/near-ideal-$width" drops $drop_shots
+  VITRUVIAN_AGENT_BIN=$work/no-agents journeyed near-ideal "$work/near-ideal" add "$work/gone.js" "$width" \
+    "$out/near-ideal-$width" gone gone-add.png gone-plan.png
   journeyed legacy "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-$width" legacy legacy-list.png \
     legacy-all.png
 done
@@ -430,6 +455,8 @@ for width in 1100 760; do
   returning returning-light "$width" "$out/returning-light-$width"
   journeyed near-ideal-light "$work/near-ideal" add "$work/drops.js" "$width" "$out/near-ideal-light-$width" drops \
     $drop_shots
+  VITRUVIAN_AGENT_BIN=$work/no-agents journeyed near-ideal-light "$work/near-ideal" add "$work/gone.js" "$width" \
+    "$out/near-ideal-light-$width" gone gone-add.png gone-plan.png
   journeyed legacy-light "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-light-$width" legacy \
     legacy-list.png legacy-all.png
 done

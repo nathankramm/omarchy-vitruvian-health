@@ -225,6 +225,26 @@ class SampleTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(again, "SAMPLE")))
 
 
+class AuditDayTest(unittest.TestCase):
+    def test_the_lab_day_waits_for_the_same_reasons_on_any_day(self):
+        """Round 74: the maximal sample's lab day was three days back, which reads both ways round only up to the 12th:
+        from the 16th to the 3rd its rows waited with other reasons, and what the window tests measure changed."""
+        waits = {}
+        for today in ("2026-12-04", "2026-12-16", "2027-01-31", "2027-03-31"):
+            out = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "audit")
+            argv = [sys.executable, "-B", TOOL, out, "--audit", "--today", today]
+            subprocess.run(argv, check=True, capture_output=True)
+            card, code = helpers.run(out, "card", today=today)
+            self.assertEqual(code, 0, card)
+            # the large change's own line names its last value and day, which move with today
+            waits[today] = [(r["name"], r["status"], r["status_text"][:12]) for r in card["held"]["rows"]]
+        whys = {why for _, _, why in waits["2026-12-04"]}
+        self.assertEqual(len(whys), 5, whys)  # no unit, outside the bounds, an unknown unit, a large change, the date
+        for today, rows in waits.items():
+            with self.subTest(today=today):
+                self.assertEqual(rows, waits["2026-12-04"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

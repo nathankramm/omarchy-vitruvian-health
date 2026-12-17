@@ -578,7 +578,7 @@ Item {
             if (result.kind === "import")
                 root.report("records", "top", "Importing your " + result.name + " export. You can keep using Vitruvian." + left, left === "");
             else
-                root.report("records", "top", "Sent to " + (result.reader === "local" ? "the local model" : root.card.onboarding.agent_name) + " in a terminal. Its values appear here when it finishes." + left, left === "");
+                root.report("records", "top", "Sent to " + result.agent_name + " in a terminal. Its values appear here when it finishes." + left, left === "");
         });
     }
 

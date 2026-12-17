@@ -11,6 +11,7 @@ import unittest
 
 import helpers
 import scenarios
+from standin_launcher import opens
 from test_ask_brief import person
 from test_ask_launch import WINDOW, ask
 from test_coach import HOME_GYM, coach_home, profile_save
@@ -116,8 +117,7 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(question(home, env=env)["agent"], "codex")
         out, code = helpers.run(home, "ask", "--agent", "codex", env={**WINDOW, **env})
         self.assertEqual(code, 0, out)
-        # Omarchy opens its default agent, the one the question named
-        self.assertIn("omarchy-agent-prompt", out["command"][3])
+        self.assertEqual(out["command"][:-1], opens("codex"))
 
 
 class GetsTest(unittest.TestCase):
@@ -288,7 +288,7 @@ class PlanQuestionTest(unittest.TestCase):
     def test_the_agent_it_named_makes_the_plan(self):
         out, code = helpers.run(plan_home(), "coach", "--rewrite", "--agent", "claude")
         self.assertEqual(code, 0, out)
-        self.assertIn("omarchy-agent-prompt", out["command"][3])
+        self.assertEqual(out["command"][:-1], opens("claude"))
 
     def test_an_agents_run_makes_no_plan(self):
         home = plan_home()

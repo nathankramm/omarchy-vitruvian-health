@@ -7,6 +7,7 @@ import unittest
 import helpers
 import oracle_vitruvian as oracle
 import scenarios
+from standin_launcher import opens
 from vitruvian import runs
 
 LAB = os.path.join(helpers.FIXTURES, "downloads", "synthetic-lab-report.txt")
@@ -73,10 +74,10 @@ class AddVerbTest(unittest.TestCase):
         out, _ = helpers.run(helpers.new_home(), "add", LAB)
         self.assertFalse(out["launched"])
         self.assertTrue(out["dry_run"])
-        argv = out["command"]
-        self.assertEqual(argv[:4], ["setsid", "bash", "-lc", 'exec omarchy-agent-prompt "$1"'])
-        self.assertIn("vitruvian-intake/SKILL.md", argv[5])
-        self.assertIn("proposal-check", argv[5])
+        *launch, prompt = out["command"]
+        self.assertEqual(launch, opens("claude"))
+        self.assertIn("vitruvian-intake/SKILL.md", prompt)
+        self.assertIn("proposal-check", prompt)
 
     def test_no_agent_set(self):
         out, code = helpers.run(helpers.new_home(), "add", LAB, env={"VITRUVIAN_AGENT_FILE": "/nonexistent"})

@@ -6,6 +6,7 @@ import shutil
 import unittest
 
 import helpers
+from test_seamless import HAS_SHELL, NEEDS, journey, sample
 
 
 def view(name):
@@ -122,6 +123,32 @@ class HealthViewTest(unittest.TestCase):
         )
         for name, target in (("Body.qml", "checkin"), ("Onboarding.qml", "checkin"), ("Health.qml", "fitness")):
             self.assertIn(f'onClicked: root.host.goAfterClick("{target}")', view(name), name)
+
+
+# each button's words and the words beside it: how far their first lines sit apart
+BESIDE = """
+        {{ until: function () {{ return rig.byName("{button}") !== null; }} }},
+        600,
+        function () {{
+            var button = rig.byName("{button}"), status = button.parent.children[1];
+            rig.say("status", rig.plainOf(status.children[0].text));
+            rig.say("apart", (rig.baselineOf(status) - rig.baselineOf(button)).toFixed(1));
+        }},
+"""
+
+
+@unittest.skipUnless(HAS_SHELL, NEEDS)
+class StatusLineTest(unittest.TestCase):
+    def test_the_status_is_level_with_its_button(self):
+        """Round 74, its pictures of every view: "Due Feb 15, 2027" sat 4 px above "Start fitness tests"."""
+        data = sample()
+        for name, button, says in (("body", "start-checkin", "Last check-in"), ("health", "start-fitness", "Due")):
+            for width in (1100, 760):
+                with self.subTest(view=name, width=width):
+                    m = journey(data, name, BESIDE.format(button=button), width=width)
+                    self.assertNotIn("miss", m, m.get("miss"))
+                    self.assertIn(says, m["status"])
+                    self.assertLessEqual(abs(float(m["apart"])), 0.5, m)
 
 
 if __name__ == "__main__":

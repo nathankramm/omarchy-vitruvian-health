@@ -2,20 +2,15 @@
 how long it has run, then its result for a short while. The window paints it under the header on every tab; nothing
 here is a number the window works out."""
 
-from . import agent, intake, jobs, views_plan
+from . import intake, jobs, views_plan
 
 # a finished job's result stays on the card this long; the window shows it for 20 s of that
 RESULT_SECONDS = 2 * 60
 
 
-def _who(env):
-    name = agent.default_agent(env)
-    return agent.display_name(name) if name else "Your agent"
-
-
-def _reads(env, req):
-    """Who reads the document: the local model for a local read (round 64), else the default agent."""
-    return "the local model" if isinstance(req, dict) and req.get("local") else _who(env)
+def _reads(v, req):
+    """Who reads the document: the local model for a local read (round 64), else the agent its Add opened (round 74)."""
+    return "the local model" if isinstance(req, dict) and req.get("local") else views_plan.agent_name(v)
 
 
 def _minutes(store, name):
@@ -60,17 +55,17 @@ def adding_line(v):
     req = jobs.read_request(v.store)
     took = _minutes(v.store, "request.json")
     if jobs.unwatched(v.store):
-        waiting = f"Waiting for {_reads(v.env, req)}'s answer about {jobs.document_name(req)}{took}"
+        waiting = f"Waiting for {_reads(v, req)}'s answer about {jobs.document_name(req)}{took}"
         return _line("add", waiting, True, None, "add-stop")
-    text = f"{_who(v.env)} is reading {jobs.document_name(req)} in a terminal window{took}"
+    text = f"{views_plan.agent_name(v)} is reading {jobs.document_name(req)} in a terminal window{took}"
     return _line("add", text, True)
 
 
 def coaching_line(v):
     took = _minutes(v.store, "request.json")
     if jobs.unwatched(v.store):
-        return _line("coach", f"Waiting for {_who(v.env)}'s plan{took}", True, None, "coach-reset")
-    text = f"{_who(v.env)} is writing your plan in a terminal window{took}"
+        return _line("coach", f"Waiting for {views_plan.agent_name(v)}'s plan{took}", True, None, "coach-reset")
+    text = f"{views_plan.agent_name(v)} is writing your plan in a terminal window{took}"
     return _line("coach", text, True)
 
 

@@ -8,16 +8,9 @@ import tempfile
 import unittest
 
 import helpers
+from standin_launcher import omarchy_opens
 from test_seamless import sample
 from vitruvian import agent, launch, views_plan
-
-
-def agent_file(name):
-    folder = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
-    path = os.path.join(folder, "agent")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(name + "\n")
-    return path
 
 
 class UnitsChangedTest(unittest.TestCase):
@@ -42,9 +35,12 @@ class LocalModelTest(unittest.TestCase):
     def test_a_builtin_is_no_agent_and_local_is_pis(self):
         bin_dir = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
         env = {"HOME": os.environ["VITRUVIAN_HOME"], "PATH": bin_dir}
+        opens = omarchy_opens()
+        opens.start()
+        self.addCleanup(opens.stop)
         for builtin in ("cd", "if"):
             with self.subTest(builtin=builtin):
-                refused = launch.no_agent({**env, "VITRUVIAN_AGENT_FILE": agent_file(builtin)})
+                refused = launch.no_agent(env, launch.Snapshot(builtin))
                 self.assertIsNotNone(refused)
                 self.assertIn("isn't installed", refused["error"])
         # the local model is found as Pi, which Omarchy opens it in (the login shell's PATH may hold Pi already)
@@ -53,7 +49,7 @@ class LocalModelTest(unittest.TestCase):
         with open(pi, "w", encoding="utf-8") as f:
             f.write("#!/bin/sh\n")
         os.chmod(pi, 0o700)
-        self.assertIsNone(launch.no_agent({**env, "VITRUVIAN_AGENT_FILE": agent_file("local")}))
+        self.assertIsNone(launch.no_agent(env, launch.Snapshot("local", "qwen3-30b-a3b")))
 
 
 if __name__ == "__main__":

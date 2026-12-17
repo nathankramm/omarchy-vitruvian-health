@@ -3,7 +3,7 @@ runs ask, which writes the ask brief and opens the default agent on it; the read
 
 import os
 
-from . import agent, ask_brief, ask_read, brief, cli, consent, jobs, launch, runs, unzip, views_plan
+from . import ask_brief, ask_read, brief, cli, consent, jobs, launch, runs, unzip, views_plan
 from .card import View
 from .clock import iso
 from .store import new_id
@@ -32,7 +32,7 @@ def busy(v):
     if jobs.coaching(v.store) and not jobs.unchecked(v.store):
         return PLAN_RUNNING
     if jobs.asking(v.store):
-        return ASK_OPEN.format(who=views_plan.agent_name(v))
+        return ASK_OPEN.format(who=views_plan.agent_name(v, jobs.ASK_FILE))
     return None
 
 
@@ -62,7 +62,7 @@ def _refused(ctx, v):
     why = busy(v)
     if why:
         return cli.refuse(why)
-    missing = launch.no_agent(ctx.env)
+    missing = launch.no_agent(ctx.env, ctx.opens)
     if missing:
         return missing, cli.EXIT_REFUSED
     return None
@@ -79,7 +79,7 @@ def verb_ask_confirm(ctx, args):
     refused = _refused(ctx, v)
     if refused:
         return refused
-    return {"ok": True, "confirm": consent.confirm(v, "ask", agent.default_agent(ctx.env))}, cli.EXIT_OK
+    return {"ok": True, "confirm": consent.confirm(v, "ask", ctx.agent)}, cli.EXIT_OK
 
 
 def verb_ask(ctx, args):
@@ -93,12 +93,12 @@ def verb_ask(ctx, args):
     v = view(ctx)
     if v.body["height_cm"] is None:
         return cli.refuse(NO_HEIGHT)
+    if ctx.agent != args[1]:
+        return cli.refuse(consent.CHANGED)
     with ctx.store.locked():
         refused = _refused(ctx, v)
         if refused:
             return refused
-        if agent.default_agent(ctx.env) != args[1]:
-            return cli.refuse(consent.CHANGED)
         ask_brief.write(v)
         workspace = unzip.workspace(ctx.store.p(unzip.FOLDER), stable=True, name=unzip.ASK_FOLDER)
         request = {
@@ -108,13 +108,16 @@ def verb_ask(ctx, args):
             "request_id": new_id(),
             "started": iso(ctx.now),
             # its run is watched by the id in its prompt, as a plan's is (round 23)
-            "watch": launch.watchable(ctx.env),
+            "watch": launch.watchable(ctx.agent),
+            # the agent opened, as a second Ask names it while this one is open (round 74)
+            "agent": ctx.agent,
             "workspace": workspace,
         }
         ctx.store.write_json(jobs.ASK_FILE, request)
     prompt = ask_prompt(ctx.store.path, ctx.sys, request["request_id"])
-    started = launch.start(ctx.env, launch.agent_command(prompt), cwd=workspace)
-    return {"ok": True, "kind": "ask", "text": OPENED.format(who=views_plan.agent_name(v)), **started}, cli.EXIT_OK
+    started = launch.open_agent(ctx.env, ctx.opens, prompt, workspace)
+    said = OPENED.format(who=consent.capital(ctx.opens.name))
+    return {"ok": True, "kind": "ask", "text": said, **started}, cli.EXIT_OK
 
 
 # how many earlier Asks a run is told has ended: more than one terminal open at once is already rare

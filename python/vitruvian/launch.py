@@ -1,4 +1,5 @@
-"""Starts the user's own agent through omarchy-agent-prompt (§7 Agent launch).
+"""Starts the user's own agent through Omarchy's omarchy-agent (§7 Agent launch), always by name: the agent the person
+was shown, read once (round 74, #17946), never the default Omarchy would look up again as it opens.
 
 Under tests (VITRUVIAN_HOME or VITRUVIAN_DRY_LAUNCH set) nothing is started:
 the command is returned for the caller to print (build rule 5)."""
@@ -8,8 +9,9 @@ import re
 import shlex
 import shutil
 import subprocess
+from typing import NamedTuple
 
-from . import agent
+from . import consent
 from .dictionary import PLUGIN_ROOT
 
 # the agent menu itself: "omarchy-agent --pick" opens it only while no default is set, so with Codex set but missing
@@ -29,15 +31,49 @@ def dry(env):
     return bool(env.get("VITRUVIAN_HOME") or env.get("VITRUVIAN_DRY_LAUNCH"))
 
 
-def agent_command(prompt):
+class Snapshot(NamedTuple):
+    """The agent an action names and opens, read once (round 74, #17946): the line in Omarchy's defaults, "" with none
+    set; and for a default of Omarchy's local model, the model it opens, which Omarchy would look up at launch."""
+
+    line: str
+    model: str = ""
+
+    @property
+    def name(self):
+        """As the question names it, the local model in words."""
+        return consent.who(self.line)
+
+
+# Omarchy's local model, as its defaults and omarchy-agent name it
+LOCAL = "local"
+
+
+def snapshot(env, line):
+    from . import localmodel  # it reads `dry` here, so it is imported here, not at the top
+
+    return Snapshot(line, localmodel.opened(env) if line == LOCAL else "")
+
+
+# omarchy-agent with --agent opens the agent named and never reads the default; omarchy-agent-prompt, and omarchy-agent
+# with no --agent, look the default up as they open it: one changed a moment after the question got the document
+# (round 74, #17946). A read by the local model names it the same way, with its model (round 64): omarchy-agent opens
+# it in Pi, and starts the model first only when it isn't running
+OPEN = 'exec omarchy-agent "$@"'
+
+
+def agent_command(who, prompt):
     # the user's own umask: the engine makes what the agent writes 0600 when it reads it (round 28, review F15)
-    return ["setsid", "bash", "-lc", 'exec omarchy-agent-prompt "$1"', "_", prompt]
+    return ["setsid", "bash", "-lc", OPEN, "_", *_named(who), "--prompt", prompt]
 
 
-def local_command(recipe, prompt):
-    """A read by Omarchy's local model (round 64): omarchy-agent opens it in Pi, and starts the model first only when
-    it isn't running."""
-    return ["setsid", "bash", "-lc", 'exec omarchy-agent --local-model "$1" --prompt "$2"', "_", recipe, prompt]
+def _named(who):
+    """omarchy-agent's own flags for the agent: its name, and for the local model the model."""
+    return ["--agent", who.line, *(["--local-model", who.model] if who.model else [])]
+
+
+def open_agent(env, who, prompt, cwd):
+    """Opens the agent in the snapshot, the one way any agent is opened; its name goes back for the window to say."""
+    return {"agent_name": who.name, **start(env, agent_command(who, prompt), cwd=cwd)}
 
 
 def start(env, argv, cwd=None, extra_env=None):
@@ -63,11 +99,10 @@ def start(env, argv, cwd=None, extra_env=None):
     return {"launched": True, "dry_run": False, "command": argv, "cwd": cwd}
 
 
-def watchable(env):
-    """A run of the default agent carries its prompt, and so the request's id, on its command line (round 23): only an
-    agent checked to (round 26)."""
-    name = agent.default_agent(env)
-    return bool(name) and name.split()[0] in WATCHED
+def watchable(line):
+    """A run of this agent carries its prompt, and so the request's id, on its command line (round 23): only an agent
+    checked to (round 26)."""
+    return bool(line) and line.split()[0] in WATCHED
 
 
 # the prompt's first words: what a run is watched by (runs.carried), and what tells an agent's shell (runs.under)
@@ -86,20 +121,74 @@ def request_line(request_id):
     return f"{REQUEST_MARK}{request_id}. " if request_id else ""
 
 
-def no_agent(env):
-    """None when an agent is set and installed; else the refusal the window shows. A launch that
-    fails is otherwise invisible: its errors go nowhere, and the plan waits for 2 hours (M-103)."""
-    name = agent.default_agent(env)
-    if not name:
+NOT_INSTALLED = "{who} isn't installed, so nothing was sent. Pick another agent."
+NOT_OPENED = "Omarchy can't open {who}, so nothing was sent. Pick another agent."
+NO_MODEL = "The local model isn't set up on this computer, so nothing was sent. Pick another agent."
+# an Omarchy from before omarchy-agent took --agent: it opens only the default, so nothing is opened
+TOO_OLD = "This version of Omarchy can't open an agent by name, so nothing was sent. Update Omarchy, then try again."
+
+
+def no_agent(env, who):
+    """None when Omarchy can open this agent now; else the refusal the window shows, and nothing is sent: never to
+    another agent in its place. A launch that fails is otherwise invisible: its errors go nowhere, and the plan waits
+    for 2 hours (M-103)."""
+    if not who.line:
         return {"ok": False, "error": "No default agent is set.", "pick": PICK}
+    if not _installed(env, who.line):
+        return {"ok": False, "error": NOT_INSTALLED.format(who=consent.capital(who.name)), "pick": PICK}
+    return _cannot_open(env, who)
+
+
+# a test's stand-in agents and omarchy-agent, as VITRUVIAN_MODELS_BIN holds the local model's: under a test nothing is
+# looked up anywhere else, and with no folder named every agent counts as there
+STAND_INS = "VITRUVIAN_AGENT_BIN"
+
+
+def _installed(env, line):
+    word = line.split()[0]
     # Omarchy opens its local model in Pi, one of its base packages: the command to find is Pi's (round 40, F-4)
-    command = HOSTED_IN.get(name.split()[0], name.split()[0])
-    if dry(env) or shutil.which(command, path=env.get("PATH")) or in_login_path(env, command):
-        return None
+    command = HOSTED_IN.get(word, word)
+    if dry(env):
+        return STAND_INS not in env or shutil.which(command, path=env[STAND_INS]) is not None
+    if shutil.which(command, path=env.get("PATH")) or in_login_path(env, command):
+        return True
     # Omarchy launches OpenClaw from its package when the command isn't set up yet: so does the check (round 33, F-7)
-    if name.split()[0] == "openclaw" and package_present(env, "openclaw"):
+    return word == "openclaw" and package_present(env, "openclaw")
+
+
+CHECK_SECONDS = 10
+# what omarchy-agent says of a flag it doesn't know, before it opens anything
+UNKNOWN = "Unexpected argument: {flag}"
+
+
+def _cannot_open(env, who):
+    """The refusal when Omarchy wouldn't open this agent by name, or None. Asked of omarchy-agent itself, which checks
+    the agent it is named and stops there (--check, as its own omarchy-agent-resume asks)."""
+    if dry(env) and STAND_INS not in env:
         return None
-    return {"ok": False, "error": f"{agent.display_name(name)} isn't installed. Pick another agent.", "pick": PICK}
+    if who.line == LOCAL and not who.model:
+        return {"ok": False, "error": NO_MODEL, "pick": PICK}
+    code, said = _omarchy_agent(env, *_named(who), "--check")
+    if code == 0 or UNKNOWN.format(flag="--check") in said:
+        return None
+    if UNKNOWN.format(flag="--agent") in said:
+        return {"ok": False, "error": TOO_OLD}
+    return {"ok": False, "error": NOT_OPENED.format(who=who.name), "pick": PICK}
+
+
+def _omarchy_agent(env, *args):
+    """(its exit code, what it said) from omarchy-agent, found as the launch finds it, on the login shell's PATH; under
+    a test only the stand-in. (None, "") where it can't run or doesn't answer in 10 s."""
+    argv = ["/usr/bin/bash", "-lc", OPEN, "_", *args]
+    if dry(env):
+        argv = [os.path.join(env[STAND_INS], "omarchy-agent"), *args]
+    try:
+        done = subprocess.run(
+            argv, capture_output=True, text=True, timeout=CHECK_SECONDS, env=dict(env), stdin=subprocess.DEVNULL
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None, ""
+    return done.returncode, done.stderr
 
 
 COMMAND = re.compile(r"^[A-Za-z0-9._+-]+$")

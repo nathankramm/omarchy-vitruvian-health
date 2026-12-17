@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **508** | **507** | **1** | **0** | **106** |
+| **514** | **513** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -71,6 +71,8 @@ By round of first sighting:
 | R72 own runs (the desktop's new Qt theme, its pictures of every view) | 3 | 3 | 0 | 0 |
 | R73 (the marketplace review of #17946, and the owner's live screenshots, item 71) | 3 | 3 | 0 | 0 |
 | R73 own runs (reading round 72's match, its pictures of every view, its audit of every path to a read) | 3 | 3 | 0 | 0 |
+| R74 (the marketplace review of #17946, and the owner's live screenshots, item 74) | 3 | 3 | 0 | 0 |
+| R74 own runs (the suite on December 16, its pictures of every view) | 3 | 3 | 0 | 0 |
 
 ## How to read it
 
@@ -997,6 +999,20 @@ The marketplace review of 0.1.17 (#17946, HANCORE-linux, a Medium at 733cf77), a
 | R73-4 | An added document's day was the last of any document of its name | R73 own runs (reading round 72's match) | — | low | other | FIXED eccb4db (test_add_list_legacy.py::ContentTest: fails on 192e91e): its own content's day | D563 |
 | R73-5 | The withdrawn line stayed under the next file's question | R73 own runs (its pictures of every view) | — | low | other | FIXED 545f73e (test_reader_switch.py::test_the_next_question_takes_the_line_s_place: fails on 9fc23b3): the next question takes its place | D562 |
 | R73-6 | With the local model gone, a drop asked about Claude, then said "You changed the reader" | R73 own runs (its audit of every path to a read) | — | low | other | FIXED 6e099f9 (test_reader_named.py::TheLocalModelGoneTest, test_reader_switch.py: 3 fail on 879e1e2): the drop asks nothing and says the local model isn't set up any more; Or type it names the reader chosen; 2 mutants | D562 |
+
+## Round 74: v0.1.20 (2026-12-16)
+
+The marketplace review of 0.1.19 (#17946, HANCORE-linux, a Medium at 9f482d7), and the owner's live screenshots, item
+74: Add's list.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R74-1 | Omarchy looked the default agent up again at launch, after Vitruvian's check | marketplace review #17946 (HANCORE-linux, at 9f482d7) | — | medium | privacy | FIXED 3fcc5616, d0fc25e1 (test_agent_named.py: 38 of 44 fail on 0b84850, test_launcher_rules.py: 5 of 8, test_one_go_ahead.py::WaitingTest, none raise): one snapshot of the agent for the words, the check, the request and the launch, passed as omarchy-agent --agent; one that can't be opened gets nothing, and no other does; 25 mutants | D565 |
+| R74-2 | A picture named "records-export.png" was listed as a health file | the owner's live screenshots, item 74 | — | low | other | FIXED e3c754cb (test_add_list_added.py::PicturesTest: fails on 0b84850): "export" is no hint in a picture's name; 1 mutant | D566 |
+| R74-3 | One "Added" row moved every file's name away from its Add | the owner's live screenshots, item 74 | — | low | other | FIXED 2ba5cfa1 (test_add_list_added.py::NamesLineUpTest, 1100 and 760 px, dark and light: all 4 fail on 0b84850): the first column is the button's width, "Added Dec 14" follows the date | D567 |
+| R74-4 | A held value's wrapped reason sat 1 px above its buttons' words | R74 own runs (test_zoom_layout on December 16) | — | low | other | FIXED 0ca33583 (test_held_dates.py::WrappedReasonTest: fails on 0b84850) | D568 |
+| R74-5 | Two window tests failed from the 16th of a month to the 3rd | R74 own runs | — | low | other | FIXED 0a005691 (test_sample.py::AuditDayTest: fails on 0b84850): the sample's lab day always reads both ways | D569 |
+| R74-6 | "Due Feb 15, 2027" sat 4 px above the words on Start fitness tests | R74 own runs (its pictures of every view) | — | low | other | FIXED 3daa9be7 (test_health_view.py::StatusLineTest, 1100 and 760 px: both fail on 0b84850): the line centers on the button, not on the row and its padding | D571 |
 
 ## Unsure
 

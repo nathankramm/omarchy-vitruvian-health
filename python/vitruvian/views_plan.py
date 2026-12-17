@@ -48,9 +48,10 @@ REWRITE_LINK = verbs_coach.REWRITE
 UNCHECKED = "Your agent wrote a plan but didn't run Vitruvian's check."
 
 
-def agent_name(v):
-    """The default agent as a person reads it, or "Your agent" with none set."""
-    name = agent.default_agent(v.env)
+def agent_name(v, job="request.json"):
+    """The agent a job opened as a person reads it, the default now where its request kept none, or "Your agent" with
+    none set: a default changed since wrote nothing here (round 74)."""
+    name = jobs.opened_agent(v.store, job) or agent.default_agent(v.env)
     return agent.display_name(name) if name else "Your agent"
 
 
@@ -62,7 +63,7 @@ def running_text(v):
 
 def _whose(v, start):
     """ "Claude's", or "Your agent's" ("your agent's" inside a sentence) with none set."""
-    name = agent.default_agent(v.env)
+    name = jobs.opened_agent(v.store) or agent.default_agent(v.env)
     if name:
         return f"{agent.display_name(name)}'s"
     return "Your agent's" if start else "your agent's"

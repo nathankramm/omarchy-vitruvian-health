@@ -204,8 +204,9 @@ def visits(w, proposal_id):
 
 def review_rows(day, one_way):
     """A full queue of values to check: ready rows, held rows (no unit, outside the bounds, an unknown unit), a large
-    change, long labels, three dates (D168-D170), and one on `one_way`, a date only month first can be, against its
-    agent's day first, so the document is asked which way round it writes them (round 64)."""
+    change, long labels, three dates (D168-D170), and two on `one_way`, a date only month first can be, against its
+    agent's day first: the document is asked which way round it writes them (round 64), and the large change waits for
+    itself, not for that answer."""
     rows = [
         ("glucose_fasting", "GLUCOSE, FASTING, PLASMA (REFERENCE LAB)", "6.4", "mmol/L", "3.9-5.5", day),
         ("ldl_c", "LDL CHOLESTEROL CALCULATED (MARTIN-HOPKINS)", "4.9", "mmol/L", "<2.6", day),
@@ -215,7 +216,7 @@ def review_rows(day, one_way):
         ("testosterone_total", "TESTOSTERONE, TOTAL, LC/MS", "1,190", "ng/dL", "264-916", day),
         ("hemoglobin", "HEMOGLOBIN", "41", "g/dL", "13.0-17.7", day),
         ("tsh", "TSH", "5.2", "furlongs", "0.45-4.5", day),
-        ("weight", "Body weight (clinic scale, clothed, shoes off)", "312.4", "lb", None, day),
+        ("weight", "Body weight (clinic scale, clothed, shoes off)", "312.4", "lb", None, one_way),
         ("bp_systolic", "Blood pressure (systolic), seated, left arm", "142", "mmHg", None, one_way),
     ]
     for date in ("06/02/2026", "03/03/2026"):
@@ -233,6 +234,16 @@ LABS_FOR_DATES = [
 ]
 
 
+def both_ways(today):
+    """The latest day, three back or more, that reads either way round: its day is a month too, and neither reading is
+    ahead of today. Three days back alone read one way only from the 16th of a month to the 3rd of the next, so the
+    sample waited with fewer reasons then, and two window tests failed (round 74)."""
+    day = today - dt.timedelta(days=3)
+    while day.day > 12 or day.day == day.month or dt.date(day.year, day.day, day.month) > today:
+        day -= dt.timedelta(days=1)
+    return day
+
+
 def review_files(w):
     today = w.today
     request = {
@@ -246,7 +257,7 @@ def review_files(w):
         },
         "started": w.at(0, 9),
     }
-    day = (today - dt.timedelta(days=3)).strftime("%m/%d/%Y")
+    day = both_ways(today).strftime("%m/%d/%Y")
     # the last day of last month: 28 and up is no month, so it reads month first only
     one_way = (today.replace(day=1) - dt.timedelta(days=1)).strftime("%m/%d/%Y")
     rows = [

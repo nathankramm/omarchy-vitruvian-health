@@ -50,6 +50,7 @@ def decorate(ctx, built, v, extra):
     built["coach"] = coach
     built["plan"] = views_plan.plan_view(v, coach)
     built["onboarding"]["agent_test"] = verbs_coach.agent_test_state(ctx.store)
+    built["onboarding"]["agent_testing"] = verbs_coach.agent_testing(ctx)
     built["onboarding"]["resume"] = setup_left(v, built["onboarding"])
     built["waiting"] = waiting(ctx, built, extra)
     # one line for whatever runs (round 26)

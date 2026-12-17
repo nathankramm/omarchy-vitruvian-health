@@ -333,7 +333,7 @@ VScroll {
                 VButton {
                     objectName: "onboarding-test-agent"
                     visible: root.agentSet
-                    text: root.agentPassed ? "Tested \u2713" : (root.facts && root.facts.agent_test === "waiting" ? "Testing\u2026" : "Test it")
+                    text: root.agentPassed ? "Tested \u2713" : (root.facts && root.facts.agent_test === "waiting" ? root.facts.agent_testing : "Test it")
                     primary: root.agentSet && !root.agentPassed
                     onClicked: root.host.testAgent()
                 }

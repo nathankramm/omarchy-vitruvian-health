@@ -17,7 +17,8 @@ PHOTOS = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 PHOTO_DAYS = 14
 # a picture is a health file by its name alone (round 72, the owner's list: ordinary photos and screenshots among the
 # health files): a photo of a paper lab report is welcome, so a name that says so lists it, however old. Each a whole
-# word of the name, or with an "s"
+# word of the name, or with an "s". Never "export" or "records": an export is a zip, known by what it holds, and a
+# picture so named is one of a screen ("records-export.png", round 74, the owner's live screenshots)
 HINT_WORDS = frozenset(
     {
         "lab",
@@ -39,7 +40,6 @@ HINT_WORDS = frozenset(
         "clinic",
         "medical",
         "checkup",
-        "export",
         "health",
         "whoop",
         "dexa",

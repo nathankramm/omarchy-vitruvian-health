@@ -11,9 +11,10 @@ import tempfile
 import unittest
 
 import helpers
+from standin_launcher import opens
 from test_apple_any_layout import export_xml, zip_of
 from test_lab_range_data import person
-from test_local_reader import LIST, LOCAL_LAUNCH, Models
+from test_local_reader import BIG, LIST, Models
 
 CHANGED = "You changed the reader, so nothing was read. Add it again."
 AGENT_CHANGED = "Your default agent changed, so nothing was read. Add it again."
@@ -21,7 +22,6 @@ GONE = (
     "The local model isn't set up on this computer any more, so nothing was sent. Set it up again, or choose Claude "
     "under Read documents with."
 )
-AGENT_LAUNCH = 'exec omarchy-agent-prompt "$1"'
 LOCAL = ["--reader", "local"]
 CLAUDE = ["--reader", "agent", "--agent", "claude"]
 
@@ -110,15 +110,14 @@ class TheNamedReaderReadsTest(Reading):
         path = a_document()
         out, code = self.run_("add", path, *self.asked(path)["how"])
         self.assertEqual(code, 0, out)
-        self.assertIn(LOCAL_LAUNCH, out["command"])
+        self.assertEqual(out["command"][:-1], opens("local", BIG))
         self.assertEqual(out.get("reader"), "local")
 
     def test_the_agent_reads_what_its_question_named(self):
         path = a_document()
         out, code = self.run_("add", path, *self.asked(path)["how"])
         self.assertEqual(code, 0, out)
-        self.assertIn(AGENT_LAUNCH, out["command"])
-        self.assertNotIn(LOCAL_LAUNCH, out["command"])
+        self.assertEqual(out["command"][:-1], opens("claude"))
 
 
 class AReaderChosenSinceTest(Reading):
@@ -202,7 +201,7 @@ class TheMemoryQuestionTest(Reading):
     def test_its_other_answer_reads_with_the_agent_it_names(self):
         out, code = self.run_("add", self.path, *self.memory["other_how"])
         self.assertEqual(code, 0, out)
-        self.assertIn(AGENT_LAUNCH, out["command"])
+        self.assertEqual(out["command"][:-1], opens("claude"))
 
     def test_read_anyway_after_a_switch_reads_nothing(self):
         self.choose("agent")

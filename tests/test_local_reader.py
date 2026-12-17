@@ -16,6 +16,7 @@ import time
 import unittest
 
 import helpers
+from standin_launcher import opens
 from test_coach import read
 from test_lab_range_data import person
 from test_plan_never_waits import home_of
@@ -62,7 +63,6 @@ GONE = (
 )
 # the engine's calls of localmodel.stop, by module: the person's click alone (round 68)
 CALLERS = ["local_offer.py"]
-LOCAL_LAUNCH = 'exec omarchy-agent --local-model "$1" --prompt "$2"'
 
 
 class Models:
@@ -94,6 +94,11 @@ class Models:
     def free(self, gib):
         with open(self.meminfo, "w", encoding="ascii") as f:
             f.write(f"MemTotal:       67108864 kB\nMemAvailable:   {int(gib * 1024 * 1024)} kB\n")
+
+    def last(self, recipe):
+        """The model Omarchy started last, which a default of "local" opens with none pinned."""
+        with open(os.path.join(self.dir, "last"), "w", encoding="utf-8") as f:
+            f.write(recipe + "\n")
 
     def env(self, **more):
         return {
@@ -255,8 +260,7 @@ class SendTest(unittest.TestCase):
     def test_a_local_read_launches_the_local_model(self):
         out, code = send(self.home, self.models)
         self.assertEqual(code, 0, out)
-        self.assertIn(LOCAL_LAUNCH, out["command"])
-        self.assertEqual(out["command"][out["command"].index(LOCAL_LAUNCH) + 2], BIG)
+        self.assertEqual(out["command"][:-1], opens("local", BIG))
         req = read(self.home, "request.json")
         # its peak memory, as Omarchy measured it, for the offer to stop it once the read ends (round 68)
         self.assertEqual(req["local"], {"recipe": BIG, "ram_gib": 19.2})
@@ -315,14 +319,13 @@ class SendTest(unittest.TestCase):
         self.models.free(9.4)
         out, code = send(self.home, self.models, "--anyway")
         self.assertEqual(code, 0, out)
-        self.assertIn(LOCAL_LAUNCH, out["command"])
+        self.assertEqual(out["command"][:-1], opens("local", BIG))
 
     def test_read_with_the_default_agent(self):
         self.models.free(9.4)
         out, code = send(self.home, self.models, "--reader", "agent", "--agent", "claude", "--instead")
         self.assertEqual(code, 0, out)
-        self.assertNotIn(LOCAL_LAUNCH, out["command"])
-        self.assertIn('exec omarchy-agent-prompt "$1"', out["command"])
+        self.assertEqual(out["command"][:-1], opens("claude"))
         self.assertNotIn("local", read(self.home, "request.json"))
 
     def test_a_file_goes_the_same_way(self):
@@ -333,7 +336,7 @@ class SendTest(unittest.TestCase):
             f.write("LDL 104 mg/dL\n")
         out, code = helpers.run(self.home, "add", path, env=self.models.env())
         self.assertEqual(code, 0, out)
-        self.assertIn(LOCAL_LAUNCH, out["command"])
+        self.assertEqual(out["command"][:-1], opens("local", BIG))
 
     def test_a_model_gone_since_is_refused_and_nothing_is_sent(self):
         gone = Models(self, rows=[r for r in LIST if r["kind"] != "text"])
@@ -366,7 +369,7 @@ class SendTest(unittest.TestCase):
         choose_local(home, self.models)
         out, code = helpers.run(home, "coach", env=self.models.env())
         self.assertEqual((code, out["kind"]), (0, "coach"), out)
-        self.assertNotIn(LOCAL_LAUNCH, out["command"])
+        self.assertEqual(out["command"][:-1], opens("claude"))
 
 
 def check(home, rid, models, rows=True):
