@@ -146,7 +146,7 @@ def check_name_gear(ex, prof, catalog):
 
 
 # an exercise's own lines, where gear is read as in its name (round 44, F2)
-LINE_KEYS = (("load", "load"), ("workaround", "workaround"), ("bad_weather", "bad-weather line"))
+LINE_KEYS = (("load", "load"), ("workaround", "workaround"), ("cue", "cue"), ("bad_weather", "bad-weather line"))
 # an incline or a decline in a line is a hill's unless the sentence says bench
 HILL_WORDS = {"incline", "inclined", "decline", "declined"}
 BENCH = re.compile(r"\bbench(?:es)?\b")
@@ -204,8 +204,13 @@ torso blade blades thumbs shoulder-width hip-width neutral-grip travel travels m
 start starts finish finishes count counts second hold holds held reps rep sets set straight soft firm tall long short
 low high mid degrees degree inch inches centimeters approximately slight bit fully partway wider narrower shy alternate
 opposite width fist heels toes toe knuckles pinky tilted pointed unlocked lockout motion look looking gaze
+drive drives driving reverse reversing piece pieces cave caves caving pace paced rhythm cadence breathe breathes
+breathing breath exhale exhales exhaling inhale inhales inhaling quick quickly softly stroke strokes swing swings
+swinging hard harder lock locks pelvis talk sentences recover recovers recovery
 """.split()
 )
+# the words above from "drive" on are a form cue's (round 76): each exercise's cue says how it is done in them, and none
+# names gear
 
 
 # a word that names gear only as part of a gear phrase ("box" of "plyo box", "bar" of "trap bar"): read alone only where
@@ -256,6 +261,8 @@ def _line_known():
         | limit_claims.NAME_EXTRA
         | limit_claims.RECORD
         | LINE_CUES
+        # a cue's own words (round 76), none of them gear
+        | limit_claims.CUE_WORDS
         | body
         | profile.BODY_WORDS
     )
@@ -487,7 +494,7 @@ def check_limit_cap(plan, prof):
         if limit_lb is None:
             continue
         # every weight its lines state, its name and notes too (round 28, review #7)
-        for key in ("load", "name", "workaround", "bad_weather"):
+        for key in ("load", "name", "workaround", "cue", "bad_weather"):
             for whole in _above(ex[key], limit_lb) if isinstance(ex.get(key), str) else []:
                 out.append(f'exercise "{ex.get("name")}": {whole} is above the limit in Your setup ("{text}")')
         floor = lightest_lb(ex, prof, catalog)
@@ -518,7 +525,7 @@ def _total_lb(ex, entry=None):
     each = COUNT_EACH.search(load)
     if each and not counted:
         weights, counted = [w * _count_word(each.group(1)) for w in weights], True
-    words = " ".join(str(ex.get(k) or "") for k in ("name", "workaround"))
+    words = " ".join(str(ex.get(k) or "") for k in ("name", "workaround", "cue"))
     hands = PER_HAND.search(load) or HANDS_PAIR.search(words)
     paired = hands or (not counted and (ex.get("id") in PAIRED or PAIR_WORDS.search(load)))
     total = sum(weights) + (weights[_held_weight(load, stated, hands)] if paired else 0)
@@ -603,7 +610,7 @@ def _cap_words(plan, prof, catalog, text):
     for ex in exercises(plan):
         if limit_cap_lb(prof, exercise_names(ex, catalog)) is None:
             continue
-        for key in ("name", "load", "workaround", "bad_weather"):
+        for key in ("name", "load", "workaround", "cue", "bad_weather"):
             said = _past_cap(ex[key]) if isinstance(ex.get(key), str) else None
             if said:
                 out.append(
@@ -631,7 +638,7 @@ def _whole_load(ex, catalog, limit_lb, text):
     name = ex.get("name")
     # a catalog exercise whose load is the body's or a band's, or cardio: under a cap it takes none added
     if entry is not None and ex.get("id") != "other" and not loaded(ex, entry):
-        for key in ("name", "load", "workaround", "bad_weather"):
+        for key in ("name", "load", "workaround", "cue", "bad_weather"):
             line = ex.get(key) if isinstance(ex.get(key), str) else ""
             said = [m.group(0) for m in ADDED_LOAD.finditer(line) if not NOT_ADDED.search(line[: m.start()])]
             if said:
@@ -721,7 +728,7 @@ def check_limit_moves(plan, prof):
     for ex in exercises(plan):
         # an exercise's own lines are read like any other (round 35, H4: "finish every rep by pressing it overhead",
         # "then 10 jumps for height" in a load): one that spares the move says so, "never overhead", "far from overhead"
-        lines += [(f'exercise "{ex.get("name")}"', ex.get(k)) for k in ("load", "workaround", "bad_weather")]
+        lines += [(f'exercise "{ex.get("name")}"', ex.get(k)) for k in ("load", "workaround", "cue", "bad_weather")]
     out = []
     for where, line in lines:
         low = line.lower() if isinstance(line, str) else ""
@@ -743,7 +750,7 @@ def check_limit_bans(plan, prof):
         # and an exercise's own load, workaround and bad-weather lines (round 35, H4: "then 10 deadlifts")
         lines += [
             (f'exercise "{ex.get("name")}"', ex[k])
-            for k in ("load", "workaround", "bad_weather")
+            for k in ("load", "workaround", "cue", "bad_weather")
             if isinstance(ex.get(k), str)
         ]
     for ban in limit_rules.bans(text):
@@ -766,8 +773,9 @@ def check_pain(plan):
         if IGNORE_PAIN.search(text.lower())
     ]
     for ex in exercises(plan):
-        if isinstance(ex.get("workaround"), str) and THROUGH_IT.search(ex["workaround"].lower()):
-            out.append(f'exercise "{ex.get("name")}": never tell the user to ignore or push through pain')
+        for key in ("workaround", "cue"):
+            if isinstance(ex.get(key), str) and THROUGH_IT.search(ex[key].lower()):
+                out.append(f'exercise "{ex.get("name")}": never tell the user to ignore or push through pain')
     return list(dict.fromkeys(out))
 
 

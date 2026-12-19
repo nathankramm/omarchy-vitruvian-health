@@ -2,6 +2,14 @@
 
 What changes for you, newest first.
 
+## 0.1.22 (2026-12-18)
+
+- Copy for Liftosaur: send your plan's training days to Liftosaur, the free lifting app, as a link or a code to scan.
+  Vitruvian builds it on your computer and sends nothing. Liftosaur's app reads the link on your phone; a browser that
+  opens it sends the training days to Liftosaur to show them.
+- Each exercise in your plan now has one short form cue, on the Plan tab and in the plan PDF. A plan written before
+  shows none until your agent writes it again.
+
 ## 0.1.21 (2026-12-17)
 
 - When your agent is the local model, Vitruvian names the model and the computer that runs it, and sends nothing if

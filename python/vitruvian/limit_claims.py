@@ -408,6 +408,16 @@ shrug shrugging shrugged opening opens free find finds kind kindest fine meet ah
 strengthen achy painful complains
 """
 )
+# a cue's own words beside a workaround's (round 76): how a move is done, breathed and held still, none of them a
+# load, an amount, an effort or a food, so a hold reads them whole
+CUE_WORDS = _set(
+    """
+breathe breathes breathing breath breaths exhale exhales exhaling inhale inhales inhaling mouth jaw squeeze squeezes
+squeezed squeezing glutes relax relaxed relaxes steady steadily smoothly evenly even moment rise rises rising tall
+taller upright heel heels toes shin shins leg legs stomach navel ribcage pelvis lock locks tight tighten tightened
+engage engaged stable still quiet quietly softly rhythm drive drives driving flat long gaze look throughout along
+"""
+)
 # a move with no weight said so: "no added weight: the body is the load" (D281: a cap holds added load)
 NO_ADDED_LOAD = re.compile(
     r"\bno (?:added |extra )?(?:weight|load)\b|\bthe body(?:'s own weight)? is the load\b|\bbody ?weight only\b"
@@ -492,8 +502,10 @@ def load_reading(ex):
     return {LOAD, AMOUNT, UNKNOWN} if left or not LOAD_CORE.search(low) else set()
 
 
-def workaround_reading(ex, catalog):
-    text = ex.get("workaround")
+def workaround_reading(ex, catalog, key="workaround"):
+    """What a workaround is about outside its closed form; a cue (round 76), how its own lift is done, is read in the
+    same words."""
+    text = ex.get(key)
     if not isinstance(text, str) or not text.strip():
         return set()
     own = _entry_words(ex, catalog)
@@ -501,6 +513,8 @@ def workaround_reading(ex, catalog):
     low = _blank(_blank(_blank(text.lower(), NO_ADDED_LOAD), SPARED), FIGURE_UNIT)
     for w in _words(low):
         if w in WORKAROUND_WORDS or w in PLAIN or w in RECORD - RECORD_NOT_SPARING or _prefixed(w, own):
+            continue
+        if key == "cue" and w in CUE_WORDS and not carries(w) - {UNKNOWN}:
             continue
         out |= carries(w) or {UNKNOWN}
     return out
@@ -615,10 +629,11 @@ def food_kinds(kinds):
 
 # "Day 2" in a day's name
 DAY_NUMBER = re.compile(r"\bday\s+\d\b")
-NAMES, LOADS, WORKAROUND_LINES, BAD_WEATHER = (
+NAMES, LOADS, WORKAROUND_LINES, CUES, BAD_WEATHER = (
     "the exercise names",
     "the loads",
     "the workarounds",
+    "the cues",
     "the bad-weather lines",
 )
 
@@ -768,6 +783,7 @@ def _exercise_lines(ex, catalog):
         (NAMES, ex.get("name"), name_reading(ex, catalog)),
         (LOADS, ex.get("load"), load_reading(ex)),
         (WORKAROUND_LINES, ex.get("workaround"), workaround_reading(ex, catalog)),
+        (CUES, ex.get("cue"), workaround_reading(ex, catalog, "cue")),
         (BAD_WEATHER, ex.get("bad_weather"), bad_weather_reading(ex, catalog)),
     )
 

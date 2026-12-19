@@ -24,6 +24,8 @@ VScroll {
     // 2 s while a job runs, a new object each time, and a new plan remakes every row (round 34b)
     property var content: null
     property string contentText: ""
+    // Copy for Liftosaur's panel while it is open: plan-liftosaur's answer for the plan shown (round 76)
+    property var liftosaur: null
 
     contentHeight: column.implicitHeight
 
@@ -52,6 +54,8 @@ VScroll {
         if (text === root.contentText)
             return;
         root.contentText = text;
+        // a program shown is the plan it was built from: another plan closes it
+        root.liftosaur = null;
         root.rows = Object.assign({}, root.rows, {
             "measured": false
         });
@@ -487,13 +491,14 @@ VScroll {
                                     dim: true
                                     pixelSize: Zoom.px(parent, Style.font.bodySmall)
                                 }
-                                // the gray line: the agent's note first, its safety cue, then the equipment the name doesn't
-                                // already say, a step under rest and reserve (D200, round 25)
+                                // the gray line: the agent's cue first, how to do it well (round 76), then its safety note,
+                                // then the equipment the name doesn't already say, a step under rest and reserve (D200,
+                                // round 25)
                                 VPieces {
                                     objectName: "gear-line"
                                     x: day.numberWidth
                                     width: session.room
-                                    pieces: [exercise.modelData.workaround, exercise.modelData.gear_shown]
+                                    pieces: [exercise.modelData.cue, exercise.modelData.workaround, exercise.modelData.gear_shown]
                                     dim: true
                                     pixelSize: Zoom.px(parent, Style.font.caption)
                                 }
@@ -929,6 +934,38 @@ VScroll {
         });
     }
 
+    // Copy for Liftosaur opens its panel with the program built now, and a second click closes it (round 76)
+    function openLiftosaur() {
+        if (root.liftosaur !== null) {
+            root.liftosaur = null;
+            return;
+        }
+        root.host.run(["plan-liftosaur", "--qr"], function (result, code) {
+            if (!result || !result.ok)
+                root.host.report("plan", "actions", result ? result.error : "Vitruvian could not build the program. Try again.", false);
+            else {
+                root.liftosaur = result;
+                Qt.callLater(root.revealLiftosaur);
+            }
+        });
+    }
+
+    // the panel just opened: its code, its steps and Copy link in view, or its title at the top when they're taller
+    // than the view; never further than that
+    function revealLiftosaur() {
+        const panel = liftosaurLoader.item;
+        if (!panel)
+            return;
+        panel.settle();
+        column.forceLayout();
+        const top = panel.mapToItem(root.contentItem, 0, 0).y;
+        const shown = Math.min(panel.headHeight, root.height);
+        if (top < root.contentY)
+            root.contentY = root.clampY(top);
+        else if (top + shown > root.contentY + root.height)
+            root.contentY = root.clampY(top + shown - root.height);
+    }
+
     Column {
         id: column
         width: root.width
@@ -965,9 +1002,19 @@ VScroll {
                 readonly property real room: Math.min(root.measure, setupCol.width)
                 width: header.side ? root.leftWidth : column.width
                 spacing: header.gap
-                // the plan's three actions on one line, and what they did beside them (round 18)
-                Row {
+                // the plan's actions on one line, and what they did beside them (round 18); a line too narrow for them
+                // all (760 px at 150 %) starts the next with the rest, never past the edge (round 76)
+                Flow {
+                    id: actions
                     objectName: "plan-actions"
+                    // where the last button's line ends: what was done goes beside it when it fits there
+                    readonly property real end: {
+                        var last = [editSetup, planLiftosaur, planPdf, makePlan].find(function (b) {
+                            return b.visible;
+                        });
+                        return last ? last.x + last.width + actions.spacing : 0;
+                    }
+                    width: setupCol.width
                     spacing: Zoom.px(parent, Style.spacing.lg)
                     VButton {
                         id: makePlan
@@ -988,6 +1035,15 @@ VScroll {
                         text: root.active ? root.plan.pdf_link : ""
                         onClicked: root.savePlanPdf()
                     }
+                    // beside it: the days as a Liftosaur program, shown before it is shared (round 76)
+                    VButton {
+                        id: planLiftosaur
+                        objectName: "plan-liftosaur"
+                        visible: root.active && root.plan.liftosaur_link !== ""
+                        text: root.active ? root.plan.liftosaur_link : ""
+                        selected: root.liftosaur !== null
+                        onClicked: root.openLiftosaur()
+                    }
                     // on the actions' line, never hanging off the setup line's end (round 18)
                     VButton {
                         id: editSetup
@@ -996,15 +1052,21 @@ VScroll {
                         text: root.plan ? root.plan.setup.labels.edit : ""
                         onClicked: root.host.go("setup")
                     }
-                    VResult {
-                        id: besideActions
-                        objectName: "plan-result"
-                        anchors.verticalCenter: parent.verticalCenter
+                    // centered on the buttons' line, as a Row centered it
+                    Item {
                         visible: besideActions.text !== "" && besideActions.oneLine
-                        room: setupCol.width - (makePlan.visible ? makePlan.width + Zoom.px(parent, Style.spacing.lg) : 0) - (planPdf.visible ? planPdf.width + Zoom.px(parent, Style.spacing.lg) : 0) - (editSetup.visible ? editSetup.width + Zoom.px(parent, Style.spacing.lg) : 0)
-                        host: root.host
-                        view: "plan"
-                        slot: "actions"
+                        width: besideActions.width
+                        height: Math.max(makePlan.height, besideActions.height)
+
+                        VResult {
+                            id: besideActions
+                            objectName: "plan-result"
+                            anchors.verticalCenter: parent.verticalCenter
+                            room: setupCol.width - actions.end
+                            host: root.host
+                            view: "plan"
+                            slot: "actions"
+                        }
                     }
                 }
                 // a result too long for one line beside the buttons takes its own line under them, never a narrow
@@ -1174,6 +1236,21 @@ VScroll {
                     text: root.content !== null ? root.content.protein_note : ""
                     color: root.card ? root.card.theme.attention : Commons.Color.foreground
                 }
+            }
+        }
+
+        // Copy for Liftosaur's panel, under the actions and over the plan: the program it sends, the code and the steps
+        Loader {
+            id: liftosaurLoader
+            objectName: "liftosaur-loader"
+            active: root.active && root.liftosaur !== null
+            visible: active
+            width: column.width
+            sourceComponent: LiftosaurPanel {
+                width: column.width
+                host: root.host
+                program: root.liftosaur
+                onClosed: root.liftosaur = null
             }
         }
 

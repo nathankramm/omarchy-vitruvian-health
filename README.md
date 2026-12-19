@@ -32,8 +32,10 @@ your computer.
 - **Make a plan.** Press it, then **Make a plan** in the box that names your agent, and your agent writes your
   training plan from your record and Your setup. Vitruvian checks
   it against its rules before you see it: it refuses what it reads breaking them, names what it couldn't read and,
-  wherever you set Limits, asks you to read the plan against them yourself. **Save plan as PDF** gives you one narrow
-  page for your phone.
+  wherever you set Limits, asks you to read the plan against them yourself. Each exercise comes with one short cue on
+  how to do it well. **Save plan as PDF** gives you one narrow page for your phone.
+- **Copy for Liftosaur.** Send your plan's training days to Liftosaur, the free lifting app, as a link or a code to
+  scan. Vitruvian builds it on your computer and sends nothing itself.
 - **Ask your agent.** It asks first: it names the agent that will get your whole record, your trends and your plan,
   and who else sees it if the agent is hosted, and opens nothing until you click **Ask**. Then ask it anything. A
   change to your plan goes through Vitruvian's check like any other. It can change your training days too, only after
@@ -72,6 +74,10 @@ weight there too, and Vitruvian refuses a plan it reads cutting.
 **Save plan as PDF.** One narrow page for your phone, to take to the gym.
 
 <img src="docs/readme/plan-pdf-phone.png" width="420" alt="The plan PDF from the sample data on a phone">
+
+**Copy for Liftosaur.** The training days exactly as Liftosaur will read them, a code to scan and **Copy link**.
+
+<img src="docs/readme/liftosaur.png" width="840" alt="Copy for Liftosaur with sample data: the steps for your phone, the code to scan, Copy link and the program's text">
 
 **Records.** Every document added and every import, each with Remove, and Your data: Back up, Restore from a
 backup, Save PDF and Delete everything.
@@ -186,6 +192,11 @@ way before it is sent, and Add a document names your agent and who else receives
   to the search service your agent uses.
 - **Copy for your agent:** your record goes only to the clipboard, and from there wherever you
   paste it.
+- **Copy for Liftosaur:** only your plan's training days: each day's exercises, sets, rests, cues and notes, with the
+  progression lines and the habits; no measurement, lab, Limits, food line or summary. Vitruvian builds the link and
+  its code on your computer and sends nothing itself. Pasted into Liftosaur's **Import from link**, the link is read
+  on your phone, and the app keeps the program there, and in your Liftosaur account if you're signed in. Opened in a
+  browser, as scanning the code does on an iPhone, it sends the training days to Liftosaur to show them.
 
 Your Apple Health export (`export.zip`), Health Connect export (`Health Connect.zip`) or WHOOP export
 never goes to your agent; Vitruvian reads it itself. Any other zip does: your agent reads every document
@@ -529,6 +540,21 @@ Your height and birth year are **Your details**: onboarding asks both, and you c
 from the right-click menu ("Your details") or by clicking your height under Body's table. A new
 height is a new entry, never an overwrite, and every ideal is recalculated for it. Your birth year
 gives your agent your age for a plan; no ideal uses it.
+
+Each exercise in a plan has one short cue from your agent on how to do it well ("brace, then sit down between your
+heels, chest up"), shown under it on the Plan tab and in the PDF. Vitruvian checks a cue as it checks the rest of the
+exercise: one line, never a link or a command, and nothing your Limits rule out. A plan written before 0.1.22 has no
+cues until your agent writes it again.
+
+**Copy for Liftosaur**, beside Save plan as PDF, puts the plan's training days into
+[Liftosaur](https://www.liftosaur.com), a free lifting app for iPhone, Android and the web that needs no account. Its
+panel shows the program exactly as Liftosaur will read it, a code to scan and **Copy link**. On your phone, open
+Liftosaur › Import from link and paste the link; on Android, scanning the code with Liftosaur installed opens it in
+the app. Each day comes in with its exercises, sets and rests; each exercise's note gives the reserve ("2 reps in
+reserve"), its cue and any gear Liftosaur's own line doesn't name. Vitruvian writes no weight: you pick your own, as
+the reserve says. An exercise Liftosaur has no name for comes in as one of your own, and the panel
+names it. Importing again asks before it replaces the program, which is always called "Vitruvian plan". Vitruvian
+doesn't follow what you log in Liftosaur.
 
 The ideal is a lifelong goal, so there is no schedule: no week counts, no end date, no "ahead"
 or "behind". Vitruvian does not track the plan: no workout or meal logging, no reminders. It

@@ -472,7 +472,11 @@ class FeedbackBesideItsControlTest(unittest.TestCase):
         steps = 'function () { rig.click("Make a plan", true); }, 2500,' + where("after")
         m = measured_env(home, "plan", steps, {"VITRUVIAN_AGENT_FILE": "/nonexistent"})
         self.assertIn("Choose an agent ›", m["after_result"])
-        self.beside(m, "plan_pdf", "plan_result")
+        # round 76: beside four buttons at 760 px it has no room, so it takes its own line under them (round 64)
+        self.assertNotIn("after_plan_result_base", m)
+        self.assertEqual(m["after_notice"], "[]")
+        self.assertGreater(int(m["after_plan_result_below_y"]), int(m["after_plan_actions_y"]))
+        self.assertEqual(m["after_plan_result_below_x"], m["after_plan_actions_x"])
 
     def test_send_to_your_agent_with_no_agent_says_why_beside_it(self):
         steps = """

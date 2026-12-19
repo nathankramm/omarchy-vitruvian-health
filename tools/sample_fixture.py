@@ -272,8 +272,9 @@ PROFILE = {
 ROW_SPARE = "elbow close to your side: spares the left shoulder"
 
 
-def lift(ex_id, name, sets, reps, rest_s, rir, workaround=""):
-    """A lift's full dose (D137): sets, reps (or a range), rest in seconds, reps in reserve."""
+def lift(ex_id, name, sets, reps, rest_s, rir, workaround="", cue=""):
+    """A lift's full dose (D137): sets, reps (or a range), rest in seconds, reps in reserve; its cue only when given
+    (round 76), so a plan without one is as before."""
     return {
         "id": ex_id,
         "name": name,
@@ -282,11 +283,12 @@ def lift(ex_id, name, sets, reps, rest_s, rir, workaround=""):
         "rest_s": rest_s,
         "rir": rir,
         "workaround": workaround,
+        **({"cue": cue} if cue else {}),
     }
 
 
-def hold(ex_id, name, sets, seconds, rest_s, left_s, workaround=""):
-    """A timed item's dose (D147): sets, seconds, rest, and left_s seconds in reserve."""
+def hold(ex_id, name, sets, seconds, rest_s, left_s, workaround="", cue=""):
+    """A timed item's dose (D147): sets, seconds, rest, and left_s seconds in reserve; its cue only when given."""
     return {
         "id": ex_id,
         "name": name,
@@ -295,12 +297,21 @@ def hold(ex_id, name, sets, seconds, rest_s, left_s, workaround=""):
         "rest_s": rest_s,
         "left_s": left_s,
         "workaround": workaround,
+        **({"cue": cue} if cue else {}),
     }
 
 
-def cardio(ex_id, name, minutes, effort, **intervals):
-    """Minutes and effort: the talk test (easy, moderate) or intervals with their times (D137)."""
-    return {"id": ex_id, "name": name, "minutes": minutes, "effort": effort, **intervals}
+def cardio(ex_id, name, minutes, effort, cue="", **intervals):
+    """Minutes and effort: the talk test (easy, moderate) or intervals with their times (D137); its cue only when
+    given."""
+    return {
+        "id": ex_id,
+        "name": name,
+        "minutes": minutes,
+        "effort": effort,
+        **intervals,
+        **({"cue": cue} if cue else {}),
+    }
 
 
 SPARE = "elbows tucked, never overhead: spares the left shoulder"

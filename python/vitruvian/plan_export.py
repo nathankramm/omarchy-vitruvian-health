@@ -203,9 +203,10 @@ def _exercise(number, ex):
     out = ['<div class="exercise">', f'<span class="n">{number}</span>', f'<p class="name">{e(ex["name"])}</p>']
     if ex["prescription"]:
         out += _dose(ex["prescription"])
-    # only what the agent wrote: its note and the outdoor item's alternative. The equipment stays on the tab,
-    # where it says nothing new under "Dumbbell curl" either, but it has its link there (D188)
-    out += [f'<p class="note">{e(t)}</p>' for t in (ex["workaround"], ex["bad_weather"]) if t]
+    # only what the agent wrote: its cue, its note and the outdoor item's alternative, in the tab's order (round 76).
+    # The equipment stays on the tab, where it says nothing new under "Dumbbell curl" either, but it has its link
+    # there (D188)
+    out += [f'<p class="note">{e(t)}</p>' for t in (ex.get("cue", ""), ex["workaround"], ex["bad_weather"]) if t]
     return out + ["</div>"]
 
 

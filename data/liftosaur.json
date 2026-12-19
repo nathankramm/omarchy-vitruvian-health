@@ -1,0 +1,796 @@
+{
+ "about": "Copy for Liftosaur (round 76): each catalog exercise as Liftosaur names it, \"Name, Equipment\", from round 51L's table (99 built-ins, 30 written as the person's own exercises), and Liftosaur's own built-in names, which a custom exercise never takes. Read from astashov/liftosaur at e473a6cd (2026-12-17): src/models/exercise.ts, each built-in by its name and its id.",
+ "liftosaur_commit": "e473a6cd",
+ "version": "20261101120000",
+ "equipment": {
+  "Barbell": "barbell",
+  "Cable": "cable",
+  "Dumbbell": "dumbbell",
+  "Smith Machine": "smith",
+  "Band": "band",
+  "Kettlebell": "kettlebell",
+  "Bodyweight": "bodyweight",
+  "Leverage Machine": "leverageMachine",
+  "Medicine Ball": "medicineball",
+  "EZ Bar": "ezbar",
+  "Trap Bar": "trapbar"
+ },
+ "exercises": {
+  "back_extension": {
+   "name": "Back Extension",
+   "equipment": "Leverage Machine"
+  },
+  "band_curl": {
+   "name": "Bicep Curl",
+   "equipment": "Band"
+  },
+  "band_face_pull": {
+   "name": "Face Pull",
+   "equipment": "Band"
+  },
+  "band_good_morning": {
+   "name": "Good Morning",
+   "equipment": "Band"
+  },
+  "band_lat_pull": {
+   "name": "Kneeling Pulldown",
+   "equipment": "Band"
+  },
+  "band_lateral_raise": {
+   "name": "Lateral Raise",
+   "equipment": "Band"
+  },
+  "band_lateral_walk": {
+   "name": "Lateral Walk",
+   "custom": true,
+   "equipment": "Band"
+  },
+  "band_overhead_press": {
+   "name": "Shoulder Press",
+   "equipment": "Band"
+  },
+  "band_press": {
+   "name": "Chest Press",
+   "equipment": "Band"
+  },
+  "band_pressdown": {
+   "name": "Triceps Pushdown",
+   "equipment": "Band"
+  },
+  "band_pull_apart": {
+   "name": "Pull Apart",
+   "custom": true,
+   "equipment": "Band",
+   "image": [
+    "reverseFly",
+    "band"
+   ]
+  },
+  "band_row": {
+   "name": "Seated Row",
+   "equipment": "Band"
+  },
+  "band_squat": {
+   "name": "Squat",
+   "equipment": "Band"
+  },
+  "barbell_back_squat": {
+   "name": "Squat",
+   "equipment": "Barbell"
+  },
+  "barbell_bench_press": {
+   "name": "Bench Press",
+   "equipment": "Barbell"
+  },
+  "barbell_box_squat": {
+   "name": "Box Squat",
+   "equipment": "Barbell"
+  },
+  "barbell_calf_raise": {
+   "name": "Standing Calf Raise",
+   "equipment": "Barbell"
+  },
+  "barbell_curl": {
+   "name": "Bicep Curl",
+   "equipment": "Barbell"
+  },
+  "barbell_deadlift": {
+   "name": "Deadlift",
+   "equipment": "Barbell"
+  },
+  "barbell_floor_press": {
+   "name": "Floor Press",
+   "custom": true,
+   "equipment": "Barbell",
+   "image": [
+    "benchPress",
+    "barbell"
+   ]
+  },
+  "barbell_front_squat": {
+   "name": "Front Squat",
+   "equipment": "Barbell"
+  },
+  "barbell_hip_thrust": {
+   "name": "Hip Thrust",
+   "equipment": "Barbell"
+  },
+  "barbell_incline_press": {
+   "name": "Incline Bench Press",
+   "equipment": "Barbell"
+  },
+  "barbell_lunge": {
+   "name": "Reverse Lunge",
+   "equipment": "Barbell"
+  },
+  "barbell_overhead_press": {
+   "name": "Overhead Press",
+   "equipment": "Barbell"
+  },
+  "barbell_rdl": {
+   "name": "Romanian Deadlift",
+   "equipment": "Barbell"
+  },
+  "barbell_row": {
+   "name": "Bent Over Row",
+   "equipment": "Barbell"
+  },
+  "battle_rope_slams": {
+   "name": "Battle Ropes"
+  },
+  "battle_rope_waves": {
+   "name": "Battle Ropes"
+  },
+  "bike_intervals": {
+   "name": "Cycling"
+  },
+  "bike_steady": {
+   "name": "Cycling"
+  },
+  "bird_dog": {
+   "name": "Bird Dog",
+   "custom": true,
+   "equipment": "Bodyweight",
+   "image": [
+    "superman",
+    "bodyweight"
+   ]
+  },
+  "bodyweight_lunge": {
+   "name": "Reverse Lunge",
+   "equipment": "Bodyweight"
+  },
+  "bodyweight_squat": {
+   "name": "Squat",
+   "equipment": "Bodyweight"
+  },
+  "box_jump": {
+   "name": "Box Jump",
+   "equipment": "Bodyweight"
+  },
+  "cable_curl": {
+   "name": "Bicep Curl",
+   "equipment": "Cable"
+  },
+  "cable_face_pull": {
+   "name": "Face Pull",
+   "equipment": "Cable"
+  },
+  "cable_fly": {
+   "name": "Chest Fly",
+   "equipment": "Cable"
+  },
+  "cable_lateral_raise": {
+   "name": "Lateral Raise",
+   "equipment": "Cable"
+  },
+  "cable_pressdown": {
+   "name": "Triceps Pushdown",
+   "equipment": "Cable"
+  },
+  "cable_pull_through": {
+   "name": "Cable Pull Through",
+   "equipment": "Cable"
+  },
+  "cable_row": {
+   "name": "Seated Row",
+   "equipment": "Cable"
+  },
+  "cable_woodchop": {
+   "name": "Woodchop",
+   "custom": true,
+   "equipment": "Cable",
+   "image": [
+    "cableTwist",
+    "cable"
+   ]
+  },
+  "calf_raise": {
+   "name": "Standing Calf Raise",
+   "equipment": "Bodyweight"
+  },
+  "chin_up": {
+   "name": "Chin Up",
+   "equipment": "Bodyweight"
+  },
+  "db_bench_press": {
+   "name": "Bench Press",
+   "equipment": "Dumbbell"
+  },
+  "db_bulgarian_split_squat": {
+   "name": "Bulgarian Split Squat",
+   "equipment": "Dumbbell"
+  },
+  "db_calf_raise": {
+   "name": "Standing Calf Raise",
+   "equipment": "Dumbbell"
+  },
+  "db_chest_supported_row": {
+   "name": "Chest-Supported Row",
+   "equipment": "Dumbbell"
+  },
+  "db_curl": {
+   "name": "Bicep Curl",
+   "equipment": "Dumbbell"
+  },
+  "db_farmer_carry": {
+   "name": "Farmer Carry",
+   "custom": true,
+   "equipment": "Dumbbell",
+   "verb": "Carry"
+  },
+  "db_floor_press": {
+   "name": "Floor Press",
+   "custom": true,
+   "equipment": "Dumbbell",
+   "image": [
+    "benchPress",
+    "dumbbell"
+   ]
+  },
+  "db_goblet_squat": {
+   "name": "Goblet Squat",
+   "equipment": "Dumbbell"
+  },
+  "db_hammer_curl": {
+   "name": "Hammer Curl",
+   "equipment": "Dumbbell"
+  },
+  "db_hip_thrust": {
+   "name": "Hip Thrust",
+   "equipment": "Dumbbell"
+  },
+  "db_incline_press": {
+   "name": "Incline Bench Press",
+   "equipment": "Dumbbell"
+  },
+  "db_lateral_raise": {
+   "name": "Lateral Raise",
+   "equipment": "Dumbbell"
+  },
+  "db_lunge": {
+   "name": "Reverse Lunge",
+   "equipment": "Dumbbell"
+  },
+  "db_one_arm_row": {
+   "name": "Bent Over One Arm Row",
+   "equipment": "Dumbbell"
+  },
+  "db_pullover": {
+   "name": "Pullover",
+   "equipment": "Dumbbell"
+  },
+  "db_rdl": {
+   "name": "Romanian Deadlift",
+   "equipment": "Dumbbell"
+  },
+  "db_rear_delt_fly": {
+   "name": "Reverse Fly",
+   "equipment": "Dumbbell"
+  },
+  "db_shoulder_press": {
+   "name": "Shoulder Press",
+   "equipment": "Dumbbell"
+  },
+  "db_split_squat": {
+   "name": "Split Squat",
+   "equipment": "Dumbbell"
+  },
+  "db_step_up": {
+   "name": "Step up",
+   "equipment": "Dumbbell"
+  },
+  "db_suitcase_carry": {
+   "name": "Suitcase Carry",
+   "custom": true,
+   "equipment": "Dumbbell",
+   "verb": "Carry"
+  },
+  "db_triceps_extension": {
+   "name": "Triceps Extension",
+   "equipment": "Dumbbell"
+  },
+  "dead_bug": {
+   "name": "Dead Bug",
+   "equipment": "Bodyweight"
+  },
+  "dip": {
+   "name": "Chest Dip",
+   "equipment": "Bodyweight"
+  },
+  "elliptical_intervals": {
+   "name": "Elliptical Machine"
+  },
+  "elliptical_steady": {
+   "name": "Elliptical Machine"
+  },
+  "glute_bridge": {
+   "name": "Glute Bridge",
+   "equipment": "Bodyweight"
+  },
+  "hanging_knee_raise": {
+   "name": "Hanging Knee Raise",
+   "equipment": "Bodyweight"
+  },
+  "hip_abduction": {
+   "name": "Hip Abductor",
+   "equipment": "Leverage Machine"
+  },
+  "incline_push_up": {
+   "name": "Incline Push Up",
+   "equipment": "Bodyweight"
+  },
+  "inverted_row": {
+   "name": "Inverted Row",
+   "equipment": "Bodyweight"
+  },
+  "jump_rope_intervals": {
+   "name": "Jump Rope"
+  },
+  "jump_rope_steady": {
+   "name": "Jump Rope"
+  },
+  "kb_carry": {
+   "name": "Kettlebell Carry",
+   "custom": true,
+   "equipment": "Kettlebell",
+   "verb": "Carry"
+  },
+  "kb_deadlift": {
+   "name": "Deadlift",
+   "equipment": "Kettlebell"
+  },
+  "kb_goblet_squat": {
+   "name": "Goblet Squat",
+   "equipment": "Kettlebell"
+  },
+  "kb_press": {
+   "name": "Overhead Press",
+   "equipment": "Kettlebell"
+  },
+  "kb_row": {
+   "name": "Bent Over Row",
+   "equipment": "Kettlebell"
+  },
+  "kb_swing": {
+   "name": "Kettlebell Swing",
+   "equipment": "Kettlebell"
+  },
+  "kb_turkish_getup": {
+   "name": "Kettlebell Turkish Get Up",
+   "equipment": "Kettlebell"
+  },
+  "lat_pulldown": {
+   "name": "Lat Pulldown",
+   "equipment": "Cable"
+  },
+  "leg_curl": {
+   "name": "Leg Curl",
+   "equipment": "Leverage Machine"
+  },
+  "leg_extension": {
+   "name": "Leg Extension",
+   "equipment": "Leverage Machine"
+  },
+  "leg_press": {
+   "name": "Leg Press",
+   "equipment": "Leverage Machine"
+  },
+  "machine_calf_raise": {
+   "name": "Standing Calf Raise",
+   "equipment": "Leverage Machine"
+  },
+  "machine_chest_press": {
+   "name": "Chest Press",
+   "equipment": "Leverage Machine"
+  },
+  "machine_row": {
+   "name": "Seated Row",
+   "equipment": "Leverage Machine"
+  },
+  "machine_shoulder_press": {
+   "name": "Shoulder Press",
+   "equipment": "Leverage Machine"
+  },
+  "med_ball_rotational_throw": {
+   "name": "Rotational Throw",
+   "custom": true,
+   "equipment": "Medicine Ball",
+   "image": [
+    "russianTwist",
+    "bodyweight"
+   ]
+  },
+  "med_ball_slam": {
+   "name": "Ball Slams",
+   "equipment": "Medicine Ball"
+  },
+  "med_ball_thruster": {
+   "name": "Thruster",
+   "equipment": "Medicine Ball"
+  },
+  "outdoor_brisk_walk": {
+   "name": "Outdoor Brisk Walk",
+   "custom": true
+  },
+  "outdoor_hill_walk": {
+   "name": "Outdoor Hill Walk",
+   "custom": true
+  },
+  "outdoor_intervals": {
+   "name": "Outdoor Run-Walk Intervals",
+   "custom": true
+  },
+  "outdoor_run": {
+   "name": "Outdoor Run",
+   "custom": true
+  },
+  "outdoor_walk": {
+   "name": "Outdoor Walk",
+   "custom": true
+  },
+  "plank": {
+   "name": "Plank",
+   "equipment": "Bodyweight",
+   "verb": "Hold"
+  },
+  "plyo_box_step_up": {
+   "name": "Step up",
+   "equipment": "Bodyweight"
+  },
+  "pull_up": {
+   "name": "Pull Up",
+   "equipment": "Bodyweight"
+  },
+  "push_up": {
+   "name": "Push Up",
+   "equipment": "Bodyweight"
+  },
+  "rower_intervals": {
+   "name": "Rowing"
+  },
+  "rower_steady": {
+   "name": "Rowing"
+  },
+  "sandbag_carry": {
+   "name": "Sandbag Carry",
+   "custom": true,
+   "verb": "Carry"
+  },
+  "sandbag_squat": {
+   "name": "Sandbag Squat",
+   "custom": true
+  },
+  "side_plank": {
+   "name": "Side Plank",
+   "equipment": "Bodyweight",
+   "verb": "Hold"
+  },
+  "ski_erg": {
+   "name": "Ski Erg",
+   "custom": true
+  },
+  "sled_drag": {
+   "name": "Sled Drag",
+   "custom": true,
+   "verb": "Drag"
+  },
+  "sled_push": {
+   "name": "Sled Push",
+   "custom": true,
+   "verb": "Push"
+  },
+  "smith_machine_bench_press": {
+   "name": "Bench Press",
+   "equipment": "Smith Machine"
+  },
+  "smith_machine_hip_thrust": {
+   "name": "Hip Thrust",
+   "equipment": "Smith Machine"
+  },
+  "smith_machine_incline_press": {
+   "name": "Incline Bench Press",
+   "equipment": "Smith Machine"
+  },
+  "smith_machine_squat": {
+   "name": "Squat",
+   "equipment": "Smith Machine"
+  },
+  "stair_climber_intervals": {
+   "name": "Stair Climber",
+   "custom": true
+  },
+  "stair_climber_steady": {
+   "name": "Stair Climber",
+   "custom": true
+  },
+  "suspension_push_up": {
+   "name": "Suspension Push Up",
+   "custom": true,
+   "image": [
+    "pushUp",
+    "bodyweight"
+   ]
+  },
+  "suspension_row": {
+   "name": "Ring Row",
+   "equipment": "Bodyweight"
+  },
+  "suspension_split_squat": {
+   "name": "Suspension Split Squat",
+   "custom": true
+  },
+  "swim": {
+   "name": "Swim",
+   "custom": true
+  },
+  "trap_bar_carry": {
+   "name": "Trap Bar Carry",
+   "custom": true,
+   "equipment": "Trap Bar",
+   "verb": "Carry"
+  },
+  "trap_bar_deadlift": {
+   "name": "Trap Bar Deadlift",
+   "equipment": "Trap Bar"
+  },
+  "treadmill_incline_walk": {
+   "name": "Treadmill Incline Walk",
+   "custom": true
+  },
+  "treadmill_run": {
+   "name": "Treadmill Run",
+   "custom": true
+  },
+  "treadmill_walk": {
+   "name": "Treadmill Walk",
+   "custom": true
+  },
+  "wall_sit": {
+   "name": "Wall Sit",
+   "custom": true,
+   "equipment": "Bodyweight",
+   "verb": "Hold"
+  }
+ },
+ "builtins": {
+  "Ab Wheel": "abWheel",
+  "Arch Hang": "archHang",
+  "Archer Pull Up": "archerPullUp",
+  "Arnold Press": "arnoldPress",
+  "Around The World": "aroundTheWorld",
+  "Assisted Squat": "assistedSquat",
+  "Back Extension": "backExtension",
+  "Ball Slams": "ballSlams",
+  "Battle Ropes": "battleRopes",
+  "Behind The Neck Press": "behindTheNeckPress",
+  "Bench Dip": "benchDip",
+  "Bench Press": "benchPress",
+  "Bench Press Close Grip": "benchPressCloseGrip",
+  "Bench Press Wide Grip": "benchPressWideGrip",
+  "Bent Over One Arm Row": "bentOverOneArmRow",
+  "Bent Over Row": "bentOverRow",
+  "Bicep Curl": "bicepCurl",
+  "Bicycle Crunch": "bicycleCrunch",
+  "Box Jump": "boxJump",
+  "Box Squat": "boxSquat",
+  "Bulgarian Split Squat": "bulgarianSplitSquat",
+  "Burpee": "burpee",
+  "Cable Crossover": "cableCrossover",
+  "Cable Crunch": "cableCrunch",
+  "Cable Kickback": "cableKickback",
+  "Cable Pull Through": "cablePullThrough",
+  "Cable Twist": "cableTwist",
+  "Calf Press on Leg Press": "calfPressOnLegPress",
+  "Calf Press on Seated Leg Press": "calfPressOnSeatedLegPress",
+  "Chest Dip": "chestDip",
+  "Chest Fly": "chestFly",
+  "Chest Press": "chestPress",
+  "Chest-Supported Row": "chestSupportedRow",
+  "Chin Up": "chinUp",
+  "Clean": "clean",
+  "Clean and Jerk": "cleanandJerk",
+  "Concentration Curl": "concentrationCurl",
+  "Copenhagen Plank": "copenhagenPlank",
+  "Cross Body Crunch": "crossBodyCrunch",
+  "Crow Pose": "crowPose",
+  "Crunch": "crunch",
+  "Cycling": "cycling",
+  "Dead Bug": "deadBug",
+  "Dead Hang": "deadHang",
+  "Deadlift": "deadlift",
+  "Deadlift High Pull": "deadliftHighPull",
+  "Decline Bench Press": "declineBenchPress",
+  "Decline Crunch": "declineCrunch",
+  "Deficit Deadlift": "deficitDeadlift",
+  "Diamond Push Up": "diamondPushup",
+  "Dragon Flag": "dragonFlag",
+  "Elliptical Machine": "ellipticalMachine",
+  "Face Pull": "facePull",
+  "Flat Knee Raise": "flatKneeRaise",
+  "Flat Leg Raise": "flatLegRaise",
+  "Front Lever Row": "frontLeverRow",
+  "Front Raise": "frontRaise",
+  "Front Squat": "frontSquat",
+  "Glute Bridge": "gluteBridge",
+  "Glute Bridge March": "gluteBridgeMarch",
+  "Glute Kickback": "gluteKickback",
+  "Goblet Squat": "gobletSquat",
+  "Good Morning": "goodMorning",
+  "Hack Squat": "hackSquat",
+  "Hammer Curl": "hammerCurl",
+  "Handstand": "handstand",
+  "Handstand Push Up": "handstandPushUp",
+  "Hang Clean": "hangClean",
+  "Hang Snatch": "hangSnatch",
+  "Hanging Knee Raise": "hangingKneeRaise",
+  "Hanging Leg Raise": "hangingLegRaise",
+  "High Knee Skips": "highKneeSkips",
+  "High Row": "highRow",
+  "Hip Abductor": "hipAbductor",
+  "Hip Adductor": "hipAdductor",
+  "Hip Thrust": "hipThrust",
+  "Hollow Body Hold": "hollowBodyHold",
+  "Incline Bench Press": "inclineBenchPress",
+  "Incline Bench Press Wide Grip": "inclineBenchPressWideGrip",
+  "Incline Chest Fly": "inclineChestFly",
+  "Incline Chest Press": "inclineChestPress",
+  "Incline Curl": "inclineCurl",
+  "Incline Push Up": "inclinePushup",
+  "Incline Row": "inclineRow",
+  "Inverted Row": "invertedRow",
+  "Iso-Lateral Chest Press": "isoLateralChestPress",
+  "Iso-Lateral Row": "isoLateralRow",
+  "Jackknife Sit Up": "jackknifeSitUp",
+  "Jump Rope": "jumpRope",
+  "Jump Squat": "jumpSquat",
+  "Jumping Jack": "jumpingJack",
+  "Kettlebell Swing": "kettlebellSwing",
+  "Kettlebell Turkish Get Up": "kettlebellTurkishGetUp",
+  "Kipping Pull Up": "kippingPullUp",
+  "Knee Push Up": "kneePushup",
+  "Knee Raise": "kneeRaise",
+  "Kneeling Pulldown": "kneelingPulldown",
+  "Kneeling Ring Ab Rollout": "kneelingRingAbRollout",
+  "Knees to Elbows": "kneestoElbows",
+  "Lat Pulldown": "latPulldown",
+  "Lateral Box Jump": "lateralBoxJump",
+  "Lateral Raise": "lateralRaise",
+  "Leg Curl": "legCurl",
+  "Leg Extension": "legExtension",
+  "Leg Press": "legPress",
+  "Legs Up Bench Press": "legsUpBenchPress",
+  "Lunge": "lunge",
+  "Lying Bicep Curl": "lyingBicepCurl",
+  "Lying Leg Curl": "lyingLegCurl",
+  "Mountain Climber": "mountainClimber",
+  "Muscle Up": "muscleUp",
+  "Negative Dip": "negativeDip",
+  "Negative Pull Up": "negativePullup",
+  "Nordic Curl": "nordicCurl",
+  "Oblique Crunch": "obliqueCrunch",
+  "Overhead Press": "overheadPress",
+  "Overhead Squat": "overheadSquat",
+  "Pallof Press": "pallofPress",
+  "Pec Deck": "pecDeck",
+  "Pendlay Row": "pendlayRow",
+  "Pike Push Up": "pikePushup",
+  "Pistol Squat": "pistolSquat",
+  "Plank": "plank",
+  "Power Clean": "powerClean",
+  "Power Snatch": "powerSnatch",
+  "Preacher Curl": "preacherCurl",
+  "Press Under": "pressUnder",
+  "Pseudo Planche Push Up": "pseudoPlanchePushup",
+  "Pull Up": "pullUp",
+  "Pullover": "pullover",
+  "Push Press": "pushPress",
+  "Push Up": "pushUp",
+  "Renegade Row": "renegadeRow",
+  "Reverse Crunch": "reverseCrunch",
+  "Reverse Curl": "reverseCurl",
+  "Reverse Fly": "reverseFly",
+  "Reverse Grip Concentration Curl": "reverseGripConcentrationCurl",
+  "Reverse Hyperextension": "reverseHyperextension",
+  "Reverse Lat Pulldown": "reverseLatPulldown",
+  "Reverse Lunge": "reverseLunge",
+  "Reverse Plank": "reversePlank",
+  "Reverse Wrist Curl": "reverseWristCurl",
+  "Ring Ab Rollout": "ringAbRollout",
+  "Ring Dip": "ringDip",
+  "Ring Row": "ringRow",
+  "Romanian Deadlift": "romanianDeadlift",
+  "Rowing": "rowing",
+  "Russian Twist": "russianTwist",
+  "Safety Squat Bar Squat": "safetySquatBarSquat",
+  "Scapular Pull Up": "scapularPullUp",
+  "Seated Calf Raise": "seatedCalfRaise",
+  "Seated Front Raise": "seatedFrontRaise",
+  "Seated Leg Curl": "seatedLegCurl",
+  "Seated Leg Press": "seatedLegPress",
+  "Seated Overhead Press": "seatedOverheadPress",
+  "Seated Palms Up Wrist Curl": "seatedPalmsUpWristCurl",
+  "Seated Row": "seatedRow",
+  "Seated Wide Grip Row": "seatedWideGripRow",
+  "Shoulder Pass Through": "shoulderPassThrough",
+  "Shoulder Press": "shoulderPress",
+  "Shoulder Press Parallel Grip": "shoulderPressParallelGrip",
+  "Shrimp Squat": "shrimpSquat",
+  "Shrug": "shrug",
+  "Side Bend": "sideBend",
+  "Side Crunch": "sideCrunch",
+  "Side Hip Abductor": "sideHipAbductor",
+  "Side Lying Clam": "sideLyingClam",
+  "Side Plank": "sidePlank",
+  "Single Leg Bridge": "singleLegBridge",
+  "Single Leg Calf Raise": "singleLegCalfRaise",
+  "Single Leg Deadlift": "singleLegDeadlift",
+  "Single Leg Glute Bridge Bent Knee": "singleLegGluteBridgeBentKnee",
+  "Single Leg Glute Bridge On Bench": "singleLegGluteBridgeBench",
+  "Single Leg Glute Bridge Straight Leg": "singleLegGluteBridgeStraight",
+  "Single Leg Hip Thrust": "singleLegHipThrust",
+  "Sissy Squat": "sissySquat",
+  "Sit Up": "sitUp",
+  "Skin the Cat": "skinTheCat",
+  "Skullcrusher": "skullcrusher",
+  "Sling Shot Bench Press": "slingShotBenchPress",
+  "Snatch": "snatch",
+  "Snatch Pull": "snatchPull",
+  "Split Jerk": "splitJerk",
+  "Split Squat": "splitSquat",
+  "Squat": "squat",
+  "Squat Row": "squatRow",
+  "Standing Calf Raise": "standingCalfRaise",
+  "Standing Row": "standingRow",
+  "Standing Row Close Grip": "standingRowCloseGrip",
+  "Standing Row Rear Delt With Rope": "standingRowRearDeltWithRope",
+  "Standing Row Rear Delt, Horizontal, With Rope": "standingRowRearHorizontalDeltWithRope",
+  "Standing Row V-Bar": "standingRowVBar",
+  "Step up": "stepUp",
+  "Stiff Leg Deadlift": "stiffLegDeadlift",
+  "Straight Leg Deadlift": "straightLegDeadlift",
+  "Sumo Deadlift": "sumoDeadlift",
+  "Sumo Deadlift High Pull": "sumoDeadliftHighPull",
+  "Superman": "superman",
+  "Support Hold": "supportHold",
+  "T Bar Row": "tBarRow",
+  "Thruster": "thruster",
+  "Toes To Bar": "toesToBar",
+  "Torso Rotation": "torsoRotation",
+  "Trap Bar Deadlift": "trapBarDeadlift",
+  "Triceps Dip": "tricepsDip",
+  "Triceps Extension": "tricepsExtension",
+  "Triceps Pushdown": "tricepsPushdown",
+  "Tuck Front Lever Row": "tuckFrontLeverRow",
+  "Upright Row": "uprightRow",
+  "V Up": "vUp",
+  "Vertical Row": "verticalRow",
+  "Wall Handstand": "wallHandstand",
+  "Wall Push Up": "wallPushup",
+  "Wide Pull Up": "widePullUp",
+  "Wide Row": "wideRow",
+  "Wrist Curl": "wristCurl",
+  "Wrist Roller": "wristRoller",
+  "Zercher Squat": "zercherSquat"
+ }
+}

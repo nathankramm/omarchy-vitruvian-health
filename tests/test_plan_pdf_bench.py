@@ -43,7 +43,13 @@ class SavePlanTest(unittest.TestCase):
     def test_a_click_saves_the_file_and_says_so_beside_the_button(self):
         # D187: a click opens the folder; round 18: "Saved · Open folder ›" on the button's own line
         self.assertEqual(self.m["result"], "Saved · Open folder ›")
-        self.assertEqual(self.m["result_mid"], self.m["button_mid"])
+        # round 76: beside the buttons where their line leaves it room, else on its own line under them
+        fits = int(self.m["result_width"]) <= int(self.m["room"])
+        self.assertEqual(self.m["result_place"], "beside" if fits else "below")
+        if fits:
+            self.assertEqual(self.m["result_mid"], self.m["button_mid"])
+        else:
+            self.assertGreaterEqual(int(self.m["result_top"]), int(self.m["actions_bottom"]))
         self.assertEqual(self.m["notice"], "")
         self.assertTrue(self.m["notice_file"].endswith("/exports"))
         self.assertEqual(self.m["file_saved"], "true")

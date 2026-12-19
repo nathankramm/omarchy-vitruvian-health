@@ -292,6 +292,12 @@ ROW_SPARE = "elbow close to your side: spares the shoulder"
 CARRY_SPARE = "shoulders down and back: spares the shoulder"
 
 
+# a cue on every exercise, each at the 80 characters a cue may take (round 76)
+LIFT_CUE = "lower slowly, pause for a moment, then lift smoothly; breathe out as you rise up"
+HOLD_CUE = "ribs down, glutes squeezed, shoulders still; breathe slowly, steadily throughout"
+CARDIO_CUE = "relaxed shoulders and steady breathing, an even rhythm you can keep up all along"
+
+
 def lift(ex_id, name, sets, reps, rest_s, rir, workaround=""):
     return {
         "id": ex_id,
@@ -300,6 +306,7 @@ def lift(ex_id, name, sets, reps, rest_s, rir, workaround=""):
         "reps": reps,
         "rest_s": rest_s,
         "rir": rir,
+        "cue": LIFT_CUE,
         "workaround": workaround,
     }
 
@@ -312,12 +319,13 @@ def hold(ex_id, name, sets, seconds, rest_s, left_s, workaround=""):
         "seconds": seconds,
         "rest_s": rest_s,
         "left_s": left_s,
+        "cue": HOLD_CUE,
         "workaround": workaround,
     }
 
 
 def cardio(ex_id, name, minutes, effort, **more):
-    return {"id": ex_id, "name": name, "minutes": minutes, "effort": effort, **more}
+    return {"id": ex_id, "name": name, "minutes": minutes, "effort": effort, "cue": CARDIO_CUE, **more}
 
 
 SHOULDER = (

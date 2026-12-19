@@ -81,9 +81,15 @@ def _dry(ctx):
 
 def verb_export_copy(ctx, args):
     text = export.markdown(document(ctx))
+    return clipboard(ctx, text, {"markdown": text})
+
+
+def clipboard(ctx, text, dry):
+    """`text` on the clipboard through wl-copy, never in a clipboard manager's history; under a test or a sample, only
+    `dry` said back."""
     command = ctx.env.get("VITRUVIAN_WL_COPY") or ("" if _dry(ctx) else shutil.which("wl-copy"))
     if _dry(ctx) and not ctx.env.get("VITRUVIAN_WL_COPY"):
-        return {"ok": True, "copied": False, "dry_run": True, "markdown": text}, cli.EXIT_OK
+        return {"ok": True, "copied": False, "dry_run": True, **dry}, cli.EXIT_OK
     if not command:
         return cli.refuse("wl-copy is not installed, so Vitruvian cannot copy to the clipboard.")
     # a clipboard manager keeps no history of a health record it is told is sensitive (review E7, round 25); wl-copy

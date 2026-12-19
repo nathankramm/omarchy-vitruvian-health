@@ -30,6 +30,7 @@ from .clock import iso
 from .plan_gear import named_equipment
 from .plan_text import NUMBER, all_text, date_pattern, exercises, number_values, progression_texts, word_text
 from .plan_words import blocked_words, schedule_words, software_talk
+from .proposal import LINK_OR_COMMAND
 from .units import round_half_up
 
 FORMAT = 8
@@ -82,7 +83,10 @@ TOP_KEYS = {
 # D158: one optional line naming gym equipment the setup hasn't ticked; never an exercise
 MAX_SUGGESTION_CHARS = 120
 # the dose is structured, never free text (D137)
-EXERCISE_KEYS = {"id", "name", "load", "workaround", "bad_weather"} | dose.ALL_KEYS | {"item", "kind", "loads"}
+EXERCISE_KEYS = {"id", "name", "load", "workaround", "cue", "bad_weather"} | dose.ALL_KEYS | {"item", "kind", "loads"}
+# one short cue per exercise, how to do it well (item 13, round 76): one line, as a habit is, and read as every other
+# line of the exercise is
+MAX_CUE_CHARS = 80
 # D159: an exercise with the user's own "other" equipment names its item and declares its kind and
 # the body parts it loads; Vitruvian checks it, it doesn't plan it
 OTHER = "other"
@@ -922,7 +926,21 @@ def _check_exercise(ex, have, limits, allowed, catalog, has_town, over):
             out.append(f'exercise "{name}": {key} must be text of {MAX_TEXT_CHARS} characters or fewer')
         else:
             out += _wording(text, f'exercise "{name}"', allowed, cue=True, traced=key != "load")
-    return out
+    return out + _check_cue(ex.get("cue"), name, allowed)
+
+
+def _check_cue(cue, name, allowed):
+    """The exercise's one cue (round 76): one line of text, no link or command, and read as its other lines are."""
+    if cue is None or cue == "":
+        return []
+    # a line break of any kind ends a line, on the tab and in the program Liftosaur reads
+    if not isinstance(cue, str) or len(cue) > MAX_CUE_CHARS or cue.splitlines() != [cue]:
+        return [f'exercise "{name}": cue must be one line of {MAX_CUE_CHARS} characters or fewer']
+    hit = LINK_OR_COMMAND.search(cue)
+    if hit:
+        said = hit.group(0)
+        return [f'exercise "{name}": its cue says "{said}": say how the exercise is done, never a link or a command']
+    return _wording(cue, f'exercise "{name}"', allowed, cue=True)
 
 
 # a new lifter, and any lift on a limit, stops 2 or more reps short (round 25, review #12): failure adds nothing
@@ -965,7 +983,7 @@ def _named_past_reserve(ex, name, held_by, hit):
     """An exercise's own lines asking for failure or a max where D224 keeps 2 reps in reserve."""
     if not (held_by or hit):
         return []
-    words = " ".join(str(ex.get(k) or "") for k in ("name", "workaround", "load")).lower()
+    words = " ".join(str(ex.get(k) or "") for k in ("name", "workaround", "cue", "load")).lower()
     if not PAST_RESERVE.search(words):
         return []
     who = held_by or "a lift that loads a limit"

@@ -193,8 +193,10 @@ class ViewTest(unittest.TestCase):
         self.assertNotIn("linkUnder", qml)
         self.assertIn("shown: exercise.linkShown", link)
         gray = qml.split('"gear-line"', 1)[1].split("}", 1)[0]
-        # round 25: the safety cue first, then the gear ("elbows tucked… · barbell, rack")
-        self.assertIn("pieces: [exercise.modelData.workaround, exercise.modelData.gear_shown]", gray)
+        # round 25: the safety cue, then the gear ("elbows tucked… · barbell, rack"); round 76: the form cue before both
+        self.assertIn(
+            "pieces: [exercise.modelData.cue, exercise.modelData.workaround, exercise.modelData.gear_shown]", gray
+        )
 
 
 if __name__ == "__main__":

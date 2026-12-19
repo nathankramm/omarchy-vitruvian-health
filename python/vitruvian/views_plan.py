@@ -14,6 +14,7 @@ from . import (
     dose,
     jobs,
     lab_stops,
+    liftosaur,
     notes,
     plan,
     plan_flags,
@@ -31,6 +32,8 @@ from .plan_text import sentences, word_text
 LABEL = "Make a plan"
 # a quiet action under a plan that passed; the engine prints it, and it opens nothing (D182)
 PDF_LINK = "Save plan as PDF"
+# beside it: the plan's training days as a Liftosaur program, a link and a code to scan (round 76)
+LIFTOSAUR_LINK = "Copy for Liftosaur"
 # the one reason with a way forward on the tab: "Check-in today · Start check-in ›" (D179)
 CHECK_IN_LINK = "Start check-in \u203a"
 RECORDS_LINK = "Records \u203a"
@@ -313,6 +316,8 @@ def _exercise(number, ex, p, catalog, labels, saved):
         # what the gray line under the name says of the equipment: only what the name doesn't (round 20)
         "gear_shown": plan_rows.gear_shown(ex, catalog, labels),
         "workaround": ex.get("workaround") or "",
+        # the agent's one cue for it, how to do it well, "" with none: never one of Vitruvian's (round 76)
+        "cue": ex.get("cue") or "",
         "bad_weather": ex.get("bad_weather") or "",
         # one item is taken out at once; two ask which one (D172)
         "gear_link": gear_link(saved, choices),
@@ -449,6 +454,7 @@ def plan_view(v, coach):
         "health_notes": [n["text"] for n in views_add.health_lines(v)],
         "setup_changed": None,
         "pdf_link": "",
+        "liftosaur_link": "",
     }
     if not plans:
         # one line at a time: a failed plan says so, and `coach.reason` says what a plan needs (D175)
@@ -510,4 +516,7 @@ def plan_view(v, coach):
         # every limit, cap and hold, for the person to read the plan against, in the attention color (D375)
         "read_yourself": reading,
         "pdf_link": PDF_LINK,
+        # the days as a Liftosaur program, offered only when each dose is the plan's own numbers, and never in units
+        # Your setup no longer uses (round 76)
+        "liftosaur_link": LIFTOSAUR_LINK if changed is not UNITS and liftosaur.ready(p, profile.exercises()) else "",
     }

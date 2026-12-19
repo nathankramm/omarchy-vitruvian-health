@@ -38,7 +38,9 @@ def all_text(plan):
     out += [("a habit", h) for h in plan_texts(plan.get("habits"))]
     out += [("a session name", n) for n in names]
     for ex in exercises(plan):
-        out += [(f'exercise "{ex.get("name")}"', ex.get(k)) for k in ("name", "load", "workaround", "bad_weather")]
+        out += [
+            (f'exercise "{ex.get("name")}"', ex.get(k)) for k in ("name", "load", "workaround", "cue", "bad_weather")
+        ]
     return [(where, text) for where, text in out if isinstance(text, str) and text]
 
 

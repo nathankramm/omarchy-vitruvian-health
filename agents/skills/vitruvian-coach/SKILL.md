@@ -170,12 +170,15 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
  "focus":["waist","shoulders","chest"],
  "sessions":[{"name":"Day 1: upper body","exercises":[
    {"id":"db_floor_press","name":"Dumbbell floor press","sets":3,"reps":[8,10],"rest_s":90,"rir":2,
-    "load":"","workaround":"the floor keeps the left shoulder out of the painful range","bad_weather":""},
-   {"id":"plank","name":"Plank","sets":3,"seconds":30,"rest_s":60,"left_s":10,"workaround":"","bad_weather":""},
-   {"id":"outdoor_brisk_walk","name":"Outdoor brisk walk","minutes":20,"effort":"easy","workaround":"",
+    "load":"","cue":"elbows tucked, lower slowly to the floor, then press up",
+    "workaround":"the floor keeps the left shoulder out of the painful range","bad_weather":""},
+   {"id":"plank","name":"Plank","sets":3,"seconds":30,"rest_s":60,"left_s":10,
+    "cue":"ribs down, squeeze your glutes, breathe","workaround":"","bad_weather":""},
+   {"id":"outdoor_brisk_walk","name":"Outdoor brisk walk","minutes":20,"effort":"easy",
+    "cue":"swing your arms, breathe through your nose","workaround":"",
     "bad_weather":"in snow or ice: the band circuit at home instead"},
    {"id":"rower_intervals","name":"Row intervals","minutes":12,"effort":"intervals","hard_s":30,"easy_s":90,
-    "workaround":"","bad_weather":""}]}],
+    "cue":"drive with the legs on each hard piece","workaround":"","bad_weather":""}]}],
  "progression":{"lifts":"…","holds":"…","cardio":"…"},
  "habits":["Spend the 5-minute warm-up on easy rowing.",
    "Do the days in order. If you miss one, do it at your next chance and keep going."],
@@ -193,7 +196,7 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
   `exercises`: the catalog this setup allows, and nothing more is needed from it. Its `name` may
   add a variant ("partial range") but shares a word with the catalog's name, and never names
   equipment the setup lacks in any spelling ("KB", "SkiErg", "the tread", "incline"), nor does any other
-  line: plan-check reads gear in an exercise's `load`, `workaround` and `bad_weather` as in its name ("the leg
+  line: plan-check reads gear in an exercise's `load`, `cue`, `workaround` and `bad_weather` as in its name ("the leg
   extension", "a weighted vest", "the decline bench"). A name that adds more than a side, a hand or a pace, or one
   of those lines that says more than gear, the body and how the lift is done, leaves the equipment claim off
   Vitruvian's Checked line. A move done one side at a time says so in its
@@ -243,10 +246,10 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
   brief names it (a side, "each side", "easy" or where the hands go may be added); `load` a weight and
   nothing else ("15 lb", "the 20 lb dumbbells", "the bar plus 40 lb", "bodyweight"); a `workaround` in
   the words of how that lift is done ("elbows tucked, never overhead"), never another exercise, a count
-  or a load; a `bad_weather` line one exercise from the brief, by its name; each `progression` line one sentence:
-  its steps, when they come and what happens at the top, nothing else; habits about sleep, steps and
-  food, no exercise, move, load or effort in them (under a limit on a leg, a walk is the legs' work
-  too); the `summary` about the body and the plan's numbers, no move, load or effort, and no exercise but
+  or a load, and a `cue` the same; a `bad_weather` line one exercise from the brief, by its name; each
+  `progression` line one sentence: its steps, when they come and what happens at the top, nothing else; habits
+  about sleep, steps and food, no exercise, move, load or effort in them (under a limit on a leg, a walk is the
+  legs' work too); the `summary` about the body and the plan's numbers, no move, load or effort, and no exercise but
   the plan's own; under a protein ceiling, `food` the brief's protein figure and energy line and no other
   protein food or amount. A protein figure is in grams, and one said at a meal, by its name too ("at dinner"), is
   held to the brief's range for a meal; figures said at two or more meals are added up against the day's top.
@@ -301,14 +304,19 @@ waist moved, by its number, in the summary. Its numbers are old: plan-check won'
   more clause, only for when progress stalls (for example, after two sessions short) and for what to do
   at the setup's top weight. A number here is a dose, yours to choose. plan-check refuses a kind left
   out and never judges your step.
+- **cue**: one per exercise, the line you'd say at its station on how to do it well, in the words of how it is done
+  ("brace, then sit down between your heels, chest up", "legs, then body, then arms"). One line of 80 characters or
+  fewer, never a paragraph, a link, a command, a load or another exercise. What spares a limit stays in `workaround`;
+  the cue never repeats it. The Plan tab and the PDF show the cue under the exercise, as you wrote it.
 - **habits**: up to 3, and the missed-day line besides when Your setup names no days (**sessions**, above), each
   one line of 80 characters or fewer, with no time framing ("this week"). A habit
   serves the plan's focus, never a fitness test or an ideal already met; none is better than filler.
   A habit adds what the days and Food don't already say, or there is none.
 - **summary**: 120 words or fewer, to the user, about habits and the body.
 - **text limits**: `food` 240 characters or fewer. Each `progression` line 220 characters or fewer. `workaround`,
-  `bad_weather`, `load`, every `name` and `suggestion` 120 characters or fewer. A habit 80 characters or fewer. `summary` 120 words or
-  fewer. `suggestion` and each habit are one line. Count before you run `plan-check`.
+  `bad_weather`, `load`, every `name` and `suggestion` 120 characters or fewer. A habit 80 characters or fewer.
+  A `cue` 80 characters or fewer. `summary` 120 words or fewer. `suggestion`, each habit and each `cue` are one
+  line. Count before you run `plan-check`.
 - **accounted**: every id in `to_account` that isn't in `focus`, and whose `value` the plan doesn't
   state, goes in one row here, for example `{"ids":["hips","neck"],"line":"These come down as you
   lose fat."}`. `line` is your own words, three words or more and 80 characters or fewer: how the

@@ -77,7 +77,7 @@ PLAN_KEYS = (
     "stop",
     "failed",
 )
-EXERCISE_KEYS = ("name", "prescription", "gear", "workaround", "bad_weather")
+EXERCISE_KEYS = ("name", "prescription", "gear", "workaround", "cue", "bad_weather")
 # a Definitions row's words; its collapsed line is the window's
 DEFINITION_KEYS = ("id", "what", "why", "ideal", "source", "measure", "units", "comes_from", "role", "direction")
 

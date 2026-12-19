@@ -30,6 +30,8 @@
 # dropped (drop-local.png, drop-agent.png, drop-import.png), and the line in the question's place after the reader is
 # switched while it is open, each way (drop-withdrawn.png, drop-withdrawn-local.png), dark and light; with his agent not
 # installed (round 74), what a drop's answer and Make a plan say (gone-add.png, gone-plan.png), dark and light; and
+# (round 76) Copy for Liftosaur's panel and Copy link, near-ideal's dark and light (liftosaur.png, liftosaur-copied.png,
+# liftosaur-text.png) and mid-journey's link too long for a code (liftosaur-too-long*.png);
 # (round 75) every question about the local model, on this computer and on den, a paired computer: with the local model
 # his default agent, Ask's (ask-local-here.png, ask-local-paired.png), the line and the question asked again once the
 # model changed before Ask (ask-again.png), Rewrite plan's (plan-local-here.png, plan-local-paired.png), a drop's
@@ -476,6 +478,27 @@ cat >"$work/local-reader.js" <<JS
         function () { rig.esc(); },
 JS
 local_reader_shots="add-local-paired.png drop-local-paired.png drop-again.png"
+
+# round 76: Copy for Liftosaur's panel with a real click, then Copy link; for mid-journey, whose plan's link is too long
+# for a code, the same steps under LONG's names
+cat >"$work/liftosaur.js" <<'JS'
+        { until: function () { var b = rig.byName("plan-liftosaur"); return b !== null && rig.shownChain(b); } },
+        function () { rig.clickItem(rig.byName("plan-liftosaur")); },
+        { until: function () { var p = rig.byName("liftosaur-panel"); return p !== null && rig.shownChain(p); } },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%.png"); },
+        function () { rig.clickItem(rig.byName("liftosaur-copy")); },
+        { until: function () { var r = rig.byName("liftosaur-result"); return r !== null && rig.shownChain(r); } },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%-copied.png"); },
+        function () { var s = rig.scroller(); s.contentY = Math.min(s.maxY, rig.byName("liftosaur-text").mapToItem(s.contentItem, 0, 0).y); },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%-text.png"); },
+JS
+sed 's|%NAME%|liftosaur|g' "$work/liftosaur.js" >"$work/liftosaur-short.js"
+sed 's|%NAME%|liftosaur-too-long|g' "$work/liftosaur.js" >"$work/liftosaur-long.js"
+liftosaur_shots="liftosaur.png liftosaur-copied.png liftosaur-text.png"
+long_shots="liftosaur-too-long.png liftosaur-too-long-copied.png liftosaur-too-long-text.png"
 summary=()
 # journeyed PERSON DATA VIEW JOURNEY.js WIDTH DIR NAME SHOT...: a journey with real clicks, its pictures into DIR
 journeyed() {
@@ -543,6 +566,10 @@ for width in 1100 760; do
   journeyed legacy "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-$width" legacy legacy-list.png \
     legacy-all.png
   locally near-ideal "$width" "$out/near-ideal-$width"
+  journeyed near-ideal "$work/near-ideal" plan "$work/liftosaur-short.js" "$width" "$out/near-ideal-$width" liftosaur \
+    $liftosaur_shots
+  journeyed mid-journey "$work/mid-journey" plan "$work/liftosaur-long.js" "$width" "$out/mid-journey-$width" \
+    liftosaur-long $long_shots
 done
 BENCH_ENV=(env THEME=light VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-light")
 one mid-journey-light "$work/mid-journey" 1100 "$out/mid-journey-light-1100"
@@ -560,5 +587,7 @@ for width in 1100 760; do
   journeyed legacy-light "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-light-$width" legacy \
     legacy-list.png legacy-all.png
   locally near-ideal-light "$width" "$out/near-ideal-light-$width"
+  journeyed near-ideal-light "$work/near-ideal" plan "$work/liftosaur-short.js" "$width" "$out/near-ideal-light-$width" \
+    liftosaur $liftosaur_shots
 done
 printf '%s\n' "${summary[@]}"

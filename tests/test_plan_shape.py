@@ -508,6 +508,7 @@ class TextLimitsTest(unittest.TestCase):
             f"`food` {plan.MAX_FOOD_CHARS} characters",
             f"{plan.MAX_TEXT_CHARS} characters or fewer",
             f"A habit {plan.MAX_ACTION_CHARS} characters",
+            f"A `cue` {plan.MAX_CUE_CHARS} characters",
             f"`summary` {plan.MAX_SUMMARY_WORDS} words",
         ):
             self.assertIn(said, self.line.replace("\n  ", " "))

@@ -110,7 +110,7 @@ def _cardio(ex, name):
     return out
 
 
-def _rounds(ex):
+def rounds(ex):
     """The whole rounds that fit the agent's minutes, at least one: the one rule a line's rounds and its
     time both come from, so they always add up (D185). Never more than fit, so a session stays inside its
     minutes, where the nearest whole round could pass them."""
@@ -118,7 +118,7 @@ def _rounds(ex):
 
 
 def _interval_seconds(ex):
-    return _rounds(ex) * (ex["hard_s"] + ex["easy_s"])
+    return rounds(ex) * (ex["hard_s"] + ex["easy_s"])
 
 
 def minutes(ex, kind):
@@ -190,8 +190,8 @@ def text(ex, kind, no_rir=False):
     if kind == "cardio":
         if ex["effort"] == "intervals":
             work = f"{_span(ex['hard_s'])} hard, {_span(ex['easy_s'])} easy"
-            rounds = _rounds(ex)
-            return f"{_time(_interval_seconds(ex))} · {rounds} round{'' if rounds == 1 else 's'} of {work}"
+            n = rounds(ex)
+            return f"{_time(_interval_seconds(ex))} · {n} round{'' if n == 1 else 's'} of {work}"
         return f"{ex['minutes']} min · {TALK[ex['effort']]}"
     load = f" · {ex['load']}" if str(ex.get("load") or "").strip() else ""
     if kind == "hold":

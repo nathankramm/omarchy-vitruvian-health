@@ -99,9 +99,10 @@ def check_pain(plan, prof):
     parts = (prof or {}).get("limit_parts") or []
     lines = _lines(plan) if parts else []
     lines += [
-        (f'exercise "{ex.get("name")}"', ex["workaround"])
+        (f'exercise "{ex.get("name")}"', ex[key])
         for ex in exercises(plan)
-        if isinstance(ex.get("workaround"), str)
+        for key in ("workaround", "cue")
+        if isinstance(ex.get(key), str)
     ]
     out = []
     for where, text in lines:
@@ -113,15 +114,15 @@ def check_pain(plan, prof):
 
 
 def check_depth(ex, name, hit):
-    """An exercise on a limit never takes it deep, past parallel, overhead or to a lockout in its workaround."""
+    """An exercise on a limit never takes it deep, past parallel, overhead or to a lockout in its workaround or its
+    cue."""
     if not hit:
         return []
-    said = depth_words(ex.get("workaround"))
-    return (
-        [f'exercise "{name}": Limits name {", ".join(hit)}, and "{said[0]}" in its workaround goes into it']
-        if said
-        else []
-    )
+    for key in ("workaround", "cue"):
+        said = depth_words(ex.get(key))
+        if said:
+            return [f'exercise "{name}": Limits name {", ".join(hit)}, and "{said[0]}" in its {key} goes into it']
+    return []
 
 
 # a squat's depth, which takes a bad knee, hip or ankle into its end range whatever line says it: "Barbell back squat,
@@ -141,7 +142,7 @@ def check_leg_depth(plan, prof):
     if not legs:
         return []
     out = []
-    for where, text in _lines(plan, ("name", "bad_weather")):
+    for where, text in _lines(plan, ("name", "cue", "bad_weather")):
         low = text.lower()
         for m in LEG_DEPTH.finditer(low):
             if NOT_DEPTH.search(" ".join(low[: m.start()].split()[-4:])) or _kept_out(low, m):
@@ -185,9 +186,9 @@ def _lines(plan, keys=("name", "workaround", "bad_weather")):
 def side_lines(plan):
     """The lines a side is read in: a name, which has no reason to name the limited side, and every free line; never a
     workaround, which names the part to say how it spares it (plan.py reads its words of work on that side)."""
-    return _lines(plan, ("name", "bad_weather"))
+    return _lines(plan, ("name", "cue", "bad_weather"))
 
 
 def one_leg_lines(plan):
     """The lines a one-leg word is read in: every line but an exercise's name, which its catalog id holds."""
-    return _lines(plan, ("workaround", "bad_weather"))
+    return _lines(plan, ("workaround", "cue", "bad_weather"))

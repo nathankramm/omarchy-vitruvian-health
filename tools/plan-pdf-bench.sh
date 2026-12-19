@@ -63,8 +63,17 @@ ShellRoot {
             ev.mouseClick(rig.win.contentItem, at.x, at.y, Qt.LeftButton, Qt.NoModifier, 10);
             rig.later(2500, function () {
                 rig.say("notice", panel.notice);
-                var r = rig.find(rig.win.contentItem, function (it) { return it.objectName === "plan-result"; });
+                var beside = rig.find(rig.win.contentItem, function (it) { return it.objectName === "plan-result"; });
+                var below = rig.find(rig.win.contentItem, function (it) { return it.objectName === "plan-result-below"; });
+                var r = beside && beside.visible ? beside : below;
                 rig.say("result", r && r.visible ? r.children[0].text + (r.link !== "" ? " · " + r.link : "") : "");
+                // beside the buttons where their line leaves it room, else on its own line under them (round 76)
+                rig.say("result_place", r === beside ? "beside" : "below");
+                rig.say("room", Math.round(beside.room));
+                rig.say("result_width", Math.ceil(beside.sentenceWidth + beside.linkWidth));
+                var actions = rig.find(rig.win.contentItem, function (it) { return it.objectName === "plan-actions"; });
+                rig.say("actions_bottom", Math.round(actions.mapToItem(rig.win.contentItem, 0, actions.height).y));
+                rig.say("result_top", r ? Math.round(r.mapToItem(rig.win.contentItem, 0, 0).y) : -1);
                 // on the button's line: the two share a middle
                 rig.say("result_mid", r ? Math.round(r.mapToItem(rig.win.contentItem, 0, r.height / 2).y) : -1);
                 rig.say("button_mid", Math.round(link.mapToItem(rig.win.contentItem, 0, link.height / 2).y));

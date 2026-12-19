@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **518** | **517** | **1** | **0** | **106** |
+| **525** | **524** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -75,6 +75,8 @@ By round of first sighting:
 | R74 own runs (the suite on December 16, its pictures of every view) | 3 | 3 | 0 | 0 |
 | R75 (the marketplace review of #17946, item 79) | 2 | 2 | 0 | 0 |
 | R75 own runs (its own test and its pictures of every view, December 17) | 2 | 2 | 0 | 0 |
+| R76 (the owner's items: the form cue, Copy for Liftosaur, its code to scan) | 3 | 3 | 0 | 0 |
+| R76 own runs (its layouts, its pictures of every view, Liftosaur's source re-read, its final check) | 4 | 4 | 0 | 0 |
 
 ## How to read it
 
@@ -1027,6 +1029,20 @@ read goes.
 | R75-2 | A local read said it stayed here when a paired computer ran it | the owner's item 79 | — | low | privacy | FIXED 59973ce8, 20dee919 (test_local_model_bound.py::WhereItGoesTest: 7 of 7 fail on 62897def; test_local_readme.py: 6 of 7; test_ask_readme.py::SectionTest::test_the_privacy_line): Add's reader follows a paired computer's pin, as Omarchy does; every sentence says where the read goes, to that computer over your network and to no provider; no memory question, watcher or offer to stop it for a paired computer; 13 mutants | D573 |
 | R75-3 | A test's own engine call asked the real omarchy models status once | R75 own runs (strengthening its own test) | — | low | privacy | FIXED 44dbd5aa (test_guard.py::OmarchysOwnTest): the call passes the dry mark; each test process stops a run of Omarchy's own commands, or pi, before it starts; it only read Omarchy's status, nothing started or stopped | D574 |
 | R75-4 | Add's page named the paired computer under a question about this one | R75 own runs (its pictures of every view) | — | low | privacy | FIXED aa974b0c (test_local_model_window.py::DropTest::test_the_page_follows_the_pin and test_local_model_bound.py::WhereItGoesTest::test_add_names_the_files_its_words_follow: both fail on 5f7d8ab9): the page reads its reader's words again when the pin, the default agent or the reader chosen changes, as a drop's question already did; 1 mutant | D575 |
+
+## Round 76: v0.1.22 (2026-12-18)
+
+The owner's round 76: one form cue per exercise (item 13), and Copy for Liftosaur, built on this computer.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R76-1 | A plan had no line on how to do each exercise well | the owner's item 13 | — | low | feature | FIXED fe937d9b, e86caf0b, 723a34e9, 56659100 (test_cue.py: 22 of 22 fail on 4a91eb20, none raise): plan.json's optional `cue`, one line of 80 characters or fewer, checked as the exercise's other lines (D375 words, links and commands, gear, Limits, depth, side, pain, holds read whole); first on the tab's gray line and under the exercise in the PDF; 12 mutants, each failing test_cue | D576 |
+| R76-2 | No way to take the plan's training days into a lifting app | the owner's round 76 (Liftosaur, X, Dec 18) | — | low | feature | FIXED 1d32c3ce (test_liftosaur.py: can't import on 4a91eb20, which has no liftosaur module): Copy for Liftosaur beside Save plan as PDF, the program in Liftosaur's format v3 and its /program?data= link built here, the panel's steps and privacy line, Copy link bound to the link shown, `plan-liftosaur` in a terminal; the README sample proven in Liftosaur (0 errors); 31 mutants, each failing test_liftosaur (seven passed it or only raised until d51f016f) | D577, D578 |
+| R76-3 | A code to scan needs a QR encoder; no package may ship | the owner's round 76 | — | low | feature | FIXED b1e659b5 (test_qr.py, which can't import on 4a91eb20: the standard's values, the tests' own reader, zbarimg byte for byte): byte mode, level L, versions 1–40, the mask by penalty; too long for version 40, the panel says so; 15 mutants, each failing test_qr (three passed it until 003ec1c9 held the penalty and the patterns to the tests' own reader, and d1e6ba1e set the dark module once) | D579 |
+| R76-4 | Edit setup ran 44 px past the edge at 760 px, 150 % | R76 own runs (test_plan_layouts with the fourth button) | test_zoom_layout at 120 % and 130 % | low | layout | FIXED a6062861, 1d32c3ce (test_plan_layouts.py, test_zoom_layout.py): the actions' line wraps; what a button did sits beside the last button where there is room, else under them | D580 |
+| R76-5 | At 760 px Copy for Liftosaur's panel opened below the view | R76 own runs (its pictures of every view: mid-journey-760 showed only the title) | near-ideal-760 | low | layout | FIXED 24912dce (test_seamless.py::LiftosaurOpensInViewTest: both fail on bca6c788, 573 and 236 px off): opening it scrolls only as far as its code, steps and Copy link need, or puts its title at the view's top | D578 |
+| R76-6 | The panel said pasting the link sends nothing to Liftosaur's server | R76 own runs (Liftosaur's source re-read for the report) | README, CHANGELOG | medium | privacy | FIXED acb22010 (test_liftosaur.py::SampleTest::test_the_panels_words fails on e6fc0df4): Liftosaur's app keeps the program in its storage and syncs it to the account when one is signed in; the line now says the app reads the link on the phone and keeps the program there, and in the account if signed in; README and CHANGELOG say the same | D578 |
+| R76-7 | Release-snapshot refused the tree: every-view.sh's shot names read as emails | R76 own runs (its final check: test_release, test_release_snapshot) | — | low | tooling | FIXED 2488d247 (test_release_snapshot.py fails on 15adeae4: the sweep's email pattern read the placeholder `@NAME@`, then `-copied.png`, added in bca6c788, as an address): the placeholder is `%NAME%`, the pictures' names the same | D203 |
 
 ## Unsure
 

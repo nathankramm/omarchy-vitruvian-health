@@ -77,6 +77,8 @@ differs from the blueprint, they win.
 │   ├── HeldValues.qml     # the values that wait, under their document's Records line: ✓, ✗, a correction, Keep all (D497)
 │   ├── VPrompt.qml        # every line that asks the person to choose: a box in the accent, its first words in bold,
 │   │                      # real buttons; Enter and Esc answer Ask's, Make a plan's and a drop's question (D538)
+│   ├── LiftosaurPanel.qml # Copy for Liftosaur: the program as Liftosaur reads it, its code to scan, Copy link, the
+│   │                      # steps and what is sent where (D578)
 │   └── views/             # Onboarding, CheckIn, Body, Health, Plan, Records, …
 ├── python/vitruvian/      # the engine (stdlib only); cli.py lists every verb
 │                          # brief.py = plan-brief.json (D121), profile.py = the training profile (D122)
@@ -95,6 +97,12 @@ differs from the blueprint, they win.
 │                          # change_check.py = a large change, converted, holds a row (D169, D170)
 │                          # export.py, verbs_export.py = Copy for your agent and Save PDF, laid out page by page (D171, D173)
 │                          # plan_export.py = Save plan as PDF: the plan that passed on one narrow page, as a business hands it (D182, D195, D199)
+│                          # liftosaur.py = Copy for Liftosaur: the shown plan's training days as Liftosaur's v2 export, its
+│                          # text and its /program?data= link, built here, nothing of the record but the days (D577, D578)
+│                          # verbs_liftosaur.py = plan-liftosaur [--qr] and plan-liftosaur-copy SHA: the panel's words, the
+│                          # code, and the link copied only while the plan still builds it (D578)
+│                          # qr.py = a QR code with the standard library: byte mode, level L, versions 1–40, the mask by
+│                          # penalty (D579)
 │                          # pdf_pages.py = the plan PDF's first pass: the content's height, so the plan prints on one page (D188, D199)
 │                          # pdf_type.py = the type system both PDFs share: bundled faces, fixed palette, the mark, the rule (D185, D188, D195)
 │                          # face_widths.py = the print face's widths, made by tools/print_widths.py: where a piece of a line fits (D459)
@@ -147,6 +155,7 @@ differs from the blueprint, they win.
 ├── data/dictionary.json   # the 46 metrics (17 labs, D163): units, bounds, aliases, ratios
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)
+├── data/liftosaur.json    # each catalog exercise as Liftosaur names it, its 218 built-in names, the migration version (D577)
 ├── data/figure_ratios.json  # tooling, not shipped: the engine figure's landmarks (D80)
 ├── assets/vitruvian-large.png  # large option 6, the onboarding welcome (D79)
 ├── assets/fonts/          # the PDFs' typeface, cut to Latin, with its OFL license (D185)
@@ -311,8 +320,8 @@ as it is (D467). A test must fail on its mutant, not raise.
   `os.replace`), folder 0700, files 0600, `umask 077`. An agent-written file
   is re-chmodded to 0600 when the engine reads it.
 - Read verbs (`card`, `report`, `recent-docs`, `readers`, `agent-test status`,
-  `open-folder`, `agent-step`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`, `add-ask-check`) never create
-  the folder.
+  `open-folder`, `agent-step`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`, `add-ask-check`,
+  `plan-liftosaur`, `plan-liftosaur-copy`) never create the folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the
   folder if it is empty.
 

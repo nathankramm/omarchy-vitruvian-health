@@ -1,4 +1,23 @@
-# The card contract (schema 120)
+# The card contract (schema 122)
+
+Schema 122 (2026-12-18, round 76): `plan.liftosaur_link` is new: "Copy for Liftosaur" beside Save plan as PDF under a
+plan that passed, "" with none, with a plan whose doses are in its own words (no numbers to write sets from), and when
+Your setup's units changed since the plan was written. Painted as a button; its click runs the new read verb
+`plan-liftosaur --qr`, which builds the shown plan's training days as a Liftosaur program on this computer and says
+`{ok, title, lead, text, customs, link, sha, steps, android, iphone, privacy, copy, close, qr, too_long}`: `text` the
+program exactly as Liftosaur's editor shows it, `link` the `https://www.liftosaur.com/program?data=` link that carries
+it whole, `qr` `{modules, runs}` (each run `[x, y, width]` in modules, the quiet zone counted) or null when the link is
+too long for a code, and then `too_long` says so. The window paints every word as given. Copy link runs
+`plan-liftosaur-copy SHA` with the `sha` it was shown: the link goes on the clipboard through `wl-copy --sensitive`
+only while the plan still builds that same link, and otherwise nothing is copied and it says why. Neither verb writes
+the record or sends anything anywhere.
+
+Schema 121 (2026-12-18, round 76, item 13): `plan.sessions[].exercises[].cue` is new, the one short line the agent
+wrote on how to do the exercise well ("brace, then sit down between your heels, chest up"), as it wrote it, and ""
+when it wrote none: Vitruvian never writes one. The tab paints it first on the exercise's gray line, before its
+workaround and the gear it names, and the plan PDF first under the exercise. plan-check reads a plan's `cue` as it
+reads the exercise's other lines (one line of 80 characters or fewer, never a link or a command, and held to the same
+words, numbers, gear, Limits, depth, side and effort rules), and a plan without one passes as before.
 
 Schema 120 (2026-12-16, round 75, D572, D573, the marketplace review of 0.1.20): a question that names the local model
 names which model and the computer that runs it, and its answer opens that one or nothing. Omarchy names the two in one
@@ -1509,7 +1528,7 @@ by their `id`) opens the view with that row open and scrolled into view (D149).
    "day":"Day 1","title":"Upper body",
    "exercises":[{"number":"1","name":"Bench press","prescription":"4 × 6–8 reps · rest 120 s · 2 reps in reserve",
    "work":"4 × 6–8 reps","details":["rest 120 s","2 reps in reserve"],
-   "gear":"barbell, rack, flat bench","gear_shown":"barbell, rack","workaround":"…","bad_weather":""}]}],
+   "gear":"barbell, rack, flat bench","gear_shown":"barbell, rack","cue":"…","workaround":"…","bad_weather":""}]}],
  "progression":["Lifts: …"],"progression_rows":[{"kind":"Lifts","text":"…"}],
  "habits":["…"],"food":"Protein 150–205 g a day. …","summary":"…",
  "suggestion":"Your gym's website lists a sled. Add it in Your setup to include sled work.",

@@ -106,6 +106,18 @@ BENCH_CUE = "elbows tucked, bar to the lower chest: spares the left shoulder"
 FLOOR_PRESS_CUE = "palms facing, elbows tucked: spares the left shoulder"
 ROW_CUE = "elbow close to your side: spares the left shoulder"
 INVERTED_ROW_CUE = "elbows close to your sides, chest to the bar: spares the left shoulder"
+# and every other exercise its one cue, how to do it well (round 76): the shoulder's lines already say theirs
+CUES = {
+    "db_curl": "elbows still at your sides; lower the weight slowly",
+    "barbell_back_squat": "brace, then sit down between your heels, chest up",
+    "barbell_rdl": "hips back, bar close to your legs, back flat",
+    "db_split_squat": "torso tall, front heel down, lower straight down",
+    "db_calf_raise": "pause at the top, then lower slowly",
+    "barbell_deadlift": "brace, push the floor away, bar close to your legs",
+    "dead_bug": "lower back pressed to the floor, move slowly",
+    "rower_steady": "legs, then body, then arms; reverse it on the way back",
+    "rower_intervals": "drive with the legs on each hard piece",
+}
 SESSIONS = [
     {
         "name": "Day 1: upper body",
@@ -113,33 +125,35 @@ SESSIONS = [
             lift("barbell_bench_press", "Bench press", 4, [6, 8], 120, 2, BENCH_CUE),
             lift("db_one_arm_row", "One-arm dumbbell row", 4, [8, 10], 90, 2, ROW_CUE),
             lift("db_lateral_raise", "Dumbbell lateral raise", 3, 12, 60, 2, "raise only to shoulder height"),
-            lift("db_curl", "Dumbbell curl", 3, [10, 12], 60, 2),
+            lift("db_curl", "Dumbbell curl", 3, [10, 12], 60, 2, cue=CUES["db_curl"]),
         ],
     },
     {
         "name": "Day 2: lower body",
         "exercises": [
-            lift("barbell_back_squat", "Back squat", 4, [5, 8], 150, 2),
-            lift("barbell_rdl", "Romanian deadlift", 3, 8, 120, 2),
-            lift("db_split_squat", "Dumbbell split squat", 3, 10, 90, 2),
-            lift("db_calf_raise", "Dumbbell calf raise", 3, 15, 60, 2),
+            lift("barbell_back_squat", "Back squat", 4, [5, 8], 150, 2, cue=CUES["barbell_back_squat"]),
+            lift("barbell_rdl", "Romanian deadlift", 3, 8, 120, 2, cue=CUES["barbell_rdl"]),
+            lift("db_split_squat", "Dumbbell split squat", 3, 10, 90, 2, cue=CUES["db_split_squat"]),
+            lift("db_calf_raise", "Dumbbell calf raise", 3, 15, 60, 2, cue=CUES["db_calf_raise"]),
             hold("plank", "Plank", 3, 30, 60, 10, "on the forearms, elbows under the shoulders"),
         ],
     },
     {
         "name": "Day 3: full body",
         "exercises": [
-            lift("barbell_deadlift", "Deadlift", 3, 5, 150, 2),
+            lift("barbell_deadlift", "Deadlift", 3, 5, 150, 2, cue=CUES["barbell_deadlift"]),
             lift("inverted_row", "Inverted row", 4, [8, 10], 90, 2, INVERTED_ROW_CUE),
             lift("db_floor_press", "Dumbbell floor press", 3, [8, 10], 90, 2, FLOOR_PRESS_CUE),
-            lift("dead_bug", "Dead bug", 3, 10, 45, 3),
+            lift("dead_bug", "Dead bug", 3, 10, 45, 3, cue=CUES["dead_bug"]),
         ],
     },
     {
         "name": "Day 4: rowing",
         "exercises": [
-            cardio("rower_steady", "Easy row", 30, "easy"),
-            cardio("rower_intervals", "Row intervals", 15, "intervals", hard_s=60, easy_s=90),
+            cardio("rower_steady", "Easy row", 30, "easy", cue=CUES["rower_steady"]),
+            cardio(
+                "rower_intervals", "Row intervals", 15, "intervals", cue=CUES["rower_intervals"], hard_s=60, easy_s=90
+            ),
         ],
     },
 ]

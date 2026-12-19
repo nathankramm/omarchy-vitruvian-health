@@ -143,6 +143,21 @@ class EveryViewTest(unittest.TestCase):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
                 self.assertEqual(text.count(f"{shot}.png"), 3)
 
+    def test_copy_for_liftosaur_dark_and_light_at_both_widths(self):
+        """Round 76: the panel with a real click, Copy link and the program's text, near-ideal's in both themes, and
+        mid-journey's, whose link is too long for a code."""
+        text = script()
+        for person in ("near-ideal", "near-ideal-light"):
+            with self.subTest(person):
+                run = f'journeyed {person} "$work/near-ideal" plan "$work/liftosaur-short.js"'
+                self.assertEqual(text.count(run), 1)
+        self.assertEqual(text.count('journeyed mid-journey "$work/mid-journey" plan "$work/liftosaur-long.js"'), 1)
+        for shot in ("%NAME%", "%NAME%-copied", "%NAME%-text"):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+        self.assertIn('rig.clickItem(rig.byName("plan-liftosaur"))', text)
+        self.assertIn('rig.clickItem(rig.byName("liftosaur-copy"))', text)
+
     def test_the_local_models_questions_here_and_paired_dark_and_light_at_both_widths(self):
         """Round 75: every question about the local model, on this computer and on a paired one, and the line and the
         question asked again once it changed, in both themes. The pin is a scratch file; nothing asks either model."""

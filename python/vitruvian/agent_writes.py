@@ -24,6 +24,8 @@ READ = frozenset(
         "add-ask-check",
         "agent-step",
         "export-copy",
+        "plan-liftosaur",
+        "plan-liftosaur-copy",
         "ask-values",
         "ask-weekly",
         "ask-change",

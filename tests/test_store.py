@@ -56,7 +56,18 @@ def helpers_extra_read_verbs():
     # whether an open question's reader still reads (round 73, #17946)
     local = ["add-ask-check", "--reader", "local", "--local-model", "qwen3-30b-a3b"]
     asked = [local, ["add-ask-check", "--reader", "agent", "--agent", "claude"]]
-    return [["recent-docs"], ["readers"], ["agent-step"], ["proposal-check"], ["agent-test", "status"], *ask, *asked]
+    # Copy for Liftosaur's program, and its Copy link (round 76)
+    liftosaur = [["plan-liftosaur"], ["plan-liftosaur", "--qr"], ["plan-liftosaur-copy", "0" * 16]]
+    return [
+        ["recent-docs"],
+        ["readers"],
+        ["agent-step"],
+        ["proposal-check"],
+        ["agent-test", "status"],
+        *ask,
+        *asked,
+        *liftosaur,
+    ]
 
 
 class ModesTest(unittest.TestCase):

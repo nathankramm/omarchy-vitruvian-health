@@ -10,7 +10,7 @@ import unittest
 
 import helpers
 
-SHOTS = ("body", "health", "plan", "records", "plan-pdf-phone")
+SHOTS = ("body", "health", "plan", "records", "plan-pdf-phone", "liftosaur")
 DEMO = "docs/readme/demo.gif"
 HERO = ("docs/readme/hero-dark.png", "docs/readme/hero-light.png")
 IMG = re.compile(r'<img src="([^"]+)" width="(\d+)" alt="([^"]+)">')

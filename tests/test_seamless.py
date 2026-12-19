@@ -828,5 +828,41 @@ class FewerDaysSaidTest(unittest.TestCase):
         self.assertLess(plan.index("3 of your 4 days"), plan.index("Day 1"))
 
 
+# Copy for Liftosaur, clicked: where the panel's top and Copy link, under the code and the steps at 760 px, sit
+# against the view
+LIFTOSAUR_OPENED = """
+        { until: function () { var b = rig.byName("plan-liftosaur"); return b !== null && rig.shownChain(b); } },
+        function () { rig.clickItem(rig.byName("plan-liftosaur")); },
+        { until: function () { var p = rig.byName("liftosaur-panel"); return p !== null && rig.shownChain(p); } },
+        600,
+        function () {
+            var s = rig.scroller(), p = rig.byName("liftosaur-panel"), c = rig.byName("liftosaur-copy");
+            rig.say("view_top", s.contentY);
+            rig.say("view_bottom", s.contentY + s.height);
+            rig.say("panel_top", p.mapToItem(s.contentItem, 0, 0).y);
+            rig.say("copy_bottom", c.mapToItem(s.contentItem, 0, 0).y + c.height);
+        },
+"""
+
+
+@unittest.skipUnless(HAS_SHELL, NEEDS)
+class LiftosaurOpensInViewTest(unittest.TestCase):
+    """Round 76: Copy for Liftosaur opens its panel in view at 760 px, under a plan's long header too: its code, steps
+    and Copy link whole, or its title at the view's top when they are taller than the view."""
+
+    def assertOpensInView(self, m):
+        view_top, view_bottom = float(m["view_top"]), float(m["view_bottom"])
+        panel_top, copy_bottom = float(m["panel_top"]), float(m["copy_bottom"])
+        self.assertGreaterEqual(panel_top, view_top - 0.5)
+        if copy_bottom > view_bottom + 0.5:
+            self.assertAlmostEqual(panel_top, view_top, delta=0.5)
+
+    def test_a_plan_too_long_for_a_code(self):
+        self.assertOpensInView(journey(sample("--audit"), "plan", LIFTOSAUR_OPENED, width=760))
+
+    def test_a_plan_with_a_code(self):
+        self.assertOpensInView(journey(sample("--near"), "plan", LIFTOSAUR_OPENED, width=760))
+
+
 if __name__ == "__main__":
     unittest.main()
