@@ -337,10 +337,11 @@ class RecordsViewTest(unittest.TestCase):
         with open(os.path.join(helpers.REPO, "qml", "views", "Records.qml"), encoding="utf-8") as f:
             self.qml = f.read()
 
-    def test_remove_asks_in_place_for_five_seconds_or_until_esc(self):
+    def test_remove_asks_in_place_until_esc_or_no(self):
         self.assertIn('text: "Remove"', self.qml)
         self.assertNotIn('text: "Undo"', self.qml)
-        self.assertIn("interval: 5000", self.qml)
+        # round 78 (item 103): no timer takes the question back, as none takes a notice down; Esc or No does
+        self.assertNotIn("interval: 5000", self.qml)
         # Esc takes back Remove's question, and Restore from a backup's beside it (round 34)
         self.assertIn('Keys.onEscapePressed: {\n        root.asking = "";', self.qml)
         self.assertIn("text: entry.modelData.remove_ask", self.qml)

@@ -3,10 +3,10 @@
 #
 # Like tools/render.sh (nothing installed, nothing on screen, a COPY of DATA). Opens Records and,
 # on the first document line: clicks Remove (the question shows in place; with SHOT, the window
-# is saved there), still there at about 4.4 s and gone at about 6 s, clicks Remove and presses Esc
-# (gone again at once), clicks Remove and Yes (the line reads Removed · Restore), then Restore
+# is saved there), still there at about 4.4 s and at about 7 s, since no timer takes it back (round 78), presses Esc
+# (gone at once), clicks Remove and Yes (the line reads Removed · Restore), then Restore
 # (Remove is back). Prints key=value lines: proposal, ask_shown, ask_text, still_asking,
-# after_timeout, after_esc, removed_shown, restore_shown, restored, then the entries appended:
+# still_asking_later, after_esc, removed_shown, restore_shown, restored, then the entries appended:
 # added_undo and added_restore.
 #
 #     python3 -B tools/sample_fixture.py "$tmp/sample"
@@ -89,8 +89,8 @@ ShellRoot {
             },
             3200,
             function () { rig.say("still_asking", rig.shown("records-ask")); },
-            1200,
-            function () { rig.say("after_timeout", rig.shown("records-remove") && !rig.shown("records-ask")); rig.click("records-remove"); },
+            2800,
+            function () { rig.say("still_asking_later", rig.shown("records-ask") && !rig.shown("records-remove")); },
             function () { ev.keyClick(Qt.Key_Escape, Qt.NoModifier, -1); },
             function () { rig.say("after_esc", rig.shown("records-remove") && !rig.shown("records-ask")); rig.click("records-remove"); },
             function () { rig.click("records-yes"); },

@@ -46,6 +46,8 @@ class ImportTest(unittest.TestCase):
                 "progress": 0.45,
                 "link": "Stop import ›",
                 "action": "import-stop",
+                "id": "",
+                "good": True,
             },
         )
         self.assertTrue(c["bar"]["spinning"])
@@ -89,8 +91,10 @@ class ImportTest(unittest.TestCase):
 
     def test_then_what_it_did(self):
         write(self.home, "status.json", {"state": "done", "message": "Imported 312 new values", "name": "export.zip"})
+        line = card(self.home)["activity"]
+        self.assertRegex(line.pop("id"), r"^status\.json@\d+$")
         self.assertEqual(
-            card(self.home)["activity"],
+            line,
             {
                 "kind": "import",
                 "text": "Imported 312 new values",
@@ -98,12 +102,14 @@ class ImportTest(unittest.TestCase):
                 "progress": None,
                 "link": "",
                 "action": "",
+                "good": True,
             },
         )
 
-    def test_a_result_from_long_ago_is_not_shown(self):
+    def test_a_result_from_long_ago_stays_until_closed(self):
+        """Round 78, item 103: it went after two minutes; now only × (tests/test_notices_stay.py) ends it."""
         write(self.home, "status.json", {"state": "done", "message": "Imported 312 new values"}, age=10 * 60)
-        self.assertEqual(card(self.home)["activity"]["text"], "")
+        self.assertEqual(card(self.home)["activity"]["text"], "Imported 312 new values")
 
     def test_nothing_new_says_why(self):
         folder = os.path.dirname(ah.make_zip([]))
@@ -150,8 +156,10 @@ class AgentTest(unittest.TestCase):
         self.add()
         then = time.time() - 11 * 60
         os.utime(os.path.join(self.home, "request.json"), (then, then))
+        line = card(self.home)["activity"]
+        self.assertRegex(line.pop("id"), r"^request\.json@\d+$")
         self.assertEqual(
-            card(self.home)["activity"],
+            line,
             {
                 "kind": "add",
                 "text": "Your agent didn't answer about lab-report.pdf. Add it again.",
@@ -159,6 +167,7 @@ class AgentTest(unittest.TestCase):
                 "progress": None,
                 "link": "",
                 "action": "",
+                "good": False,
             },
         )
 
@@ -173,7 +182,17 @@ class AgentTest(unittest.TestCase):
     def test_nothing_runs(self):
         c = card(self.home)
         self.assertEqual(
-            c["activity"], {"kind": "", "text": "", "running": False, "progress": None, "link": "", "action": ""}
+            c["activity"],
+            {
+                "kind": "",
+                "text": "",
+                "running": False,
+                "progress": None,
+                "link": "",
+                "action": "",
+                "id": "",
+                "good": True,
+            },
         )
         self.assertFalse(c["bar"]["spinning"])
 

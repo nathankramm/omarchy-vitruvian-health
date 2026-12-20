@@ -129,8 +129,8 @@ class EveryViewTest(unittest.TestCase):
         for reader in ("local", "agent"):
             with self.subTest(reader):
                 self.assertIn(f'rig.clickItem(rig.byName("reader-{reader}"));', text)
-        # three, the one whose agent is gone (round 74), and the local model's three (round 75)
-        self.assertEqual(text.count("panel.dropped(["), 7)
+        # three, the one whose agent is gone (round 74), the local model's three (round 75), and Add's two (round 78)
+        self.assertEqual(text.count("panel.dropped(["), 9)
         for shot in ("drop-local", "drop-withdrawn", "drop-agent", "drop-withdrawn-local", "drop-import"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
@@ -161,18 +161,39 @@ class EveryViewTest(unittest.TestCase):
 
     def test_copy_for_liftosaur_dark_and_light_at_both_widths(self):
         """Round 76: the panel with a real click, Copy link and the program's text, near-ideal's in both themes, and
-        mid-journey's, whose link is too long for a code."""
+        mid-journey's, whose link is too long for a code; round 78: Copy program text."""
         text = script()
         for person in ("near-ideal", "near-ideal-light"):
             with self.subTest(person):
                 run = f'journeyed {person} "$work/near-ideal" plan "$work/liftosaur-short.js"'
                 self.assertEqual(text.count(run), 1)
         self.assertEqual(text.count('journeyed mid-journey "$work/mid-journey" plan "$work/liftosaur-long.js"'), 1)
-        for shot in ("%NAME%", "%NAME%-copied", "%NAME%-text"):
+        for shot in ("%NAME%", "%NAME%-copied", "%NAME%-copied-text", "%NAME%-text"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
         self.assertIn('rig.clickItem(rig.byName("plan-liftosaur"))', text)
         self.assertIn('rig.clickItem(rig.byName("liftosaur-copy"))', text)
+        self.assertIn('rig.clickItem(rig.byName("liftosaur-copy-text"))', text)
+
+    def test_adds_page_records_imports_and_a_summary_dark_and_light_at_both_widths(self):
+        """Round 78: Add's drop area, dragged over, three files asked about at once, Choose files… with no picker and
+        an export added; Records' import lines with Show all open, and every page after a Summary and a refused file."""
+        text = script()
+        for person in ("hae-drop", "hae-drop-light"):
+            with self.subTest(person):
+                self.assertEqual(text.count(f'journeyed {person} "$work/hae-drop" add "$work/add78.js"'), 1)
+        for person in ("hae-summary", "hae-summary-light"):
+            with self.subTest(person):
+                self.assertEqual(text.count(f'one {person} "$work/hae-summary"'), 1)
+                run = f'journeyed {person} "$work/hae-summary" records "$work/records78.js"'
+                self.assertEqual(text.count(run), 1)
+        for shot in ("add-empty", "add-dragging", "add-several", "notice-no-picker", "notice-importing"):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+        self.assertIn('rig.memo.shot("@DIR@/records-imports.png")', text)
+        self.assertIn("drag.Drag.active = true;", text)
+        self.assertIn('rig.clickItem(rig.byName("add-choose"))', text)
+        self.assertIn("--summary --version1 >/dev/null", text)
 
     def test_the_local_models_questions_here_and_paired_dark_and_light_at_both_widths(self):
         """Round 75: every question about the local model, on this computer and on a paired one, and the line and the

@@ -1,13 +1,16 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import ".."
+import "../palette.js" as Palette
 import "../zoom.js" as Zoom
 
 // Add a document (§9.4, D130, D132, D140): any health document goes to your agent; a health export goes
-// to the importer. The ten newest health files in ~/Downloads (the rest behind Show all files, D512), a drop anywhere
-// on the window, or
-// "Or type it": a typed note is saved as a text document and read the same way (D138).
+// to the importer. A drop area with Choose files… in it, Omarchy's own file picker (round 78, item 106), a drop
+// anywhere on the window, "Or type it": a typed note saved as a text document and read the same way (D138), and the
+// five newest health files in Downloads (the rest behind Show all files, D512).
 // Scrolls when taller than the window (D136). A refusal sits beside what was added: the file's row or
 // Send to your agent (round 18).
 VScroll {
@@ -18,8 +21,6 @@ VScroll {
     // the rest of the folder, newest first, shown under Show all files (D512)
     property var others: []
     property bool showAll: false
-    // what the list says when it lists no health file
-    property string none: ""
     // files left out of the list, said once under it: a name that isn't UTF-8 (round 26)
     property string unlisted: ""
     // the list's heading, the folder it lists (D187)
@@ -46,6 +47,12 @@ VScroll {
     readonly property real dateWidth: longestDate.advanceWidth
     property real widestName: 0
     property real widestAdded: 0
+    // Choose files…: Omarchy's file picker's command line from the engine, [] where there is none, and the words for
+    // none and for one that didn't open (round 78)
+    property var picker: []
+    property string noPicker: ""
+    property string pickerFailed: ""
+    readonly property var paint: Palette.of(root)
 
     FontMetrics {
         id: addWidth
@@ -115,11 +122,42 @@ VScroll {
                 root.widestAdded = Math.max.apply(null, [0].concat(added));
                 root.docs = result.docs;
                 root.others = result.others || [];
-                root.none = result.none || "";
                 root.title = result.title;
                 root.unlisted = result.unlisted || "";
+                root.picker = result.picker || [];
+                root.noPicker = result.no_picker || "";
+                root.pickerFailed = result.picker_failed || "";
             }
         });
+    }
+
+    // the picker prints one path a line; nothing picked exits 1, and a chooser that never ran 2 (omarchy-file-select)
+    Process {
+        id: pickerRun
+        stdout: StdioCollector {
+            id: picked
+        }
+        onExited: (exitCode, exitStatus) => root.pickerDone(exitCode, picked.text)
+    }
+
+    function chooseFiles() {
+        if (pickerRun.running)
+            return;
+        if (root.picker.length === 0) {
+            root.host.report("add", "drop", root.noPicker, false);
+            return;
+        }
+        pickerRun.command = root.picker;
+        pickerRun.running = true;
+    }
+
+    // what the picker chose goes where a drop goes: one question first, listing each file (round 78)
+    function pickerDone(exitCode, text) {
+        const paths = text.split("\n").filter(line => line !== "");
+        if (exitCode === 0 && paths.length > 0)
+            root.host.dropped(paths);
+        else if (exitCode !== 1)
+            root.host.report("add", "drop", root.pickerFailed, false);
     }
 
     function sendTyped() {
@@ -138,12 +176,14 @@ VScroll {
         VHeading {
             text: "Add a document"
         }
-        // a quiet job about a document says so here, where documents are added (U10, round 18)
-        VText {
-            visible: text !== ""
-            width: root.measure
+        // a quiet job about a document says so here, where documents are added (U10, round 18), until × (round 78)
+        VNotice {
+            objectName: "add-job-notice"
+            room: root.measure
             text: root.host && root.host.card && root.host.card.job_notice ? root.host.card.job_notice : ""
-            color: root.host ? root.host.attention : "orange"
+            good: false
+            attention: root.host ? root.host.attention : Commons.Color.urgent
+            onClosed: root.host.closeNotice(root.host.card.job_notice_id || "")
         }
         VResult {
             room: root.measure
@@ -152,9 +192,52 @@ VScroll {
             slot: "drop"
         }
         // a drop's question and the memory question are the window's prompts, under the header (round 70)
+
+        // the place to drop files, lit while one is dragged over it, with the picker in it (round 78, item 106); a drop
+        // anywhere else on the window still adds
+        Rectangle {
+            id: dropZone
+            objectName: "add-drop"
+            readonly property bool lit: dropHere.containsDrag
+            width: root.measure
+            height: Zoom.px(parent, Style.space(150))
+            radius: Style.cornerRadius
+            color: dropZone.lit ? Style.hoverFill : "transparent"
+            border.width: 2
+            border.color: dropZone.lit ? Commons.Color.accent : (root.paint ? root.paint.border : Style.normalBorderColor)
+
+            Column {
+                anchors.centerIn: parent
+                spacing: Zoom.px(parent, Style.spacing.md)
+                VText {
+                    objectName: "add-drop-here"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "Drop files here"
+                    font.pixelSize: Zoom.px(parent, Style.font.title)
+                }
+                VButton {
+                    objectName: "add-choose"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "Choose files…"
+                    onClicked: root.chooseFiles()
+                }
+            }
+            DropArea {
+                id: dropHere
+                anchors.fill: parent
+                keys: ["text/uri-list"]
+                onDropped: drop => root.host.dropped(drop.urls.map(url => root.host.droppedPath(url.toString())))
+            }
+        }
+        VText {
+            objectName: "add-works"
+            width: root.measure
+            text: "Any health document works: a lab report, visit note, scan or photo of paper; and Apple Health, Health Auto Export, Health Connect and WHOOP exports."
+            dim: true
+        }
         VText {
             width: root.measure
-            text: "Any health document works: a lab report, visit note, scan or photo of paper, one page or many. Your agent reads it and sends Vitruvian the values it tracks, and each one that passes Vitruvian's checks is saved; any that doesn't waits in Records for you to check. Apple Health, Health Auto Export, Health Connect and WHOOP exports are read by Vitruvian itself; any other zip goes to your agent. You can also drop a file anywhere on this window."
+            text: "Your agent reads a document and sends Vitruvian the values it tracks. Each one that passes Vitruvian's checks is saved; any that doesn't waits in Records for you to check. Vitruvian reads an export itself; any other zip goes to your agent."
         }
         // what your agent sees, said once, here (2026-11-09, D192): the agent by name and who else receives what it
         // reads (round 69). Where the local model can read, the way to share less is the choice under it (round 64)
@@ -274,20 +357,16 @@ VScroll {
         }
 
         // the folder on one line, never past the edge (round 28) and never broken inside a name: a path longer than
-        // the view's measure is elided in its middle, so its start and its last name both show (round 46b)
+        // the view's measure is elided in its middle, so its start and its last name both show (round 46b). Filled after
+        // the page shows; none at all with no health file there (round 78)
         VText {
             objectName: "add-list-title"
-            visible: root.title !== ""
+            visible: root.docs.length > 0
             width: Math.min(implicitWidth, root.measure)
             text: root.title
             wrapMode: Text.NoWrap
             elide: Text.ElideMiddle
             dim: true
-        }
-        VText {
-            objectName: "add-none"
-            visible: root.docs.length === 0 && root.title !== ""
-            text: root.none
         }
         Repeater {
             model: root.docs

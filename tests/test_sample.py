@@ -255,8 +255,10 @@ class SampleNeverReadsDownloadsTest(unittest.TestCase):
     def fake_home(self):
         home = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
         os.makedirs(os.path.join(home, "Downloads"))
-        with open(os.path.join(home, "Downloads", "CANARY-real-tax-return.pdf"), "w") as f:
-            f.write("not a real file")
+        # a tax return, and a photo whose name says health: Add lists a folder only where it holds a health file
+        for name in ("CANARY-real-tax-return.pdf", "CANARY-real-lab-results.jpg"):
+            with open(os.path.join(home, "Downloads", name), "w") as f:
+                f.write("not a real file")
         return home
 
     def names(self, folder, home, **env):
@@ -271,6 +273,7 @@ class SampleNeverReadsDownloadsTest(unittest.TestCase):
         self.assertEqual(names, ["sample-visit-summary.pdf", "sample-lab-report.pdf", "export.zip"])
         self.assertTrue(out["folder"].endswith(os.path.join("sample", "downloads")))
         self.assertNotIn("CANARY-real-tax-return.pdf", names)
+        self.assertNotIn("CANARY-real-lab-results.jpg", names)
 
     def test_sample_mode_ignores_vitruvian_downloads_too(self):
         out, names = self.names(copy("sample"), self.fake_home(), VITRUVIAN_DOWNLOADS=helpers.FIXTURES)
@@ -278,7 +281,7 @@ class SampleNeverReadsDownloadsTest(unittest.TestCase):
 
     def test_positive_control_a_real_folder_reads_downloads(self):
         out, names = self.names(helpers.new_home(), self.fake_home())
-        self.assertEqual(names, ["CANARY-real-tax-return.pdf"])
+        self.assertEqual(sorted(names), ["CANARY-real-lab-results.jpg", "CANARY-real-tax-return.pdf"])
 
     def test_the_sample_export_is_an_apple_health_export(self):
         from vitruvian import apple_health

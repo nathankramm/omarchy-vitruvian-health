@@ -127,7 +127,7 @@ class RecordsPaintsItTest(unittest.TestCase):
     def test_a_read_with_rows_waiting_opens_on_records(self):
         panel = self.read("Panel.qml")
         at = panel.index("function finishJob(kind)")
-        self.assertIn('root.go("records");', panel[at : at + 400])
+        self.assertIn('root.go("records");', panel[at : panel.index("\n    }\n", at)])
         self.assertNotIn('"review"', panel)
 
 

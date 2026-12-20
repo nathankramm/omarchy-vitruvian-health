@@ -68,7 +68,9 @@ differs from the blueprint, they win.
 │   ├── VLink.qml          # every link's click target: role Link, a name without "›", a press action (D176); the accent under the pointer, never an underline (D180)
 │   ├── MetricName.qml     # a metric's name in Body or Health: opens Definitions at it (D149)
 │   ├── ExportSteps.qml    # each health export's steps, from the card: onboarding and Add a document both paint it (D186)
-│   ├── VResult.qml        # what a control just did, beside it on its line: "Saved · Open folder ›" (D194)
+│   ├── VResult.qml        # what a control just did, beside it on its line: "Saved · Open folder ›" (D194), a VNotice
+│   ├── VNotice.qml        # every notice, result, refusal and confirmation: the round-70 accent box, its first sentence
+│   │                      # bold, its way on, ×; none ends on a timer, only ×, acting on it or a newer one (D587)
 │   ├── VLinkedLine.qml    # a sentence and its link, " · " between them only when they share a line (D194)
 │   ├── VTextBox.qml       # a long one-line text (Limits, a note) that wraps and grows, never cut at its edge (D194)
 │   ├── VPieces.qml        # a line joined by " · " (the setup line, rest and reserve): it breaks only between its pieces (D196)
@@ -77,8 +79,8 @@ differs from the blueprint, they win.
 │   ├── HeldValues.qml     # the values that wait, under their document's Records line: ✓, ✗, a correction, Keep all (D497)
 │   ├── VPrompt.qml        # every line that asks the person to choose: a box in the accent, its first words in bold,
 │   │                      # real buttons; Enter and Esc answer Ask's, Make a plan's and a drop's question (D538)
-│   ├── LiftosaurPanel.qml # Copy for Liftosaur: the program as Liftosaur reads it, its code to scan, Copy link, the
-│   │                      # steps and what is sent where (D578)
+│   ├── LiftosaurPanel.qml # Copy for Liftosaur: the program as Liftosaur reads it, its code to scan, Copy link, Copy
+│   │                      # program text and the web editor's way, the steps and what is sent where (D578, D589)
 │   └── views/             # Onboarding, CheckIn, Body, Health, Plan, Records, …
 ├── python/vitruvian/      # the engine (stdlib only); cli.py lists every verb
 │                          # brief.py = plan-brief.json (D121), profile.py = the training profile (D122)
@@ -89,7 +91,11 @@ differs from the blueprint, they win.
 │                          # import_runs.py = each import run in Records, its Remove and Restore (D237)
 │                          # whoop.py = WHOOP's export, read natively: resting heart rate, HRV (RMSSD), sleep (D238)
 │                          # health_auto_export.py = Health Auto Export's JSON, Version 2 with Summarize Data off, read
-│                          # by Apple Health's rules under its keys; every array it doesn't read passed over unread (D581)
+│                          # by Apple Health's rules under its keys; every array it doesn't read passed over unread (D581);
+│                          # Summary, Quick Export's default, each day's figure as that day's, under keys of its own (D584)
+│                          # notices.py = notice-close: the notices the person closed, by their event, never said again (D587)
+│                          # picker.py = Choose files…: Omarchy's own picker, omarchy-file-select, on PATH or where Omarchy
+│                          # keeps it; under a test only a stand-in in VITRUVIAN_AGENT_BIN (D588)
 │                          # night_zone.py = a night's date says its time zone when it isn't the computer's (D452)
 │                          # unzip.py = any other zip, opened safely into a scratch folder, sorted for its job (D239)
 │                          # activity.py = the one status line for whatever runs, and its result (D241)
@@ -101,8 +107,9 @@ differs from the blueprint, they win.
 │                          # plan_export.py = Save plan as PDF: the plan that passed on one narrow page, as a business hands it (D182, D195, D199)
 │                          # liftosaur.py = Copy for Liftosaur: the shown plan's training days as Liftosaur's v2 export, its
 │                          # text and its /program?data= link, built here, nothing of the record but the days (D577, D578)
-│                          # verbs_liftosaur.py = plan-liftosaur [--qr] and plan-liftosaur-copy SHA: the panel's words, the
-│                          # code, and the link copied only while the plan still builds it (D578)
+│                          # verbs_liftosaur.py = plan-liftosaur [--qr] and plan-liftosaur-copy SHA [--text]: the panel's
+│                          # words, the code, and the link or the program text copied only while the plan still builds
+│                          # it (D578, D589)
 │                          # qr.py = a QR code with the standard library: byte mode, level L, versions 1–40, the mask by
 │                          # penalty (D579)
 │                          # pdf_pages.py = the plan PDF's first pass: the content's height, so the plan prints on one page (D188, D199)
@@ -186,7 +193,8 @@ differs from the blueprint, they win.
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
 ├── tools/hae_fixture.py    # a made-up Health Auto Export JSON from the published format, and the Apple export.xml lines
-│                          # for the same readings (D581); not shipped
+│                          # for the same readings (D581); --summary, Quick Export's default (D584); --version1, the file
+│                          # Vitruvian refuses; not shipped
 ├── tools/synthetic_pdf.py  # a synthetic PDF with a text layer (or a font map, or none): the tests' and the sample's documents (D512)
 ├── tools/audit_fixture.py  # the maximal audit sample, sample_fixture.py --audit: every surface at its fullest (D194);
 │                          # --audit --years adds three years of every kind of value, the ask brief's ceiling (D544)
@@ -214,7 +222,8 @@ differs from the blueprint, they win.
 │                          # for it: a free workspace, the window, a popup's box, the centered place (D513)
 ├── tools/every-view.sh     # offscreen: every view of four synthetic people (first-run, mid-journey, near-ideal, ask-days) at
 │                          # 1100 and 760 px, through ipc-bench.sh, the local model a stand-in short of memory (D501); ask-days
-│                          # dark and light, its questions and Undo through journey-bench.sh (D538, D539)
+│                          # dark and light, its questions and Undo through journey-bench.sh (D538, D539); Add's drop area,
+│                          # several files asked about at once, Records' import lines and a Summary imported (round 78)
 ├── tools/figure_from_ideal.py  # the engine figure as SVG, for a later "you vs ideal" (D80)
 ├── tools/readme_hero.py   # the README's hero, light and dark: the figure in each ink, every line on its baseline (D463)
 ├── tools/plan-bench/      # not shipped: people, headless runs, scorer, judge, cause labels, adversarial set; work stays under ~/.local/state (D177)

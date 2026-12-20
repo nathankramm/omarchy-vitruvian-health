@@ -169,7 +169,7 @@ class WindowTest(unittest.TestCase):
         self.assertIn('root.host.run(["intake-dismiss"], null)', records)
         # round 64: what waits is on its document's line in Records
         at = panel.index("function finishJob(kind)")
-        self.assertIn('root.go("records");', panel[at : at + 400])
+        self.assertIn('root.go("records");', panel[at : panel.index("\n    }\n", at)])
         with open(os.path.join(helpers.REPO, "qml", "Engine.qml"), encoding="utf-8") as f:
             self.assertIn('"proposal-check.json", "checkin-draft.json"]', f.read())
 

@@ -91,9 +91,15 @@ class TheListTest(unittest.TestCase):
 
     def test_a_payslip_and_a_benefits_summary_wait_behind_show_all(self):
         files = (("payslip.pdf", pdf(PAYSLIP), 1), ("benefits.pdf", pdf(BENEFITS, cmap=True), 2))
+        docs, others, _ = listed(folder(*files, ("lab.pdf", pdf(LAB), 3)))
+        self.assertEqual((docs, others), (["lab.pdf"], ["payslip.pdf", "benefits.pdf"]))
+
+    def test_with_no_health_file_nothing_is_listed(self):
+        """Add shows no list at all (round 78, item 106): Choose files… and a drop take any file."""
+        files = (("payslip.pdf", pdf(PAYSLIP), 1), ("benefits.pdf", pdf(BENEFITS, cmap=True), 2))
         docs, others, out = listed(folder(*files))
-        self.assertEqual((docs, others), ([], ["payslip.pdf", "benefits.pdf"]))
-        self.assertEqual(out.get("none"), "No health files here yet.")
+        self.assertEqual((docs, others), ([], []))
+        self.assertNotIn("none", out)
 
     def test_a_whoop_file_is_listed_by_its_name_or_its_header(self):
         files = (("sleeps.csv", text(WHOOP_SLEEPS), 1), ("my-sleep.csv", text(WHOOP_SLEEPS), 2))
@@ -112,8 +118,8 @@ class TheListTest(unittest.TestCase):
 
     def test_a_text_or_markdown_file_is_never_listed(self):
         files = (("labs.txt", text("LDL 104 mg/dL\nHDL 52 mg/dL\n"), 1), ("notes.md", text("# LDL 104 mg/dL\n"), 2))
-        docs, others, _ = listed(folder(*files))
-        self.assertEqual((docs, others), ([], ["labs.txt", "notes.md"]))
+        docs, others, _ = listed(folder(*files, ("lab.pdf", pdf(LAB), 3)))
+        self.assertEqual((docs, others), (["lab.pdf"], ["labs.txt", "notes.md"]))
 
     def test_a_photo_named_for_health_is_listed_however_old_and_an_ordinary_one_is_not(self):
         # round 72: a photo's name says whether it is one, never its age (tests/test_add_list_added.py)
@@ -126,9 +132,9 @@ class TheListTest(unittest.TestCase):
         docs, others, _ = listed(folder(*files))
         self.assertEqual((docs, others), (["scan-new.pdf"], ["scan-old.pdf"]))
 
-    def test_an_empty_folder_says_nothing_to_add(self):
+    def test_an_empty_folder_lists_nothing(self):
         docs, others, out = listed(folder())
-        self.assertEqual((docs, others, out.get("none")), ([], [], "Nothing to add yet."))
+        self.assertEqual((docs, others, out.get("none")), ([], [], None))
 
     def test_a_hidden_file_and_a_download_still_running_are_in_neither_list(self):
         files = ((".lab.pdf", pdf(LAB), 1), ("lab.pdf.crdownload", pdf(LAB), 1), ("lab.pdf", pdf(LAB), 2))
@@ -140,11 +146,12 @@ class TheListTest(unittest.TestCase):
         _, _, out = listed(folder(*files))
         self.assertTrue(out["unlisted"].startswith("1 iPhone photo (HEIC) isn't listed."), out["unlisted"])
 
-    def test_the_ten_newest_health_files_and_the_rest_unread(self):
-        labs = [(f"lab-{i:02d}.pdf", pdf(LAB), 1) for i in range(12)]
+    def test_the_five_newest_health_files_and_the_rest_unread(self):
+        """Five since round 78 (item 106): Choose files… and a drop take any other."""
+        labs = [(f"lab-{i:02d}.pdf", pdf(LAB), 1) for i in range(7)]
         docs, others, _ = listed(folder(*labs))
-        self.assertEqual(docs, [f"lab-{i:02d}.pdf" for i in range(10)])
-        self.assertEqual(others, ["lab-10.pdf", "lab-11.pdf"])
+        self.assertEqual(docs, [f"lab-{i:02d}.pdf" for i in range(5)])
+        self.assertEqual(others, ["lab-05.pdf", "lab-06.pdf"])
 
 
 def signals(text):

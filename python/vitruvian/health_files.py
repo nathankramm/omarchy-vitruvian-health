@@ -109,9 +109,9 @@ def is_health(path, name, today):
         return export_zip(path)
     if low.endswith(".csv"):
         return name in whoop.OWN_FILES or whoop.is_own(path)
-    # Health Auto Export's JSON, by its own first bytes: the app names no default file (round 77)
+    # Health Auto Export's JSON, by the name Quick Export gives it (round 78) or by its own first bytes (round 77)
     if low.endswith(".json"):
-        return health_auto_export.is_export(path)
+        return health_auto_export.named_as_export(name) or health_auto_export.is_export(path)
     if low.endswith(PHOTOS):
         return named_health(name)
     if low.endswith(".pdf"):

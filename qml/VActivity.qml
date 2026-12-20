@@ -4,8 +4,8 @@ import qs.Commons as Commons
 import "zoom.js" as Zoom
 
 // What is running, on one line (round 26): "Importing export.zip · 45%" with its share painted under it, "Claude is
-// reading lab-report.pdf in a terminal window · 2 min", then its result for 20 seconds. The engine words it all and
-// says how far; this only paints it.
+// reading lab-report.pdf in a terminal window · 2 min"; then its result as a notice, until × or the next job's (round
+// 78, item 103: it went after 20 seconds). The engine words it all and says how far; this only paints it.
 Column {
     id: root
 
@@ -18,36 +18,29 @@ Column {
     readonly property bool running: root.activity !== null && root.activity.running === true
     readonly property string text: root.activity !== null && root.kinds.indexOf(root.activity.kind) >= 0 ? root.activity.text : ""
     readonly property bool hasShare: root.running && typeof root.activity.progress === "number"
-    // the job notice the view paints beside this line: a result that says the same is left to it, never said twice
-    // (round 68: the memory floor's sentence, painted plain here and in the attention color below)
-    property string said: ""
+    // what the view paints beside this line already (the job notice, the document's banner): a result that says the
+    // same is left to it, never said twice (round 68)
+    property var said: []
+    // a result that is a problem, in the theme's attention color (the engine's, D204)
+    property color attention: Commons.Color.urgent
     // Stop waiting, for a run whose agent Vitruvian can't watch (round 35, F-2): the verb it runs, else ""
     readonly property string action: root.running && root.text !== "" && root.activity.action ? root.activity.action : ""
 
     // the host runs the verb: this only paints
     signal acted(string action)
+    // × on the result: the card's id of it (notice-close)
+    signal closed(string id)
 
-    visible: root.text !== "" && (root.running || (resultTimer.running && root.text !== root.said))
+    visible: root.text !== "" && (root.running || root.said.indexOf(root.text) < 0)
     spacing: Zoom.px(parent, Style.spacing.xs)
 
-    // a result shows for 20 seconds from when it first shows, then the line goes
-    function settle() {
-        if (!root.running && root.text !== "")
-            resultTimer.restart();
-    }
-    onTextChanged: root.settle()
-    onRunningChanged: root.settle()
-    Timer {
-        id: resultTimer
-        interval: 20000
-    }
-
     Flow {
+        visible: root.running
         width: root.room
         spacing: Zoom.px(parent, Style.spacing.lg)
         VText {
             width: Math.min(implicitWidth, root.room)
-            text: root.text
+            text: root.running ? root.text : ""
         }
         VLink {
             visible: root.action !== ""
@@ -55,6 +48,14 @@ Column {
             activeFocusOnTab: visible
             onClicked: root.acted(root.action)
         }
+    }
+    VNotice {
+        objectName: "activity-result"
+        room: root.room
+        text: root.running ? "" : root.text
+        good: root.activity === null || root.activity.good !== false
+        attention: root.attention
+        onClosed: root.closed(root.activity.id || "")
     }
     // the share read so far, as a thin bar the line's text says in numbers
     Rectangle {

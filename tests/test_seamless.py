@@ -456,8 +456,8 @@ RESULT = """
         function () {
             var r = rig.byName("RESULT");
             rig.say("notice", panel.notice);
-            rig.say("result", rig.plainOf(r.children[0].text) + (r.link !== "" ? " · " + r.link : ""));
-            rig.say("attention", String(r.children[0].color) === String(panel.attention));
+            rig.say("result", rig.plainOf(r.text) + (r.link !== "" ? " · " + r.link : ""));
+            rig.say("attention", String(r.ink) === String(panel.attention));
             if (r.link !== "") rig.clickItem(rig.within(r, "result-link")[0]);
         }, 800,
 """
@@ -809,7 +809,7 @@ class AddListHeadingTest(unittest.TestCase):
         },
         """
         m = journey(sample(), "add", steps)
-        self.assertRegex(m["title"], r"^In /.+/downloads$")
+        self.assertRegex(m["title"], r"^Recent in /.+/downloads$")
         self.assertEqual(m["above"], "true")
 
 

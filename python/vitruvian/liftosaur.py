@@ -172,12 +172,6 @@ def _day_name(raw, shown):
     return f"{shown['day']}: {title}" if weekdays.session_parts(raw.get("name")) else title
 
 
-def _week_description(painted):
-    """Progression, a line per kind, and the habits: Liftosaur shows each "- " line as one of a list."""
-    lines = [f"- {one_line(line)}" for line in painted.get("progression") or []]
-    return "\n".join(lines + [f"- Habit: {one_line(h)}" for h in painted.get("habits") or []])
-
-
 def days(p, painted, catalog=None):
     """Each training day as Liftosaur's program holds it, and the rows behind it: from the plan's doses and the tab's
     own words for its days, cues and workarounds."""
@@ -228,10 +222,8 @@ def export(p, painted, catalog=None):
     """Liftosaur's v2 export of the plan (src/pages/planner/models/types.ts), and its rows."""
     t = table()
     week_days, rows = days(p, painted, catalog)
+    # the training days only: progression and habits stay in Vitruvian, said once in the panel (round 78, item 94)
     week = {"name": WEEK_NAME, "days": week_days}
-    description = _week_description(painted)
-    if description:
-        week["description"] = description
     payload = {
         "type": "v2",
         "version": t["version"],
@@ -243,12 +235,10 @@ def export(p, painted, catalog=None):
 
 
 def full_text(payload):
-    """The program as Liftosaur's editor shows it whole (PlannerProgram_generateFullText): the week's description,
-    "# Week 1", then each day's description, "## name" and its exercises."""
+    """The program as Liftosaur's editor shows it whole (PlannerProgram_generateFullText): "# Week 1", then each day's
+    description, "## name" and its exercises."""
     text = ""
     for week in payload["program"]["weeks"]:
-        if "description" in week:
-            text += "\n".join(f"// {line}" if line else "//" for line in week["description"].split("\n")) + "\n"
         text += f"# {week['name']}\n"
         for day in week["days"]:
             if "description" in day:

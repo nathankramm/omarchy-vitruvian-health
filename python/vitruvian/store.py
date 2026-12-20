@@ -45,6 +45,7 @@ KNOWN_FILES = (
     "proposal-check.json",
     "held-import.json",
     "checkin-draft.json",
+    "notices.json",
     "engine.log",
     "SAMPLE",
     ".lock",

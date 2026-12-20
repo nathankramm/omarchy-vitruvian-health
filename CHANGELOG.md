@@ -2,6 +2,25 @@
 
 What changes for you, newest first.
 
+## 0.1.24 (2026-12-20)
+
+- Health Auto Export's default export now works, sleep included. Quick Export as it opens (Summary) gives one figure a
+  day, and Vitruvian reads each as that day's: steps the day's total, resting heart rate, HRV, VO₂ max and weight the
+  day's value, sleep the night's, and blood pressure the day's average, which Definitions says. Detailed is for
+  several blood pressure readings a day, through Advanced. A file too big to read is refused before it is read, with
+  what to choose instead. Add a document lists the file by the name the app gives it.
+- Records says what each import did: the days its file held, or why it wasn't imported, with Remove for that line.
+  A source's line names its last import only when something came in.
+- Notices stay until you close them. Every result, refusal and confirmation now looks the same, and none goes away on
+  a timer.
+- Add a document has a place to drop files and a Choose files button, which opens Omarchy's own file picker for
+  several files at once. Several files are asked about once, each with where it goes, and nothing happens before Add.
+  Recent in Downloads lists up to five of your health files, and nothing when there are none.
+- Copy for Liftosaur now sends only the training days: your progression and habits stay in Vitruvian. It can also
+  copy the program as text for Liftosaur's web editor, which brings it to your phone with a free Liftosaur account.
+- Only your click in Vitruvian's window puts something on the clipboard: Copy for your agent, Copy link and Copy
+  program text. Your agent can't run them.
+
 ## 0.1.23 (2026-12-19)
 
 - Health Auto Export: add its JSON file the way you add Apple Health's export, for a quicker way in from an iPhone.

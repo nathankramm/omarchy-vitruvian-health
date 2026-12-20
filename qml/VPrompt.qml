@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
@@ -20,6 +21,10 @@ Rectangle {
     property color attentionColor: Commons.Color.urgent
     // the whole sentence, as a screen reader reads the box
     property string text: ""
+    // what it lists, a line each under its details: [{name, goes}], a file and where it goes (round 78, item 106)
+    property var rows: []
+    // the names' column: the longest name, never more than half the box
+    readonly property real nameWidth: Math.min(column.width / 2, Math.ceil(Math.max.apply(null, [0].concat(root.rows.map(r => rowFont.advanceWidth(r.name))))))
 
     signal accepted
     signal canceled
@@ -50,11 +55,38 @@ Rectangle {
             font.bold: true
         }
         VText {
+            id: detailsText
             objectName: "prompt-details"
             visible: root.details !== ""
             width: column.width
             text: root.details
             color: root.attention ? root.attentionColor : Commons.Color.foreground
+        }
+        FontMetrics {
+            id: rowFont
+            font: detailsText.font
+        }
+        Repeater {
+            model: root.rows
+            delegate: Row {
+                id: row
+                required property var modelData
+                objectName: root.objectName + "-row"
+                spacing: Zoom.px(parent, Style.spacing.lg)
+                VText {
+                    objectName: "prompt-row-name"
+                    width: root.nameWidth
+                    text: row.modelData.name
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideMiddle
+                }
+                VText {
+                    objectName: "prompt-row-goes"
+                    width: column.width - root.nameWidth - row.spacing
+                    text: row.modelData.goes
+                    dim: true
+                }
+            }
         }
         Row {
             topPadding: Zoom.px(parent, Style.spacing.xs)

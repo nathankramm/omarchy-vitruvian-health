@@ -19,6 +19,7 @@ from . import (
     night_zone,
     notes,
     parse,
+    picker,
     proposal,
     retest,
     units,
@@ -589,25 +590,26 @@ def downloads_folder(env, store):
 
 
 # the list names health files only (D512), those not added yet first (round 72); the rest wait behind Show all files,
-# newest first, with the files already added again
-LIST_LIMIT = 10
+# newest first, with the files already added again. Five: Choose files… and a drop take any other (round 78, item 106)
+LIST_LIMIT = 5
 OTHERS_LIMIT = 20
 # a PDF's text, a zip's or a CSV's first lines are read for the list this many times at most: past it, a file waits
 # behind Show all files unread, so a folder of thousands never slows Add
 MOST_READS = 40
-NOTHING = "Nothing to add yet."
-NO_HEALTH = "No health files here yet."
 
 
 def recent_docs(env, store, sysname, today):
-    """The newest health files in the downloads folder (§7 recent-docs, D512), and the newest of the rest. Read only."""
+    """The newest health files in the downloads folder (§7 recent-docs, D512), and the newest of the rest; with them,
+    Choose files…'s picker (round 78). Read only. A folder that isn't there, or holds no health file, lists nothing, and
+    Add a document shows no list."""
     folder = downloads_folder(env, store)
     # the list's heading names the folder it lists (D187)
-    title = "In " + store_mod.shown_path(env, folder)
+    title = "Recent in " + store_mod.shown_path(env, folder)
+    found_here = {"ok": True, "folder": folder, "title": title, **picker.offer(env)}
     try:
         names = os.listdir(folder)
     except OSError:
-        return {"ok": True, "folder": folder, "title": title, "docs": [], "others": [], "none": NOTHING, "unlisted": ""}
+        return found_here | {"docs": [], "others": [], "unlisted": ""}
     unreadable, photos, found = 0, 0, []
     for name in names:
         path = os.path.join(folder, name)
@@ -629,9 +631,9 @@ def recent_docs(env, store, sysname, today):
     docs += [_listed(f, sysname, today, day) for f, day in added[: LIST_LIMIT - len(fresh)]]
     rest = [_listed(f, sysname, today) for f in others]
     unlisted = " ".join(t for t in (unlisted_text(unreadable), heic_text(photos)) if t)
-    none = "" if docs else NO_HEALTH if rest else NOTHING
-    listed = {"docs": docs, "others": rest, "none": none, "unlisted": unlisted}
-    return {"ok": True, "folder": folder, "title": title, **listed}
+    # no health file here: nothing listed, the rest never offered first (round 78)
+    rest = rest if docs else []
+    return found_here | {"docs": docs, "others": rest, "unlisted": unlisted}
 
 
 def _sorted_out(found, today, added):

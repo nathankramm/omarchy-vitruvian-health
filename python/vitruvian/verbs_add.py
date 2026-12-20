@@ -40,6 +40,7 @@ from . import (
     local_watch,
     local_words,
     localmodel,
+    notices,
     parse,
     prefs,
     proposal,
@@ -286,8 +287,10 @@ def verb_add_ask(ctx, args):
     if not args:
         return cli.refuse("usage: add-ask <file>...")
     paths = [os.path.abspath(os.path.expanduser(a)) for a in args]
+    if len(paths) > 1:
+        return _asked_several(ctx, paths)
     names = [unzip.safe_name(os.path.basename(p)) for p in paths]
-    said = names[0] if len(names) == 1 else f"{len(names)} files"
+    said = names[0]
     exports = [p for p in paths if _is_export_file(p)]
     if len(exports) == len(paths) == 1:
         details = "Vitruvian reads this export itself: the file never goes to your agent."
@@ -313,6 +316,65 @@ def verb_add_ask(ctx, args):
     details = f"{reads} {consent.receives(opens)}" if opens.line else reads
     to = opens.full if opens.line else who
     return _asked(ctx, reader_mod.AGENT, f"Send {said} to {to}?", details, "Send to your agent"), cli.EXIT_OK
+
+
+def _asked_several(ctx, paths):
+    """Several files (round 78, item 106): one question listing every file and where it goes, an export read on this
+    computer and a document to the reader named, or why it won't be added; Add or Cancel, and nothing before Add. Its
+    answer adds the files it lists as going somewhere (`paths`), never the rest."""
+    docs, exports, not_added = _sort_dropped(paths)
+    going = [path for path, _reader in exports] + docs
+    if not going:
+        return cli.refuse(_not_added_text(not_added), not_added=not_added)
+    reader, row, goes, details = reader_mod.IMPORT, None, "", EXPORTS_HERE
+    if docs:
+        reader, row = reader_mod.chosen(ctx.env, ctx.store, ctx.agent)
+        if reader == reader_mod.LOCAL and row is None:
+            return _model_gone(ctx)
+        said = _goes_several(ctx, reader, row)
+        if "error" in said:
+            return said, cli.EXIT_REFUSED
+        goes, details = said["goes"], said["details"]
+    rows = _rows(paths, {path for path, _reader in exports}, set(docs), not_added, goes)
+    count = f"{len(going)} files" if len(going) == len(paths) else f"{len(going)} of {len(paths)} files"
+    asked = _asked(ctx, reader, f"Add {count}?", details, "Add", row)
+    listed = "; ".join(f"{r['name']}: {r['goes']}" for r in rows)
+    return asked | {"files": rows, "paths": going, "text": f"Add {count}? {listed}. {details}"}, cli.EXIT_OK
+
+
+def _goes_several(ctx, reader, row):
+    """Where the documents go, as each file's line says it, and the question's details; or the refusal."""
+    if reader == reader_mod.LOCAL:
+        opens = _local(row)
+        goes = local_words.goes(opens.model, "They go")
+        return {"goes": f"read by {opens.full}", "details": goes if opens.host else HERE}
+    opens = ctx.opens
+    missing = launch.no_model(opens)
+    if missing:
+        return missing
+    who = opens.name if opens.line else "your agent"
+    reads = f"{consent.capital(who)} reads all of each document, including your name and anything else on it."
+    details = f"{reads} {consent.receives(opens, 'them')}" if opens.line else reads
+    # the default agent is Omarchy's local model: its model and the computer that runs it, as every question names it
+    if consent.is_local(opens.line):
+        return {"goes": f"read by {opens.full}", "details": details}
+    return {"goes": f"goes to your agent ({opens.name})" if opens.line else "goes to your agent", "details": details}
+
+
+def _rows(paths, exports, docs, not_added, goes):
+    """Each file, in the order given, and where it goes."""
+    left = iter(not_added)
+    rows = []
+    for given in paths:
+        path = os.path.abspath(os.path.expanduser(given))
+        name = unzip.safe_name(os.path.basename(path))
+        if path in exports:
+            rows.append({"name": name, "goes": READ_HERE})
+        elif path in docs:
+            rows.append({"name": name, "goes": goes})
+        else:
+            rows.append({"name": name, "goes": "not added: " + next(left)["why"]})
+    return rows
 
 
 def _asked(ctx, reader, title, details, button, row=None):
@@ -386,16 +448,25 @@ def _not_added_text(not_added):
 
 AGENT_FILE_WHY = "an agent's instructions or Vitruvian's own file, never sent to your agent"
 
+# Choose files… and a drop take ten files at a time (round 78, item 106): a list a person can read before anything
+# leaves the computer
+MOST_FILES = 10
+MOST_FILES_WHY = "ten files at a time: add it after these"
+READ_HERE = "read on this computer"
+EXPORTS_HERE = "Vitruvian reads an export itself: it never goes to your agent."
+
 
 def _sort_dropped(paths):
     """(documents, [(export, its reader)], [{name, why}]): what each dropped file is."""
     docs, exports, not_added = [], [], []
-    for given in paths:
+    for index, given in enumerate(paths):
         path = os.path.abspath(os.path.expanduser(given))
         name = unzip.safe_name(os.path.basename(path))
         is_zip = path.lower().endswith(".zip")
         reader = export_reader(path) if os.path.isfile(path) and not os.path.islink(path) else None
-        if os.path.islink(path):
+        if index >= MOST_FILES:
+            not_added.append({"name": name, "why": MOST_FILES_WHY})
+        elif os.path.islink(path):
             not_added.append({"name": name, "why": LINK_WHY})
         elif not os.path.isfile(path):
             not_added.append({"name": name, "why": "Vitruvian could not find it"})
@@ -1088,7 +1159,12 @@ def _undo_import(ctx, record, run):
     if jobs.importing(ctx.store):
         return cli.refuse("An import is running. Remove this one when it finishes.")
     voids = changelog.undo_import(record, run, ctx.now)
-    if not voids and not any(e.get("import") == run for e in held_imports.rows(ctx.store)):
+    held = any(e.get("import") == run for e in held_imports.rows(ctx.store))
+    # a file that wasn't imported brought nothing: Remove takes its line out of Records, and nothing else (round 78)
+    if not voids and not held and import_runs.failed(ctx.store, run):
+        ctx.store.remove(import_runs.log_name(run))
+        return {"ok": True, "undone": 0, "forgotten": 1}, cli.EXIT_OK
+    if not voids and not held:
         return cli.refuse("Nothing from that import is in your record.")
     ctx.store.append_index(voids)
     held_imports.park(ctx.store, run)
@@ -1493,7 +1569,8 @@ def _write_import(ctx, reader, col, stats, run, fields):
     result["updated"] -= sum(1 for e in held if e["supersedes"] is not None)
     result["held"] = len(held)
     message = done_message(result, fields["name"])
-    import_runs.write_log(ctx.store, run, {**fields, **result, "finished": iso(ctx.now), "state": "done"})
+    days = {"days": stats.day_span()} if stats.days else {}
+    import_runs.write_log(ctx.store, run, {**fields, **result, **days, "finished": iso(ctx.now), "state": "done"})
     ctx.store.write_json("status.json", {"state": "done", "message": message, "name": fields["name"]})
     return {"ok": True, **result}, cli.EXIT_OK
 
@@ -1551,6 +1628,7 @@ VERBS = {
     "undo": verb_undo,
     "restore": verb_restore,
     "intake-dismiss": verb_intake_dismiss,
+    "notice-close": notices.verb_notice_close,
     "fix-row": verb_fix_row,
     "drop": verb_drop,
     "view-doc": verb_view_doc,

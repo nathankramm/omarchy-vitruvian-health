@@ -20,6 +20,17 @@ PRIVACY = (
 )
 TOO_LONG = "This plan's link is too long for a code to scan: copy the link and paste it into Import from link."
 COPY = "Copy link"
+# the same program as text, for Liftosaur's web editor: its Full Program mode reads it, and a signed-in save there
+# reaches the phone (round 78, item 94; Liftosaur's lambda/index.ts /planner and /api/program, PushSync_notify)
+COPY_TEXT = "Copy program text"
+WEB = (
+    "Or, with a free Liftosaur account: open liftosaur.com/planner on a computer, choose Full Program, paste the "
+    "program text over what is there, and choose Add this program to your account. It appears in Liftosaur on your "
+    "phone."
+)
+KEPT = "Your progression and habits stay in Vitruvian; Liftosaur gets the training days."
+COPIED_LINK = "Copied the link."
+COPIED_TEXT = "Copied the program text."
 CLOSE = "Close"
 NO_PLAN = "There's no plan to copy: Copy for Liftosaur sends the plan the Plan tab shows."
 CHANGED = "Your plan changed since this opened, so nothing was copied. Open Copy for Liftosaur again."
@@ -50,6 +61,17 @@ def customs_line(names):
     return f"Liftosaur has no {said} built in, so they come in as exercises of your own."
 
 
+def customs_text_line(names):
+    """What the program text can't bring: an exercise of the person's own, which Liftosaur's editor knows only once it
+    is added there ("Unknown exercise", plannerEvaluator.ts). "" when there are none."""
+    if not names:
+        return ""
+    if len(names) == 1:
+        return f"The program text can't bring {names[0]}: add it in Liftosaur as an exercise of your own first."
+    said = f"{', '.join(names[:-1])} and {names[-1]}"
+    return f"The program text can't bring {said}: add them in Liftosaur as exercises of your own first."
+
+
 def verb_plan_liftosaur(ctx, args):
     if args not in ([], ["--qr"]):
         return cli.refuse("usage: plan-liftosaur [--qr]")
@@ -72,6 +94,10 @@ def verb_plan_liftosaur(ctx, args):
         "iphone": IPHONE,
         "privacy": PRIVACY,
         "copy": COPY,
+        "copy_text": COPY_TEXT,
+        "web": WEB,
+        "customs_text": customs_text_line(customs),
+        "kept": KEPT,
         "close": CLOSE,
     }
     if args == ["--qr"]:
@@ -82,15 +108,27 @@ def verb_plan_liftosaur(ctx, args):
 
 
 def verb_plan_liftosaur_copy(ctx, args):
-    if len(args) != 1:
-        return cli.refuse("usage: plan-liftosaur-copy SHA")
+    """plan-liftosaur-copy SHA [--text]: the link the window showed, or with --text the same program as text, on the
+    clipboard, only while the plan still builds that link."""
+    if len(args) not in (1, 2) or args[1:] not in ([], ["--text"]):
+        return cli.refuse("usage: plan-liftosaur-copy SHA [--text]")
     found = shown(ctx)
     if found is None:
         return cli.refuse(NO_PLAN)
-    link = liftosaur.link(liftosaur.export(*found)[0])
+    payload = liftosaur.export(*found)[0]
+    link = liftosaur.link(payload)
     if fingerprint(link) != args[0]:
         return cli.refuse(CHANGED)
-    return verbs_export.clipboard(ctx, link, {"link": link})
+    if args[1:] == ["--text"]:
+        text = liftosaur.shown_text(payload)
+        return _said(verbs_export.clipboard(ctx, text, {"program_text": text}), COPIED_TEXT)
+    return _said(verbs_export.clipboard(ctx, link, {"link": link}), COPIED_LINK)
+
+
+def _said(copied, words):
+    """The copy's answer with what the window says of it."""
+    out, code = copied
+    return (out | {"said": words}, code) if code == cli.EXIT_OK else (out, code)
 
 
 VERBS = {"plan-liftosaur": verb_plan_liftosaur, "plan-liftosaur-copy": verb_plan_liftosaur_copy}

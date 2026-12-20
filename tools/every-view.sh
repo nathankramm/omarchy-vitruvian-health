@@ -24,6 +24,13 @@
 #                   tools/hae_fixture.py (round 77): Add lists it
 #     hae-added     the same record once that file is imported: Add says Added, Records names the import, Health and
 #                   Body show what it brought
+#     hae-summary   a new record with Health Auto Export's Summary, the default, imported, and a Version 1 file refused
+#                   (round 78): Records' import lines, the days each brought and why one was not, Health after a summary
+#                   (records-imports.png, Show all opened)
+#     hae-drop      the same record before either: Add's page (add-empty.png), a file dragged over its drop area
+#                   (add-dragging.png), three files dropped at once and asked about (add-several.png), Choose files…
+#                   with no picker (notice-no-picker.png) and the Summary added (notice-importing.png), through
+#                   tools/journey-bench.sh, dark and light
 #     legacy        the record earlier versions left (round 73): exports imported before runs kept a size, a WHOOP
 #                   export whose files an agent read alone and one whose files it read dropped together, two lab
 #                   reports dropped together, one read under another name, an export changed since its run, and
@@ -35,7 +42,8 @@
 # switched while it is open, each way (drop-withdrawn.png, drop-withdrawn-local.png), dark and light; with his agent not
 # installed (round 74), what a drop's answer and Make a plan say (gone-add.png, gone-plan.png), dark and light; and
 # (round 76) Copy for Liftosaur's panel and Copy link, near-ideal's dark and light (liftosaur.png, liftosaur-copied.png,
-# liftosaur-text.png) and mid-journey's link too long for a code (liftosaur-too-long*.png);
+# liftosaur-text.png) and mid-journey's link too long for a code (liftosaur-too-long*.png); (round 78) Copy program
+# text (liftosaur-copied-text.png);
 # (round 75) every question about the local model, on this computer and on den, a paired computer: with the local model
 # his default agent, Ask's (ask-local-here.png, ask-local-paired.png), the line and the question asked again once the
 # model changed before Ask (ask-again.png), Rewrite plan's (plan-local-here.png, plan-local-paired.png), a drop's
@@ -82,6 +90,22 @@ HOME=$work/home VITRUVIAN_HOME=$work/hae-new VITRUVIAN_DRY_LAUNCH=1 bin/vitruvia
 cp -a "$work/hae-new" "$work/hae-added"
 HOME=$work/home VITRUVIAN_HOME=$work/hae-added VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian import-health-auto-export \
   "$work/hae-added/downloads/health-data.json" >/dev/null
+# round 78: Quick Export's Summary under the name the app gives it, and a Version 1 file, in a new record's Downloads;
+# hae-drop is that record before either is added, hae-summary after the Summary is imported and the other refused
+hae_sum="HealthAutoExport-$(date -d '30 days ago' +%F)-$(date -d yesterday +%F).json"
+hae_v1="HealthAutoExport-$(date -d '30 days ago' +%F)-$(date -d yesterday +%F) (1).json"
+mkdir -m 700 "$work/hae-summary" "$work/hae-summary/downloads"
+python3 -B tools/hae_fixture.py "$work/hae-summary/downloads/$hae_sum" --summary >/dev/null
+python3 -B tools/hae_fixture.py "$work/hae-summary/downloads/$hae_v1" --summary --version1 >/dev/null
+printf 'Synthetic. tools/every-view.sh made this folder.\n' >"$work/hae-summary/SAMPLE"
+printf 'Synthetic notes.\n' >"$work/hae-summary/downloads/notes.docx"
+HOME=$work/home VITRUVIAN_HOME=$work/hae-summary VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian details-save \
+  '{"birth_year": "1988", "height": {"feet": "5", "inches": "11"}}' >/dev/null
+cp -a "$work/hae-summary" "$work/hae-drop"
+for f in "$hae_sum" "$hae_v1"; do
+  HOME=$work/home VITRUVIAN_HOME=$work/hae-summary VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian import-health-auto-export \
+    "$work/hae-summary/downloads/$f" >/dev/null || true
+done
 
 # round 72: the person back 45 days on. Add lists a sample's own downloads/ (D66): there, the sample's export,
 # imported 10 days ago by a run that kept its size; a new lab report; a picture whose name says health and one whose
@@ -496,6 +520,56 @@ cat >"$work/local-reader.js" <<JS
 JS
 local_reader_shots="add-local-paired.png drop-local-paired.png drop-again.png"
 
+# round 78: Add's page, a file dragged over its drop area, three files asked about at once, Choose files… with no
+# picker (none under a test), then the Summary added: "Importing…" (a test's import never starts, so its result and a
+# refusal are hae-added's and hae-summary's pages, imported on the command line)
+cat >"$work/add78.js" <<JS
+        { wait: "Drop files here", timeout: 60000 },
+        600,
+        function () { rig.memo.shot("@DIR@/add-empty.png"); },
+        function () {
+            var zone = rig.byName("add-drop");
+            var drag = Qt.createQmlObject('import QtQuick; Item { width: 4; height: 4; Drag.keys: ["text/uri-list"] }',
+                rig.win.contentItem);
+            var mid = zone.mapToItem(rig.win.contentItem, zone.width / 2, zone.height / 2);
+            drag.x = mid.x; drag.y = mid.y;
+            drag.Drag.active = true;
+            rig.memo.drag = drag;
+        },
+        400,
+        function () { rig.memo.shot("@DIR@/add-dragging.png"); },
+        400,
+        function () { rig.memo.drag.Drag.cancel(); rig.memo.drag.Drag.active = false; rig.memo.drag.destroy(); },
+        function () {
+            panel.dropped(["$work/hae-drop/downloads/$hae_sum", "$work/downloads/synthetic-lipids.pdf",
+                "$work/hae-drop/downloads/notes.docx"]);
+        },
+        { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); }, timeout: 30000 },
+        600,
+        function () { rig.memo.shot("@DIR@/add-several.png"); },
+        function () { rig.clickItem(rig.byName("drop-ask-cancel")); },
+        { until: function () { return rig.byName("drop-ask") === null; }, timeout: 30000 },
+        function () { rig.clickItem(rig.byName("add-choose")); },
+        { wait: "This computer has no file picker.", timeout: 30000 },
+        600,
+        function () { rig.memo.shot("@DIR@/notice-no-picker.png"); },
+        function () { panel.dropped(["$work/hae-drop/downloads/$hae_sum"]); },
+        { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); }, timeout: 30000 },
+        function () { rig.clickItem(rig.byName("drop-ask-go")); },
+        { wait: "Importing your Health Auto Export export.", timeout: 30000 },
+        600,
+        function () { rig.memo.shot("@DIR@/notice-importing.png"); },
+JS
+# hae-summary's Records with Show all open: the Summary's days and the Version 1 file's line, why it was not imported
+cat >"$work/records78.js" <<'JS'
+        { wait: "Show all (2)", timeout: 60000 },
+        function () { rig.click("Show all (2)"); },
+        { wait: "Not imported", timeout: 30000 },
+        600,
+        function () { rig.memo.shot("@DIR@/records-imports.png"); },
+JS
+add78_shots="add-empty.png add-dragging.png add-several.png notice-no-picker.png notice-importing.png"
+
 # round 76: Copy for Liftosaur's panel with a real click, then Copy link; for mid-journey, whose plan's link is too long
 # for a code, the same steps under LONG's names
 cat >"$work/liftosaur.js" <<'JS'
@@ -508,14 +582,18 @@ cat >"$work/liftosaur.js" <<'JS'
         { until: function () { var r = rig.byName("liftosaur-result"); return r !== null && rig.shownChain(r); } },
         600,
         function () { rig.memo.shot("@DIR@/%NAME%-copied.png"); },
+        function () { rig.clickItem(rig.byName("liftosaur-copy-text")); },
+        { wait: "Copied the program text.", timeout: 30000 },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%-copied-text.png"); },
         function () { var s = rig.scroller(); s.contentY = Math.min(s.maxY, rig.byName("liftosaur-text").mapToItem(s.contentItem, 0, 0).y); },
         600,
         function () { rig.memo.shot("@DIR@/%NAME%-text.png"); },
 JS
 sed 's|%NAME%|liftosaur|g' "$work/liftosaur.js" >"$work/liftosaur-short.js"
 sed 's|%NAME%|liftosaur-too-long|g' "$work/liftosaur.js" >"$work/liftosaur-long.js"
-liftosaur_shots="liftosaur.png liftosaur-copied.png liftosaur-text.png"
-long_shots="liftosaur-too-long.png liftosaur-too-long-copied.png liftosaur-too-long-text.png"
+liftosaur_shots="liftosaur.png liftosaur-copied.png liftosaur-copied-text.png liftosaur-text.png"
+long_shots="liftosaur-too-long.png liftosaur-too-long-copied.png liftosaur-too-long-copied-text.png liftosaur-too-long-text.png"
 summary=()
 # journeyed PERSON DATA VIEW JOURNEY.js WIDTH DIR NAME SHOT...: a journey with real clicks, its pictures into DIR
 journeyed() {
@@ -589,6 +667,10 @@ for width in 1100 760; do
     liftosaur-long $long_shots
   one hae-new "$work/hae-new" "$width" "$out/hae-new-$width"
   one hae-added "$work/hae-added" "$width" "$out/hae-added-$width"
+  one hae-summary "$work/hae-summary" "$width" "$out/hae-summary-$width"
+  journeyed hae-summary "$work/hae-summary" records "$work/records78.js" "$width" "$out/hae-summary-$width" records78 \
+    records-imports.png
+  journeyed hae-drop "$work/hae-drop" add "$work/add78.js" "$width" "$out/hae-drop-$width" add78 $add78_shots
 done
 BENCH_ENV=(env THEME=light VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-light")
 one mid-journey-light "$work/mid-journey" 1100 "$out/mid-journey-light-1100"
@@ -610,5 +692,10 @@ for width in 1100 760; do
     liftosaur $liftosaur_shots
   one hae-new-light "$work/hae-new" "$width" "$out/hae-new-light-$width"
   one hae-added-light "$work/hae-added" "$width" "$out/hae-added-light-$width"
+  one hae-summary-light "$work/hae-summary" "$width" "$out/hae-summary-light-$width"
+  journeyed hae-summary-light "$work/hae-summary" records "$work/records78.js" "$width" \
+    "$out/hae-summary-light-$width" records78 records-imports.png
+  journeyed hae-drop-light "$work/hae-drop" add "$work/add78.js" "$width" "$out/hae-drop-light-$width" add78 \
+    $add78_shots
 done
 printf '%s\n' "${summary[@]}"

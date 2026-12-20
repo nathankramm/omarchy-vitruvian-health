@@ -15,7 +15,7 @@ STEPS = """
     { wait: "Your data" },
     function () { rig.clickItem(rig.byName("backup")); }, 1500,
     function () {
-        rig.say("saved", rig.byName("backup-result").children[0].text);
+        rig.say("saved", rig.byName("backup-result").text);
         rig.clickItem(rig.byName("find-backups"));
     }, 1500,
     function () {
@@ -40,7 +40,7 @@ STEPS = """
     }, 1200,
     function () { rig.clickItem(rig.byName("backup-yes")); }, 2500,
     function () {
-        rig.say("restored", rig.byName("backup-result").children[0].text);
+        rig.say("restored", rig.byName("backup-result").text);
         rig.say("view", panel.view);
         rig.layout("records_restored");
     },

@@ -23,9 +23,7 @@ READ = frozenset(
         "add-ask",
         "add-ask-check",
         "agent-step",
-        "export-copy",
         "plan-liftosaur",
-        "plan-liftosaur-copy",
         "ask-values",
         "ask-weekly",
         "ask-change",
@@ -35,7 +33,8 @@ READ = frozenset(
 OWN_WORDS = frozenset(
     {"approve", "drop", "fix-row", "date-order", "coach", "ask", "local-model-stop", "setup-undo", "setup-keep"}
 )
-# everything else writes the record, the setup or the settings, or starts a job: the person's alone
+# everything else writes the record, the setup or the settings, starts a job, or puts something on the clipboard
+# (Copy for your agent, Copy link, Copy program text: the marketplace review of #18936 at 3cd398b): the person's alone
 PERSON = frozenset(
     {
         "add",
@@ -49,6 +48,7 @@ PERSON = frozenset(
         "coach-reset",
         "delete-all",
         "details-save",
+        "export-copy",
         "export-pdf",
         "forget",
         "import-apple-health",
@@ -57,9 +57,11 @@ PERSON = frozenset(
         "import-stop",
         "import-whoop",
         "intake-dismiss",
+        "notice-close",
         # started by Add a document beside the local model's read, never by an agent
         "local-watch",
         "log-weight",
+        "plan-liftosaur-copy",
         "plan-pdf",
         "profile-save",
         "reader-set",

@@ -69,7 +69,7 @@ class EveryLaunchTest(Named):
     def test_several_documents_dropped_together(self):
         paths = [a_document(), a_document("synthetic-visit.txt", "BP 118/76\n")]
         asked = self.asked(*paths)
-        self.assertEqual(asked["title"], "Send 2 files to Claude?")
+        self.assertEqual(asked["title"], "Add 2 files?")
         self.opens(*self.run_("add-many", *paths, *asked["how"]))
 
     def test_a_zip_that_isnt_an_export(self):

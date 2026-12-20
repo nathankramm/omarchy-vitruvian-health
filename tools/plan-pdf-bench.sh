@@ -66,11 +66,12 @@ ShellRoot {
                 var beside = rig.find(rig.win.contentItem, function (it) { return it.objectName === "plan-result"; });
                 var below = rig.find(rig.win.contentItem, function (it) { return it.objectName === "plan-result-below"; });
                 var r = beside && beside.visible ? beside : below;
-                rig.say("result", r && r.visible ? r.children[0].text + (r.link !== "" ? " · " + r.link : "") : "");
-                // beside the buttons where their line leaves it room, else on its own line under them (round 76)
+                // a notice read as one text, as a person reads it (VNotice's sentence and way on, round 78)
+                rig.say("result", r && r.visible ? r.sentence + (r.link !== "" ? " · " + r.link : "") : "");
+                // beside the buttons where their line leaves its words room, else on its own line under them (round 76)
                 rig.say("result_place", r === beside ? "beside" : "below");
-                rig.say("room", Math.round(beside.room));
-                rig.say("result_width", Math.ceil(beside.sentenceWidth + beside.linkWidth));
+                rig.say("room", beside.maxRoom.toFixed(2));
+                rig.say("result_width", beside.natural.toFixed(2));
                 var actions = rig.find(rig.win.contentItem, function (it) { return it.objectName === "plan-actions"; });
                 rig.say("actions_bottom", Math.round(actions.mapToItem(rig.win.contentItem, 0, actions.height).y));
                 rig.say("result_top", r ? Math.round(r.mapToItem(rig.win.contentItem, 0, 0).y) : -1);

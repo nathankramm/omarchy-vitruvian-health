@@ -44,7 +44,7 @@ class SavePlanTest(unittest.TestCase):
         # D187: a click opens the folder; round 18: "Saved · Open folder ›" on the button's own line
         self.assertEqual(self.m["result"], "Saved · Open folder ›")
         # round 76: beside the buttons where their line leaves it room, else on its own line under them
-        fits = int(self.m["result_width"]) <= int(self.m["room"])
+        fits = float(self.m["result_width"]) <= float(self.m["room"])
         self.assertEqual(self.m["result_place"], "beside" if fits else "below")
         if fits:
             self.assertEqual(self.m["result_mid"], self.m["button_mid"])

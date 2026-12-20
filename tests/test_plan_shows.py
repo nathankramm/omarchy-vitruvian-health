@@ -87,8 +87,15 @@ class MorningTest(unittest.TestCase):
             + agent("plan", f"{cls.day}T08:13:45-06:00", HABITS[0])
             + shown("first", HABITS[0])
             + """
-        { gone: "Your plan is ready", tries: 400 },
-        function () { rig.say("ready_ms", Date.now() - rig.memo.t0); },
+        25000,
+        function () {
+            rig.say("ready_stays", rig.byText("Your plan is ready", false) !== null);
+            var x = rig.closeOf("plan-result") || rig.closeOf("plan-result-below");
+            if (x === null) { rig.say("miss", "the ready line's ×"); return; }
+            rig.clickItem(x);
+        },
+        { gone: "Your plan is ready", tries: 100 },
+        function () { rig.say("ready_closed", rig.byText("Your plan is ready", false) === null); },
         function () { rig.clickItem(rig.byText("Make a plan", true)); }, 1500,
         function () { rig.say("again", rig.texts()); },"""
             + agent("plan", f"{cls.day}T09:20:00-05:00", HABITS[1])
@@ -114,9 +121,10 @@ class MorningTest(unittest.TestCase):
         # the stand-in's start, its plan-check and the window's next card
         self.assertLess(int(self.m["first_ms"]), 6000)
 
-    def test_the_line_goes_after_a_short_while(self):
-        self.assertGreater(int(self.m["ready_ms"]), 15000)
-        self.assertLess(int(self.m["ready_ms"]), 40000)
+    def test_the_line_stays_until_its_x(self):
+        # round 78 (item 103): no timer takes it down, as round 23's 20 seconds did; its × does
+        self.assertEqual(self.m.get("ready_stays"), "true", self.m)
+        self.assertEqual(self.m.get("ready_closed"), "true", self.m)
 
     def test_asking_again_starts_nothing(self):
         self.assertIn("Nothing has changed since your plan was written.", self.m["again"])

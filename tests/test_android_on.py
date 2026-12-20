@@ -36,9 +36,9 @@ class ShownTest(unittest.TestCase):
 
     def test_add_a_document_names_both(self):
         qml = text_of("qml", "views", "AddPicker.qml")
-        self.assertIn(
-            "Apple Health, Health Auto Export, Health Connect and WHOOP exports are read by Vitruvian itself", qml
-        )
+        # round 78: the line under the drop area names them, and the paragraph says Vitruvian reads an export itself
+        self.assertIn("and Apple Health, Health Auto Export, Health Connect and WHOOP exports.", qml)
+        self.assertIn("Vitruvian reads an export itself", qml)
         self.assertIn('"How to export Apple Health, Health Auto Export, Health Connect or WHOOP "', qml)
 
     def test_onboarding_says_where_each_value_comes_from(self):

@@ -120,19 +120,22 @@ ShellRoot {
     function byText(t, exact) {
         var hit = null;
         rig.each(rig.top(), function (it) {
-            if (hit || typeof it.text !== "string" || !it.text || it.font === undefined) return;
+            // a notice is one text, as a person reads it: its bold first sentence and the rest are its parts (round 78)
+            if (hit || typeof it.text !== "string" || !it.text || it.font === undefined || it.noticePart === true) return;
             var p = rig.plain(it.text);
             if ((exact ? p === t : p.indexOf(t) >= 0) && rig.shownChain(it)) hit = it;
         });
         return hit;
     }
     function byName(n) { var hit = null; rig.each(rig.top(), function (it) { if (!hit && it.objectName === n && rig.shownChain(it)) hit = it; }); return hit; }
+    // a notice's ×, by the notice's own name (qml/VNotice.qml)
+    function closeOf(n) { var box = rig.byName(n); if (!box) return null; for (var i = 0; i < box.children.length; i++) if (box.children[i].objectName === "notice-close") return box.children[i]; return null; }
     function allNamed(n) { var o = []; rig.each(rig.top(), function (it) { if (it.objectName === n && rig.shownChain(it)) o.push(it); }); return o; }
     // every painted text, in reading order, joined: what a person sees
     function texts() {
         var o = [];
         rig.each(rig.top(), function (it) {
-            if (typeof it.text !== "string" || !it.text || it.font === undefined || !rig.shownChain(it) || it.toString().indexOf("TextInput") >= 0) return;
+            if (typeof it.text !== "string" || !it.text || it.font === undefined || it.noticePart === true || !rig.shownChain(it) || it.toString().indexOf("TextInput") >= 0) return;
             var at = it.mapToItem(rig.win.contentItem, 0, 0);
             o.push({ y: Math.round(at.y), x: Math.round(at.x), t: rig.plain(it.text) });
         });

@@ -25,10 +25,6 @@ CDT = dt.timezone(dt.timedelta(hours=-5))
 VERB = "import-health-auto-export"
 TODAY = dt.date(2026, 10, 30)
 WATCH = "Test Apple Watch"
-SUMMARIZED = (
-    "This file was exported with Summarize Data on, which averages readings together. In Health Auto Export, turn "
-    "Summarize Data off (in Quick Export, choose Detailed), then export again and add the new file."
-)
 VERSION_1 = (
     "This file was exported with Version 1. In Health Auto Export, choose Export Version: Version 2, then export again "
     "and add the new file."
@@ -296,36 +292,26 @@ class OverlapTest(unittest.TestCase):
 
 
 class RefusedTest(unittest.TestCase):
-    def test_summarize_data_on_sleep(self):
-        e = hf.Export().sleep_summary(dt.date(2026, 10, 21), 7.2, at(20, 23, 4), at(21, 6, 40))
-        self.assertEqual(refused(self, write(e)), SUMMARIZED)
-
-    def test_summarize_data_on_readings_on_the_hour(self):
-        for name in ("step_count", "resting_heart_rate", "weight_body_mass"):
-            with self.subTest(name=name):
-                e = hf.Export()
-                for day in (20, 21, 22):
-                    e.reading(name, at(day, 0), 50 + day, source="Test iPhone|Test Apple Watch")
-                self.assertEqual(refused(self, write(e)), SUMMARIZED)
-
-    def test_blood_pressure_summarized_by_day(self):
-        e = hf.Export()
-        for day in (20, 21):
-            e.pressure(at(day, 0), 152, 96)
-        self.assertEqual(refused(self, write(e)), SUMMARIZED)
+    """A summarized file is read since round 78 (tests/test_hae_summary.py); one reading on the hour is still a
+    reading, under Apple's keys."""
 
     def test_one_reading_on_the_hour_is_a_reading(self):
         e = hf.Export().reading("weight_body_mass", at(21, 7), 200.2, source="Health")
-        out = imported(self, home_with_height(), write(e))
+        home = home_with_height()
+        out = imported(self, home, write(e))
         self.assertEqual(out["added"], 1, out)
+        self.assertFalse(any(x.get("summary") for x in entries(home)))
 
     def test_heights_entered_on_the_hour_are_read(self):
-        """A height typed into Health twice, each on a whole hour, is the person's own entry: never a summary's sign."""
-        e = hf.Export()
+        """A height typed into Health twice, each on a whole hour, is the person's own entry: never a summary's sign, so
+        the file's other readings stay readings."""
+        e = hf.Export().reading("weight_body_mass", at(21, 7, 31), 200.2, source="Health")
         for day in (20, 26):
             e.reading("height", at(day, 9), 70.9, source="Health", units="in")
-        out = imported(self, home_with_height(), write(e))
+        home = home_with_height()
+        out = imported(self, home, write(e))
         self.assertNotIn("error", out)
+        self.assertFalse(any(x.get("summary") for x in entries(home)), entries(home))
 
     def test_version_1(self):
         e = week().workout(name="Running", start="2026-10-21 07:00:00 -0500", end="2026-10-21 07:30:00 -0500")
@@ -377,7 +363,10 @@ class RefusedTest(unittest.TestCase):
                 hae.parse(path)
         finally:
             hae.MAX_BYTES = kept
-        self.assertTrue(str(caught.exception).startswith("This file is over 256 MB."), caught.exception)
+        self.assertEqual(
+            str(caught.exception),
+            "This file is too big to read. In Health Auto Export, choose Summary (the default) and export again.",
+        )
 
     def test_too_large_is_said_before_a_byte_is_read(self):
         """A file past the cap is refused by its size: 256 MB is never read into memory only to say no."""
@@ -487,10 +476,10 @@ MARKERS = {
 }
 
 
-def with_markers():
+def with_markers(e=None):
     """Every array the app writes, each holding a word no reading could: none may reach the record, a log or the
-    window."""
-    e = week()
+    window. On the week's readings, or on `e`, which brings an HRV."""
+    e = week() if e is None else e
     e.array("stateOfMind", [{"id": "1", "start": "2026-10-21T22:00:00Z", "labels": [MARKERS["stateOfMind"]]}])
     e.array("medications", [{"displayText": MARKERS["medications"], "dosage": 1, "start": "2026-10-21 08:00:00 -0500"}])
     e.array("symptoms", [{"name": MARKERS["symptoms"], "start": "2026-10-21 08:00:00 -0500", "severity": "Mild"}])
@@ -588,7 +577,8 @@ class RecordsTest(unittest.TestCase):
         rows = {r["title"]: r["steps"] for r in card["onboarding"]["add_exports"]}
         steps = rows.get("iPhone: Health Auto Export (JSON)")
         self.assertIsNotNone(steps, list(rows))
-        self.assertIn("Export Version: Version 2. Turn Summarize Data off.", steps[1])
+        self.assertIn("Quick Export, as it opens, is the one to use: JSON, Version 2, Summary.", steps[1])
+        self.assertIn("Only for several blood pressure readings a day, use Advanced instead", steps[2])
         self.assertEqual(steps[-1], "Drop the JSON file on this window, or Add it from the list below.")
 
 
@@ -647,6 +637,20 @@ class FixtureTest(unittest.TestCase):
     def test_it_brings_every_value_vitruvian_reads_but_height(self):
         """Height comes from Your details in the pictures; VO2 max was missing from them until round 77's look."""
         self.assertEqual(self.offsets("2026-12-19")[1], set(hf.DEFAULT_UNITS) - {"height"})
+
+    def test_version_1_is_the_file_refused(self):
+        """Round 78: the every-view pictures' refused file, a Summary whose workouts have no id or duration."""
+        folder = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
+        path = os.path.join(folder, "HealthAutoExport-2026-11-19-2026-12-18.json")
+        tool = os.path.join(helpers.REPO, "tools", "hae_fixture.py")
+        argv = [sys.executable, "-B", tool, path, "--today", "2026-12-19", "--summary", "--version1"]
+        subprocess.run(argv, check=True, capture_output=True)
+        with open(path, encoding="utf-8") as f:
+            workouts = json.load(f)["data"]["workouts"]
+        self.assertEqual([sorted(w) for w in workouts], [["end", "name", "start"]] * 2)
+        home = helpers.new_home()
+        out, code = helpers.run(home, "import-health-auto-export", path, check=False)
+        self.assertEqual((code, out.get("error")), (1, VERSION_1), out)
 
 
 if __name__ == "__main__":

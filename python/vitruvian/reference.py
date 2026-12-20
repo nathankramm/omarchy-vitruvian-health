@@ -34,6 +34,13 @@ KEYS = (
 ROWS = "On the Plan tab, point at an exercise, or Tab to it, for Don't have this: it takes that gear out of Your setup."
 # Apple Health types read into each metric besides EVERY's (apple_health.py)
 APPLE_ALSO = ("height", "resting_hr", "hrv_sdnn", "hrv_rmssd", "steps", "sleep_total")
+# Health Auto Export's Summary keeps a day's blood pressure as the average of its readings (round 78): Definitions says
+# so where it says how blood pressure is measured
+DAY_AVERAGE = (
+    "Health Auto Export's Summary, its default, holds the day's average instead of each reading: Vitruvian keeps that "
+    "average as one reading that day."
+)
+DAY_AVERAGE_METRICS = frozenset({"bp_systolic", "bp_diastolic"})
 GROUP_TITLES = (("body", "Body"), ("fitness", "Fitness"), ("daily", "Daily"), ("labs", "Labs"))
 
 
@@ -185,6 +192,15 @@ def _source(m, base):
     return text
 
 
+def _measure(m, base):
+    """How it is measured: the check-in's own instruction, or the sources' line, and for blood pressure what a summary
+    keeps."""
+    text = (m.get("checkin") or {}).get("instruction") or base.get("measure", "")
+    if m["id"] in DAY_AVERAGE_METRICS:
+        return f"{text} {DAY_AVERAGE}"
+    return text
+
+
 def row(v, m, src):
     """One metric's row: every field filled, or a KeyError the test reports."""
     own = src["metrics"].get(m["id"], {})
@@ -201,7 +217,7 @@ def row(v, m, src):
         "why": base.get("why", ""),
         "ideal": computed if computed is not None else base.get("ideal", ""),
         "source": _source(m, base),
-        "measure": (m.get("checkin") or {}).get("instruction") or base.get("measure", ""),
+        "measure": _measure(m, base),
         "units": _units(v, m, base),
         "comes_from": ", ".join(_routes(m)),
         **lab_evidence(own, m),

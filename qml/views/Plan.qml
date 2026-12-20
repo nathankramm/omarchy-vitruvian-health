@@ -966,6 +966,15 @@ VScroll {
             root.contentY = root.clampY(top + shown - root.height);
     }
 
+    // what a copy did, under the panel's buttons: in view above the bottom's fade and the footer, as the end of the
+    // tab is (round 78's pictures: at the very edge the fade dimmed it)
+    function revealCopied(item) {
+        column.forceLayout();
+        const bottom = item.mapToItem(root.contentItem, 0, item.height).y + root.endPadding;
+        if (bottom > root.contentY + root.height)
+            root.contentY = root.clampY(bottom - root.height);
+    }
+
     Column {
         id: column
         width: root.width
@@ -1251,6 +1260,7 @@ VScroll {
                 host: root.host
                 program: root.liftosaur
                 onClosed: root.liftosaur = null
+                onResultShown: item => root.revealCopied(item)
             }
         }
 

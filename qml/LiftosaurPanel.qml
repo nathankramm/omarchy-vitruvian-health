@@ -35,6 +35,9 @@ Rectangle {
     Accessible.role: Accessible.Grouping
     Accessible.name: root.program !== null ? root.program.title : ""
 
+    // what a copy did, under the buttons: the Plan tab scrolls it into view, which a short window cut off (round 78)
+    signal resultShown(Item item)
+
     // lays the panel out now, inside first, so its height is known before the next frame (Plan's reveal)
     function settle() {
         steps.forceLayout();
@@ -42,12 +45,16 @@ Rectangle {
         column.forceLayout();
     }
 
-    function copyLink() {
-        root.host.run(["plan-liftosaur-copy", root.program.sha], function (result, code) {
+    // the link, or with --text the program as text (round 78): the same hash check, so only what is shown is copied
+    function copyLink(asText) {
+        const verb = ["plan-liftosaur-copy", root.program.sha].concat(asText ? ["--text"] : []);
+        root.host.run(verb, function (result, code) {
             if (!result || !result.ok)
-                root.host.report("plan", "liftosaur", result ? result.error : "Vitruvian could not copy the link. Try again.", false);
+                root.host.report("plan", "liftosaur", result ? result.error : "Vitruvian could not copy that. Try again.", false);
             else
-                root.host.report("plan", "liftosaur", "Copied", true);
+                root.host.report("plan", "liftosaur", result.said, true);
+            root.settle();
+            root.resultShown(copied);
         });
     }
 
@@ -128,6 +135,19 @@ Rectangle {
                     width: steps.width
                     text: root.program !== null ? root.program.iphone : ""
                 }
+                // the program as text, for Liftosaur's web editor with an account (round 78)
+                VText {
+                    objectName: "liftosaur-web"
+                    width: steps.width
+                    text: root.program !== null ? root.program.web : ""
+                }
+                VText {
+                    objectName: "liftosaur-customs-text"
+                    visible: root.program !== null && root.program.customs_text !== ""
+                    width: steps.width
+                    text: root.program !== null ? root.program.customs_text : ""
+                    dim: true
+                }
                 VText {
                     objectName: "liftosaur-privacy"
                     width: steps.width
@@ -141,22 +161,35 @@ Rectangle {
                         objectName: "liftosaur-copy"
                         text: root.program !== null ? root.program.copy : ""
                         selected: true
-                        onClicked: root.copyLink()
+                        onClicked: root.copyLink(false)
+                    }
+                    VButton {
+                        objectName: "liftosaur-copy-text"
+                        text: root.program !== null ? root.program.copy_text : ""
+                        onClicked: root.copyLink(true)
                     }
                     VButton {
                         objectName: "liftosaur-close"
                         text: root.program !== null ? root.program.close : ""
                         onClicked: root.closed()
                     }
-                    VResult {
-                        objectName: "liftosaur-result"
-                        anchors.verticalCenter: parent.verticalCenter
-                        host: root.host
-                        view: "plan"
-                        slot: "liftosaur"
-                    }
+                }
+                // under the buttons, as wide as the steps: never past the panel's edge beside three buttons
+                VResult {
+                    id: copied
+                    objectName: "liftosaur-result"
+                    room: steps.width
+                    host: root.host
+                    view: "plan"
+                    slot: "liftosaur"
                 }
             }
+        }
+        // said once: what Liftosaur doesn't get (round 78, item 94)
+        VText {
+            objectName: "liftosaur-kept"
+            width: column.width
+            text: root.program !== null ? root.program.kept : ""
         }
         VText {
             objectName: "liftosaur-lead"

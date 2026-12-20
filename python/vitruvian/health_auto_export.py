@@ -1,11 +1,16 @@
-"""Health Auto Export's JSON → index entries through Apple Health's own rules (round 77, D581).
+"""Health Auto Export's JSON → index entries through Apple Health's own rules (round 77, D581; round 78).
 
 Health Auto Export, an iPhone app by HealthyApps, writes the Apple Health data a person chooses as one JSON file whose
 `data` object holds an array for each kind of data (help.healthyapps.dev, JSON Export Format). Vitruvian reads only
-`metrics`, and of them only what it reads from Apple Health's own export, each reading by the same rules and under the
-same keys: a reading both exports bring, or one file added twice, is one value. It reads Version 2 with Summarize Data
-off, the readings as Apple Health keeps them. Every other array is walked past unread: nothing of it is decoded or
-kept, and of `workouts` only each workout's field names are read, to tell Version 1 from Version 2."""
+`metrics`, and of them only what it reads from Apple Health's own export. Version 2 either way:
+- Summarize Data off (Detailed): each reading by Apple's rules and under Apple's keys, so a reading both exports bring,
+  or one file added twice, is one value.
+- Summarize Data on (Summary, Quick Export's default, round 78): each day's figure as that day's value, by the same day
+  rules (steps the day's total, resting heart rate and HRV the day's mean, a night by the day its sleep ended), under
+  keys of its own and marked `summary`: a day several readings made can differ from Apple's, so it never replaces one,
+  and two sources of a day follow the record's own rule (record.standing).
+Every other array is walked past unread: nothing of it is decoded or kept, and of `workouts` only each workout's field
+names are read, to tell Version 1 from Version 2."""
 
 import datetime as dt
 import json
@@ -14,7 +19,7 @@ import posixpath
 import re
 import zipfile
 
-from . import apple_health, imports, unzip
+from . import apple_health, imports, night_zone, unzip
 
 NAME = "Health Auto Export"
 EXPORT = "a Health Auto Export file (JSON)"
@@ -23,15 +28,17 @@ SOURCE = "health_auto_export"
 # what a failed read asks the person to add again: the file, never a zip
 FILE = "file"
 # the steps for this export in onboarding and Add a document, in the app's own words (help.healthyapps.dev: Manual
-# Export, Pricing, Supported Data): exporting needs its Basic tier after a 7-day trial
+# Export, Pricing, Supported Data): exporting needs its Basic tier after a 7-day trial; Quick Export's Summary, its
+# default, first (round 78, item 105a): small, quick, and the only Quick Export that holds sleep (item 107)
 TITLE = "iPhone: Health Auto Export (JSON)"
 STEPS = [
     "Health Auto Export is a separate iPhone app by HealthyApps. Exporting needs its Basic tier (a one-time purchase) "
     "after the 7-day trial.",
-    "In the app: Export → Manual Export, then Advanced. Export Format: JSON. Export Version: Version 2. Turn Summarize "
-    "Data off.",
-    "Under Select Health Metrics choose Resting Heart Rate, Heart Rate Variability (SDNN), Step Count, Sleep Analysis, "
-    "Blood Pressure, Weight & Body Mass, Waist Circumference, Height and VO2 Max. Pick a Date Range, then Export.",
+    "In the app: Export → Manual Export. Quick Export, as it opens, is the one to use: JSON, Version 2, Summary. "
+    "Choose the dates, then Export.",
+    "Only for several blood pressure readings a day, use Advanced instead: Export Format: JSON, Export Version: "
+    "Version 2, Summarize Data off, and only the metrics you need. Quick Export's Detailed leaves out sleep and can be "
+    "too big to read.",
     "Send the JSON file to this computer. LocalSend works best (here: Super + Ctrl + S → Receive); AirDrop to a Mac, "
     "a cloud drive or a USB drive also works.",
 ]
@@ -62,6 +69,10 @@ ARRAYS = (
 # a file is the app's by its own first bytes, whatever it is named: the `data` object, and in it one of its arrays or
 # nothing. The docs name no default file name, and the app lets a person set any prefix
 HEAD = 64 * 1024
+# the name Quick Export gives its file, its date range's first and last day (the owner's own export, round 78, item
+# 102), and a browser's " (1)" for a second copy: Add's list shows it as a health file, its first bytes unread. The name
+# alone never makes a file read as the app's: Add and the import go by its bytes (is_export)
+FILE_NAME = re.compile(r"HealthAutoExport-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}(?: \(\d+\))?\.json")
 OPENS = re.compile(
     rb'\A(?:\xef\xbb\xbf)?\s*\{\s*"data"\s*:\s*\{\s*(?:\}|"(?:' + "|".join(ARRAYS).encode() + rb')"\s*:\s*\[)'
 )
@@ -91,21 +102,26 @@ SUMMARY = frozenset({"totalSleep", "sleepStart", "sleepEnd", "inBed", "inBedStar
 # what Version 2 requires of a workout (help.healthyapps.dev, Workouts: Required Fields); Version 1's has no id or
 # duration
 WORKOUT_FIELDS = frozenset({"id", "name", "start", "end", "duration"})
-# the readings Vitruvian reads are summarized when every one of a metric's, two or more, falls on an hour: the time
-# group's start, as the docs' examples show it ("2024-02-06 00:00:00 -0800"). Height is left out: a person may enter it
-# twice by hand, on the hour
+# the readings Vitruvian reads are summarized when every one of a metric's, two or more, falls on an hour, or every one
+# at midnight, one or more: the time group's start, as the docs' examples show it ("2024-02-06 00:00:00 -0800"), and a
+# day's at 00:00 (Quick Export's Summary, item 102). Height is left out: a person may enter it by hand, on the hour
 SUMMARIZED_FROM = 2
 CHECKED_ON_HOUR = frozenset(READ - {HEIGHT, SLEEP})
+# a summarized file's values are kept under keys of their own (imports.candidates' prefix), never Apple's: a day's
+# figure can differ from the day Apple's readings make, and it never replaces one
+SUMMARY_KEYS = "hae-day:"
+# a day's sleep summary in hours (the docs: `"units": "hr"`), or in minutes
+HOURS = frozenset({"hr", "h", "hrs", "hour", "hours"})
+MINUTES = frozenset({"min", "mins", "minute", "minutes"})
+# a summary grouped by week or more: every day of a step total at least this far from the one before it. A daily
+# summary has a step total most days; a week's total read as a day's would be seven days' steps
+COARSE_DAYS = 7
 # a unit as Apple Health's export spells it, so a reading converts as it does there (apple_health.APPLE_UNITS)
 VO2_UNITS = frozenset({"ml/kg·min", "ml/min·kg", "ml/kg/min", "ml/min/kg"})
 SPELLED = {"mmhg": "mmHg", "bpm": "count/min", "lbs": "lb"}
 PROGRESS_EVERY = 4096
 
 # the refusals, each one plain line naming the setting to use
-SUMMARIZED = (
-    "This file was exported with Summarize Data on, which averages readings together. In Health Auto Export, turn "
-    "Summarize Data off (in Quick Export, choose Detailed), then export again and add the new file."
-)
 VERSION_1 = (
     "This file was exported with Version 1. In Health Auto Export, choose Export Version: Version 2, then export again "
     "and add the new file."
@@ -114,9 +130,10 @@ NOT_VERSION_2 = (
     "Vitruvian can't read this Health Auto Export file: it isn't in Version 2's format. In Health Auto Export, choose "
     "Export Version: Version 2, then export again and add the new file."
 )
-TOO_LARGE = (
-    "This file is over 256 MB. In Health Auto Export, select only the metrics Vitruvian reads, or a shorter Date "
-    "Range, then export again and add the new file."
+TOO_LARGE = "This file is too big to read. In Health Auto Export, choose Summary (the default) and export again."
+COARSE = (
+    "This file adds up readings by week or month. In Health Auto Export, choose Summary in Quick Export, or Time "
+    "Grouping: Days, then export again and add the new file."
 )
 
 
@@ -143,6 +160,11 @@ def refusal(error):
 
 def opens_as_export(head):
     return OPENS.match(head) is not None
+
+
+def named_as_export(name):
+    """The name the app gives its file, for Add's list only."""
+    return FILE_NAME.fullmatch(name) is not None
 
 
 def _loose(path):
@@ -306,7 +328,13 @@ class Walk:
 
 class Collector(apple_health.Collector):
     """Apple's collector, so its rules hold: each reading kept as Apple's export would keep it, the HRV no Apple Watch
-    wrote noted for Review."""
+    wrote noted for Review. `summarized`: the file holds Summarize Data's figures, not readings (round 78)."""
+
+    def __init__(self):
+        super().__init__()
+        self.summarized = False
+        # every day a step total is dated, to tell a summary by week or month from one by day
+        self.step_days = set()
 
 
 def apple_unit(text):
@@ -350,13 +378,16 @@ class Metric:
         self.count = 0
         self.readable = 0
         self.on_hour = 0
+        self.at_midnight = 0
 
-    def check(self):
-        """Refuses a metric whose readings are summaries or none of whose readings reads as Version 2's."""
+    def check(self, col):
+        """Refuses a metric none of whose readings reads as Version 2's; notes a file whose readings are summaries."""
         if self.count and not self.readable:
             raise Refused(NOT_VERSION_2)
-        if self.name in CHECKED_ON_HOUR and self.readable >= SUMMARIZED_FROM and self.on_hour == self.readable:
-            raise Refused(SUMMARIZED)
+        if self.name not in CHECKED_ON_HOUR or not self.readable:
+            return
+        if self.at_midnight == self.readable or (self.readable >= SUMMARIZED_FROM and self.on_hour == self.readable):
+            col.summarized = True
 
 
 def _quantity(col, stats, metric, point):
@@ -371,6 +402,9 @@ def _quantity(col, stats, metric, point):
     if any(value is not None for _, value in values):
         metric.readable += 1
         metric.on_hour += _on_hour(start)
+        metric.at_midnight += _on_hour(start) and start.hour == 0
+        if metric.name == STEP_COUNT:
+            col.step_days.add(start.date())
     if col.on_export_day(start.date()):
         stats.skip("export day", len(fields))
         return
@@ -402,10 +436,11 @@ def _kept(col, name, start, value, unit, source):
 
 
 def _sleep(col, stats, metric, point):
-    """One sleep segment, Summarize Data off: a stage, awake or in bed, joining its night (apple_health._sleep). A
-    day's summary is refused: its night isn't the one Apple's export makes of the segments."""
+    """One sleep segment, Summarize Data off: a stage, awake or in bed, joining its night (apple_health._sleep); or a
+    day's summary, Summarize Data on."""
     if point.keys() & SUMMARY and "value" not in point:
-        raise Refused(SUMMARIZED)
+        _sleep_summary(col, stats, metric, point)
+        return
     start = _stamp(point.get("startDate", point.get("start", point.get("date"))))
     if start is None:
         stats.skip("no start date")
@@ -424,6 +459,46 @@ def _sleep(col, stats, metric, point):
     col.add_sleep_record(imports.source_name(point.get("source")), start, end, kind)
 
 
+def _amount(value):
+    """A summary's number of hours or minutes; 0 for none, or for one that isn't a number of them."""
+    number = _number(value)
+    return number if number is not None and 0 < number < float("inf") else 0
+
+
+def _minutes_in(unit):
+    """Minutes in one of a sleep summary's units; None for a unit it doesn't name."""
+    low = str(unit or "").strip().lower()
+    if low in HOURS:
+        return 60
+    return 1 if low in MINUTES else None
+
+
+def _sleep_summary(col, stats, metric, point):
+    """A day's sleep, Summarize Data on (round 78): the night's time asleep (`totalSleep`, else its stages added), else
+    its time in bed, dated as Apple's nights are: "a session counts on the day its last record ends"
+    (imports.Collector.close_sleep), here the day its sleep ended, in the zone it ended in (D452)."""
+    col.summarized = True
+    asleep = _amount(point.get("totalSleep")) or sum(_amount(point.get(k)) for k in ("asleep", "core", "deep", "rem"))
+    staged = asleep > 0
+    ends = ("sleepEnd", "inBedEnd", "date") if staged else ("inBedEnd", "sleepEnd", "date")
+    end = next((when for when in (_stamp(point.get(k)) for k in ends) if when is not None), None)
+    if end is None:
+        stats.skip("no end date")
+        return
+    metric.readable += 1
+    per = _minutes_in(metric.unit)
+    if per is None:
+        stats.skip(f"unit {metric.unit}")
+        return
+    minutes = (asleep if staged else _amount(point.get("inBed"))) * per
+    if minutes <= 0:
+        return
+    if col.on_export_day(end.date()):
+        stats.skip("export day")
+        return
+    col.add_sleep(end.date(), imports.source_name(point.get("source")), minutes, staged, night_zone.kept(end))
+
+
 def _metric(data, span, metric, col, stats, progress):
     """A metric's readings, one at a time."""
     read = _sleep if metric.name == SLEEP else _quantity
@@ -435,7 +510,7 @@ def _metric(data, span, metric, col, stats, progress):
             read(col, stats, metric, point)
         if metric.count % PROGRESS_EVERY == 0:
             progress(walk.at)
-    metric.check()
+    metric.check(col)
 
 
 def _version(value):
@@ -519,6 +594,15 @@ def read(data, col, stats, on_progress=None):
             walk.skip()
     if not found or walk.peek():
         raise Unreadable("no data, or more after it")
+    if col.summarized and _by_week_or_more(col.step_days):
+        raise Refused(COARSE)
+
+
+def _by_week_or_more(days):
+    """Every step total a week or more after the one before it, two or more of them: a summary by week or month."""
+    ordered = sorted(days)
+    gaps = [(b - a).days for a, b in zip(ordered, ordered[1:], strict=False)]
+    return bool(gaps) and min(gaps) >= COARSE_DAYS
 
 
 def _contents(path):
@@ -558,8 +642,14 @@ def parse(path, on_progress=None, store=None):
 
 
 def entries(col, stats, existing_keys, now, height_cm=None):
-    """The index entries this file adds or supersedes, by Apple's rules and under Apple's keys."""
-    return apple_health.entries(col, stats, existing_keys, now, height_cm, SOURCE)
+    """The index entries this file adds or supersedes, by Apple's rules: under Apple's keys, or a summarized file's
+    under its own, each marked `summary` (round 78)."""
+    prefix = SUMMARY_KEYS if col.summarized else ""
+    out = apple_health.entries(col, stats, existing_keys, now, height_cm, SOURCE, prefix)
+    if col.summarized:
+        for e in out:
+            e["summary"] = True
+    return out
 
 
 def held(col, new):

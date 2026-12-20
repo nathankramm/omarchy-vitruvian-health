@@ -56,6 +56,10 @@ def _named(env, kind):
     home = env.get("HOME") or os.path.expanduser("~")
     config = env.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
     usual = os.path.join(home, USUAL[kind])
+    # a session that sets XDG_DOWNLOAD_DIR itself names its folder first, as the file's own line would (round 78)
+    given = _folder(env.get(f"XDG_{kind}_DIR") or "", home)
+    if given:
+        return given
     try:
         with open(os.path.join(config, "user-dirs.dirs"), encoding="utf-8") as f:
             lines = f.read().splitlines()
@@ -65,10 +69,14 @@ def _named(env, kind):
         m = LINE.match(line)
         if not m or m.group(1) != kind:
             continue
-        value = m.group(2)
-        if value.startswith("$HOME"):
-            value = home + value[len("$HOME") :]
-        if not os.path.isabs(value) or os.path.normpath(value) == os.path.normpath(home):
-            return usual
-        return value
+        return _folder(m.group(2), home) or usual
     return usual
+
+
+def _folder(value, home):
+    """A folder as user-dirs.dirs writes it, "$HOME/…" or a whole path; "" where it names none or $HOME alone."""
+    if value.startswith("$HOME"):
+        value = home + value[len("$HOME") :]
+    if not os.path.isabs(value) or os.path.normpath(value) == os.path.normpath(home):
+        return ""
+    return value

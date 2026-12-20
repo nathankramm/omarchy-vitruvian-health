@@ -1,7 +1,7 @@
 """Round 77, item 6: the README says what Health Auto Export is, that exporting needs its Basic tier after the first
 seven days (its own pricing page), the exact settings in the app's words (its Manual Export page), that Vitruvian
 reads only what it reads from Apple Health's export, and that the full export still works. No link to the app at all,
-so no affiliate link either."""
+so no affiliate link either. Round 78: Summary, Quick Export's default, recommended; Detailed only through Advanced."""
 
 import re
 import unittest
@@ -37,17 +37,36 @@ class SectionTest(unittest.TestCase):
         self.assertIn("once its first seven days are over", self.text)
 
     def test_the_settings_in_the_apps_words(self):
+        """Round 78 (items 101, 105a): Quick Export as it opens, Summary, is the way; Detailed only through Advanced."""
         for words in (
-            "**Export** › **Manual Export**, then **Advanced**",
-            "**Export Format**: JSON. **Export Version**: Version 2. Turn **Summarize Data** off.",
-            "**Select Health Metrics**: Resting Heart Rate, Heart Rate Variability (SDNN), Step Count, Sleep Analysis, "
-            "Blood Pressure, Weight & Body Mass, Waist Circumference, Height and VO2 Max.",
-            "Pick a **Date Range**, then **Export**.",
+            "**Export** › **Manual Export**. Quick Export, as it opens, is the one to use: JSON, Version 2, "
+            "**Summary**.",
+            "Summary, the default, is the one we recommend",
+            "You need it only for several blood pressure readings a day, and then only through **Advanced**: **Export "
+            "Format**: JSON. **Export Version**: Version 2. Turn **Summarize Data** off.",
+            "pick a **Date Range**, then **Export**.",
         ):
             self.assertIn(words, self.text)
 
+    def test_detailed_from_quick_export_leaves_out_sleep(self):
+        """Item 107: the owner's week of Detailed was 123 MB, with no sleep in it."""
+        self.assertIn("Quick Export's Detailed leaves out sleep and can be very large", self.text)
+        self.assertIn(
+            '"This file is too big to read. In Health Auto Export, choose Summary (the default) and export again."',
+            self.text,
+        )
+
+    def test_a_summary_is_read_as_each_days_figure_and_said_so(self):
+        """Item 105: no claim that a Summary matches Apple's own export; where a day can differ, said."""
+        self.assertIn("blood pressure the day's average, which Definitions says", self.text)
+        self.assertIn("on the day the night ended, as Apple Health's own nights are", self.text)
+        self.assertIn("A day can differ a little from Apple Health's own export, which keeps every reading", self.text)
+        self.assertNotIn("identical", flat(readme()))
+
     def test_only_what_apple_healths_export_brings(self):
-        self.assertIn("Vitruvian reads from it only what it reads from Apple Health's own export", self.text)
+        self.assertIn(
+            "Vitruvian reads from either file only the values it reads from Apple Health's own export", self.text
+        )
         self.assertIn("is passed over unread; of a workout, only its field names are read", self.text)
         self.assertIn("None of it is kept.", self.text)
         self.assertIn(
@@ -75,6 +94,22 @@ class ElsewhereTest(unittest.TestCase):
         text = flat(section(readme(), "How Add a document works"))
         self.assertIn("Add an Apple Health, Health Auto Export, Health Connect or WHOOP export", text)
         self.assertIn("Apple Health, Health Auto Export, Health Connect and WHOOP exports, PDFs", text)
+
+    def test_add_a_document_drop_and_choose(self):
+        """Round 78, item 106: the drop area, Omarchy's picker and what it can't do, one question, five recent files."""
+        text = flat(section(readme(), "How Add a document works"))
+        self.assertIn("Add a document opens on a place to drop files, with **Choose files…** inside it.", text)
+        self.assertIn("opens Omarchy's own file picker", text)
+        self.assertIn("so it may not open on your Downloads folder", text)
+        self.assertIn("nothing happens before **Add**", text)
+        self.assertIn("**Recent in ~/Downloads** lists up to five of your health files", text)
+
+    def test_the_daily_definitions_say_a_summarys_blood_pressure(self):
+        self.assertIn(
+            "A blood pressure from Health Auto Export's Summary, its default, is the day's average of that day's "
+            "readings, kept as one reading that day.",
+            flat(section(readme(), "Daily")),
+        )
 
 
 if __name__ == "__main__":

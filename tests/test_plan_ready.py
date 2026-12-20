@@ -89,11 +89,12 @@ class ReadyTest(unittest.TestCase):
 
 
 class WindowTest(unittest.TestCase):
-    def test_the_window_says_it_beside_make_a_plan_and_lets_it_go(self):
+    def test_the_window_says_it_beside_make_a_plan_until_closed(self):
         with open(os.path.join(helpers.REPO, "qml", "Panel.qml"), encoding="utf-8") as f:
             panel = f.read()
-        self.assertIn('root.report("plan", "actions", card.coach.ready, true);', panel)
-        self.assertIn("interval: 20000", panel)
+        self.assertIn('root.report("plan", "actions", card.coach.ready, true, ', panel)
+        # round 78 (item 103): it stays until × or the next result, never 20 seconds (tests/test_plan_shows.py)
+        self.assertNotIn("interval: 20000", panel)
 
 
 if __name__ == "__main__":

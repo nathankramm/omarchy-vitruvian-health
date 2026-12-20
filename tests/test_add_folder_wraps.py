@@ -29,6 +29,9 @@ class FolderWrapsTest(unittest.TestCase):
         root = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
         long_dir = os.path.join(root, *(["a-folder-with-a-rather-long-name-for-its-downloads"] * 4))
         os.makedirs(long_dir)
+        # the list, and its folder's line, show only where a health file is (round 78)
+        with open(os.path.join(long_dir, "lab-results.jpg"), "w", encoding="utf-8") as f:
+            f.write("a made-up photo")
         # not the sample: a sample lists only its own downloads
         home = helpers.new_home()
         helpers.write_index(home, scenarios.mockup())

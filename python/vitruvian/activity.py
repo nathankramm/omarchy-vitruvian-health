@@ -1,11 +1,9 @@
 """One status line for whatever is running (round 26, D241): an import with how far it has read, an agent's job with
-how long it has run, then its result for a short while. The window paints it under the header on every tab; nothing
-here is a number the window works out."""
+how long it has run, then its result until the person closes it or the next job's takes its place (round 78, item 103:
+a result went after 20 seconds, a refusal before it was read). The window paints it under the header on every tab;
+nothing here is a number the window works out."""
 
-from . import intake, jobs, views_plan
-
-# a finished job's result stays on the card this long; the window shows it for 20 s of that
-RESULT_SECONDS = 2 * 60
+from . import intake, jobs, notices, views_plan
 
 
 def _reads(v, req):
@@ -21,15 +19,13 @@ def _minutes(store, name):
     return f" · {int(age // 60)} min"
 
 
-def _fresh(store, name):
-    age = jobs.age_of(store, name)
-    return age is not None and age < RESULT_SECONDS
-
-
-def _line(kind, text, running, progress=None, stop="", link=""):
-    """`stop` is the verb Stop waiting runs, for a run Vitruvian can't watch (round 35, F-2), or Stop import's."""
+def _line(kind, text, running, progress=None, stop="", link="", said="", good=True):
+    """`stop` is the verb Stop waiting runs, for a run Vitruvian can't watch (round 35, F-2), or Stop import's. `said`:
+    a result's id, which × closes it by (notices.py); "" while a job runs. `good`: false for a result that is a problem
+    (a refused file, an agent that didn't answer), painted in the attention color."""
     link = link or (STOP_WAITING if stop else "")
-    return {"kind": kind, "text": text, "running": running, "progress": progress, "link": link, "action": stop}
+    out = {"kind": kind, "text": text, "running": running, "progress": progress, "link": link, "action": stop}
+    return out | {"id": said, "good": good}
 
 
 # an agent whose terminal Vitruvian can't see (only an agent that takes its prompt on its command line is watched,
@@ -71,30 +67,36 @@ def coaching_line(v):
     return _line("coach", text, True)
 
 
-def result_line(v, built):
-    """The last job's result while it is new: the import's, the document's (or that the agent didn't answer), or that
-    the plan is ready; else nothing."""
+def results(v, built):
+    """Every finished job's result the card can say, each by the file that says it: the import's, the document's (or
+    that the agent didn't answer, or the local model stopped), that the plan is ready."""
     store = v.store
     status = store.read_json("status.json")
-    if isinstance(status, dict) and status.get("state") in ("done", "failed") and _fresh(store, "status.json"):
-        return _line("import", str((built.get("import") or status).get("message") or ""), False)
-    if jobs.unanswered(store) and _wait_ended_lately(store):
-        return _line("add", built["job_notice"], False)
-    # the local model stopped short of memory, or its server went: said at once (round 64)
-    if jobs.ended_why(store) and _fresh(store, "request.json"):
-        return _line("add", built["job_notice"], False)
+    if isinstance(status, dict) and status.get("state") in ("done", "failed"):
+        message = str((built.get("import") or status).get("message") or "")
+        yield "import", message, "status.json", status.get("state") == "done"
+    # the agent didn't answer; the local model stopped short of memory, or its server went (round 64)
+    if (jobs.unanswered(store) or jobs.ended_why(store)) and built["job_notice"]:
+        yield "add", built["job_notice"], "request.json", False
     banner = built.get("intake")
-    if banner and _fresh(store, intake.BANNER):
-        return _line("add", banner["text"], False)
-    if jobs.came_back(store) and _fresh(store, "plan-check.json"):
-        return _line("coach", views_plan.ready_text(v), False)
-    return _line("", "", False)
+    if banner:
+        yield "add", banner["text"], intake.BANNER, True
+    if jobs.came_back(store):
+        yield "coach", views_plan.ready_text(v), "plan-check.json", True
 
 
-def _wait_ended_lately(store):
-    """An Add's wait ended a little while ago: its 10 minutes ran out, or its terminal closed sooner."""
-    age = jobs.age_of(store, "request.json")
-    return age is not None and age < jobs.ADD_WAIT_SECONDS + RESULT_SECONDS
+def result_line(v, built):
+    """The newest finished job's result the person hasn't closed; else nothing. A newer job's takes its place."""
+    store = v.store
+    shown = []
+    for kind, text, name, good in results(v, built):
+        said = notices.open_id(store, name)
+        if text and said:
+            shown.append((store.mtime(name) or 0, kind, text, said, good))
+    if not shown:
+        return _line("", "", False)
+    _at, kind, text, said, good = max(shown, key=lambda s: s[0])
+    return _line(kind, text, False, said=said, good=good)
 
 
 def line(v, built, extra):

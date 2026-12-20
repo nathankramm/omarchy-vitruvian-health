@@ -3,7 +3,7 @@ floor too, and the person's click that answers it (round 68, the marketplace rev
 way Vitruvian ever stops the model: Omarchy runs one server for every app that uses it, so the offer says so before
 the click. The offer goes once the model no longer runs, and never shows for a document the default agent read."""
 
-from . import cli, jobs, launch, local_words, localmodel, runs
+from . import cli, jobs, launch, local_words, localmodel, notices, runs
 
 # a button, as the window's every go-ahead is (round 70)
 LINK = "Stop the local model"
@@ -73,10 +73,13 @@ def offer(ctx):
 
 
 def job_notice(ctx, offered):
-    """The card's `job_notice`: at the floor, while the model still runs, the offer says it, so this is empty."""
+    """The card's `job_notice` and its `job_notice_id`, the id × closes it by (round 78): at the floor, while the model
+    still runs, the offer says it, so both are empty; and once the person closed it."""
     if offered is not None and offered["attention"]:
-        return ""
-    return jobs.notice(ctx.store)
+        return "", ""
+    said, name = jobs.notice(ctx.store)
+    shown = notices.open_id(ctx.store, name) if said else ""
+    return (said, shown) if shown else ("", "")
 
 
 def verb_local_model_stop(ctx, args):

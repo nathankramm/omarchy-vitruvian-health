@@ -58,19 +58,11 @@ Item {
         root.noticeRewrite = "";
     }
     // what a control just did, for the view to paint beside that control (round 18): {view, slot, text,
-    // good, link, file, pick}. The notice line under the header keeps only what the header's own controls
-    // and the window caused; leaving a view drops it.
+    // good, link, file, pick, closes}. The notice line under the header keeps only what the header's own controls
+    // and the window caused. Each stays until ×, its way on, or the next one (round 78, item 103)
     property var result: null
-    // "Your plan is ready…" while it shows, so the timer takes away that line and no other
-    property string readyText: ""
-    Timer {
-        id: readyLine
-        interval: 20000
-        onTriggered: {
-            if (root.result !== null && root.result.text === root.readyText)
-                root.result = null;
-        }
-    }
+    // the engine's error the person closed with ×: said again only when it changes
+    property string closedError: ""
     // "Nothing has changed since your plan was written." holds only while Your setup stays as it is: an Undo, or
     // Ask's agent changing the days, takes its question away (round 70, round 77)
     readonly property string setupLine: root.card !== null && root.card.plan ? root.card.plan.profile_line : ""
@@ -366,8 +358,6 @@ Item {
             root.dropAsk = null;
             root.memoryAsk = null;
         }
-        root.notice = "";
-        root.result = null;
         root.checkinFitness = name === "fitness";
         if (name === "fitness")
             name = "checkin";
@@ -412,7 +402,8 @@ Item {
 
     // what a control did, painted beside it (round 18); `view` and `slot` name the place
     // `whole`: the engine's {"lead", "path"} for a result that ends on a path, painted whole (VResult, round 50)
-    function report(view, slot, text, good, file, link, pick, whole) {
+    // `closes`: the card's id of the engine's own notice of the same event, closed with this one (notice-close)
+    function report(view, slot, text, good, file, link, pick, whole, closes) {
         root.result = {
             "view": view,
             "slot": slot,
@@ -422,8 +413,24 @@ Item {
             "link": link || (file ? "Open folder ›" : ""),
             "pick": pick === true,
             "lead": whole && whole.lead ? whole.lead : "",
-            "path": whole && whole.path ? whole.path : ""
+            "path": whole && whole.path ? whole.path : "",
+            "closes": closes || ""
         };
+    }
+
+    // × on a result: it goes, and the engine's notice of the same event with it
+    function clearResult(view, slot) {
+        if (root.result === null || root.result.view !== view || root.result.slot !== slot)
+            return;
+        if (root.result.closes !== "")
+            engine.run(["notice-close", root.result.closes], null);
+        root.result = null;
+    }
+
+    // × on a notice the card says (an import's result, a quiet job's line): it isn't said again
+    function closeNotice(id) {
+        if (id !== "")
+            engine.run(["notice-close", id], null);
     }
 
     // the slot's result text, or ""
@@ -432,6 +439,7 @@ Item {
     }
 
     // a result's way on: a saved PDF's folder, the page to print, or Omarchy's list of agents
+    // following it is acting on it: the result goes (round 78)
     function followResult() {
         if (root.result === null)
             return;
@@ -439,6 +447,7 @@ Item {
             root.pickAgent();
         else if (root.result.file !== "")
             Quickshell.execDetached(["xdg-open", root.result.file]);
+        root.clearResult(root.result.view, root.result.slot);
     }
 
     // a drop asks first (round 35, M12): a file dropped anywhere went to the agent at once, and what leaves the
@@ -564,14 +573,17 @@ Item {
                 root.result = null;
             root.askWatch = result.watch;
             root.cancelDrop();
+            // several files: only those the question lists as going somewhere (round 78)
+            const going = result.paths || paths;
             root.dropAsk = {
-                "verb": paths.length === 1 ? ["add", paths[0]] : ["add-many"].concat(paths),
+                "verb": going.length === 1 ? ["add", going[0]] : ["add-many"].concat(going),
                 "slot": "drop",
                 "again": !!again,
                 "kind": result.kind,
                 "title": result.title,
                 "details": result.details,
                 "text": result.text,
+                "rows": result.files || [],
                 "button": result.button,
                 "reader": result.reader,
                 "how": result.how,
@@ -657,7 +669,13 @@ Item {
     Timer {
         id: agentConfirmWait
         interval: root.agentConfirm !== null ? root.agentConfirm.seconds * 1000 : 60000
-        onTriggered: root.cancelAgent()
+        // the question's words hold only so long (the engine's snapshot): it closes, and says so until the person
+        // closes that (round 78)
+        onTriggered: {
+            root.cancelAgent();
+            root.notice = "This question closed without an answer, and nothing was sent.";
+            root.noticeGood = true;
+        }
     }
 
     // `again`: why it is asked a second time, said above it (round 75)
@@ -780,8 +798,9 @@ Item {
     }
 
     // the notice's link: the agents panel, or Rewrite plan's question on the Plan tab
-    function noticeLinked() {
-        if (root.noticePick) {
+    // `pick`: the notice offered Choose an agent ›, read before following it took the notice down
+    function noticeLinked(pick) {
+        if (pick) {
             root.pickAgent();
             return;
         }
@@ -950,26 +969,22 @@ Item {
         const card = engine.card;
         if (card === null)
             return;
+        // "Sent to Claude in a terminal…" and "Importing your … export." have their answer now, which Records paints
+        // only where the window says nothing (round 78)
+        if ((kind === "add" || kind === "import") && root.result !== null && root.result.view === "records" && root.result.slot === "top")
+            root.result = null;
         if (kind === "add") {
             root.notice = "";
             // the values that pass saved themselves (D168), and what waits is on the document's line (round 64)
             root.go("records");
         } else if (kind === "coach") {
             root.notice = "";
-            // a plan passed: one line beside Make a plan says so, and that the agent's window may close; it goes
-            // when the person next acts, or after a short while (round 23)
-            if (card.coach.ready !== "") {
-                root.report("plan", "actions", card.coach.ready, true);
-                root.readyText = card.coach.ready;
-                readyLine.restart();
-            }
-        } else if (kind === "import" && card.import !== null && root.view === "records") {
-            // where the import's own line said it started (round 18)
-            root.report("records", "top", card.import.message, card.import.state !== "failed");
-        } else if (kind === "import" && card.import !== null) {
-            root.notice = card.import.message;
-            root.noticeGood = card.import.state !== "failed";
+            // a plan passed: one line beside Make a plan says so, and that the agent's window may close (round 23),
+            // until × or the next (round 78), the line under the header on other tabs with it
+            if (card.coach.ready !== "")
+                root.report("plan", "actions", card.coach.ready, true, "", "", false, null, card.activity ? card.activity.id : "");
         }
+        // an import's result is the activity line's, on every tab, until × or the next job (round 78)
     }
 
     // one step of the window's zoom, saved in Vitruvian's own settings; the fresh card carries it (round 32)
@@ -1193,24 +1208,36 @@ Item {
                 }
             }
 
-            Row {
+            Item {
                 id: noticeLine
+                // the room every line under the header has: the view's measure
+                readonly property real room: viewLoader.item && viewLoader.item.measure ? Math.min(viewLoader.item.measure, noticeLine.width) : noticeLine.width
                 anchors.top: header.bottom
-                anchors.topMargin: Zoom.px(parent, Style.spacing.md)
+                anchors.topMargin: noticeText.visible ? Zoom.px(parent, Style.spacing.md) : 0
                 width: parent.width
-                visible: noticeText.text !== ""
-                height: visible ? implicitHeight : 0
-                VLinkedLine {
+                height: noticeText.height
+                VNotice {
                     id: noticeText
                     objectName: "notice"
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: viewLoader.item && viewLoader.item.measure ? Math.min(viewLoader.item.measure, noticeLine.width) : noticeLine.width
+                    room: noticeLine.room
                     // the header's own feedback and the engine's failure; a quiet job says so on Records and
-                    // Add a document, where documents are added (U10, round 18)
-                    text: root.notice !== "" ? root.notice : engine.error
+                    // Add a document, where documents are added (U10, round 18). Each stays until × (round 78)
+                    text: root.notice !== "" ? root.notice : (engine.error !== root.closedError ? engine.error : "")
                     link: root.notice === "" ? "" : (root.noticePick ? "Choose an agent ›" : root.noticeRewrite)
-                    color: root.notice !== "" && root.noticeGood ? Commons.Color.foreground : engine.attentionColor
-                    onClicked: root.noticeLinked()
+                    good: root.notice !== "" && root.noticeGood
+                    attention: engine.attentionColor
+                    // following it is acting on it: it goes first, so what the link opens can say its own
+                    onFollowed: {
+                        const pick = root.noticePick;
+                        root.notice = "";
+                        root.noticeLinked(pick);
+                    }
+                    onClosed: {
+                        if (root.notice !== "")
+                            root.notice = "";
+                        else
+                            root.closedError = engine.error;
+                    }
                 }
             }
 
@@ -1222,7 +1249,7 @@ Item {
                 objectName: "agent-confirm"
                 anchors.top: noticeLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
-                width: noticeText.width
+                width: noticeLine.room
                 visible: root.agentConfirm !== null
                 height: visible ? implicitHeight : 0
                 title: visible ? root.agentConfirm.title : ""
@@ -1242,12 +1269,13 @@ Item {
                 objectName: "drop-ask"
                 anchors.top: confirmLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
-                width: noticeText.width
+                width: noticeLine.room
                 visible: root.dropAsk !== null && root.view === "add"
                 height: visible ? implicitHeight : 0
                 title: visible ? root.dropAsk.title : ""
                 details: visible ? root.dropAsk.details : ""
                 text: visible ? root.dropAsk.text : ""
+                rows: visible ? root.dropAsk.rows : []
                 goAhead: !visible || !root.dropAsk.again
                 go: visible ? root.dropAsk.button : ""
                 cancel: "Cancel"
@@ -1262,7 +1290,7 @@ Item {
                 objectName: "memory-ask"
                 anchors.top: dropLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
-                width: noticeText.width
+                width: noticeLine.room
                 visible: root.memoryAsk !== null && root.view === "add"
                 height: visible ? implicitHeight : 0
                 title: visible ? root.memoryAsk.title : ""
@@ -1284,7 +1312,7 @@ Item {
                 objectName: "local-model"
                 anchors.top: memoryLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
-                width: noticeText.width
+                width: noticeLine.room
                 visible: root.card !== null && !!root.card.local_model && !root.onboarding
                 height: visible ? implicitHeight : 0
                 title: visible ? root.card.local_model.title : ""
@@ -1304,7 +1332,7 @@ Item {
                 objectName: "setup-change"
                 anchors.top: localModelLine.bottom
                 anchors.topMargin: visible ? Zoom.px(parent, Style.spacing.md) : 0
-                width: noticeText.width
+                width: noticeLine.room
                 visible: root.card !== null && !!root.card.setup_change && !root.onboarding
                 height: visible ? implicitHeight : 0
                 title: visible ? root.card.setup_change.title : ""
@@ -1346,7 +1374,9 @@ Item {
                 room: viewLoader.item && viewLoader.item.measure ? viewLoader.item.measure : parent.width
                 kinds: root.view === "records" ? ["coach"] : (root.view === "plan" ? ["import", "add"] : ["import", "add", "coach"])
                 // Add a document paints the job notice itself (AddPicker): never twice
-                said: root.view === "add" && root.card && root.card.job_notice ? root.card.job_notice : ""
+                said: root.view === "add" && root.card && root.card.job_notice ? [root.card.job_notice] : []
+                attention: engine.attentionColor
+                onClosed: id => root.closeNotice(id)
             }
 
             DropArea {

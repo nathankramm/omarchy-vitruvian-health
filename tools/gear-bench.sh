@@ -276,9 +276,23 @@ ShellRoot {
             ]);
         });
     }
+    // the sample's import result stays under the header until it is closed (round 78, D587), and its × comes first in
+    // the Tab order: closed first, as the person would, so Tab starts in the plan as it did
+    function closeNotice(then) {
+        var a = panel.card.activity;
+        if (!a || !a.id) { then(); return; }
+        panel.closeNotice(a.id);
+        var deadline = Date.now() + 30000;
+        function look() {
+            var b = panel.card.activity;
+            if (!b || b.text === "" || Date.now() > deadline) { rig.whenSettled(then); return; }
+            rig.pause(100, look);
+        }
+        look();
+    }
     // once the window is up and its first card read, however long a busy machine takes (D468)
     Component.onCompleted: rig.whenUp(function () {
-        rig.run();
+        rig.closeNotice(rig.run);
     })
 }
 QML

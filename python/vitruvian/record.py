@@ -59,6 +59,9 @@ def sort_key(entry, standing=None):
         # two devices' daily values of one day: the device with more days of it, never the export added last
         # (round 37, R33-G-4)
         (standing or {}).get(_device(entry), (0, "")),
+        # one device's day twice, from its readings and from a summary of them (Health Auto Export's Summary, round
+        # 78): the readings' value, whichever was added last
+        not entry.get("summary"),
         time_order(entry.get("recorded")),
         entry["id"],
     )

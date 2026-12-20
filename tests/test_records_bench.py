@@ -1,6 +1,6 @@
 """D173: Records' Remove asked in place, with real clicks and keys, offscreen through
-tools/records-bench.sh: the question shows, waits about five seconds or goes on Esc, Yes leaves
-"Removed · Restore", and Restore puts back exactly what Remove took out."""
+tools/records-bench.sh: the question shows, waits until it is answered (round 78: no five seconds) or goes on
+Esc, Yes leaves "Removed · Restore", and Restore puts back exactly what Remove took out."""
 
 import os
 import shutil
@@ -31,8 +31,8 @@ class RemoveInPlaceTest(unittest.TestCase):
     def test_the_question_replaces_the_word(self):
         self.assertEqual((self.m["ask_shown"], self.m["ask_text"]), ("true", "Remove 7 values?"))
 
-    def test_it_waits_about_five_seconds(self):
-        self.assertEqual((self.m["still_asking"], self.m["after_timeout"]), ("true", "true"))
+    def test_it_waits_until_answered(self):
+        self.assertEqual((self.m["still_asking"], self.m["still_asking_later"]), ("true", "true"))
 
     def test_esc_takes_it_back(self):
         self.assertEqual(self.m["after_esc"], "true")

@@ -85,9 +85,10 @@ class Window(unittest.TestCase):
         return {k: json.loads(v) if v.startswith("{") else v for k, v in m.items() if k != "opened"}
 
     def assert_asked_again(self, said, first):
-        """Nothing was sent: the line says so, over a question about the one it is now, with no default."""
+        """Nothing was sent: the line says so, over a question about the one it is now, with no default. Several
+        files name it on each file's line (round 78)."""
         self.assertEqual((said["notice"], said["sent"]), (CHANGED, first["sent"]), said)
-        self.assertIn(ON_THERE, said["asks"])
+        self.assertIn(ON_THERE.rstrip("?"), said["asks"])
         self.assertFalse(said["go_ahead"], said)
 
 
@@ -190,12 +191,14 @@ class DropTest(Window):
         several = {**DROP, "verb": "add-many"}
         steps = (
             self.drop(self.paths)
-            + shown("drop-ask", "Read 2 files with " + ON_HERE)
+            + shown(
+                "drop-ask", "Add 2 files? synthetic-lipids.pdf: read by the local model (Qwen3 30B) on this computer;"
+            )
             + say("first", **several)
             + "function () { panel.askWatch = []; }, 300,"
             + self.repin(THERE)
             + press("drop-ask-go")
-            + shown("drop-ask", "Read 2 files with " + ON_THERE)
+            + shown("drop-ask", "synthetic-lipids.pdf: read by the local model (Qwen3 30B) on den, a paired computer;")
             + say("again", **several)
             + press("drop-ask-go")
             + '{ until: function () { return panel.view === "records"; } }, 800,'

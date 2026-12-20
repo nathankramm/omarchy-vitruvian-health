@@ -55,6 +55,7 @@ LEFTOVERS = (
     "intake.json",
     "proposal-check.json",
     "checkin-draft.json",
+    "notices.json",
 )
 RESTORING = store_mod.RESTORING
 COMMIT = "COMMIT"

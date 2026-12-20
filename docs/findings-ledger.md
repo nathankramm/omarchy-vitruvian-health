@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **532** | **531** | **1** | **0** | **106** |
+| **542** | **541** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -79,6 +79,8 @@ By round of first sighting:
 | R76 own runs (its layouts, its pictures of every view, Liftosaur's source re-read, its final check) | 4 | 4 | 0 | 0 |
 | R77 (the owner's items: Health Auto Export, item 93) | 3 | 3 | 0 | 0 |
 | R77 own runs (odd files through the new reader, the window's keys, its pictures, its README) | 4 | 4 | 0 | 0 |
+| R78 (the owner's items 94 and 101–107, and the marketplace review of #18936) | 7 | 7 | 0 | 0 |
+| R78 own runs (its pictures of every view, its final check) | 3 | 3 | 0 | 0 |
 
 ## How to read it
 
@@ -1060,6 +1062,25 @@ before it replaces a plan nothing changed.
 | R77-5 | A held Enter or Esc could answer two questions in a row | R77 own runs (reading the window's keys for item 93) | — | low | other | FIXED d599fd50, 948742bf (test_agent_confirm.py::WindowSourceTest::test_a_held_key_answers_one_question fails on ceaf15b1; it reads the source, since the bench's presses are single): both Shortcuts that answer a question ignore a key's repeats, so Write a new plan's next question, which sends the record, needs its own press | D583 |
 | R77-6 | The pictures' made-up export read every night as "(UTC-5)" | R77 own runs (its pictures of every view: hae-added-1100's Health, taken in Chicago in December) | — | low | tooling | FIXED 2aa852c2 (test_health_auto_export.py::FixtureTest: 2 of 2 fail on e1efc11f's fixture): tools/hae_fixture.py writes each time in the computer's own zone on its day, as the app does, and brings a VO₂ max, which Health showed empty | D581 |
 | R77-7 | The README called workouts unread and every Version 1 file refused | R77 own runs (the changelog read against the reader) | — | low | other | FIXED c434e3e8 (test_hae_readme.py::SectionTest::test_only_what_apple_healths_export_brings fails on 2aa852c2): a workout's field names are read, to tell the version, and a Version 1 file without workouts is Version 2's format and is read; the changelog says the same | D581 |
+
+## Round 78: v0.1.24 (2026-12-20)
+
+The owner's round 78, from using 0.1.23 for real on December 20 (items 94 and 101–107): Health Auto Export's default
+export, Records' import lines, notices that stay, Add a document's drop area and picker, and Copy for Liftosaur's
+training days; and the marketplace review of #18936 at 3cd398b.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R78-1 | Health Auto Export's default export, Summary, was refused | the owner's items 101, 102, 105, 107 | — | medium | feature | FIXED 523657d0, f9d6b1d3, 867144a4, f2f1523c, ba528850 (test_hae_summary.py: 20 of 22 fail on 84212c53, 33 failed assertions, none raise; test_health_auto_export.py::RefusedTest::test_too_large; test_hae_readme.py: 6 of 10 fail): each day's figure read as that day's, sleep by Apple's night rule, blood pressure the day's average (Definitions says so); a file over 256 MB refused before a byte is read; the steps and the README recommend Summary; 20 mutants (hae78), each killed | D584 |
+| R78-2 | Add didn't know the name Health Auto Export gives its file | the owner's item 102 | — | low | feature | FIXED f16403ce (test_hae_file_name.py: 1 of 4 fails on 84212c53; the name alone never reads a file as the app's) | D585 |
+| R78-3 | A refused file read as "last import Dec 20", with no reason | the owner's item 104 | — | low | other | FIXED d8918548 (test_records_imports.py: 9 of 11 fail on 84212c53, 17 failed assertions, none raise): the header dates only an import that brought a value, a Not imported line says why with Remove, every run says its days; 12 mutants | D586 |
+| R78-4 | A refusal went away on its own before it was read | the owner's item 103 | — | medium | other | FIXED 70d34801, 1e23b162 (test_notices_stay.py: 16 of 19 fail on 84212c53, 21 failed assertions, none raise): one VNotice for every notice, none on a timer; × closes it and its event; 10 mutants | D587 |
+| R78-5 | Add a document had no drop area, picker or one question | the owner's item 106 | — | low | feature | FIXED d8881c2d (test_add_redesign.py: 18 of 19 fail on 84212c53, none raise; a stand-in picker and synthetic folders only): the drop area lit on drag, Choose files… through omarchy-file-select, one question for several files, five recent files from the XDG folder; 14 mutants | D588 |
+| R78-6 | Liftosaur got progression and habits, and no program text | the owner's item 94 | — | low | feature | FIXED 6c2260c0 (test_liftosaur_text.py: 8 of 9 fail on 84212c53, none raise; test_liftosaur_readme.py: 4 of 4): the training days only (the README sample's link 2,499 → 1,971 characters), Copy program text through the same check, the web editor's way from Liftosaur's own source; 6 mutants | D589 |
+| R78-7 | "Importing…" stayed after the import ended, hiding its result | R78 own runs (its pictures of every view) | — | low | other | FIXED f8845b94 (test_notices_stay.py::ImportEndsTest fails on 70d34801's line, passes on 84212c53, where the line went on a timer); and 04625ca1, test_plan_freeze closing the sample's notice before it measures the Plan tab (1.200 screens with it, 1.139 without) | D587 |
+| R78-8 | An agent's run could copy the plan's link to the clipboard | marketplace review #18936 (HANCORE-linux, at 3cd398b) | — | medium | privacy | FIXED 7324186d (test_clipboard_person.py: 4 of 5 fail on 84212c53, none raise): plan-liftosaur-copy and export-copy are the person's alone, refused from an agent's run with nothing on the clipboard; 2 mutants (clip78) | D590 |
+| R78-9 | "Copied the program text." opened past a short window's edge | R78 own runs (its pictures of every view: near-ideal-760's Copy for Liftosaur) | — | low | other | FIXED 0f8ff531, 0ec104b8 (test_liftosaur_text.py::NarrowWindowTest: fails on cc0393fb, the line under the buttons past the edge, and on 0f8ff531, at the edge under the bottom's fade): the Plan tab scrolls what a copy did into view, above the fade and the footer | D589 |
+| R78-10 | Seven window tests still held 0.1.23's notice timers and parts | R78 own runs (its final check: test_plan_shows, test_gear_link, test_plan_pdf_bench, test_intake_autosave, test_records_changelog, test_plan_ready, test_waiting_line; the commits' gates had not run them) | — | low | tooling | FIXED 71099492 (the seven pass on it; each failed on da1ccad1): each checks round 78's rule, no timer takes a notice or a question down; the PDF bench reads VNotice's words; the gear bench and the morning journey close the sample's import result first | D587 |
 
 ## Unsure
 

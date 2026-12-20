@@ -41,11 +41,19 @@ class Stats:
         self.unchanged = 0
         self.skipped = 0
         self.reasons = {}
+        # every day the file holds a value read on, new or already in the record: Records' "From … to …" (round 78)
+        self.days = set()
 
     def skip(self, why, count=1):
         if count:
             self.skipped += count
             self.reasons[why] = self.reasons.get(why, 0) + count
+
+    def day_span(self):
+        """{first, last, count} of the days read, for the run's own line; None with none."""
+        if not self.days:
+            return None
+        return {"first": min(self.days), "last": max(self.days), "count": len(self.days)}
 
     def to_json(self):
         return {
@@ -412,6 +420,7 @@ def to_entries(cands, existing_keys, now, stats, source, height_cm=None, zones=N
         if not _within_tape_bounds(metric, value, height_cm):
             stats.skip("out of bounds")
             continue
+        stats.days.add(date[:10])
         if old is not None and abs(old["value"] - value) < 1e-6:
             stats.unchanged += 1
             continue

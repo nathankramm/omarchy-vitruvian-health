@@ -168,8 +168,16 @@ function () {
 """
 
 # the owner's window as it opens: its columns, its scrolling and its empty share
+# the sample's import result stays under the header until it is closed (round 78, D587): closed first, as the person
+# would, so the page is measured as round 77 measured it, with no notice above it
 OPEN = """
-function () { panel.go("plan"); }, 3000,
+function () {
+    if (panel.card.activity && panel.card.activity.id)
+        panel.closeNotice(panel.card.activity.id);
+    panel.go("plan");
+},
+{ until: function () { return !panel.card.activity || panel.card.activity.text === ""; }, timeout: 30000 },
+3000,
 function () {
     var v = rig.view();
     rig.say("columns", v.twoColumns ? 2 : 1);

@@ -298,12 +298,13 @@ def is_watch(source, device):
     return bool(WATCH.search(source) or WATCH.search(device))
 
 
-def entries(col, stats, existing_keys, now, height_cm=None, source=SOURCE):
+def entries(col, stats, existing_keys, now, height_cm=None, source=SOURCE, prefix=""):
     """The index entries this export adds or supersedes. A day an Apple Watch wrote HRV keeps the watch's. `source`:
-    the export the readings came by, under Apple's own keys (Health Auto Export reads Apple Health too, round 77)."""
+    the export the readings came by, under Apple's own keys (Health Auto Export reads Apple Health too, round 77), or
+    under keys of its own with `prefix` (a summarized file's days, round 78)."""
     watch_days = {day for (_m, day, name) in col.hrv if name not in col.not_watch}
     col.hrv = {k: v for k, v in col.hrv.items() if k[2] not in col.not_watch or k[1] not in watch_days}
-    cands = imports.candidates(col, stats, APPLE_UNITS)
+    cands = imports.candidates(col, stats, APPLE_UNITS, prefix)
     return imports.to_entries(cands, existing_keys, now, stats, source, height_cm, imports.night_zones(col))
 
 

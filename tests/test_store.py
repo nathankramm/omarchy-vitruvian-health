@@ -56,8 +56,13 @@ def helpers_extra_read_verbs():
     # whether an open question's reader still reads (round 73, #17946)
     local = ["add-ask-check", "--reader", "local", "--local-model", "qwen3-30b-a3b"]
     asked = [local, ["add-ask-check", "--reader", "agent", "--agent", "claude"]]
-    # Copy for Liftosaur's program, and its Copy link (round 76)
-    liftosaur = [["plan-liftosaur"], ["plan-liftosaur", "--qr"], ["plan-liftosaur-copy", "0" * 16]]
+    # Copy for Liftosaur's program, its Copy link (round 76) and Copy program text (round 78)
+    liftosaur = [
+        ["plan-liftosaur"],
+        ["plan-liftosaur", "--qr"],
+        ["plan-liftosaur-copy", "0" * 16],
+        ["plan-liftosaur-copy", "0" * 16, "--text"],
+    ]
     return [
         ["recent-docs"],
         ["readers"],

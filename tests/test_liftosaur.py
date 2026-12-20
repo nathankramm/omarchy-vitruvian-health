@@ -27,14 +27,7 @@ PREFIX = "data:application/octet-stream;base64,"
 # the README sample's program, as the window shows it
 SAMPLE = "\n".join(
     (
-        "// - Lifts: All sets at top reps: add 5 lb or the next dumbbell; at 50 lb, add a rep, then slow the "
-        "lowering to 3 s. Any set or hold short: repeat it; short twice in a row: go back one step.",
-        "// - Bodyweight: Top reps on every set with reps to spare: add 1 rep a set.",
-        "// - Holds: Every hold ends with more than 10 s left: add 5 s.",
-        "// - Cardio: A row stays at full sentences: add 2 min, up to the session's 60 min. The intervals "
-        "feel steady: add 1 round.",
-        "// - Habit: Spend the 5-minute warm-up on easy rowing and band pull-aparts.",
-        "// - Habit: Do the days in order. If you miss one, do it at your next chance and keep going.",
+        # progression and habits stay in Vitruvian (round 78): the training days only
         "# Week 1",
         "// About 35 of your 60 min, warm-up included.",
         "## Upper body",
@@ -460,9 +453,9 @@ class PrivacyTest(unittest.TestCase):
         home = sample_home()
         export = decode(helpers.run(home, "plan-liftosaur", today=DAY)[0]["link"])
         week = export["program"]["weeks"][0]
-        self.assertEqual(set(week), {"name", "description", "days"})
+        # the training days only: progression and habits stay in Vitruvian (round 78)
+        self.assertEqual(set(week), {"name", "days"})
         self.assertTrue(all(set(d) == {"name", "description", "exerciseText"} for d in week["days"]))
-        self.assertTrue(all(line.startswith("- ") for line in week["description"].split("\n")))
 
 
 class LinesTest(unittest.TestCase):

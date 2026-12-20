@@ -113,7 +113,6 @@ VScroll {
     function ask(proposalId, from) {
         root.asking = proposalId;
         root.askedFrom = from || "line";
-        askTimer.restart();
         root.forceActiveFocus();
     }
 
@@ -163,16 +162,6 @@ VScroll {
         return group.lines.concat(group.more, runs).some(line => root.offered(line));
     }
 
-    // the question goes back to Remove after about five seconds
-    Timer {
-        id: askTimer
-        interval: 5000
-        onTriggered: {
-            root.asking = "";
-            root.restoring = "";
-        }
-    }
-
     // beside the two buttons: "Copied", or "Saved · Open folder ›" (D171, round 18); with no browser the
     // page to print opens, and that is no good news
     function exportAs(kind) {
@@ -220,8 +209,7 @@ VScroll {
             }
             root.restoreAsk = result.ask;
             root.restoring = path;
-            // as Remove's: Esc, No or about five seconds take it back
-            askTimer.restart();
+            // as Remove's: Esc or No take it back, never a timer (round 78)
             root.forceActiveFocus();
         });
     }
@@ -278,8 +266,10 @@ VScroll {
             room: root.measure
             card: root.card
             kinds: ["import", "add"]
-            said: jobNotice.visible ? jobNotice.text : ""
+            said: [jobNotice.visible ? jobNotice.text : "", banner.visible ? banner.text : ""]
+            attention: root.host ? root.host.attention : Commons.Color.urgent
             onActed: action => root.host.run([action], function () {})
+            onClosed: id => root.host.closeNotice(id)
         }
 
         // index lines that can't be read are left out, never changed; Records says how many (round 29, review B9)
@@ -290,27 +280,28 @@ VScroll {
             color: root.host ? root.host.attention : Commons.Color.urgent
         }
 
-        // a job that went quiet says so until it is added again (U10), here where documents are added
-        VText {
+        // a job that went quiet says so until it is added again (U10), here where documents are added, or until ×
+        VNotice {
             id: jobNotice
+            objectName: "records-job-notice"
             visible: text !== "" && (root.host === null || root.host.resultFor("records", "top") === "")
-            width: root.measure
+            room: root.measure
             text: root.card && root.card.job_notice ? root.card.job_notice : ""
-            color: root.host ? root.host.attention : Commons.Color.urgent
+            good: false
+            attention: root.host ? root.host.attention : Commons.Color.urgent
+            onClosed: root.host.closeNotice(root.card.job_notice_id || "")
         }
 
-        // what the last document added, until dismissed, the next import or document, or a week on (D168, round 72)
-        Column {
+        // what the last document added, until × or the next import or document (D168, round 72, round 78)
+        VNotice {
+            id: banner
+            objectName: "records-banner"
             visible: root.card !== null && root.card.intake !== null && root.card.intake !== undefined
-            width: column.width
-            spacing: Zoom.px(parent, Style.spacing.sm)
+            room: root.measure
+            text: visible ? root.card.intake.text : ""
+            onClosed: root.host.run(["intake-dismiss"], null)
             Row {
                 spacing: Zoom.px(parent, Style.spacing.lg)
-                VText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, root.measure)
-                    text: root.card && root.card.intake ? root.card.intake.text : ""
-                }
                 // Undo asks first, as Remove does, and Yes leaves the line as Removed · Restore (round 25)
                 VButton {
                     objectName: "banner-undo"
@@ -336,16 +327,11 @@ VScroll {
                     text: "No"
                     onClicked: root.asking = ""
                 }
-                VButton {
-                    visible: !root.bannerAsking
-                    text: "Dismiss"
-                    onClicked: root.host.run(["intake-dismiss"], null)
-                }
             }
             // the agent's note on a document that left nothing waiting (M-94)
             VText {
                 visible: text !== ""
-                width: root.measure
+                width: banner.textRoom
                 text: root.card && root.card.intake ? root.card.intake.note : ""
                 dim: true
             }
@@ -506,6 +492,14 @@ VScroll {
                                     onClicked: root.restore(entry.modelData.proposal)
                                 }
                             }
+                        }
+                        // why a file wasn't imported, in a few words, under its "Not imported" (round 78)
+                        VText {
+                            objectName: "records-why"
+                            visible: item.modelData.header !== true && (item.modelData.why || "") !== ""
+                            x: root.dateWidth
+                            width: root.measure - root.dateWidth
+                            text: item.modelData.why || ""
                         }
                         // the other days its values are from, so every saved value's date shows (round 64)
                         VText {

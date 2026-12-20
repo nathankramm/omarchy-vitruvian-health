@@ -21,8 +21,10 @@ MEASURE = """
         function () {
             var r = rig.byName("plan-result-below");
             var actions = rig.byName("plan-actions");
-            var link = r.children.filter(function (c) { return c.objectName === "result-link"; })[0];
-            var said = r.children.filter(function (c) { return c.text === r.text && c.visible; })[0];
+            var link = rig.within(r, "result-link")[0];
+            // the sentence's last line: its details, or its bold first words where it has no more
+            var said = rig.within(r, "notice-details")[0] || rig.within(r, "notice-title")[0];
+            var first = rig.within(r, "notice-title")[0];
             var at = function (it) { return it.mapToItem(rig.win.contentItem, 0, 0); };
             var s = at(said), l = at(link), box = at(r), row = at(actions);
             rig.say("link", link.text);
@@ -31,12 +33,12 @@ MEASURE = """
             rig.say("under_buttons", box.y >= row.y + actions.height - 1 && Math.abs(box.x - row.x) < 1);
             rig.say("one_line", Math.abs(l.y - s.y) < 2);
             // too long for one line, the link starts the next at the line's own left edge (VLinkedLine)
-            rig.say("starts_line", l.y >= s.y + said.height - 1 && Math.abs(l.x - box.x) < 1);
+            rig.say("starts_line", l.y >= s.y + said.height - 1 && Math.abs(l.x - at(first).x) < 1);
             rig.say("apart", l.y >= s.y + said.height - 1 || l.x >= s.x + said.paintedWidth);
             rig.say("inside", l.x + link.width <= box.x + r.room + 1 && s.x + said.paintedWidth <= box.x + r.room + 1);
-            rig.say("dot_at_an_end", r.children.some(function (c) {
-                return c.text === "\\u00b7" && c.visible && at(c).y !== l.y;
-            }));
+            var dots = [];
+            rig.each(r, function (c) { if (c.text === "\\u00b7" && rig.shownChain(c)) dots.push(c); });
+            rig.say("dot_at_an_end", dots.some(function (c) { return at(c).y !== l.y; }));
         },
 """
 

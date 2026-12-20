@@ -75,7 +75,8 @@ weight there too, and Vitruvian refuses a plan it reads cutting.
 
 <img src="docs/readme/plan-pdf-phone.png" width="420" alt="The plan PDF from the sample data on a phone">
 
-**Copy for Liftosaur.** The training days exactly as Liftosaur will read them, a code to scan and **Copy link**.
+**Copy for Liftosaur.** The training days exactly as Liftosaur will read them, a code to scan, **Copy link** and
+**Copy program text**.
 
 <img src="docs/readme/liftosaur.png" width="840" alt="Copy for Liftosaur with sample data: the steps for your phone, the code to scan, Copy link and the program's text">
 
@@ -177,7 +178,7 @@ nothing. The right-click menu's Make a plan and Ask your agent open the window o
 way before it is sent, and Add a document names your agent and who else receives what it reads.
 
 - **Add a document:** the document you add, as it is, unless the local model on this computer reads it. A local model
-  on a paired computer gets it over your network.
+  on a paired computer gets it over your network. Choose files… only tells Vitruvian which files you picked.
   **Vitruvian 0.1 does not remove names, dates of birth or record numbers from documents before your agent reads
   them.**
 - **Make a plan:** a summary of your record (your measurements and gaps, 4-week changes, wearable
@@ -191,12 +192,14 @@ way before it is sent, and Add a document names your agent and who else receives
   question, never with your numbers or health details. To look up your gym's website, it sends the gym's name and town
   to the search service your agent uses.
 - **Copy for your agent:** your record goes only to the clipboard, and from there wherever you
-  paste it.
-- **Copy for Liftosaur:** only your plan's training days: each day's exercises, sets, rests, cues and notes, with the
-  progression lines and the habits; no measurement, lab, Limits, food line or summary. Vitruvian builds the link and
-  its code on your computer and sends nothing itself. Pasted into Liftosaur's **Import from link**, the link is read
-  on your phone, and the app keeps the program there, and in your Liftosaur account if you're signed in. Opened in a
-  browser, as scanning the code does on an iPhone, it sends the training days to Liftosaur to show them.
+  paste it. Only your click in the window copies it; your agent can't.
+- **Copy for Liftosaur:** only your plan's training days: each day's exercises, sets, rests, cues and notes; no
+  progression, habit, measurement, lab, Limits, food line or summary. Vitruvian builds the link, its code and the
+  program text on your computer and sends nothing itself. Pasted into Liftosaur's **Import from link**, the link is
+  read on your phone, and the app keeps the program there, and in your Liftosaur account if you're signed in. Opened
+  in a browser, as scanning the code does on an iPhone, it sends the training days to Liftosaur to show them. The
+  program text goes to Liftosaur when you paste it into its web editor and save it to your account. Only your click
+  copies either; your agent can't.
 
 Your Apple Health export (`export.zip`), Health Auto Export file (JSON), Health Connect export (`Health Connect.zip`)
 or WHOOP export never goes to your agent; Vitruvian reads it itself. Any other zip does: your agent reads every document
@@ -244,11 +247,18 @@ click the value to correct it. **Keep all** keeps every value of that document t
 to check". Any other zip is opened safely and goes to your agent, its name and its files' names kept out of the
 agent's instructions.
 
-The list in Add a document shows your health files only, newest first: Apple Health, Health Auto Export, Health
-Connect and WHOOP exports, PDFs whose own text reads as a health report (a value in a lab unit such as mg/dL, a reference range, a lab's name), a
-scan, and photos from the last two weeks. Vitruvian reads a PDF's text on this computer to tell, and it goes nowhere.
-Everything else, a payslip or a text file say, waits behind **Show all files ›**, and a drop on the window takes any
-file.
+Add a document opens on a place to drop files, with **Choose files…** inside it. Choose files… opens Omarchy's own
+file picker (the one its Share menu uses), where you can pick several files; Vitruvian takes ten at a time. The
+picker can't be told where to start, so it may not open on your Downloads folder. A computer without it says so, and
+dropping still works. Several files, dropped or chosen, are asked about once: each file and where it goes, "read on
+this computer" for an export, "goes to your agent (Claude)" for a document, and nothing happens before **Add**.
+
+Under it, **Recent in ~/Downloads** lists up to five of your health files, newest first: Apple Health, Health Auto
+Export, Health Connect and WHOOP exports, PDFs whose own text reads as a health report (a value in a lab unit such as
+mg/dL, a reference range, a lab's name), a scan, and photos from the last two weeks. The folder is the one your
+desktop names for downloads. Vitruvian reads a PDF's text on this computer to tell, and it goes nowhere. Everything
+else, a payslip or a text file say, waits behind **Show all files ›**, and a drop on the window takes any file. With
+no health file there, the list isn't shown.
 
 A date written as 03/04/2026 is a real day both ways round. Vitruvian reads it the way the document's other dates
 are written (14/10/2026 can only be day first), else the way your agent saw it written (a "MM/DD/YYYY" heading, say),
@@ -318,23 +328,36 @@ the quick way in: the values Vitruvian reads, over the dates you pick, where `ex
 has. Exporting needs its Basic tier, a one-time purchase ($2.99 in the US App Store), once its first seven days are
 over; Vitruvian needs nothing from Premium.
 
-1. In Health Auto Export: **Export** › **Manual Export**, then **Advanced**.
-2. **Export Format**: JSON. **Export Version**: Version 2. Turn **Summarize Data** off.
-3. **Select Health Metrics**: Resting Heart Rate, Heart Rate Variability (SDNN), Step Count, Sleep Analysis, Blood
-   Pressure, Weight & Body Mass, Waist Circumference, Height and VO2 Max. Pick a **Date Range**, then **Export**.
-4. Send the JSON file to this computer. **LocalSend** works best (here: **Super + Ctrl + S** › Receive); AirDrop to
+1. In Health Auto Export: **Export** › **Manual Export**. Quick Export, as it opens, is the one to use: JSON,
+   Version 2, **Summary**. Choose the dates (it starts at the last 30 days), then **Export**.
+2. Send the JSON file to this computer. **LocalSend** works best (here: **Super + Ctrl + S** › Receive); AirDrop to
    a Mac, a cloud drive or a USB drive also works. A zip of it works too.
-5. Drop it on the window, or **Add** it from the list in **Add a document**. Vitruvian recognizes it by what is inside
-   it, whatever its name.
+3. Drop it on the window, or **Choose files…** in **Add a document**. Vitruvian recognizes it by what is inside it,
+   whatever its name.
 
-Vitruvian reads from it only what it reads from Apple Health's own export, by the same rules: weight, height, waist,
-resting heart rate, HRV (SDNN), blood pressure, VO₂ max, steps and sleep. A reading both bring is kept once, so adding
-both, in either order, adds nothing twice, and adding the same file again adds nothing. Everything else in the file
-(State of Mind, medications, symptoms, cycle tracking, ECG, heart rate notifications, workout routes and every other
-metric) is passed over unread; of a workout, only its field names are read, to tell the version. None of it is kept.
-A file made with Summarize Data on is refused, with the setting to change, and so is a Version 1 file with workouts
-in it; without workouts the two versions are the same, and either is read. The full Apple Health export works as
-before.
+Summary, the default, is the one we recommend: it is small, quick to make on the phone, and it holds your sleep. It has
+one figure a day for each metric, and Vitruvian reads each as that day's: steps the day's total; resting heart rate,
+HRV (SDNN), VO₂ max and weight the day's value; sleep the night's time asleep, with its core, deep and REM, on the day
+the night ended, as Apple Health's own nights are; and blood pressure the day's average, which Definitions says. A day
+can differ a little from Apple Health's own export, which keeps every reading: where you took several blood pressure
+readings, or where the app rounded a figure.
+
+**Detailed** keeps every reading. You need it only for several blood pressure readings a day, and then only through
+**Advanced**: **Export Format**: JSON. **Export Version**: Version 2. Turn **Summarize Data** off. Under **Select
+Health Metrics**, choose only what you need (Blood Pressure, say), pick a **Date Range**, then **Export**. Quick
+Export's Detailed leaves out sleep and can be very large: a week of everything can pass 100 MB, and a file over 256 MB
+is refused before it is read: "This file is too big to read. In Health Auto Export, choose Summary (the default) and
+export again."
+
+Vitruvian reads from either file only the values it reads from Apple Health's own export: weight, height, waist,
+resting heart rate, HRV (SDNN), blood pressure, VO₂ max, steps and sleep, a Detailed file's readings by Apple Health's
+own rules. Adding the same file again adds nothing, and nothing is counted twice: on a day another source brings too,
+the record keeps one figure, from the source with more days of it, and a device's own readings come before its day's
+summary. Everything else in the file (State of Mind, medications, symptoms, cycle tracking, ECG, heart rate
+notifications, workout routes and every other metric) is passed over unread; of a workout, only its field names are
+read, to tell the version. None of it is kept. A file added up by week or month is refused, as its figures are no
+day's, and so is a Version 1 file with workouts in it; without workouts the two versions are the same, and either is
+read. The full Apple Health export works as before.
 
 ### Health Connect export
 
@@ -574,12 +597,14 @@ cues until your agent writes it again.
 
 **Copy for Liftosaur**, beside Save plan as PDF, puts the plan's training days into
 [Liftosaur](https://www.liftosaur.com), a free lifting app for iPhone, Android and the web that needs no account. Its
-panel shows the program exactly as Liftosaur will read it, a code to scan and **Copy link**. On your phone, open
-Liftosaur › Import from link and paste the link; on Android, scanning the code with Liftosaur installed opens it in
-the app. Each day comes in with its exercises, sets and rests; each exercise's note gives the reserve ("2 reps in
+panel shows the program exactly as Liftosaur will read it, a code to scan, **Copy link** and **Copy program text**. On
+your phone, open Liftosaur › Import from link and paste the link; on Android, scanning the code with Liftosaur
+installed opens it in the app. Or, with a free Liftosaur account, open liftosaur.com/planner on a computer, choose
+**Full Program**, paste the program text over what is there and choose **Add this program to your account**: it
+appears in Liftosaur on your phone. Your progression and habits stay in Vitruvian; Liftosaur gets the training days. Each day comes in with its exercises, sets and rests; each exercise's note gives the reserve ("2 reps in
 reserve"), its cue and any gear Liftosaur's own line doesn't name. Vitruvian writes no weight: you pick your own, as
-the reserve says. An exercise Liftosaur has no name for comes in as one of your own, and the panel
-names it. Importing again asks before it replaces the program, which is always called "Vitruvian plan". Vitruvian
+the reserve says. An exercise Liftosaur has no name for comes in as one of your own through the link, and the panel
+names it; the program text can't bring one, so add it in Liftosaur first. Importing again asks before it replaces the program, which is always called "Vitruvian plan". Vitruvian
 doesn't follow what you log in Liftosaur.
 
 The ideal is a lifelong goal, so there is no schedule: no week counts, no end date, no "ahead"
@@ -686,7 +711,8 @@ Each daily metric has one ideal for every adult, from at least two independent p
 publisher or AASM page). Daily values are noisy, so an ideal is judged only on your **30-day average**,
 never on one day; Health › Daily shows the 30-day average first, then the date of your newest reading,
 then the ideal, marked ✓ when the average meets it; with no reading in the last 30 days it says "No data in 30 days". An
-ideal is a wellness reference from these studies, not a diagnosis.
+ideal is a wellness reference from these studies, not a diagnosis. A blood pressure from Health Auto Export's Summary, its default, is
+the day's average of that day's readings, kept as one reading that day.
 
 | Metric | Ideal | Direction | Sources | Note for the plan |
 |---|---|---|---|---|

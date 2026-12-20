@@ -252,14 +252,14 @@ class DownloadsHeadingTest(unittest.TestCase):
         downloads = os.path.join(parent, "Downloads")
         os.makedirs(downloads)
         out, _ = helpers.run(home, "recent-docs", env={"HOME": parent, "VITRUVIAN_DOWNLOADS": downloads})
-        self.assertEqual(out.get("title"), "In ~/Downloads")
+        self.assertEqual(out.get("title"), "Recent in ~/Downloads")
 
     def test_a_folder_outside_home_is_named_whole(self):
         home = helpers.new_home()
         helpers.write_index(home, scenarios.height_only())
         downloads = os.path.join(helpers.FIXTURES, "downloads")
         out, _ = helpers.run(home, "recent-docs", env={"HOME": "/nonexistent", "VITRUVIAN_DOWNLOADS": downloads})
-        self.assertEqual(out.get("title"), "In " + downloads)
+        self.assertEqual(out.get("title"), "Recent in " + downloads)
 
 
 class FewerDaysTest(unittest.TestCase):
