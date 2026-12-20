@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **525** | **524** | **1** | **0** | **106** |
+| **532** | **531** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -77,6 +77,8 @@ By round of first sighting:
 | R75 own runs (its own test and its pictures of every view, December 17) | 2 | 2 | 0 | 0 |
 | R76 (the owner's items: the form cue, Copy for Liftosaur, its code to scan) | 3 | 3 | 0 | 0 |
 | R76 own runs (its layouts, its pictures of every view, Liftosaur's source re-read, its final check) | 4 | 4 | 0 | 0 |
+| R77 (the owner's items: Health Auto Export, item 93) | 3 | 3 | 0 | 0 |
+| R77 own runs (odd files through the new reader, the window's keys, its pictures, its README) | 4 | 4 | 0 | 0 |
 
 ## How to read it
 
@@ -1043,6 +1045,21 @@ The owner's round 76: one form cue per exercise (item 13), and Copy for Liftosau
 | R76-5 | At 760 px Copy for Liftosaur's panel opened below the view | R76 own runs (its pictures of every view: mid-journey-760 showed only the title) | near-ideal-760 | low | layout | FIXED 24912dce (test_seamless.py::LiftosaurOpensInViewTest: both fail on bca6c788, 573 and 236 px off): opening it scrolls only as far as its code, steps and Copy link need, or puts its title at the view's top | D578 |
 | R76-6 | The panel said pasting the link sends nothing to Liftosaur's server | R76 own runs (Liftosaur's source re-read for the report) | README, CHANGELOG | medium | privacy | FIXED acb22010 (test_liftosaur.py::SampleTest::test_the_panels_words fails on e6fc0df4): Liftosaur's app keeps the program in its storage and syncs it to the account when one is signed in; the line now says the app reads the link on the phone and keeps the program there, and in the account if signed in; README and CHANGELOG say the same | D578 |
 | R76-7 | Release-snapshot refused the tree: every-view.sh's shot names read as emails | R76 own runs (its final check: test_release, test_release_snapshot) | — | low | tooling | FIXED 2488d247 (test_release_snapshot.py fails on 15adeae4: the sweep's email pattern read the placeholder `@NAME@`, then `-copied.png`, added in bca6c788, as an address): the placeholder is `%NAME%`, the pictures' names the same | D203 |
+
+## Round 77: v0.1.23 (2026-12-19)
+
+The owner's round 77: Health Auto Export's JSON as a quick way in from an iPhone, and item 93, Make a plan asking
+before it replaces a plan nothing changed.
+
+| ID | Finding (≤ 12 words) | First seen | Seen again | Severity | Category | Status | Decision |
+|---|---|---|---|---|---|---|---|
+| R77-1 | Only Apple's full export brought an iPhone's values in | the owner's round 77 (items 1–3) | — | low | feature | FIXED 1db53a1d, e31d6877, 2cb8ba03, e1efc11f (test_health_auto_export.py: 39 of 42 fail on ceaf15b1, 54 failed assertions, none raise; of the three that pass, one guards that other JSON isn't taken for it, two hold the made-up file, R77-6): Health Auto Export's JSON, Version 2 with Summarize Data off, read by Apple Health's rules under its keys, the same days' readings equal to Apple's (45 of 45, either order adds nothing); Summarize Data on, Version 1 and any other version refused with the setting named; every array it doesn't read passed over unread (MarkerTest); a reading both exports bring kept once, by the record's two-source rule; 22 mutants, each failing test_health_auto_export (five passed it until e1efc11f held VO₂ max's spellings, heights on the hour, a metric's shape in another array, the size said before a read and a zip's ninth JSON) | D581 |
+| R77-2 | A metric whose name wasn't text ended the read on Python's error | R77 own runs (its own odd files through the reader) | — | low | other | FIXED 89f33abe (test_health_auto_export.py::ReadTest::test_a_metric_whose_name_isnt_text_is_passed_over fails on e31d6877): such a metric is passed over unread, as any metric the record doesn't keep | D581 |
+| R77-3 | Add, Records and the steps didn't know Health Auto Export | the owner's round 77 (items 4 and 6) | — | low | feature | FIXED e31d6877, af9860fa, 02d591a6 (test_health_auto_export.py::RecognizeTest, RecordsTest; test_hae_readme.py: 5 of 6 fail on ceaf15b1, none raise, the sixth a guard against an affiliate link): Add a document lists the file by its first bytes and marks it "Added" with its date once read, its steps beside the other exports'; Records names the import "Health Auto Export" with its value count; its status lines as the other exports'; the README's own section | D582 |
+| R77-4 | Nothing changed: Make a plan said so, never asking to replace it | the owner's item 93 | — | low | other | FIXED d599fd50 (test_plan_replace_ask.py: 7 of 7 fail on ceaf15b1, 12 failed subtests, none raise; test_plan_answered.py, test_plan_never_waits.py): the box under the header asks, "Nothing has changed since your plan was written." in bold, then "Write a new plan anyway? It replaces the one you have now."; Write a new plan goes on as Rewrite plan › does; Keep this plan, Esc, closing the window, a minute and Your setup changing keep the plan; 1100 and 760 px, dark and light; schema 123; 2 mutants, each failing test_plan_never_waits | D583 |
+| R77-5 | A held Enter or Esc could answer two questions in a row | R77 own runs (reading the window's keys for item 93) | — | low | other | FIXED d599fd50, 948742bf (test_agent_confirm.py::WindowSourceTest::test_a_held_key_answers_one_question fails on ceaf15b1; it reads the source, since the bench's presses are single): both Shortcuts that answer a question ignore a key's repeats, so Write a new plan's next question, which sends the record, needs its own press | D583 |
+| R77-6 | The pictures' made-up export read every night as "(UTC-5)" | R77 own runs (its pictures of every view: hae-added-1100's Health, taken in Chicago in December) | — | low | tooling | FIXED 2aa852c2 (test_health_auto_export.py::FixtureTest: 2 of 2 fail on e1efc11f's fixture): tools/hae_fixture.py writes each time in the computer's own zone on its day, as the app does, and brings a VO₂ max, which Health showed empty | D581 |
+| R77-7 | The README called workouts unread and every Version 1 file refused | R77 own runs (the changelog read against the reader) | — | low | other | FIXED c434e3e8 (test_hae_readme.py::SectionTest::test_only_what_apple_healths_export_brings fails on 2aa852c2): a workout's field names are read, to tell the version, and a Version 1 file without workouts is Version 2's format and is read; the changelog says the same | D581 |
 
 ## Unsure
 

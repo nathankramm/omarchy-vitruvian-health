@@ -10,7 +10,7 @@ import re
 import unicodedata
 import zlib
 
-from . import apple_health, dictionary, health_connect, whoop
+from . import apple_health, dictionary, health_auto_export, health_connect, whoop
 
 PHOTOS = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 # a scan with no text is taken to be added for two weeks: an older one is any scan
@@ -58,7 +58,11 @@ OWN_PREFIX = "vitruvian-"
 # where a name's words part: a capital after a small letter ("LabResults")
 CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 # the exports Vitruvian reads itself (verbs_add.EXPORTS), recognized by what they hold
-EXPORTS = (apple_health, health_connect, whoop) if health_connect.ENABLED else (apple_health, whoop)
+EXPORTS = (
+    (apple_health, health_connect, whoop, health_auto_export)
+    if health_connect.ENABLED
+    else (apple_health, whoop, health_auto_export)
+)
 # a PDF is read this far for its text, and a stream unpacked this far: a lab report is far smaller, and a larger PDF
 # waits behind Show all unread
 MOST_BYTES = 16 * 1024 * 1024
@@ -105,6 +109,9 @@ def is_health(path, name, today):
         return export_zip(path)
     if low.endswith(".csv"):
         return name in whoop.OWN_FILES or whoop.is_own(path)
+    # Health Auto Export's JSON, by its own first bytes: the app names no default file (round 77)
+    if low.endswith(".json"):
+        return health_auto_export.is_export(path)
     if low.endswith(PHOTOS):
         return named_health(name)
     if low.endswith(".pdf"):
@@ -135,8 +142,9 @@ def vitruvians_own(name):
 
 
 def needs_read(name):
-    """Whether telling a health file from another reads its content: a PDF's text, a zip's names, a CSV's first line."""
-    return name.lower().endswith((".pdf", ".zip", ".csv")) and not vitruvians_own(name)
+    """Whether telling a health file from another reads its content: a PDF's text, a zip's names, a CSV's or a JSON
+    file's first bytes."""
+    return name.lower().endswith((".pdf", ".zip", ".csv", ".json")) and not vitruvians_own(name)
 
 
 def export_zip(path):

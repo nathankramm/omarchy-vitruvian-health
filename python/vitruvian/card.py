@@ -8,6 +8,7 @@ from . import (
     checkin_draft,
     details,
     dictionary,
+    health_auto_export,
     health_connect,
     ideal,
     lab_stops,
@@ -24,7 +25,7 @@ from .clock import day_of
 from .plan_text import numbers as numbers_in
 from .record import Record
 
-SCHEMA = 122
+SCHEMA = 123
 NEEDS_DATA = "Needs a weigh-in and a waist measurement"
 # the estimate's one line, in Definitions, the export and the README (D174)
 ESTIMATE_NOTE = "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise."
@@ -49,7 +50,9 @@ def exports(view):
     """The exports on offer with their steps, as Add a document ("add") or onboarding shows them."""
     last = LAST_STEP[view]
     rows = [
-        {"title": "iPhone: Apple Health export (export.zip)", "steps": [*APPLE_STEPS, last.format(zip="export.zip")]}
+        {"title": "iPhone: Apple Health export (export.zip)", "steps": [*APPLE_STEPS, last.format(zip="export.zip")]},
+        # Health Auto Export's JSON beside it, the quick way from an iPhone (round 77)
+        {"title": health_auto_export.TITLE, "steps": [*health_auto_export.STEPS, last.format(zip="the JSON file")]},
     ]
     if health_connect.ENABLED:
         steps = [*health_connect.STEPS, last.format(zip="Health Connect.zip")]

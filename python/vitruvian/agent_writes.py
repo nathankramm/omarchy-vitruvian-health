@@ -52,6 +52,7 @@ PERSON = frozenset(
         "export-pdf",
         "forget",
         "import-apple-health",
+        "import-health-auto-export",
         "import-health-connect",
         "import-stop",
         "import-whoop",

@@ -59,7 +59,7 @@ class CardShapeTest(unittest.TestCase):
         card, _ = helpers.run(home, "card")
         for key in ("schema", "bar", "quick", "body", "checkin", "onboarding", "theme", "start_view", "units"):
             self.assertIn(key, card)
-        self.assertEqual(card["schema"], 122)
+        self.assertEqual(card["schema"], 123)
         self.assertEqual(card["start_view"], "body")
 
     def test_onboarding_without_height(self):
@@ -78,12 +78,13 @@ class CardShapeTest(unittest.TestCase):
             [e["title"] for e in exports],
             [
                 "iPhone: Apple Health export (export.zip)",
+                "iPhone: Health Auto Export (JSON)",
                 "Android: Health Connect export (Health Connect.zip)",
                 "WHOOP: data export (the zip WHOOP emails you)",
             ],
         )
         self.assertTrue(exports[0]["steps"][-1].startswith("Drop export.zip"))
-        self.assertTrue(exports[1]["steps"][-1].startswith("Drop Health Connect.zip"))
+        self.assertTrue(exports[2]["steps"][-1].startswith("Drop Health Connect.zip"))
         self.assertEqual(exports[0]["steps"][-1], "Drop export.zip on this window, or pick it from Downloads below.")
         with open(os.path.join(helpers.REPO, "qml", "views", "Onboarding.qml"), encoding="utf-8") as f:
             qml = f.read()

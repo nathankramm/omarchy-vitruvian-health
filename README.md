@@ -19,8 +19,8 @@ your computer.
 
 ## What it does
 
-- **One index for your body.** Your Apple Health, Health Connect and WHOOP exports, your lab reports, your DEXA
-  scan and your own tape measurements, side by side in one record on your own computer.
+- **One index for your body.** Your Apple Health, Health Auto Export, Health Connect and WHOOP exports, your lab
+  reports, your DEXA scan and your own tape measurements, side by side in one record on your own computer.
 - **Your agent reads the paperwork.** Drop a lab report, a visit note or a photo of paper on the window. Your agent
   reads it and sends Vitruvian only the values it tracks, and Vitruvian checks every one before it's saved.
 - **The ideal.** Enter your height and see the perfect male body for it: one fixed shape, scaled exactly to you, with
@@ -198,12 +198,13 @@ way before it is sent, and Add a document names your agent and who else receives
   on your phone, and the app keeps the program there, and in your Liftosaur account if you're signed in. Opened in a
   browser, as scanning the code does on an iPhone, it sends the training days to Liftosaur to show them.
 
-Your Apple Health export (`export.zip`), Health Connect export (`Health Connect.zip`) or WHOOP export
-never goes to your agent; Vitruvian reads it itself. Any other zip does: your agent reads every document
+Your Apple Health export (`export.zip`), Health Auto Export file (JSON), Health Connect export (`Health Connect.zip`)
+or WHOOP export never goes to your agent; Vitruvian reads it itself. Any other zip does: your agent reads every document
 (PDF, image, text) and data file (CSV, JSON, XML) in it; Vitruvian unpacks it into its own folder first,
 refuses a zip that would break out of it or unpack to more than 1 GB, and deletes that copy when the job ends: the agent answers, you stop waiting, or a day passes with no answer. Its values (weekly weight, daily averages) do appear in
 what Make a plan and Ask your agent send. Android saves `Health Connect.zip` to a cloud drive app you pick, so
-that copy is kept by that service under your account with them.
+that copy is kept by that service under your account with them, as is a Health Auto Export file you save to iCloud
+Drive or another cloud service.
 
 ### Your agent runs in auto mode
 
@@ -231,7 +232,7 @@ file adds is ignored and named.
 
 ### How Add a document works
 
-Add an Apple Health, Health Connect or WHOOP export and Vitruvian reads it itself. Add a lab report, a visit note, a
+Add an Apple Health, Health Auto Export, Health Connect or WHOOP export and Vitruvian reads it itself. Add a lab report, a visit note, a
 photo of paper or a typed reading ("BP 128/82 this morning") and your agent reads it and sends Vitruvian only the
 values it tracks. Whatever read it, a photo, a scan or a PDF, every value that passes Vitruvian's checks is saved at
 once, with **Undo**. Only a value something looks wrong with waits for you: one outside what is possible, one that
@@ -243,8 +244,8 @@ click the value to correct it. **Keep all** keeps every value of that document t
 to check". Any other zip is opened safely and goes to your agent, its name and its files' names kept out of the
 agent's instructions.
 
-The list in Add a document shows your health files only, newest first: Apple Health, Health Connect and WHOOP exports,
-PDFs whose own text reads as a health report (a value in a lab unit such as mg/dL, a reference range, a lab's name), a
+The list in Add a document shows your health files only, newest first: Apple Health, Health Auto Export, Health
+Connect and WHOOP exports, PDFs whose own text reads as a health report (a value in a lab unit such as mg/dL, a reference range, a lab's name), a
 scan, and photos from the last two weeks. Vitruvian reads a PDF's text on this computer to tell, and it goes nowhere.
 Everything else, a payslip or a text file say, waits behind **Show all files ›**, and a drop on the window takes any
 file.
@@ -297,8 +298,8 @@ every app that uses the model, as the window says before you click.
    otherwise). A cloud drive or a USB drive also works; the file is often too large for email.
 3. Drop `export.zip` on the window, or **Add** it from the list in **Add a document**.
 
-**How to export Apple Health, Health Connect or WHOOP ›** in Add a document shows these steps, and the
-Health Connect and WHOOP steps below, whenever you re-import, and **What Vitruvian reads ›** opens Definitions
+**How to export Apple Health, Health Auto Export, Health Connect or WHOOP ›** in Add a document shows these steps,
+and the Health Auto Export, Health Connect and WHOOP steps below, whenever you re-import, and **What Vitruvian reads ›** opens Definitions
 at the labs it keeps.
 
 Vitruvian imports weight, height, waist, resting heart rate, HRV, blood pressure, VO₂ max, steps
@@ -309,6 +310,31 @@ wrote keeps the watch's. An HRV more than 60 days old shows its date in the atte
 morning you wake up, in the time zone you slept in; when that zone isn't this computer's, Health says which beside
 the night's date, as "Oct 28 (UTC+9)". It never imports body fat or lean mass: a bathroom scale's bioimpedance reading
 swings with hydration, too much for the gap to the ideal (see Body fat under Measuring guide).
+
+### Health Auto Export
+
+Health Auto Export is a separate iPhone app, by HealthyApps, that saves what Apple Health holds to a file. Its JSON is
+the quick way in: the values Vitruvian reads, over the dates you pick, where `export.zip` holds everything Apple Health
+has. Exporting needs its Basic tier, a one-time purchase ($2.99 in the US App Store), once its first seven days are
+over; Vitruvian needs nothing from Premium.
+
+1. In Health Auto Export: **Export** › **Manual Export**, then **Advanced**.
+2. **Export Format**: JSON. **Export Version**: Version 2. Turn **Summarize Data** off.
+3. **Select Health Metrics**: Resting Heart Rate, Heart Rate Variability (SDNN), Step Count, Sleep Analysis, Blood
+   Pressure, Weight & Body Mass, Waist Circumference, Height and VO2 Max. Pick a **Date Range**, then **Export**.
+4. Send the JSON file to this computer. **LocalSend** works best (here: **Super + Ctrl + S** › Receive); AirDrop to
+   a Mac, a cloud drive or a USB drive also works. A zip of it works too.
+5. Drop it on the window, or **Add** it from the list in **Add a document**. Vitruvian recognizes it by what is inside
+   it, whatever its name.
+
+Vitruvian reads from it only what it reads from Apple Health's own export, by the same rules: weight, height, waist,
+resting heart rate, HRV (SDNN), blood pressure, VO₂ max, steps and sleep. A reading both bring is kept once, so adding
+both, in either order, adds nothing twice, and adding the same file again adds nothing. Everything else in the file
+(State of Mind, medications, symptoms, cycle tracking, ECG, heart rate notifications, workout routes and every other
+metric) is passed over unread; of a workout, only its field names are read, to tell the version. None of it is kept.
+A file made with Summarize Data on is refused, with the setting to change, and so is a Version 1 file with workouts
+in it; without workouts the two versions are the same, and either is read. The full Apple Health export works as
+before.
 
 ### Health Connect export
 

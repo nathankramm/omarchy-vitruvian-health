@@ -2,6 +2,16 @@
 
 What changes for you, newest first.
 
+## 0.1.23 (2026-12-19)
+
+- Health Auto Export: add its JSON file the way you add Apple Health's export, for a quicker way in from an iPhone.
+  Vitruvian reads the same values from it, by the same rules, on your computer, and sends it nowhere. A reading both
+  exports bring is kept once. A file exported with Summarize Data on, or with Version 1 and workouts in it, is
+  refused, with the setting to change. Add a document lists the file and shows its steps, and Records names the
+  import.
+- When nothing has changed since your plan was written, Make a plan now asks before it replaces your plan: Write a new
+  plan, or Keep this plan. Holding Enter or Esc down now answers only the question shown.
+
 ## 0.1.22 (2026-12-18)
 
 - Copy for Liftosaur: send your plan's training days to Liftosaur, the free lifting app, as a link or a code to scan.

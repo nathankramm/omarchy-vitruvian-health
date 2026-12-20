@@ -11,8 +11,8 @@
 #                   add-question.png and add-memory.png, through tools/journey-bench.sh with real clicks
 #     ask-days      tools/sample_fixture.py --days: Your setup on Monday to Thursday as Ask's agent left it, its plan on
 #                   those days; and through tools/journey-bench.sh with real clicks, dark and light: the change's line
-#                   (setup-change.png), Ask's question (ask-question.png), Rewrite plan's (plan-question.png), and the
-#                   window after Undo (after-undo.png, Your setup back to 3 days a week; setup-after-undo.png)
+#                   (setup-change.png), Ask's question (ask-question.png), Make a plan's when nothing has changed
+#                   (plan-current.png, round 77), Write a new plan's next (plan-question.png), and the window after Undo (after-undo.png, Your setup back to 3 days a week; setup-after-undo.png)
 #                   and after Keep (after-keep.png, round 71)
 #     returning     tools/sample_fixture.py --audit dated 45 days ago (round 72): Daily's newest data is old, the export
 #                   in Downloads was imported 10 days ago (Added), a picture whose name says nothing of health and one
@@ -20,6 +20,10 @@
 #                   document's notice was checked 8 days ago and is gone from Records, and onboarding's agent step
 #                   before Test it, while it waits ("Testing Claude…", round 74) and after (onboarding-before-test.png,
 #                   onboarding-testing.png, onboarding-after-test.png), dark and light
+#     hae-new       a new record, its height and birth year, and a Health Auto Export file in its Downloads, made up by
+#                   tools/hae_fixture.py (round 77): Add lists it
+#     hae-added     the same record once that file is imported: Add says Added, Records names the import, Health and
+#                   Body show what it brought
 #     legacy        the record earlier versions left (round 73): exports imported before runs kept a size, a WHOOP
 #                   export whose files an agent read alone and one whose files it read dropped together, two lab
 #                   reports dropped together, one read under another name, an export changed since its run, and
@@ -67,6 +71,17 @@ python3 -B tools/sample_fixture.py "$work/mid-journey" --audit >/dev/null
 python3 -B tools/sample_fixture.py "$work/near-ideal" --near >/dev/null
 python3 -B tools/sample_fixture.py "$work/ask-days" --days >/dev/null
 HOME=$work/home VITRUVIAN_HOME=$work/mid-journey VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian reader-set local >/dev/null
+
+# round 77: a made-up Health Auto Export file in a new record's own Downloads (D66), then the same record once it is
+# imported
+mkdir -m 700 "$work/hae-new" "$work/hae-new/downloads"
+python3 -B tools/hae_fixture.py "$work/hae-new/downloads/health-data.json" >/dev/null
+printf 'Synthetic. tools/every-view.sh made this folder.\n' >"$work/hae-new/SAMPLE"
+HOME=$work/home VITRUVIAN_HOME=$work/hae-new VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian details-save \
+  '{"birth_year": "1988", "height": {"feet": "5", "inches": "11"}}' >/dev/null
+cp -a "$work/hae-new" "$work/hae-added"
+HOME=$work/home VITRUVIAN_HOME=$work/hae-added VITRUVIAN_DRY_LAUNCH=1 bin/vitruvian import-health-auto-export \
+  "$work/hae-added/downloads/health-data.json" >/dev/null
 
 # round 72: the person back 45 days on. Add lists a sample's own downloads/ (D66): there, the sample's export,
 # imported 10 days ago by a run that kept its size; a new lab report; a picture whose name says health and one whose
@@ -279,9 +294,11 @@ cat >"$work/prompts.js" <<'JS'
         function () { rig.clickItem(rig.byName("agent-confirm-cancel")); },
         { until: function () { var c = rig.byName("agent-confirm"); return c === null || !rig.shownChain(c); } },
         function () { rig.clickItem(rig.byName("plan-make")); },
-        { wait: "Nothing has changed since your plan was written." },
-        function () { rig.click("Rewrite plan", false); },
-        { until: function () { var c = rig.byName("agent-confirm-go"); return c !== null && rig.shownChain(c); } },
+        { until: function () { return panel.agentConfirm !== null && panel.agentConfirm.job === "current"; } },
+        600,
+        function () { rig.memo.shot("@DIR@/plan-current.png"); },
+        function () { rig.clickItem(rig.byName("agent-confirm-go")); },
+        { until: function () { return panel.agentConfirm !== null && panel.agentConfirm.job === "coach"; } },
         600,
         function () { rig.memo.shot("@DIR@/plan-question.png"); },
         function () { rig.esc(); },
@@ -296,7 +313,7 @@ cat >"$work/prompts.js" <<'JS'
         function () { rig.memo.shot("@DIR@/setup-after-undo.png"); },
 JS
 
-prompt_shots="setup-change.png ask-question.png plan-question.png after-undo.png setup-after-undo.png"
+prompt_shots="setup-change.png ask-question.png plan-current.png plan-question.png after-undo.png setup-after-undo.png"
 
 # round 72: Add's list with what was added, then Show all files with a real click
 cat >"$work/show-all.js" <<'JS'
@@ -570,6 +587,8 @@ for width in 1100 760; do
     $liftosaur_shots
   journeyed mid-journey "$work/mid-journey" plan "$work/liftosaur-long.js" "$width" "$out/mid-journey-$width" \
     liftosaur-long $long_shots
+  one hae-new "$work/hae-new" "$width" "$out/hae-new-$width"
+  one hae-added "$work/hae-added" "$width" "$out/hae-added-$width"
 done
 BENCH_ENV=(env THEME=light VITRUVIAN_THEME_DIR="$PWD/tests/fixtures/theme-light")
 one mid-journey-light "$work/mid-journey" 1100 "$out/mid-journey-light-1100"
@@ -589,5 +608,7 @@ for width in 1100 760; do
   locally near-ideal-light "$width" "$out/near-ideal-light-$width"
   journeyed near-ideal-light "$work/near-ideal" plan "$work/liftosaur-short.js" "$width" "$out/near-ideal-light-$width" \
     liftosaur $liftosaur_shots
+  one hae-new-light "$work/hae-new" "$width" "$out/hae-new-light-$width"
+  one hae-added-light "$work/hae-added" "$width" "$out/hae-added-light-$width"
 done
 printf '%s\n' "${summary[@]}"

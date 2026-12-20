@@ -88,6 +88,8 @@ differs from the blueprint, they win.
 │                          # intake.py = the ready rows save themselves; the "Added n values" banner (D168)
 │                          # import_runs.py = each import run in Records, its Remove and Restore (D237)
 │                          # whoop.py = WHOOP's export, read natively: resting heart rate, HRV (RMSSD), sleep (D238)
+│                          # health_auto_export.py = Health Auto Export's JSON, Version 2 with Summarize Data off, read
+│                          # by Apple Health's rules under its keys; every array it doesn't read passed over unread (D581)
 │                          # night_zone.py = a night's date says its time zone when it isn't the computer's (D452)
 │                          # unzip.py = any other zip, opened safely into a scratch folder, sorted for its job (D239)
 │                          # activity.py = the one status line for whatever runs, and its result (D241)
@@ -183,6 +185,8 @@ differs from the blueprint, they win.
 │                          # it clears only a scratch folder it made, and ends only what its run started (D483)
 ├── tools/sample_fixture.py, tools/render.sh   # sample data; offscreen renders
 ├── tools/whoop_fixture.py  # a synthetic WHOOP export with WHOOP's own headers (D238); not shipped
+├── tools/hae_fixture.py    # a made-up Health Auto Export JSON from the published format, and the Apple export.xml lines
+│                          # for the same readings (D581); not shipped
 ├── tools/synthetic_pdf.py  # a synthetic PDF with a text layer (or a font map, or none): the tests' and the sample's documents (D512)
 ├── tools/audit_fixture.py  # the maximal audit sample, sample_fixture.py --audit: every surface at its fullest (D194);
 │                          # --audit --years adds three years of every kind of value, the ask brief's ceiling (D544)

@@ -21,7 +21,8 @@ class WhoopStepsTest(unittest.TestCase):
             self.assertEqual(row["steps"], [PATH, DELIVERY, f"Drop the zip on this window, or {last}"])
 
     def test_the_link_names_whoop(self):
-        self.assertIn("How to export Apple Health, Health Connect or WHOOP ", text_of("qml", "views", "AddPicker.qml"))
+        how = "How to export Apple Health, Health Auto Export, Health Connect or WHOOP "
+        self.assertIn(how, text_of("qml", "views", "AddPicker.qml"))
 
     def test_the_readme_has_them(self):
         with open(f"{helpers.REPO}/README.md", encoding="utf-8") as f:

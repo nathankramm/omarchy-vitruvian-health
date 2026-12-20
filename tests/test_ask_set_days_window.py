@@ -99,8 +99,9 @@ class LineTest(unittest.TestCase):
         self.assertEqual(m["after"], "false", m)
 
     def test_undo_ends_nothing_has_changed(self):
-        """Beside Make a plan, "Nothing has changed since your plan was written." holds only until Your setup changes:
-        an Undo takes it away, and the Plan tab says the setup changed (the round's own shots)."""
+        """The plan's "Nothing has changed since your plan was written." holds only until Your setup changes: an Undo
+        takes it away, its question with it since round 77, and the Plan tab says the setup changed (the round's own
+        shots)."""
         current = "Nothing has changed since your plan was written."
         steps = (
             SHOWN

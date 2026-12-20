@@ -39,7 +39,16 @@ class SecondRunTest(unittest.TestCase):
                 "launched": False,
                 "current": True,
                 "text": verbs_coach.PLAN_CURRENT,
-                "link": "Rewrite plan \u203a",
+                "confirm": {
+                    "job": "current",
+                    "title": "Nothing has changed since your plan was written.",
+                    "details": "Write a new plan anyway? It replaces the one you have now.",
+                    "text": "Nothing has changed since your plan was written. Write a new plan anyway? It replaces "
+                    "the one you have now.",
+                    "go": "Write a new plan",
+                    "cancel": "Keep this plan",
+                    "seconds": 60,
+                },
             },
         )
         self.assertEqual(verbs_coach.PLAN_CURRENT, "Nothing has changed since your plan was written.")

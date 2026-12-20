@@ -36,8 +36,10 @@ class ShownTest(unittest.TestCase):
 
     def test_add_a_document_names_both(self):
         qml = text_of("qml", "views", "AddPicker.qml")
-        self.assertIn("Apple Health, Health Connect and WHOOP exports are read by Vitruvian itself", qml)
-        self.assertIn('"How to export Apple Health, Health Connect or WHOOP "', qml)
+        self.assertIn(
+            "Apple Health, Health Auto Export, Health Connect and WHOOP exports are read by Vitruvian itself", qml
+        )
+        self.assertIn('"How to export Apple Health, Health Auto Export, Health Connect or WHOOP "', qml)
 
     def test_onboarding_says_where_each_value_comes_from(self):
         """Health Connect has no waist (D140): the sentence says the waist comes from an iPhone."""
@@ -52,15 +54,16 @@ class ShownTest(unittest.TestCase):
                 [r["title"] for r in rows],
                 [
                     "iPhone: Apple Health export (export.zip)",
+                    "iPhone: Health Auto Export (JSON)",
                     "Android: Health Connect export (Health Connect.zip)",
                     "WHOOP: data export (the zip WHOOP emails you)",
                 ],
             )
-            self.assertEqual(rows[1]["steps"][-1], f"Drop Health Connect.zip on this window, or {last}")
+            self.assertEqual(rows[2]["steps"][-1], f"Drop Health Connect.zip on this window, or {last}")
 
     def test_the_steps_use_googles_menu_names(self):
         """support.google.com/android/answer/15323271, as Android 17's Health Connect shows them (D198)."""
-        steps = " ".join(card.exports("add")[1]["steps"])
+        steps = " ".join(next(r for r in card.exports("add") if r["title"].startswith("Android"))["steps"])
         for words in (
             "Manage data → Backup and restore → Scheduled export",
             "Daily, Weekly or Monthly",

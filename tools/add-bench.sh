@@ -2,7 +2,7 @@
 # tools/add-bench.sh DATA [SHOT]: Add a document's two links with real clicks, offscreen (D186).
 #
 # Like tools/records-bench.sh (nothing installed, nothing on screen, a COPY of DATA). Opens Add a document,
-# clicks "How to export Apple Health, Health Connect or WHOOP ›" and reads the steps it opens against the card's
+# clicks "How to export Apple Health, Health Auto Export, Health Connect or WHOOP ›" and reads the steps it opens against the card's
 # own rows, closes them, clicks "What Vitruvian reads ›", reads where Definitions opens, and clicks ‹ Back.
 # Prints key=value lines. With SHOT it saves SHOT-links.png and SHOT-steps.png.
 #

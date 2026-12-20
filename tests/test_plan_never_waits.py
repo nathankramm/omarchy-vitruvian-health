@@ -140,11 +140,17 @@ class RunningJobTest(unittest.TestCase):
 
 
 class RewriteTest(unittest.TestCase):
-    def test_nothing_changed_offers_rewrite_plan(self):
+    def test_nothing_changed_asks_before_a_new_plan(self):
+        """Round 77: the question whose Write a new plan goes on as Rewrite plan › does."""
         home, _ = passed_home()
-        out, code = helpers.run(home, "coach")
-        self.assertEqual(code, 0, out)
-        self.assertEqual((out["current"], out["text"], out["link"]), (True, verbs_coach.PLAN_CURRENT, "Rewrite plan ›"))
+        for verb in ("coach", "coach-confirm"):
+            out, code = helpers.run(home, verb)
+            self.assertEqual(code, 0, out)
+            self.assertEqual((out["current"], out["text"]), (True, verbs_coach.PLAN_CURRENT), out)
+            asked = out.get("confirm") or {}
+            got = (asked.get("job"), asked.get("go"), asked.get("cancel"))
+            self.assertEqual(got, ("current", "Write a new plan", "Keep this plan"), out)
+            self.assertNotIn("link", out)
 
     def test_rewrite_plan_always_writes_one(self):
         home, asked = passed_home()
@@ -173,7 +179,7 @@ class WindowTest(unittest.TestCase):
 
     def test_every_rewrite_link_rewrites(self):
         qml = self.read("views/Plan.qml")
-        # Make a plan itself answers "Nothing has changed" when nothing has
+        # Make a plan itself asks whether to replace the plan when nothing has changed (round 77)
         self.assertEqual(qml.count("onClicked: root.host.coach()\n"), 1)
         self.assertLess(qml.index("id: makePlan"), qml.index("onClicked: root.host.coach()\n"))
         self.assertEqual(qml.count('root.host.coach(false, "", true)'), 2)
@@ -182,7 +188,7 @@ class WindowTest(unittest.TestCase):
         # the question first, then the plan, each with Rewrite's flag (round 69)
         self.assertIn('rewrite === true ? ["coach-confirm", "--rewrite"] : ["coach-confirm"]', panel)
         self.assertIn('(rewrite === true ? ["coach", "--rewrite"] : ["coach"]).concat(how)', panel)
-        self.assertIn('else if (root.result.rewrite)\n            root.coach(false, "", true);', panel)
+        self.assertIn('else if (asked.job === "current")\n            root.coach(false, "", true);', panel)
 
 
 if __name__ == "__main__":

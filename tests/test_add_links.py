@@ -12,6 +12,7 @@ import helpers
 from test_coach import text_of
 
 SHELL = os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "shell")
+HOW = "How to export Apple Health, Health Auto Export, Health Connect or WHOOP"
 
 
 def bench(**env):
@@ -48,11 +49,11 @@ class LinksTest(unittest.TestCase):
         cls.m = bench()
 
     def test_the_links_read_as_decided(self):
-        self.assertEqual(self.m["how_text"], "How to export Apple Health, Health Connect or WHOOP ›")
+        self.assertEqual(self.m["how_text"], f"{HOW} ›")
         self.assertEqual(self.m["reads_text"], "What Vitruvian reads ›")
 
     def test_a_screen_reader_gets_them_without_the_arrow(self):
-        self.assertEqual(self.m["how_name"], "How to export Apple Health, Health Connect or WHOOP")
+        self.assertEqual(self.m["how_name"], "How to export Apple Health, Health Auto Export, Health Connect or WHOOP")
         self.assertEqual(self.m["reads_name"], "What Vitruvian reads")
 
     def test_the_steps_wait_for_the_click(self):
@@ -61,18 +62,19 @@ class LinksTest(unittest.TestCase):
     def test_the_click_opens_the_cards_own_steps(self):
         self.assertEqual(self.m["open_steps_shown"], "true")
         self.assertEqual(self.m["open_match_card"], "true")
-        # each title, the three Apple steps (D192), Health Connect's four (D198) and WHOOP's three (round 28)
-        self.assertEqual(self.m["open_lines"], "13")
+        # each title, the three Apple steps (D192), Health Auto Export's five (round 77), Health Connect's four (D198)
+        # and WHOOP's three (round 28)
+        self.assertEqual(self.m["open_lines"], "19")
 
     def test_both_exports_show(self):
         self.assertEqual(
             self.m["open_titles"],
-            "iPhone: Apple Health export (export.zip) / Android: Health Connect export (Health Connect.zip) / "
-            "WHOOP: data export (the zip WHOOP emails you)",
+            "iPhone: Apple Health export (export.zip) / iPhone: Health Auto Export (JSON) / "
+            "Android: Health Connect export (Health Connect.zip) / WHOOP: data export (the zip WHOOP emails you)",
         )
 
     def test_an_open_link_says_so_and_closes(self):
-        self.assertEqual(self.m["open_text"], "How to export Apple Health, Health Connect or WHOOP ⌄")
+        self.assertEqual(self.m["open_text"], f"{HOW} ⌄")
         self.assertEqual(self.m["closed_steps_shown"], "false")
 
     def test_what_vitruvian_reads_opens_definitions_at_labs(self):

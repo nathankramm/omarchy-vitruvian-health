@@ -1022,8 +1022,8 @@ VScroll {
                         visible: root.plan !== null
                         text: root.plan ? root.plan.coach.label : ""
                         primary: true
-                        // the click and its question read as one (round 70)
-                        selected: root.host !== null && root.host.agentConfirm !== null && root.host.agentConfirm.job === "coach"
+                        // the click and its question read as one (round 70): Make a plan's, or Write a new plan's (round 77)
+                        selected: root.host !== null && root.host.agentConfirm !== null && ["coach", "current"].includes(root.host.agentConfirm.job)
                         enabled: root.plan !== null && root.plan.coach.enabled
                         onClicked: root.host.coach()
                     }

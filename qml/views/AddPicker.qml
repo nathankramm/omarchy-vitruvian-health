@@ -154,7 +154,7 @@ VScroll {
         // a drop's question and the memory question are the window's prompts, under the header (round 70)
         VText {
             width: root.measure
-            text: "Any health document works: a lab report, visit note, scan or photo of paper, one page or many. Your agent reads it and sends Vitruvian the values it tracks, and each one that passes Vitruvian's checks is saved; any that doesn't waits in Records for you to check. Apple Health, Health Connect and WHOOP exports are read by Vitruvian itself; any other zip goes to your agent. You can also drop a file anywhere on this window."
+            text: "Any health document works: a lab report, visit note, scan or photo of paper, one page or many. Your agent reads it and sends Vitruvian the values it tracks, and each one that passes Vitruvian's checks is saved; any that doesn't waits in Records for you to check. Apple Health, Health Auto Export, Health Connect and WHOOP exports are read by Vitruvian itself; any other zip goes to your agent. You can also drop a file anywhere on this window."
         }
         // what your agent sees, said once, here (2026-11-09, D192): the agent by name and who else receives what it
         // reads (round 69). Where the local model can read, the way to share less is the choice under it (round 64)
@@ -214,7 +214,7 @@ VScroll {
                 }
                 Link {
                     objectName: "add-export-steps"
-                    text: "How to export Apple Health, Health Connect or WHOOP " + (root.stepsOpen ? "⌄" : "›")
+                    text: "How to export Apple Health, Health Auto Export, Health Connect or WHOOP " + (root.stepsOpen ? "⌄" : "›")
                     onClicked: root.stepsOpen = !root.stepsOpen
                 }
                 VText {

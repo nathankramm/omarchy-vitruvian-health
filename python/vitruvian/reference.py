@@ -4,7 +4,7 @@ data/sources.json, never hand-kept."""
 import json
 import os
 
-from . import apple_health, daily, dictionary, health_connect, ideal, units, whoop
+from . import apple_health, daily, dictionary, health_auto_export, health_connect, ideal, units, whoop
 from .dictionary import PLUGIN_ROOT
 
 SOURCES_PATH = os.path.join(PLUGIN_ROOT, "data", "sources.json")
@@ -107,6 +107,8 @@ def _routes(m):
         out.append("the check-in")
     if mid in set(apple_health.EVERY.values()) | set(APPLE_ALSO):
         out.append("Apple Health export")
+    if mid in health_auto_export.METRICS:
+        out.append("Health Auto Export")
     if health_connect.ENABLED and mid in health_connect.METRICS:
         out.append("Health Connect export")
     if mid in whoop.METRICS:

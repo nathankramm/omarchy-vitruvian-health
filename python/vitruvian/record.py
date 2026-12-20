@@ -16,6 +16,7 @@ PRIORITY = {
     "apple_health": 1,
     "health_connect": 1,
     "whoop": 1,
+    "health_auto_export": 1,
 }
 
 

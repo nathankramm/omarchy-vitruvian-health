@@ -19,10 +19,10 @@ def privacy():
 
 
 class WordsTest(unittest.TestCase):
-    def test_it_names_the_three_exports_and_any_other_zip(self):
+    def test_it_names_the_four_exports_and_any_other_zip(self):
         self.assertIn(
-            "Apple Health, Health Connect and WHOOP exports are read by Vitruvian itself; any other zip goes to your "
-            "agent.",
+            "Apple Health, Health Auto Export, Health Connect and WHOOP exports are read by Vitruvian itself; any "
+            "other zip goes to your agent.",
             add_picker(),
         )
 

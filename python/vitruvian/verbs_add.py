@@ -1,5 +1,6 @@
 """The Add verbs (§7): add, proposal-check, approve, drop, fix-row, date-order, view-doc,
-import-apple-health, import-health-connect, import-whoop, recent-docs, readers, reader-set, local-watch."""
+import-apple-health, import-health-connect, import-whoop, import-health-auto-export, recent-docs, readers, reader-set,
+local-watch."""
 
 import hashlib
 import json
@@ -26,6 +27,7 @@ from . import (
     consent,
     date_order,
     failure,
+    health_auto_export,
     health_connect,
     held_imports,
     hrv,
@@ -55,8 +57,12 @@ from .store import new_id
 
 # any health document: a PDF, an image or photo of paper, text, many pages (D132)
 DOC_TYPES = (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".txt", ".md", ".csv")
-# the exports the engine reads itself, never the agent (D140)
-EXPORTS = (apple_health, health_connect, whoop) if health_connect.ENABLED else (apple_health, whoop)
+# the exports the engine reads itself, never the agent (D140); Health Auto Export's JSON, loose or zipped (round 77)
+EXPORTS = (
+    (apple_health, health_connect, whoop, health_auto_export)
+    if health_connect.ENABLED
+    else (apple_health, whoop, health_auto_export)
+)
 
 
 # a link is added as the file it points to, which may be any file at all (round 30, D1-13): never followed
@@ -89,6 +95,9 @@ def verb_add(ctx, args):
         return cli.refuse("Vitruvian could not find that file. Pick it again.")
     if path.lower().endswith(".zip"):
         return _add_zip(ctx, path)
+    # Health Auto Export's JSON, whatever its name: read here, never sent (round 77)
+    if health_auto_export.is_export(path):
+        return _add_export(ctx, path, health_auto_export)
     if path.lower().endswith(views_add.HEIC):
         return cli.refuse("This is an iPhone photo (HEIC). " + views_add.HEIC_WAY)
     if not path.lower().endswith(DOC_TYPES):
@@ -165,7 +174,7 @@ def _asked_for(ctx, paths):
     if not named:
         return None
     if named == reader_mod.IMPORT:
-        changed = next((p for p in paths if not _is_export_zip(p)), None)
+        changed = next((p for p in paths if not _is_export_file(p)), None)
         name = unzip.safe_name(os.path.basename(changed or ""))
         return cli.refuse(reader_mod.NOT_AN_EXPORT.format(name=name)) if changed else None
     said = reader_mod.changed(ctx.store, ctx.agent, named, ctx.reading["agent"], ctx.reading["instead"])
@@ -188,9 +197,9 @@ def _model_gone(ctx):
     return cli.refuse(reader_mod.GONE.format(agent=reader_mod.who(ctx.agent)))
 
 
-def _is_export_zip(given):
+def _is_export_file(given):
     path = os.path.abspath(os.path.expanduser(given))
-    if not path.lower().endswith(".zip") or os.path.islink(path) or not os.path.isfile(path):
+    if os.path.islink(path) or not os.path.isfile(path):
         return False
     return export_reader(path) is not None
 
@@ -279,7 +288,7 @@ def verb_add_ask(ctx, args):
     paths = [os.path.abspath(os.path.expanduser(a)) for a in args]
     names = [unzip.safe_name(os.path.basename(p)) for p in paths]
     said = names[0] if len(names) == 1 else f"{len(names)} files"
-    exports = [p for p in paths if p.lower().endswith(".zip") and os.path.isfile(p) and export_reader(p) is not None]
+    exports = [p for p in paths if _is_export_file(p)]
     if len(exports) == len(paths) == 1:
         details = "Vitruvian reads this export itself: the file never goes to your agent."
         return _asked(ctx, reader_mod.IMPORT, f"Import {said}?", details, "Import"), cli.EXIT_OK
@@ -385,7 +394,7 @@ def _sort_dropped(paths):
         path = os.path.abspath(os.path.expanduser(given))
         name = unzip.safe_name(os.path.basename(path))
         is_zip = path.lower().endswith(".zip")
-        reader = export_reader(path) if is_zip and os.path.isfile(path) else None
+        reader = export_reader(path) if os.path.isfile(path) and not os.path.islink(path) else None
         if os.path.islink(path):
             not_added.append({"name": name, "why": LINK_WHY})
         elif not os.path.isfile(path):
@@ -525,7 +534,10 @@ def _workspace(ctx, request):
 
 
 def export_reader(path):
-    """The importer whose export this zip is, recognized by its content, or None."""
+    """The importer whose export this file is, recognized by its content, or None: a zip, or Health Auto Export's JSON
+    (round 77)."""
+    if not path.lower().endswith(".zip") and not health_auto_export.is_export(path):
+        return None
     return next((reader for reader in EXPORTS if reader.is_export(path)), None)
 
 
@@ -1252,7 +1264,7 @@ def verb_date_order(ctx, args):
 # the way out of a running import (round 38, D2-8: a padded export kept "Importing" up, and every other import and
 # Delete everything refused, for as long as its author chose)
 STOPPED_BY_YOU = "You stopped the import. Nothing from it was saved."
-IMPORT_VERBS = tuple(reader.VERB for reader in (apple_health, health_connect, whoop))
+IMPORT_VERBS = tuple(reader.VERB for reader in (apple_health, health_connect, whoop, health_auto_export))
 
 
 class Stopped(BaseException):
@@ -1325,9 +1337,14 @@ def _failed(ctx, message, run=None, fields=None):
 
 
 def cannot_read(reader, error):
-    """A failed import names its cause in words, and what to do (round 26, F13: the cause went nowhere)."""
+    """A failed import names its cause in words, and what to do (round 26, F13: the cause went nowhere); a reader's own
+    line where it has one (Health Auto Export's settings, round 77)."""
+    said = reader.refusal(error) if hasattr(reader, "refusal") else None
+    if said:
+        return said
     why = failure.cause(error)
-    return f"Vitruvian could not read this {reader.NAME} export: {why}. Export it again and add the new zip."
+    noun = getattr(reader, "FILE", "zip")
+    return f"Vitruvian could not read this {reader.NAME} export: {why}. Export it again and add the new {noun}."
 
 
 HEIGHT_LEFT_OUT = "its height differs from yours and was left out"
@@ -1397,7 +1414,8 @@ def cut_short(path):
 
 def _import_job(ctx, args, reader, within=None):
     if len(args) != 1 or not os.path.isfile(args[0]):
-        return cli.refuse(f"usage: {reader.VERB} <zip> [--scratch <folder> [--within <zip>]]")
+        noun = getattr(reader, "FILE", "zip")
+        return cli.refuse(f"usage: {reader.VERB} <{noun}> [--scratch <folder> [--within <zip>]]")
     path = os.path.abspath(args[0])
     # the last document's banner names the last thing added: an import is the next (round 72)
     ctx.store.remove(intake.BANNER)
@@ -1542,6 +1560,7 @@ VERBS = {
     "import-apple-health": lambda ctx, args: _import(ctx, args, apple_health),
     "import-health-connect": lambda ctx, args: _import(ctx, args, health_connect),
     "import-whoop": lambda ctx, args: _import(ctx, args, whoop),
+    "import-health-auto-export": lambda ctx, args: _import(ctx, args, health_auto_export),
     "recent-docs": verb_recent_docs,
     "readers": verb_readers,
     "reader-set": verb_reader_set,

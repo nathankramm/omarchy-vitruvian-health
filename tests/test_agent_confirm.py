@@ -250,11 +250,16 @@ class PlanQuestionTest(unittest.TestCase):
         self.assertEqual((out["confirm"]["job"], out["confirm"]["go"]), ("coach", "Make a plan"))
         self.assertEqual(tree(home), before)
 
-    def test_a_plan_that_answers_this_brief_asks_nothing(self):
+    def test_a_plan_that_answers_this_brief_asks_nothing_of_the_agent(self):
+        """Round 77: it asks only whether to replace the plan; Make a plan's own question, naming the agent, comes after
+        Write a new plan."""
         home, _ = passed_home()
         out, code = helpers.run(home, "coach-confirm", check=False)
-        self.assertEqual((code, out.get("current"), "confirm" in out), (0, True, False), out)
-        self.assertEqual(out.get("link"), "Rewrite plan ›")
+        asked = out.get("confirm") or {}
+        self.assertEqual((code, out.get("current"), asked.get("job")), (0, True, "current"), out)
+        self.assertNotIn("agent", asked)
+        self.assertNotIn("how", asked)
+        self.assertNotIn("link", out)
 
     def test_rewrite_plan_asks_and_names_the_last_plan(self):
         home, _ = passed_home()
@@ -365,6 +370,18 @@ class WindowSourceTest(unittest.TestCase):
         self.assertIn("root.askNow(asked.how);", text)
         self.assertIn("root.coachNow(asked.how, asked.rewrite);", text)
         self.assertEqual(text.count('"--agent"'), 0)
+
+    def test_a_held_key_answers_one_question(self):
+        """A held Enter or Esc answers the question shown, never the one after it (round 77).
+
+        Write a new plan's next question is Make a plan's own, whose yes sends the record. The rig's presses are single,
+        so this reads the source: a key held down repeats, and a Shortcut acts on each repeat unless told not to.
+        """
+        blocks = [b.split("}", 1)[0] for b in self.qml("Panel.qml").split("Shortcut {")[1:]]
+        answering = [b for b in blocks if "root.answerQuestion(" in b]
+        self.assertEqual(len(answering), 2, answering)
+        for block in answering:
+            self.assertIn("autoRepeat: false", block)
 
 
 if __name__ == "__main__":

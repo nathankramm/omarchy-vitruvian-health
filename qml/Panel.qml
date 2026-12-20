@@ -72,11 +72,11 @@ Item {
         }
     }
     // "Nothing has changed since your plan was written." holds only while Your setup stays as it is: an Undo, or
-    // Ask's agent changing the days, takes it away (round 70)
+    // Ask's agent changing the days, takes its question away (round 70, round 77)
     readonly property string setupLine: root.card !== null && root.card.plan ? root.card.plan.profile_line : ""
     onSetupLineChanged: {
-        if (root.result !== null && root.result.rewrite)
-            root.result = null;
+        if (root.agentConfirm !== null && root.agentConfirm.job === "current")
+            root.cancelAgent();
     }
     // the view Definitions was opened from; Back returns there (D135)
     property string returnView: "body"
@@ -422,8 +422,7 @@ Item {
             "link": link || (file ? "Open folder ›" : ""),
             "pick": pick === true,
             "lead": whole && whole.lead ? whole.lead : "",
-            "path": whole && whole.path ? whole.path : "",
-            "rewrite": whole !== undefined && whole.rewrite === true
+            "path": whole && whole.path ? whole.path : ""
         };
     }
 
@@ -438,8 +437,6 @@ Item {
             return;
         if (root.result.pick)
             root.pickAgent();
-        else if (root.result.rewrite)
-            root.coach(false, "", true);
         else if (root.result.file !== "")
             Quickshell.execDetached(["xdg-open", root.result.file]);
     }
@@ -717,7 +714,8 @@ Item {
             root.cancelDrop();
     }
 
-    // the question's go-ahead: its own job, for the agent it named
+    // the question's go-ahead: its own job, for the agent it named. Write a new plan, when nothing has changed, goes on
+    // as Rewrite plan › does: Make a plan's own question next (round 77)
     function confirmAgent() {
         const asked = root.agentConfirm;
         root.cancelAgent();
@@ -725,6 +723,8 @@ Item {
             return;
         if (asked.job === "ask")
             root.askNow(asked.how);
+        else if (asked.job === "current")
+            root.coach(false, "", true);
         else
             root.coachNow(asked.how, asked.rewrite);
     }
@@ -851,12 +851,10 @@ Item {
             root.report("plan", "actions", result ? result.error : "Vitruvian could not ask your agent for a plan. Try again.", false, "", pick ? "Choose an agent ›" : "", pick);
             return false;
         }
-        // the plan below already answers this very brief: no second run, and the line beside the button says so
-        // (round 23)
+        // the plan below already answers this very brief: no second run (round 23), and the box under the header asks
+        // whether to replace it; only its Write a new plan goes on (round 77)
         if (result.current === true) {
-            root.report("plan", "actions", result.text, true, "", result.link, false, {
-                "rewrite": true
-            });
+            root.showConfirm(result.confirm, false);
             return false;
         }
         return true;
@@ -1320,14 +1318,17 @@ Item {
             }
 
             // Enter takes the open question's go-ahead and Esc cancels it, only while one is open and the window has
-            // the keyboard (round 70); with none open, both keys are the views' own
+            // the keyboard (round 70); with none open, both keys are the views' own. A held key answers one question:
+            // Write a new plan's next is Make a plan's own, which sends the record (round 77)
             Shortcut {
                 sequences: ["Return", "Enter"]
+                autoRepeat: false
                 enabled: window.visible && root.openQuestion() !== ""
                 onActivated: root.answerQuestion(true)
             }
             Shortcut {
                 sequence: "Escape"
+                autoRepeat: false
                 enabled: window.visible && root.openQuestion() !== ""
                 onActivated: root.answerQuestion(false)
             }

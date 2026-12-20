@@ -12,7 +12,12 @@ from .record import gone, voided
 FOLDER = "imports"
 # a run's own line: imports/<run id>.json, its zip's name and counts (store.KNOWN_DIRS)
 RUN_FILE = re.compile(r"^[0-9A-Z]{26}\.json$")
-NAMES = {"apple_health": "Apple Health", "health_connect": "Health Connect", "whoop": "WHOOP"}
+NAMES = {
+    "apple_health": "Apple Health",
+    "health_connect": "Health Connect",
+    "whoop": "WHOOP",
+    "health_auto_export": "Health Auto Export",
+}
 
 
 def run_of(entry):

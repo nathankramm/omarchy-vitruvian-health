@@ -59,12 +59,28 @@ class EveryViewTest(unittest.TestCase):
         self.assertIn('  one ask-days-light "$work/ask-days" "$width"', text)
         self.assertEqual(text.count('journeyed ask-days "$work/ask-days" plan "$work/prompts.js"'), 1)
         self.assertEqual(text.count('journeyed ask-days-light "$work/ask-days" plan "$work/prompts.js"'), 1)
-        for shot in ("setup-change", "ask-question", "plan-question", "after-undo", "setup-after-undo"):
+        for shot in ("setup-change", "ask-question", "plan-current", "plan-question", "after-undo", "setup-after-undo"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
                 self.assertIn(f"{shot}.png", text.split('prompt_shots="', 1)[-1].split('"', 1)[0])
         with open(os.path.join(helpers.REPO, "tools", "journey-bench.sh"), encoding="utf-8") as f:
             self.assertIn('cp "tests/fixtures/theme-$theme/colors.toml"', f.read())
+
+    def test_health_auto_export_dark_and_light_at_both_widths(self):
+        """Round 77: a made-up Health Auto Export file listed in a new record's Add, then the record once it is
+        imported: Add's Added, Records, Health and Body, in both themes; and Make a plan's question when nothing has
+        changed, in the ask-days journey."""
+        text = script()
+        self.assertIn('python3 -B tools/hae_fixture.py "$work/hae-new/downloads/health-data.json"', text)
+        self.assertIn(
+            'bin/vitruvian import-health-auto-export \\\n  "$work/hae-added/downloads/health-data.json"', text
+        )
+        for person in ("hae-new", "hae-added"):
+            for theme in ("", "-light"):
+                with self.subTest(person=person, theme=theme):
+                    run = f'  one {person}{theme} "$work/{person}" "$width" "$out/{person}{theme}-$width"'
+                    self.assertEqual(text.count(run), 1)
+        self.assertIn('panel.agentConfirm.job === "current"', text)
 
     def test_keep_dark_and_light_at_both_widths(self):
         """Round 71: Keep ends the line the agent's change left, with a real click, in both themes."""

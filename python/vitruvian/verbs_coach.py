@@ -41,7 +41,11 @@ PLAN_RUNNING = "A plan is being made in your agent's terminal."
 DOCUMENT_FIRST = "Wait for your agent to finish the document first."
 # Make a plan on a brief its plan already answers: no second run (round 23)
 PLAN_CURRENT = "Nothing has changed since your plan was written."
-# beside it, and on every line that offers a new plan: it rewrites whatever the brief says (round 63)
+# and the question it asks then, in the window's box: a new plan only on a yes (round 77)
+REPLACE_ASK = "Write a new plan anyway? It replaces the one you have now."
+WRITE_NEW = "Write a new plan"
+KEEP_PLAN = "Keep this plan"
+# on every line that offers a new plan: it rewrites whatever the brief says (round 63)
 REWRITE = "Rewrite plan \u203a"
 # an agent's run never opens another agent with the record: Make a plan is the person's (round 69)
 AGENT_RUN = "Only you can make a plan, in Vitruvian's window: an agent's run can't."
@@ -256,9 +260,23 @@ def _first(ctx, v, rewrite):
     if missing:
         return missing, cli.EXIT_REFUSED
     if not rewrite and brief.answered(v) and not _fails_now(v):
-        current = {"launched": False, "current": True, "text": PLAN_CURRENT, "link": REWRITE}
+        current = {"launched": False, "current": True, "text": PLAN_CURRENT, "confirm": replace_question()}
         return {"ok": True, "kind": "coach", **current}, cli.EXIT_OK
     return None
+
+
+def replace_question():
+    """Make a plan when nothing has changed (round 77): the question whose yes goes on as Rewrite plan does, and whose
+    no, Esc or wait keeps the plan as it is."""
+    return {
+        "job": "current",
+        "title": PLAN_CURRENT,
+        "details": REPLACE_ASK,
+        "text": f"{PLAN_CURRENT} {REPLACE_ASK}",
+        "go": WRITE_NEW,
+        "cancel": KEEP_PLAN,
+        "seconds": 60,
+    }
 
 
 def verb_coach_confirm(ctx, args):

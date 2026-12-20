@@ -235,8 +235,13 @@ def _entry(z, info, found, where):
     _write(z, info, target, found)
     from . import whoop  # an importer reads this module, so it is imported here, not at the top
 
+    # an export is known by what it holds: a zip, or a file of its own, Health Auto Export's JSON, which never goes to
+    # the agent whatever its name (round 77)
+    reader = next((r for r in readers if r.is_export(target)), None)
+    if reader is not None and kind != "zip":
+        _found_export(found, rel, target, reader)
+        return
     # WHOOP's own files never go to the agent, loose or in a zip inside the zip that no importer reads (round 33, M13)
-    reader = next((r for r in readers if r.is_export(target)), None) if kind == "zip" else None
     if (kind != "zip" and whoop.is_own(target)) or (kind == "zip" and reader is None and whoop.looks_like(target)):
         os.unlink(target)
         _leave(found, rel, whoop.OWN_WHY)
@@ -249,11 +254,8 @@ def _entry(z, info, found, where):
         getattr(found, kind).append(os.path.relpath(named, found.folder))
         found.names[os.path.relpath(named, found.folder)] = posixpath.basename(rel)
         return
-    if reader is not None and found.export:
-        _leave(found, rel, ONE_IMPORT)
-        return
     if reader is not None:
-        found.export = (target, reader)
+        _found_export(found, rel, target, reader)
         return
     from . import backup  # as whoop: imported where it is used
 
@@ -270,6 +272,15 @@ def _entry(z, info, found, where):
         _leave(found, rel, NOT_A_ZIP)
     finally:
         os.unlink(target)
+
+
+def _found_export(found, rel, target, reader):
+    """The zip's export, read by its importer; a second waits for its own Add, and its copy goes."""
+    if found.export:
+        os.unlink(target)
+        _leave(found, rel, ONE_IMPORT)
+        return
+    found.export = (target, reader)
 
 
 def _extension(path):
