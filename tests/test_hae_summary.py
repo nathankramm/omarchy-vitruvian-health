@@ -319,7 +319,7 @@ class MarkerTest(unittest.TestCase):
         self.assertEqual(out.get("name"), "Health Auto Export", out)
         imported(self, home, path)
         said = [json.dumps(out)]
-        for verb in (["card"], ["recent-docs"], ["ask-brief"], ["plan-brief"]):
+        for verb in (["card"], ["readers"], ["ask-brief"], ["plan-brief"]):
             got, _ = helpers.run(home, *verb, env=env, check=False)
             said.append(json.dumps(got, ensure_ascii=False))
         for root, _dirs, files in os.walk(home):

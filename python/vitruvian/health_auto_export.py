@@ -39,8 +39,9 @@ STEPS = [
     "Only for several blood pressure readings a day, use Advanced instead: Export Format: JSON, Export Version: "
     "Version 2, Summarize Data off, and only the metrics you need. Quick Export's Detailed leaves out sleep and can be "
     "too big to read.",
-    "Send the JSON file to this computer. LocalSend works best (here: Super + Ctrl + S → Receive); AirDrop to a Mac, "
-    "a cloud drive or a USB drive also works.",
+    # a Summary file is small enough for email; AirDrop reaches no Omarchy computer (round 79)
+    "Send the JSON file to this computer. LocalSend works best (here: Super + Ctrl + S → Receive); emailing it to "
+    "yourself, a cloud drive or a USB drive also works.",
 ]
 # what reaches the record from this export: what Apple Health's own export brings (Definitions)
 METRICS = (
@@ -67,12 +68,8 @@ ARRAYS = (
     "heartRateNotifications",
 )
 # a file is the app's by its own first bytes, whatever it is named: the `data` object, and in it one of its arrays or
-# nothing. The docs name no default file name, and the app lets a person set any prefix
+# nothing. Its own name is no proof: the app lets a person set any prefix
 HEAD = 64 * 1024
-# the name Quick Export gives its file, its date range's first and last day (the owner's own export, round 78, item
-# 102), and a browser's " (1)" for a second copy: Add's list shows it as a health file, its first bytes unread. The name
-# alone never makes a file read as the app's: Add and the import go by its bytes (is_export)
-FILE_NAME = re.compile(r"HealthAutoExport-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}(?: \(\d+\))?\.json")
 OPENS = re.compile(
     rb'\A(?:\xef\xbb\xbf)?\s*\{\s*"data"\s*:\s*\{\s*(?:\}|"(?:' + "|".join(ARRAYS).encode() + rb')"\s*:\s*\[)'
 )
@@ -160,11 +157,6 @@ def refusal(error):
 
 def opens_as_export(head):
     return OPENS.match(head) is not None
-
-
-def named_as_export(name):
-    """The name the app gives its file, for Add's list only."""
-    return FILE_NAME.fullmatch(name) is not None
 
 
 def _loose(path):

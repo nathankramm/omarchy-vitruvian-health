@@ -380,6 +380,22 @@ Item {
         if (name !== "details")
             root.startAfterDetails = false;
         root.view = name;
+        // Add a document paints whole on its first frame (round 79): from what `readers` last said, read first when
+        // nothing has been, then read again behind it
+        if (name === "add" && root.addOffer === null) {
+            if (!root.addOfferReading)
+                root.readAddOffer(function () {
+                    if (root.view === "add")
+                        root.load("add");
+                });
+            return;
+        }
+        root.load(name);
+        if (name === "add")
+            root.readAddOffer(null);
+    }
+
+    function load(name) {
         viewLoader.setSource(Qt.resolvedUrl("views/" + root.fileFor(name) + ".qml"), {
             "host": root
         });
@@ -509,8 +525,41 @@ Item {
         root.readersStale += 1;
     }
     // counts each refusal of what was typed, and each change of a file `readersWatch` names: Add a document reads its
-    // words, its button's and its flags again
+    // words, its button's and its flags again; away from it, what it last read is dropped, never painted stale
     property int readersStale: 0
+    onReadersStaleChanged: {
+        if (root.view === "add")
+            root.readAddOffer(null);
+        else
+            root.addOffer = null;
+    }
+    // what `readers` last said, kept so Add a document paints whole on its first frame (round 79): the reading choice,
+    // what your agent sees, Or type it's flags and button, Choose files…'s command; null until read
+    property var addOffer: null
+    property bool addOfferReading: false
+    function readAddOffer(then) {
+        root.addOfferReading = true;
+        engine.run(["readers"], function (result, code) {
+            root.addOfferReading = false;
+            if (result && result.ok) {
+                root.addOffer = result;
+                root.readersWatch = result.watch || [];
+            }
+            if (then)
+                then();
+        });
+    }
+    // the reader chosen, at once, before `readers` says it again
+    function addReaderChosen(id) {
+        if (root.addOffer === null)
+            return;
+        root.addOffer = Object.assign({}, root.addOffer, {
+            "chosen": id,
+            "offer": root.addOffer.offer ? Object.assign({}, root.addOffer.offer, {
+                "chosen": id
+            }) : null
+        });
+    }
     // the files whose change changes Add a document's words, from `readers` (round 75): the reader chosen, the default
     // agent and the local model Omarchy pins, so the page never names a computer its question doesn't
     property var readersWatch: []

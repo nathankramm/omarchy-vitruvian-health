@@ -546,8 +546,8 @@ class ActionsLookLikeActionsTest(unittest.TestCase):
 
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class HealthConnectEndToEndTest(unittest.TestCase):
-    """D198: a Health Connect.zip picked in Add a document with a real click imports as Apple's export.zip does, and
-    its values show on Health. The bench launches no job, so the journey runs the one the engine handed back."""
+    """D198: a Health Connect.zip dropped on Add a document and imported with a real click, as Apple's export.zip is,
+    and its values show on Health. The bench launches no job, so the journey runs the one the engine handed back."""
 
     @classmethod
     def setUpClass(cls):
@@ -560,17 +560,9 @@ class HealthConnectEndToEndTest(unittest.TestCase):
         home = helpers.new_home()
         helpers.run(home, "details-save", json.dumps({"birth_year": "1990", "height": {"text": "188 cm"}}))
         steps = """
-        { wait: "Health Connect.zip" },
-        function () {
-            var row = null;
-            rig.allNamed("add-file").forEach(function (r) {
-                rig.each(r, function (it) { if (it.text === "Health Connect.zip") row = r; });
-            });
-            var add = null;
-            rig.each(row, function (it) { if (!add && it.text === "Add" && it.clicked !== undefined) add = it; });
-            rig.clickItem(add);
-        },
-        // a row's Add asks first, as a drop does (round 38, M18)
+        { wait: "Drop files here" },
+        // dropped, as a person does: Add lists no folder (round 79, item 111); it asks first (round 38, M18)
+        function () { panel.dropped([Quickshell.env("HC_ZIP")]); },
         { wait: "Import Health Connect.zip?", tries: 100 },
         function () { rig.click("Import", true); },
         { wait: "Importing your Health Connect export", tries: 100 },
@@ -585,7 +577,7 @@ class HealthConnectEndToEndTest(unittest.TestCase):
         { wait: "Resting heart rate", tries: 100 },
         function () { rig.say("health", rig.texts()); },
         """
-        cls.m = journey(home, "add", steps, env={"VITRUVIAN_DOWNLOADS": downloads, "HC_ZIP": path})
+        cls.m = journey(home, "add", steps, env={"HC_ZIP": path})
 
     def test_the_click_starts_the_import_and_records_names_it(self):
         self.assertNotIn("miss", self.m)
@@ -792,25 +784,6 @@ class EvenRowsTest(unittest.TestCase):
         """
         m = journey(self.data, "setup", steps)
         self.assertEqual(m["chips"], "28")
-
-
-@unittest.skipUnless(HAS_SHELL, NEEDS)
-class AddListHeadingTest(unittest.TestCase):
-    """Also: Add a document's file list has a heading naming its folder."""
-
-    def test_the_list_has_a_heading_above_it(self):
-        steps = """
-        { wait: "Or type it" },
-        function () {
-            var title = rig.byName("add-list-title");
-            var add = rig.byText("Add", true);
-            rig.say("title", title ? title.text : "none");
-            rig.say("above", title !== null && title.mapToItem(null, 0, 0).y < add.mapToItem(null, 0, 0).y);
-        },
-        """
-        m = journey(sample(), "add", steps)
-        self.assertRegex(m["title"], r"^Recent in /.+/downloads$")
-        self.assertEqual(m["above"], "true")
 
 
 @unittest.skipUnless(HAS_SHELL, NEEDS)

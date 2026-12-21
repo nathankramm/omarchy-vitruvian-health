@@ -212,12 +212,16 @@ class ImportTest(unittest.TestCase):
         self.imported()
         w = entries(self.home, "weight")
         self.assertEqual([(e["date"], e["value"]) for e in w], [("2026-10-20T23:30:00-05:00", 95.3)])
-        self.assertEqual((w[0]["source"], w[0]["source_name"]), ("health_connect", "Fit"))
-        self.assertEqual(w[0]["key"], "health_connect|weight|2026-10-20T23:30:00-05:00|Fit")
+        # the app by its kind, never its name (round 79, item 112)
+        fit = helpers.token("another app", "Fit")
+        self.assertEqual((w[0]["source"], w[0]["source_name"]), ("health_connect", fit))
+        self.assertEqual(w[0]["key"], f"health_connect|weight|2026-10-20T23:30:00-05:00|{fit}")
         self.assertEqual(w[0]["orig"], {"value": "95.3", "unit": "kg"})
         bp = entries(self.home, "bp_systolic")
         self.assertEqual([e["value"] for e in bp], [128.0])
-        self.assertEqual(bp[0]["source_name"], "com.example.cuff", "no app name: the package")
+        self.assertEqual(
+            bp[0]["source_name"], helpers.token("another app", "com.example.cuff"), "no app name: the package"
+        )
         self.assertEqual([e["value"] for e in entries(self.home, "bp_diastolic")], [82.0])
         self.assertEqual([e["value"] for e in entries(self.home, "vo2max")], [44.1])
         h = [e for e in entries(self.home, "height") if e["source"] == "health_connect"]
@@ -253,7 +257,7 @@ class ImportTest(unittest.TestCase):
         self.imported()
         steps = entries(self.home, "steps")
         self.assertEqual(
-            [(e["date"], e["value"], e["source_name"]) for e in steps],
+            [(e["date"], e["value"], helpers.device(e["source_name"], "Fit", "Watch")) for e in steps],
             [
                 ("2026-10-20", 5000.0, "Fit"),
                 ("2026-10-21", 6100.0, "Watch"),
@@ -290,7 +294,10 @@ class ImportTest(unittest.TestCase):
         self.e.sleep(at(19, 23), at(20, 6), self.watch, [(at(19, 23), at(20, 5), 4)])
         self.imported()
         self.assertEqual(
-            [(e["date"], e["value"], e["source_name"]) for e in entries(self.home, "sleep_total")],
+            [
+                (e["date"], e["value"], helpers.device(e["source_name"], "Fit", "Watch"))
+                for e in entries(self.home, "sleep_total")
+            ],
             [("2026-10-18", 540.0, "Fit"), ("2026-10-19", 540.0, "Fit"), ("2026-10-20", 360.0, "Watch")],
         )
 

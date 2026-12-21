@@ -622,18 +622,6 @@ class ApproveTest(unittest.TestCase):
         self.assertEqual(code, 1)
 
 
-class RecentDocsTest(unittest.TestCase):
-    def test_lists_documents_and_creates_nothing(self):
-        home = helpers.new_home()
-        out, _ = helpers.run(home, "recent-docs")
-        names = [d["name"] for d in out["docs"]]
-        self.assertEqual(names, ["synthetic-lab-report.pdf"])
-        # a text file is never a health file the list offers: Show all files has it (D512)
-        self.assertEqual([d["name"] for d in out["others"]], ["synthetic-lab-report.txt"])
-        self.assertNotIn(".keep", names + [d["name"] for d in out["others"]])
-        self.assertFalse(os.path.exists(home))
-
-
 class NotesWordingTest(unittest.TestCase):
     """D117: the agent's note speaks about the document, never the software."""
 

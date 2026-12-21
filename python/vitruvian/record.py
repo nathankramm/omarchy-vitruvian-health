@@ -3,7 +3,7 @@ metrics only (D163)."""
 
 import datetime as dt
 
-from . import dictionary
+from . import device_words, dictionary
 from .clock import day_of, time_order
 
 # §5.3: a hand-entered value beats a document, which beats an import (D140: any export), on the same day
@@ -68,8 +68,9 @@ def sort_key(entry, standing=None):
 
 
 def _device(entry):
-    """A daily value's device or app, as its import named it: (metric, name)."""
-    return entry.get("metric"), str(entry.get("source_name") or entry.get("source") or "")
+    """A daily value's device or app: (metric, its fingerprint), one for an earlier version's kept name and its token
+    (round 79, item 112), else (metric, the export)."""
+    return entry.get("metric"), device_words.identity(entry.get("source_name")) or str(entry.get("source") or "")
 
 
 def standing(entries):

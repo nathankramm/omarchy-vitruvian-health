@@ -68,14 +68,10 @@ class IssueFormsTest(unittest.TestCase):
 
 
 class SampleDataTest(unittest.TestCase):
-    def test_the_readme_says_what_add_a_document_lists_in_a_sample(self):
-        """Round 51, a stranger's first install: the steps made a sample record and said nothing of the export and
-        documents its Add a document lists in place of Downloads, the one way to try an import without your own."""
-        with open(os.path.join(helpers.REPO, "README.md"), encoding="utf-8") as f:
-            section = " ".join(f.read().split("\n### Sample data\n", 1)[1].split("\n## ", 1)[0].split())
-        self.assertIn(
-            "lists the sample's own made-up `export.zip` and two documents in place of your Downloads", section
-        )
+    def test_a_sample_holds_an_export_and_documents_to_add(self):
+        """Round 51, a stranger's first install: a sample record holds a made-up export and documents to add, the one
+        way to try an import without your own. Add lists no folder since round 79 (item 111): they are dropped or
+        chosen, from the sample's own downloads/."""
         sample = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "sample")
         subprocess.run(
             [sys.executable, "-B", os.path.join(helpers.REPO, "tools", "sample_fixture.py"), sample],
@@ -83,11 +79,8 @@ class SampleDataTest(unittest.TestCase):
             capture_output=True,
             env={**os.environ, "VITRUVIAN_TODAY": "2026-10-30"},
         )
-        out, _ = helpers.run(sample, "recent-docs", today="2026-10-30")
-        self.assertEqual(out["folder"], os.path.join(sample, "downloads"))
-        names = sorted(d["name"] for d in out["docs"])
-        self.assertEqual(len(names), 3, names)
-        self.assertIn("export.zip", names)
+        names = sorted(os.listdir(os.path.join(sample, "downloads")))
+        self.assertEqual(names, ["export.zip", "sample-lab-report.pdf", "sample-visit-summary.pdf"])
 
 
 if __name__ == "__main__":

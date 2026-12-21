@@ -1,17 +1,15 @@
 """The Health and Records views of the card (§9.4), built from the record, and the values that wait on their Records
 line (round 64)."""
 
-import datetime as dt
 import os
 import re
 
 from . import (
-    added_files,
     changelog,
     checkin,
     daily,
+    device_words,
     dictionary,
-    health_files,
     held_imports,
     ideal,
     intake,
@@ -19,16 +17,14 @@ from . import (
     night_zone,
     notes,
     parse,
-    picker,
     proposal,
     retest,
     units,
-    xdg,
 )
 from . import store as store_mod
 from .card import DASH, due_text
 from .clock import day_of
-from .record import PRIORITY, Record, priority, written
+from .record import PRIORITY, priority, written
 
 DAILY = ("resting_hr", "hrv_sdnn", "hrv_rmssd", "sleep_total", "steps")
 # a row says its status only when it needs a look: held or already recorded (D102)
@@ -238,24 +234,33 @@ def _a_device(e):
     return bool(e.get("source_name")) and priority(e) == PRIORITY["apple_health"]
 
 
+# what a device gives of each: "your iPhone's count is used"
+WHAT_IS_USED = {"resting_hr": "reading", "sleep_total": "sleep", "steps": "count"}
+
+
 def shared_line(v, mid):
-    """ "On days WHOOP and Apple Watch both report resting heart rate, WHOOP's counts.", where two devices reported
-    one day in the last 30; else "". A second device moved resting heart rate from 60 to 57 bpm and sleep by 22
-    minutes with nothing said (round 38, G-8)."""
-    days = {}
+    """ "On days your Apple Watch and WHOOP both report resting heart rate, your Apple Watch's reading is used.", where
+    two devices reported one day in the last 30; else "". A second device moved resting heart rate from 60 to 57 bpm
+    and sleep by 22 minutes with nothing said (round 38, G-8). A device is said by its kind, never its own name, which
+    is often its owner's (round 79, item 112); two of one kind are said as the rule that chooses."""
+    days, kinds = {}, {}
     for e in v.record.of(mid):
         if _a_device(e) and 0 <= (v.today - day_of(e["date"])).days < daily.MEAN_DAYS:
-            days.setdefault(day_of(e["date"]), set()).add(e["source_name"])
+            name = device_words.identity(e["source_name"])
+            kinds[name] = device_words.of_entry(e)
+            days.setdefault(day_of(e["date"]), set()).add(name)
     shared = set().union(*(names for names in days.values() if len(names) > 1))
     if not shared:
         return ""
     first = max(shared, key=lambda name: v.record.ranks.get((mid, name), (0, "")))
     what = dictionary.get(mid)["label"].lower()
-    lead = held_imports.shown_source(first)
+    lead = kinds[first]
+    if [kinds[name] for name in shared].count(lead) > 1:
+        return f"On days more than one device or app reports {what}, the one with more days of {what} is used."
     if len(shared) > 2:
-        return f"On days more than one device reports {what}, {lead}'s counts."
-    other = held_imports.shown_source(next(name for name in sorted(shared) if name != first))
-    return f"On days {lead} and {other} both report {what}, {lead}'s counts."
+        return f"On days more than one device or app reports {what}, {lead}'s {WHAT_IS_USED[mid]} is used."
+    other = kinds[next(name for name in sorted(shared) if name != first)]
+    return f"On days {lead} and {other} both report {what}, {lead}'s {WHAT_IS_USED[mid]} is used."
 
 
 def _bp_row(v):
@@ -579,131 +584,3 @@ def _status_text(r):
         return r["reason"]
     # a held row has no status word, only what to check (D174)
     return r["reason"] if r["status"] == "held" else STATUS_TEXT[r["status"]]
-
-
-def downloads_folder(env, store):
-    """The person's Downloads, as user-dirs.dirs names it (round 29); in sample mode (the folder holds SAMPLE) the
-    sample's own synthetic downloads/, never the user's (D66)."""
-    if store.has("SAMPLE"):
-        return store.p("downloads")
-    return xdg.downloads(env)
-
-
-# the list names health files only (D512), those not added yet first (round 72); the rest wait behind Show all files,
-# newest first, with the files already added again. Five: Choose files… and a drop take any other (round 78, item 106)
-LIST_LIMIT = 5
-OTHERS_LIMIT = 20
-# a PDF's text, a zip's or a CSV's first lines are read for the list this many times at most: past it, a file waits
-# behind Show all files unread, so a folder of thousands never slows Add
-MOST_READS = 40
-
-
-def recent_docs(env, store, sysname, today):
-    """The newest health files in the downloads folder (§7 recent-docs, D512), and the newest of the rest; with them,
-    Choose files…'s picker (round 78). Read only. A folder that isn't there, or holds no health file, lists nothing, and
-    Add a document shows no list."""
-    folder = downloads_folder(env, store)
-    # the list's heading names the folder it lists (D187)
-    title = "Recent in " + store_mod.shown_path(env, folder)
-    found_here = {"ok": True, "folder": folder, "title": title, **picker.offer(env)}
-    try:
-        names = os.listdir(folder)
-    except OSError:
-        return found_here | {"docs": [], "others": [], "unlisted": ""}
-    unreadable, photos, found = 0, 0, []
-    for name in names:
-        path = os.path.join(folder, name)
-        if not health_files.is_name_listable(name) or not os.path.isfile(path):
-            continue
-        # an iPhone's own photo format: a photo of a lab report is what Add a document asks for (round 33, G-12)
-        if name.lower().endswith(HEIC):
-            photos += health_files.recent(path, today)
-            continue
-        # a name that isn't UTF-8 can't reach the window and back: it is left out and counted, never the whole list
-        # (round 26, review D9)
-        if not _text(name):
-            unreadable += 1
-            continue
-        found.append((os.path.getmtime(path), name, path))
-    found.sort(reverse=True)
-    fresh, added, others = _sorted_out(found, today, _added(store, today))
-    docs = [_listed(f, sysname, today) for f in fresh]
-    docs += [_listed(f, sysname, today, day) for f, day in added[: LIST_LIMIT - len(fresh)]]
-    rest = [_listed(f, sysname, today) for f in others]
-    unlisted = " ".join(t for t in (unlisted_text(unreadable), heic_text(photos)) if t)
-    # no health file here: nothing listed, the rest never offered first (round 78)
-    rest = rest if docs else []
-    return found_here | {"docs": docs, "others": rest, "unlisted": unlisted}
-
-
-def _sorted_out(found, today, added):
-    """The newest health files not added yet; those added, each with the day it was (`added(path)`, or None); and the
-    newest of the rest, the added ones among them. A file past MOST_READS reads is the rest's unread."""
-    fresh, done, others, reads = [], [], [], 0
-    for mtime, name, path in found:
-        if len(fresh) == LIST_LIMIT or reads == MOST_READS and health_files.needs_read(name):
-            others.append((mtime, name, path))
-            continue
-        reads += health_files.needs_read(name)
-        if not health_files.is_health(path, name, today):
-            others.append((mtime, name, path))
-            continue
-        day = added(path)
-        if day is None:
-            fresh.append((mtime, name, path))
-        else:
-            done.append(((mtime, name, path), day))
-    # an added file is offered again under Show all files: a person may want it read again
-    others = sorted(others + [f for f, _ in done], reverse=True)
-    return fresh, done, others[:OTHERS_LIMIT]
-
-
-def _added(store, today):
-    """The day Vitruvian read a file, or None: from the record's documents and import runs, read once."""
-    entries, _ = store.read_index()
-    record = Record(entries, today)
-    docs, runs = added_files.documents(record), added_files.imports(record, store)
-    return lambda path: added_files.added_day(path, docs, runs)
-
-
-def _listed(found, sysname, today, added=None):
-    """A file's row: "Added Oct 20" in `added` once Vitruvian read it, in place of Add (round 72)."""
-    mtime, name, path = found
-    return {
-        "name": name,
-        "path": path,
-        "modified": units.date_text(dt.date.fromtimestamp(mtime), sysname, today),
-        "added": "Added " + units.date_text(added, sysname, today) if added else "",
-    }
-
-
-HEIC = (".heic", ".heif")
-# what an iPhone saves a photo as: neither Vitruvian nor an agent reads it, and Settings saves the next as JPEG
-HEIC_WAY = (
-    "Vitruvian can't read HEIC. Take the photo again with Settings › Camera › Formats › Most Compatible, or take a "
-    "screenshot of it, and add that."
-)
-
-
-def heic_text(count):
-    if not count:
-        return ""
-    if count == 1:
-        return "1 iPhone photo (HEIC) isn't listed. " + HEIC_WAY
-    return f"{count} iPhone photos (HEIC) aren't listed. " + HEIC_WAY
-
-
-def _text(name):
-    try:
-        name.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
-
-
-def unlisted_text(count):
-    if not count:
-        return ""
-    if count == 1:
-        return "1 file isn't listed: its name isn't text Vitruvian can read. Rename it to add it."
-    return f"{count} files aren't listed: their names aren't text Vitruvian can read. Rename them to add them."

@@ -1,5 +1,5 @@
 """The Add verbs (§7): add, proposal-check, approve, drop, fix-row, date-order, view-doc,
-import-apple-health, import-health-connect, import-whoop, import-health-auto-export, recent-docs, readers, reader-set,
+import-apple-health, import-health-connect, import-whoop, import-health-auto-export, readers, reader-set,
 local-watch."""
 
 import hashlib
@@ -42,6 +42,7 @@ from . import (
     localmodel,
     notices,
     parse,
+    picker,
     prefs,
     proposal,
     runs,
@@ -70,6 +71,12 @@ EXPORTS = (
 LINK = "That is a link to a file, not the file. Add the file it points to."
 LINK_WHY = "it is a link, not the file"
 NOT_READ = "Vitruvian cannot read that file type. It reads PDF, PNG, JPG, WebP, GIF, TXT, MD, CSV and ZIP files."
+HEIC = (".heic", ".heif")
+# what an iPhone saves a photo as: neither Vitruvian nor an agent reads it, and Settings saves the next as JPEG
+HEIC_WAY = (
+    "Vitruvian can't read HEIC. Take the photo again with Settings › Camera › Formats › Most Compatible, or take a "
+    "screenshot of it, and add that."
+)
 # a typed note (D138): one line or a short paragraph
 MAX_TYPED_CHARS = 2000
 NOT_WAITING = "Nothing from that document waits to be checked."
@@ -99,8 +106,8 @@ def verb_add(ctx, args):
     # Health Auto Export's JSON, whatever its name: read here, never sent (round 77)
     if health_auto_export.is_export(path):
         return _add_export(ctx, path, health_auto_export)
-    if path.lower().endswith(views_add.HEIC):
-        return cli.refuse("This is an iPhone photo (HEIC). " + views_add.HEIC_WAY)
+    if path.lower().endswith(HEIC):
+        return cli.refuse("This is an iPhone photo (HEIC). " + HEIC_WAY)
     if not path.lower().endswith(DOC_TYPES):
         return cli.refuse(NOT_READ)
     if whoop.is_own(path):
@@ -641,7 +648,7 @@ def _add_zip(ctx, path):
     if found.export:
         nested, reader = found.export
         beside = [(found.names.get(f, posixpath.basename(f)), BESIDE_AN_EXPORT) for f in found.files]
-        started = _add_export(ctx, nested, reader, found.folder, within=path)
+        started = _add_export(ctx, nested, reader, found.folder)
         return _naming_unread(started, zip_name, beside + found.unread)
     if not found.files:
         unzip.tidy(found.folder, parent)
@@ -706,8 +713,8 @@ WHOOP_UNREAD = (
 )
 
 
-def _add_export(ctx, path, reader, scratch=None, within=None):
-    """The import started on its own; `within`, the zip the export was found in, which its run keeps (round 73)."""
+def _add_export(ctx, path, reader, scratch=None):
+    """The import started on its own."""
     name = unzip.safe_name(os.path.basename(path))
     # checked and claimed under the lock: two Adds of one export started together both imported, every value saved
     # twice (round 35, D1-3)
@@ -719,8 +726,6 @@ def _add_export(ctx, path, reader, scratch=None, within=None):
     # the zip's path in the run's environment, never on its command line, which any user can read (R24-E8); the verb
     # stays there, since a running import is told by it (jobs.importing)
     given = [path, "--scratch", scratch] if scratch else [path]
-    if within:
-        given += ["--within", within]
     argv = [*launch.engine_argv(), "--data", ctx.store.path, reader.VERB, cli.ARGS_FLAG]
     started = launch.start(ctx.env, argv, extra_env={cli.ARGS_ENV: json.dumps(given)})
     return {"ok": True, "kind": "import", "name": reader.NAME, **started}, cli.EXIT_OK
@@ -1467,13 +1472,11 @@ def _import(ctx, args, reader):
     """The background import job: status.json says how far it is, and how it ended; imports/<run>.json keeps the run
     for Records, those that add nothing too (round 26). An export found inside another zip names its scratch copy,
     deleted when the job ends."""
-    scratch, within = None, None
-    if len(args) == 5 and args[3] == "--within":
-        args, within = args[:3], args[4]
+    scratch = None
     if len(args) == 3 and args[1] == "--scratch":
         args, scratch = args[:1], args[2]
     try:
-        return _import_job(ctx, args, reader, within)
+        return _import_job(ctx, args, reader)
     finally:
         unzip.tidy(scratch, ctx.store.p(unzip.FOLDER))
 
@@ -1488,21 +1491,15 @@ def cut_short(path):
     return starts and not zipfile.is_zipfile(path)
 
 
-def _import_job(ctx, args, reader, within=None):
+def _import_job(ctx, args, reader):
     if len(args) != 1 or not os.path.isfile(args[0]):
         noun = getattr(reader, "FILE", "zip")
-        return cli.refuse(f"usage: {reader.VERB} <{noun}> [--scratch <folder> [--within <zip>]]")
+        return cli.refuse(f"usage: {reader.VERB} <{noun}> [--scratch <folder>]")
     path = os.path.abspath(args[0])
     # the last document's banner names the last thing added: an import is the next (round 72)
     ctx.store.remove(intake.BANNER)
     run = new_id()
     fields = {"source": reader.SOURCE, "name": unzip.safe_name(os.path.basename(path)), "started": iso(ctx.now)}
-    # the zip's size beside its name: Add a document tells the zip this run read from a new export of that name (round
-    # 72)
-    fields["size"] = os.path.getsize(path)
-    # and the zip it was found in, as the person downloaded it, by its name and size (round 73)
-    if within and os.path.isfile(within):
-        fields["within"] = {"name": unzip.safe_name(os.path.basename(within)), "size": os.path.getsize(within)}
     if not reader.is_export(path):
         # a zip cut short has lost its table of contents: it starts as a zip, never "not an export" (round 30, D1-8)
         said = DAMAGED_ZIP.format(export=reader.EXPORT) if cut_short(path) else f"This file is not {reader.EXPORT}."
@@ -1597,6 +1594,9 @@ def verb_readers(ctx, args):
         "chosen": reader_mod.reader_now(ctx.store, ctx.agent),
         # and the files whose change changes all of these words, which the window reads again then (round 75)
         "watch": _watched(ctx),
+        # Choose files…: Omarchy's picker, and its words where it can't run (round 78), with the page's other lines, so
+        # the page needs no other run (round 79)
+        **picker.offer(ctx.env),
     }
     return {"ok": True, **out}, cli.EXIT_OK
 
@@ -1610,10 +1610,6 @@ def verb_reader_set(ctx, args):
         return cli.refuse("usage: reader-set agent|local")
     prefs.set_reader(ctx.store, args[0])
     return {"ok": True, "chosen": args[0]}, cli.EXIT_OK
-
-
-def verb_recent_docs(ctx, args):
-    return views_add.recent_docs(ctx.env, ctx.store, ctx.sys, ctx.today), cli.EXIT_OK
 
 
 VERBS = {
@@ -1639,7 +1635,6 @@ VERBS = {
     "import-health-connect": lambda ctx, args: _import(ctx, args, health_connect),
     "import-whoop": lambda ctx, args: _import(ctx, args, whoop),
     "import-health-auto-export": lambda ctx, args: _import(ctx, args, health_auto_export),
-    "recent-docs": verb_recent_docs,
     "readers": verb_readers,
     "reader-set": verb_reader_set,
     "local-watch": local_watch.verb_local_watch,

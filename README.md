@@ -78,7 +78,7 @@ weight there too, and Vitruvian refuses a plan it reads cutting.
 **Copy for Liftosaur.** The training days exactly as Liftosaur will read them, a code to scan, **Copy link** and
 **Copy program text**.
 
-<img src="docs/readme/liftosaur.png" width="840" alt="Copy for Liftosaur with sample data: the steps for your phone, the code to scan, Copy link and the program's text">
+<img src="docs/readme/liftosaur.png" width="840" alt="Copy for Liftosaur with sample data: the steps for your phone and for Liftosaur's web editor, the code to scan, Copy link, Copy program text and the program's text">
 
 **Records.** Every document added and every import, each with Remove, and Your data: Back up, Restore from a
 backup, Save PDF and Delete everything.
@@ -161,6 +161,11 @@ in `~/Documents`, and, when you restore one, your record before it, saved beside
 page sits in a private folder in `/tmp` that goes when the print ends, within minutes if the print was stopped, and at
 once with Delete everything. Vitruvian's own code makes no network calls, and the browser that prints a PDF is started
 with every host name unresolvable and a proxy that isn't there, so it reaches no network either.
+
+A device's own name often carries yours ("Jane's iPhone"). Vitruvian never keeps, shows or sends it: an export's
+devices are kept as their kind and a mark, and the window, the PDFs, Copy for your agent and your agent's briefs say
+"your iPhone", "your Apple Watch", "your phone", "your watch", WHOOP or "another app". A record an earlier version
+kept is said the same way, though its lines hold the name as they were written.
 
 The only things that leave your computer are what **your agent** reads, sent to **your
 agent's provider** under your account with them, or, when the local model runs on another of your computers, to that
@@ -253,12 +258,7 @@ picker can't be told where to start, so it may not open on your Downloads folder
 dropping still works. Several files, dropped or chosen, are asked about once: each file and where it goes, "read on
 this computer" for an export, "goes to your agent (Claude)" for a document, and nothing happens before **Add**.
 
-Under it, **Recent in ~/Downloads** lists up to five of your health files, newest first: Apple Health, Health Auto
-Export, Health Connect and WHOOP exports, PDFs whose own text reads as a health report (a value in a lab unit such as
-mg/dL, a reference range, a lab's name), a scan, and photos from the last two weeks. The folder is the one your
-desktop names for downloads. Vitruvian reads a PDF's text on this computer to tell, and it goes nowhere. Everything
-else, a payslip or a text file say, waits behind **Show all files ›**, and a drop on the window takes any file. With
-no health file there, the list isn't shown.
+Add a document lists no folder and never looks through your Downloads: what you drop or choose is all it sees.
 
 A date written as 03/04/2026 is a real day both ways round. Vitruvian reads it the way the document's other dates
 are written (14/10/2026 can only be day first), else the way your agent saw it written (a "MM/DD/YYYY" heading, say),
@@ -306,7 +306,7 @@ every app that uses the model, as the window says before you click.
 2. Send `export.zip` to this computer. **LocalSend** works best, since the file stays on your home
    network (here: **Super + Ctrl + S** › Receive; it saves to `~/Downloads` unless its settings say
    otherwise). A cloud drive or a USB drive also works; the file is often too large for email.
-3. Drop `export.zip` on the window, or **Add** it from the list in **Add a document**.
+3. Drop `export.zip` on the window, or choose it with **Choose files…** in **Add a document**.
 
 **How to export Apple Health, Health Auto Export, Health Connect or WHOOP ›** in Add a document shows these steps,
 and the Health Auto Export, Health Connect and WHOOP steps below, whenever you re-import, and **What Vitruvian reads ›** opens Definitions
@@ -330,8 +330,8 @@ over; Vitruvian needs nothing from Premium.
 
 1. In Health Auto Export: **Export** › **Manual Export**. Quick Export, as it opens, is the one to use: JSON,
    Version 2, **Summary**. Choose the dates (it starts at the last 30 days), then **Export**.
-2. Send the JSON file to this computer. **LocalSend** works best (here: **Super + Ctrl + S** › Receive); AirDrop to
-   a Mac, a cloud drive or a USB drive also works. A zip of it works too.
+2. Send the JSON file to this computer. **LocalSend** works best (here: **Super + Ctrl + S** › Receive); emailing it
+   to yourself, a cloud drive or a USB drive also works. A zip of it works too.
 3. Drop it on the window, or **Choose files…** in **Add a document**. Vitruvian recognizes it by what is inside it,
    whatever its name.
 
@@ -371,8 +371,8 @@ drive app (Google's menu names; some phones name them differently):
 3. Send `Health Connect.zip` to this computer: download it here from the cloud drive, or download it
    to the phone and send it with **LocalSend** (here: **Super + Ctrl + S** › Receive). A USB cable
    also works.
-4. Drop `Health Connect.zip` on the window, or **Add** it from the list in **Add a document**. A
-   renamed file works too: Vitruvian recognizes the export by what is inside it.
+4. Drop `Health Connect.zip` on the window, or choose it with **Choose files…** in **Add a document**.
+   A renamed file works too: Vitruvian recognizes the export by what is inside it.
 
 Vitruvian imports weight, height, resting heart rate, HRV (RMSSD), blood pressure, VO₂ max, steps
 and sleep, the same as from Apple Health except the waist (Health Connect has none); never body
@@ -384,14 +384,14 @@ the app or device with the most nights, then the one with more sleep that night.
 once, on the day you wake up: its asleep stages, or the whole session when it has none. Resting heart rate
 and HRV take one app or device a day the same way, never the average of two, across every export you add: a
 day two devices report goes to the one with more days of it, never to the export added last, and a device's
-own import beats the same day read from a document. Health says which counts on such days ("On days WHOOP and Apple
-Watch both report resting heart rate, WHOOP's counts.").
+own import beats the same day read from a document. Health says which is used on such days ("On days WHOOP and your
+Apple Watch both report resting heart rate, WHOOP's reading is used.").
 
 ### WHOOP export
 
 1. In the WHOOP app: **Settings** › **App Settings** › **Data Export** › **Create Export**.
 2. WHOOP emails you a link to a zip, usually within an hour (up to 24 h). Add that zip as it is: drop it on the
-   window, or **Add** it from the list in **Add a document**. Vitruvian recognizes it by what is inside it.
+   window, or choose it with **Choose files…** in **Add a document**. Vitruvian recognizes it by what is inside it.
 
 The zip holds CSV files. It reads resting heart rate, HRV
 (RMSSD) and time asleep from `physiological_cycles.csv` and `sleeps.csv`, each day by the morning you wake up
@@ -406,8 +406,8 @@ it is refused. An export inside goes to its importer, and the documents beside i
 them on their own. Otherwise documents and data files go to your agent together; it reads data with code, sends
 only what Vitruvian tracks from the last 90 days, and marks what it is unsure of, which waits in Records. A file
 Vitruvian can't read (a HEIC photo, say) is named as not added, and a zip with nothing Vitruvian tracks says so. An
-iPhone's HEIC photos from the last two weeks are named in the Downloads list too, with the way on: take the photo
-with Settings › Camera › Formats › Most Compatible, or screenshot it. A document over 100 MB is refused: add the
+iPhone's HEIC photo, dropped or chosen, is refused with the way on: take the photo with Settings › Camera › Formats ›
+Most Compatible, or screenshot it. A document over 100 MB is refused: add the
 pages with your results.
 
 ### Measuring guide
@@ -851,9 +851,9 @@ To try Vitruvian, or to show a bug in an issue, without your own record, make a 
 python3 -B ~/.config/omarchy/plugins/io.github.nathankramm.vitruvian/tools/sample_fixture.py ~/vitruvian-sample
 ```
 
-Then set **Data folder** to `~/vitruvian-sample` in the bar widget's settings. The window says SAMPLE DATA, and **Add a
-document** lists the sample's own made-up `export.zip` and two documents in place of your Downloads, so you can try an
-import too. Clear **Data folder** to go back to your own record, which the sample never touches, and delete the sample
+Then set **Data folder** to `~/vitruvian-sample` in the bar widget's settings. The window says SAMPLE DATA, and the sample's
+own `downloads` folder holds a made-up `export.zip` and two documents: drop one on the window, or choose it with
+**Choose files…** in **Add a document**, to try an import too. Clear **Data folder** to go back to your own record, which the sample never touches, and delete the sample
 folder when you're done. The command refuses a folder that holds anything but a sample.
 
 ## Your data

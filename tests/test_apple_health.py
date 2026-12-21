@@ -197,7 +197,7 @@ class ImportTest(unittest.TestCase):
         run_import(self.home, make_zip(phone + watch))
         s = entries(self.home, "sleep_total")
         self.assertEqual(
-            [(e["date"], e["value"], e["source_name"]) for e in s],
+            [(e["date"], e["value"], helpers.device(e["source_name"], "iPhone", "Test Watch")) for e in s],
             [("2026-10-18", 540.0, "iPhone"), ("2026-10-19", 360.0, "Test Watch"), ("2026-10-20", 420.0, "Test Watch")],
         )
 

@@ -8,22 +8,21 @@
 #     mid-journey   tools/sample_fixture.py --audit: values waiting on their document's line, a date it asks, the local
 #                   model chosen to read documents
 #     near-ideal    tools/sample_fixture.py --near: his waist 0.7 in over; and Add's question and memory warning,
-#                   add-question.png and add-memory.png, through tools/journey-bench.sh with real clicks
+#                   add-question.png and add-memory.png, through tools/journey-bench.sh, a lab report dropped
 #     ask-days      tools/sample_fixture.py --days: Your setup on Monday to Thursday as Ask's agent left it, its plan on
 #                   those days; and through tools/journey-bench.sh with real clicks, dark and light: the change's line
 #                   (setup-change.png), Ask's question (ask-question.png), Make a plan's when nothing has changed
 #                   (plan-current.png, round 77), Write a new plan's next (plan-question.png), and the window after Undo (after-undo.png, Your setup back to 3 days a week; setup-after-undo.png)
 #                   and after Keep (after-keep.png, round 71)
-#     returning     tools/sample_fixture.py --audit dated 45 days ago (round 72): Daily's newest data is old, the export
-#                   in Downloads was imported 10 days ago (Added), a picture whose name says nothing of health and one
-#                   named for an export (round 74) wait behind Show all files (add-list.png, add-all.png), the
-#                   document's notice was checked 8 days ago and is gone from Records, and onboarding's agent step
+#     returning     tools/sample_fixture.py --audit dated 45 days ago (round 72): Daily's newest data is old, an export
+#                   was imported 10 days ago, the document's notice was checked 8 days ago and is gone from Records, and
+#                   onboarding's agent step
 #                   before Test it, while it waits ("Testing Claude…", round 74) and after (onboarding-before-test.png,
 #                   onboarding-testing.png, onboarding-after-test.png), dark and light
-#     hae-new       a new record, its height and birth year, and a Health Auto Export file in its Downloads, made up by
-#                   tools/hae_fixture.py (round 77): Add lists it
-#     hae-added     the same record once that file is imported: Add says Added, Records names the import, Health and
-#                   Body show what it brought
+#     hae-new       a new record, its height and birth year, and a Health Auto Export file beside it, made up by
+#                   tools/hae_fixture.py (round 77)
+#     hae-added     the same record once that file is imported: Records names the import, Health and Body show what it
+#                   brought
 #     hae-summary   a new record with Health Auto Export's Summary, the default, imported, and a Version 1 file refused
 #                   (round 78): Records' import lines, the days each brought and why one was not, Health after a summary
 #                   (records-imports.png, Show all opened)
@@ -31,11 +30,6 @@
 #                   (add-dragging.png), three files dropped at once and asked about (add-several.png), Choose files…
 #                   with no picker (notice-no-picker.png) and the Summary added (notice-importing.png), through
 #                   tools/journey-bench.sh, dark and light
-#     legacy        the record earlier versions left (round 73): exports imported before runs kept a size, a WHOOP
-#                   export whose files an agent read alone and one whose files it read dropped together, two lab
-#                   reports dropped together, one read under another name, an export changed since its run, and
-#                   Vitruvian's own PDF and picture; Add's list (legacy-list.png) and Show all files
-#                   (legacy-all.png), dark and light
 #
 # and near-ideal's drop questions (round 73): one for each reader, with the local model, the agent and an export
 # dropped (drop-local.png, drop-agent.png, drop-import.png), and the line in the question's place after the reader is
@@ -70,7 +64,7 @@ cat >"$work/models/list.json" <<'JSON'
  {"id": "gemma3-4b", "kind": "text", "name": "Gemma 3 4B", "installed": true, "active": false, "best": false, "ram_gib": 5.1}]
 JSON
 printf 'MemTotal:       33554432 kB\nMemAvailable:   %d kB\n' $((12 * 1024 * 1024)) >"$work/models/meminfo"
-# a lab report Add lists by its own text (D512): a text file never is
+# a lab report to drop on Add
 python3 -B -c 'import sys; sys.path.insert(0, "tools"); import synthetic_pdf
 open(sys.argv[1], "wb").write(synthetic_pdf.document(["LDL 104 mg/dL", "HDL 52 mg/dL"]))' "$work/downloads/synthetic-lipids.pdf"
 export VITRUVIAN_MODELS_BIN=$work/models/bin STANDIN_MODELS=$work/models VITRUVIAN_MEMINFO=$work/models/meminfo
@@ -107,28 +101,21 @@ for f in "$hae_sum" "$hae_v1"; do
     "$work/hae-summary/downloads/$f" >/dev/null || true
 done
 
-# round 72: the person back 45 days on. Add lists a sample's own downloads/ (D66): there, the sample's export,
-# imported 10 days ago by a run that kept its size; a new lab report; a picture whose name says health and one whose
-# name doesn't; the sample's eight scans left out, so the list is these. His document's notice was checked 8 days
-# ago: a week on, it has ended on its own
+# round 72: the person back 45 days on: the sample's export imported 10 days ago, and his document's notice checked 8
+# days ago
 python3 -B tools/sample_fixture.py "$work/returning" --audit --today "$(date -d '45 days ago' +%F)" >/dev/null
-rm -f "$work/returning/downloads/sample-scan-0"{1,2,3,4,5,6,7,8}.pdf
-cp -p "$work/downloads/synthetic-lipids.pdf" "$work/returning/downloads/"
-printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/Lab results.png"
-printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/IMG_2041.png"
-printf '\x89PNG\r\n\x1a\n' >"$work/returning/downloads/records-export.png"
-python3 -I -B - "$work/returning" "$work/returning/downloads/export.zip" <<'PY'
+python3 -I -B - "$work/returning" <<'PY'
 import datetime as dt
 import json
 import os
 import sys
 
-home, export = sys.argv[1], sys.argv[2]
+home = sys.argv[1]
 now = dt.datetime.now().astimezone()
 run = "01JR7200000000000000000RTN"
 started = now - dt.timedelta(days=10)
 checked = now - dt.timedelta(days=8)
-log = {"format": 1, "id": run, "source": "apple_health", "name": "export.zip", "size": os.path.getsize(export),
+log = {"format": 1, "id": run, "source": "apple_health", "name": "export.zip",
        "started": started.isoformat(timespec="seconds"), "state": "done"}
 os.makedirs(os.path.join(home, "imports"), mode=0o700, exist_ok=True)
 with open(os.path.join(home, "intake.json"), encoding="utf-8") as f:
@@ -148,139 +135,12 @@ for name, value, when in (
     os.utime(path, (when.timestamp(), when.timestamp()))
 PY
 
-# round 73: the record earlier versions left, in a sample's own downloads/ (D66): each shape as that version wrote it,
-# the files synthetic. The sample's own reports left out, so the list is these
-python3 -B tools/sample_fixture.py "$work/legacy" >/dev/null
-rm -f "$work/legacy/downloads/sample-"*.pdf
-cp -p "$work/downloads/synthetic-lipids.pdf" "$work/legacy/downloads/lipids.pdf"
-python3 -I -B - "$work/legacy" "$PWD/tools" <<'PY'
-import datetime as dt
-import hashlib
-import json
-import os
-import shutil
-import sys
-import zipfile
-
-home, tools = sys.argv[1], sys.argv[2]
-sys.path.insert(0, tools)
-import synthetic_pdf  # noqa: E402
-import whoop_fixture  # noqa: E402
-
-down = os.path.join(home, "downloads")
-now = dt.datetime.now().astimezone().replace(microsecond=0)
-today = now.date()
-
-
-def path(name):
-    return os.path.join(down, name)
-
-
-def dated(name, days):
-    when = (now - dt.timedelta(days=days)).timestamp()
-    os.utime(path(name), (when, when))
-
-
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def file_sha(name):
-    with open(path(name), "rb") as f:
-        return sha(f.read())
-
-
-def whoop(name, days):
-    made = dt.datetime.combine(today - dt.timedelta(days=days), dt.time(9, 0))
-    whoop_fixture.month(today - dt.timedelta(days=days), days=7).write(path(name), made)
-    dated(name, days)
-    with zipfile.ZipFile(path(name)) as z:
-        return {os.path.basename(n): sha(z.read(n)) for n in z.namelist()}
-
-
-def report(name, lines, days):
-    with open(path(name), "wb") as f:
-        f.write(synthetic_pdf.document(lines))
-    dated(name, days)
-
-
-runs = []
-
-
-def old_run(name, source, days):
-    """An import run as v0.1.0 to v0.1.17 wrote it: no size."""
-    started = (now - dt.timedelta(days=days)).isoformat()
-    runs.append({"added": 3, "finished": started, "format": 1, "held": 0, "id": f"01JR73LEGACY0000000000RUN{len(runs)}",
-                 "name": name, "skipped": 0, "source": source, "started": started, "state": "done", "unchanged": 0,
-                 "updated": 0})
-
-
-entries = []
-
-
-def read(doc_name, doc_sha, days, metric="ldl_c", value=104, unit="mg/dL"):
-    """A value a document added, as every version keeps it: the document's name and sha256."""
-    recorded = (now - dt.timedelta(days=days)).isoformat()
-    n = len(entries)
-    entries.append({"id": f"01JR73LEGACY000000000000{n:02d}", "recorded": recorded, "metric": metric, "value": value,
-                    "unit": unit, "date": recorded[:10], "source": "document", "lab_range": None, "supersedes": None,
-                    "doc": {"sha256": doc_sha, "name": doc_name, "typed": False}, "proposal": f"01JR73LEGACYPROPOSAL0000{n:02d}",
-                    "row": 1, "orig": {"value": str(value), "unit": unit, "label": metric}, "approved_via": "review"})
-
-
-# exports imported before 0.1.18: Apple Health's, Health Connect's and WHOOP's, each unchanged since its run
-dated("export.zip", 40)
-old_run("export.zip", "apple_health", 39)
-with zipfile.ZipFile(path("Health Connect.zip"), "w") as z:
-    z.writestr("health_connect_export.db", b"SQLite format 3\x00 a synthetic database")
-dated("Health Connect.zip", 38)
-old_run("Health Connect.zip", "health_connect", 37)
-whoop("my_whoop_data_2026_10_20.zip", 36)
-old_run("my_whoop_data_2026_10_20.zip", "whoop", 35)
-# an export downloaded again after its run: nothing the record holds says which one the run read
-shutil.copyfile(path("export.zip"), path("export 2.zip"))
-dated("export 2.zip", 20)
-old_run("export 2.zip", "apple_health", 30)
-# WHOOP's files read by an agent before Vitruvian read the export itself: alone, and dropped together
-inside = whoop("my_whoop_data_2026_09_20.zip", 60)
-read("physiological_cycles.csv", inside["physiological_cycles.csv"], 59, "resting_hr", 57, "bpm")
-read("sleeps.csv", inside["sleeps.csv"], 59, "resting_hr", 57, "bpm")
-inside = whoop("my_whoop_data_2026_08_20.zip", 90)
-names = ["physiological_cycles.csv", "sleeps.csv", "workouts.csv", "journal_entries.csv"]
-read("_ ".join(names), sha("".join(inside[n] for n in names).encode()), 89, "resting_hr", 58, "bpm")
-# two lab reports dropped together, and one read under another name
-report("panel.pdf", ["Lipid panel", "LDL-C 98 mg/dL  Reference range 0-99", "HDL-C 55 mg/dL"], 12)
-dated("lipids.pdf", 12)
-read("lipids.pdf_ panel.pdf", sha((file_sha("lipids.pdf") + file_sha("panel.pdf")).encode()), 11)
-report("a1c (1).pdf", ["Hemoglobin A1c 5.4 %  Reference range 4.0-5.6"], 8)
-read("a1c.pdf", file_sha("a1c (1).pdf"), 7, "hba1c", 5.4, "%")
-# Vitruvian's own: Save PDF's report and a picture its tools left
-report(f"Vitruvian {(today - dt.timedelta(days=2)).isoformat()}.pdf", ["LDL-C 104 mg/dL  Reference range 0-99", "HDL-C 52 mg/dL"], 2)
-with open(path("vitruvian-health.png"), "wb") as f:
-    f.write(b"\x89PNG\r\n\x1a\n")
-dated("vitruvian-health.png", 3)
-
-os.makedirs(os.path.join(home, "imports"), mode=0o700, exist_ok=True)
-for log in runs:
-    with open(os.path.join(home, "imports", log["id"] + ".json"), "w", encoding="utf-8") as f:
-        json.dump(log, f)
-with open(os.path.join(home, "index.jsonl"), "a", encoding="utf-8") as f:
-    for e in entries:
-        f.write(json.dumps(e, sort_keys=True) + "\n")
-PY
-
-# Add's memory warning: the local model chosen with a real click, a document's Add, then its question
-cat >"$work/memory.js" <<'JS'
+# Add's memory warning: the local model chosen with a real click, a lab report dropped, then its question
+cat >"$work/memory.js" <<JS
         { wait: "Read documents with:" },
         function () { rig.clickItem(rig.byName("reader-local")); },
         { until: function () { return rig.byName("reader-local").selected === true; } },
-        function () {
-            var add = null;
-            rig.each(rig.byName("add-file"), function (it) {
-                if (!add && it.text === "Add" && it.clicked !== undefined) add = it;
-            });
-            rig.clickItem(add);
-        },
+        function () { panel.dropped(["$work/downloads/synthetic-lipids.pdf"]); },
         { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); } },
         600,
         function () { rig.memo.shot("@DIR@/add-question.png"); },
@@ -339,19 +199,6 @@ JS
 
 prompt_shots="setup-change.png ask-question.png plan-current.png plan-question.png after-undo.png setup-after-undo.png"
 
-# round 72: Add's list with what was added, then Show all files with a real click
-cat >"$work/show-all.js" <<'JS'
-        { until: function () { var l = rig.byName("add-show-all"); return l !== null && rig.shownChain(l); } },
-        function () { rig.bring(rig.byName("add-show-all")); },
-        600,
-        function () { rig.memo.shot("@DIR@/add-list.png"); },
-        function () { rig.clickItem(rig.byName("add-show-all")); },
-        { wait: "IMG_2041.png" },
-        function () { var s = rig.scroller(); s.contentY = s.maxY; },
-        600,
-        function () { rig.memo.shot("@DIR@/add-all.png"); },
-JS
-
 # round 72: onboarding's agent step, one go-ahead before Test it and one after; the stand-in's answer is written as
 # tests/test_one_go_ahead.py writes it, into the window's own copy of the folder
 cat >"$work/onboarding.js" <<'JS'
@@ -406,18 +253,6 @@ cat >"$work/drops.js" <<JS
 JS
 drop_shots="drop-local.png drop-withdrawn.png drop-agent.png drop-withdrawn-local.png drop-import.png"
 
-# round 73: Add's list on the legacy record, then Show all files with a real click: Vitruvian's own files there
-cat >"$work/legacy.js" <<'JS'
-        { until: function () { var l = rig.byName("add-show-all"); return l !== null && rig.shownChain(l); } },
-        function () { rig.bring(rig.byName("add-show-all")); },
-        600,
-        function () { rig.memo.shot("@DIR@/legacy-list.png"); },
-        function () { rig.clickItem(rig.byName("add-show-all")); },
-        { wait: "vitruvian-health.png" },
-        function () { var s = rig.scroller(); s.contentY = s.maxY; },
-        600,
-        function () { rig.memo.shot("@DIR@/legacy-all.png"); },
-JS
 # round 74: an agent that isn't installed gets nothing and no other does; what Add and the Plan tab say, the agents
 # looked up in an empty folder
 mkdir -p "$work/no-agents"
@@ -634,11 +469,10 @@ locally() {
   VITRUVIAN_LOCAL_MODEL_FILE=$work/pin journeyed "$person" "$work/near-ideal" add "$work/local-reader.js" "$width" \
     "$dir" local-reader $local_reader_shots
 }
-# returning PERSON WIDTH DIR: round 72's person, every page and both journeys
+# returning PERSON WIDTH DIR: round 72's person, every page and onboarding's journey
 returning() {
   local person=$1 width=$2 dir=$3
   one "$person" "$work/returning" "$width" "$dir"
-  journeyed "$person" "$work/returning" add "$work/show-all.js" "$width" "$dir" show-all add-list.png add-all.png
   journeyed "$person" "$work/returning" onboarding "$work/onboarding.js" "$width" "$dir" onboarding \
     onboarding-before-test.png onboarding-testing.png onboarding-after-test.png
 }
@@ -658,8 +492,6 @@ for width in 1100 760; do
   journeyed near-ideal "$work/near-ideal" add "$work/drops.js" "$width" "$out/near-ideal-$width" drops $drop_shots
   VITRUVIAN_AGENT_BIN=$work/no-agents journeyed near-ideal "$work/near-ideal" add "$work/gone.js" "$width" \
     "$out/near-ideal-$width" gone gone-add.png gone-plan.png
-  journeyed legacy "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-$width" legacy legacy-list.png \
-    legacy-all.png
   locally near-ideal "$width" "$out/near-ideal-$width"
   journeyed near-ideal "$work/near-ideal" plan "$work/liftosaur-short.js" "$width" "$out/near-ideal-$width" liftosaur \
     $liftosaur_shots
@@ -685,8 +517,6 @@ for width in 1100 760; do
     $drop_shots
   VITRUVIAN_AGENT_BIN=$work/no-agents journeyed near-ideal-light "$work/near-ideal" add "$work/gone.js" "$width" \
     "$out/near-ideal-light-$width" gone gone-add.png gone-plan.png
-  journeyed legacy-light "$work/legacy" add "$work/legacy.js" "$width" "$out/legacy-light-$width" legacy \
-    legacy-list.png legacy-all.png
   locally near-ideal-light "$width" "$out/near-ideal-light-$width"
   journeyed near-ideal-light "$work/near-ideal" plan "$work/liftosaur-short.js" "$width" "$out/near-ideal-light-$width" \
     liftosaur $liftosaur_shots

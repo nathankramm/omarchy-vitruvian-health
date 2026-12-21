@@ -272,13 +272,11 @@ class XdgFoldersTest(unittest.TestCase):
         self.assertEqual(xdg.user_dir({"HOME": empty}, "DOWNLOAD"), os.path.join(empty, "Downloads"))
         self.assertEqual(xdg.user_dir({"HOME": empty}, "DOCUMENTS"), os.path.join(empty, "Documents"))
 
-    def test_the_picker_reads_it(self):
-        from vitruvian import store, views_add
+    def test_restore_looks_in_it(self):
+        """Restore from a backup looks for one in Downloads (backup.where_found); Add lists no folder (round 79)."""
+        from vitruvian import xdg
 
-        st = store.Store(os.path.join(self.home, "data"))
-        self.assertEqual(
-            views_add.downloads_folder({"HOME": self.home}, st), os.path.join(self.home, "Téléchargements")
-        )
+        self.assertEqual(xdg.downloads({"HOME": self.home}), os.path.join(self.home, "Téléchargements"))
 
 
 class Utf8Test(unittest.TestCase):

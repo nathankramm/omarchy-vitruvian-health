@@ -23,7 +23,7 @@ and chest, a little under (round 64's shots).
 --days trains him Monday to Thursday, his plan's days named by them, as Ask's agent left Your setup after his yes: the
 change from 3 days a week waits in the window for Undo or Keep (round 70's shots).
 --overflow makes every view taller than the window (D136): every lab and
-documents, a full downloads list, a long plan and a long pending review.
+documents, a long plan and a long pending review.
 --audit writes the maximal audit sample instead (tools/audit_fixture.py): every
 surface at its fullest, for benches and audits only.
 --years adds three years of history behind the audit sample: daily wearable data and weigh-ins, the tape every two
@@ -702,8 +702,9 @@ def overflow_review(request, proposal):
     return request, {**proposal, "rows": rows}
 
 
-def downloads(out, today, many=False):
-    """The sample's own synthetic downloads/ for the Add a document picker (D66): never ~/Downloads."""
+def downloads(out, today):
+    """The sample's own synthetic downloads/ (D66): an export and two documents to drop on Add a document or choose with
+    Choose files…, the way to try an import without one's own. Add lists no folder (round 79, item 111)."""
     folder = os.path.join(out, "downloads")
     os.makedirs(folder, mode=0o700, exist_ok=True)
     os.chmod(folder, 0o700)
@@ -711,9 +712,7 @@ def downloads(out, today, many=False):
         ("sample-visit-summary.pdf", 1, SAMPLE_VISIT),
         ("sample-lab-report.pdf", 3, SAMPLE_LAB),
     ]
-    if many:
-        files += [(f"sample-scan-{i:02d}.pdf", 6 + i, SAMPLE_LAB) for i in range(1, 9)]
-    # PDFs with a text layer: Add a document lists a health report by its own text (round 65, D512)
+    # PDFs with a text layer, as a lab's own report has
     for name, ago, text in files:
         day = today - dt.timedelta(days=ago)
         path = os.path.join(folder, name)
@@ -779,7 +778,7 @@ def write(out, today, review, estimate=False, many=False, audit=False, cut=False
             "finished": w.at(0, 7),
         },
     )
-    downloads(out, today, many)
+    downloads(out, today)
     with open(os.path.join(out, "SAMPLE"), "w", encoding="utf-8") as f:
         f.write("Synthetic sample data for screenshots. Not a real person.\n")
     os.chmod(os.path.join(out, "SAMPLE"), 0o600)
@@ -827,7 +826,7 @@ def write_audit(out, w, years=False):
             "finished": w.at(0, 7),
         },
     )
-    downloads(out, today, many=True)
+    downloads(out, today)
     with open(os.path.join(out, "SAMPLE"), "w", encoding="utf-8") as f:
         f.write("Synthetic sample data for audits. Not a real person.\n")
     os.chmod(os.path.join(out, "SAMPLE"), 0o600)

@@ -203,24 +203,6 @@ class BadRowTest(unittest.TestCase):
         self.assertEqual(out["reasons"].get("a bad time zone"), 1, out)
 
 
-class FileNameTest(unittest.TestCase):
-    def test_a_name_in_another_encoding_never_empties_the_list(self):
-        downloads = folder()
-        with open(os.path.join(downloads, "lab.pdf"), "wb") as f:
-            f.write(b"%PDF-1.4\n")
-        fd = os.open(os.path.join(os.fsencode(downloads), b"caf\xe9.pdf"), os.O_WRONLY | os.O_CREAT, 0o600)
-        os.close(fd)
-        try:
-            out, code = helpers.run(helpers.new_home(), "recent-docs", env={"VITRUVIAN_DOWNLOADS": downloads})
-        except UnicodeDecodeError:
-            self.fail("the name went out as it is, and the list with it")
-        self.assertEqual(code, 0, out)
-        self.assertEqual([d["name"] for d in out["docs"]], ["lab.pdf"])
-        self.assertEqual(
-            out["unlisted"], "1 file isn't listed: its name isn't text Vitruvian can read. Rename it to add it."
-        )
-
-
 class DropSeveralTest(unittest.TestCase):
     """Several files dropped at once: all of them are added, or the window says which weren't (review D10)."""
 

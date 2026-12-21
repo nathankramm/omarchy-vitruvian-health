@@ -168,7 +168,8 @@ class WindowTest(unittest.TestCase):
             "A document sent to Claude is different: Claude reads all of it, including your name", out["privacy"]
         )
         self.assertNotIn("keeps no name", out["privacy"])
-        self.assertIn("root.privacy = result.privacy", self.qml("views", "AddPicker.qml"))
+        # from what `readers` said, which the window keeps (round 79)
+        self.assertIn('readonly property string privacy: root.given.privacy || ""', self.qml("views", "AddPicker.qml"))
 
     def test_it_is_said_nowhere_else_in_the_window(self):
         found = []

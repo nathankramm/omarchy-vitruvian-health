@@ -3,29 +3,30 @@ Oura, Garmin and Polar report RMSSD (D246), so a day another app wrote waits und
 words until ✓ keeps it or ✗ drops it (round 64). The held entries are whole import entries, kept out of the index in
 FILE."""
 
-import re
-
-from . import dictionary, hrv, import_runs, profile, proposal, units
+from . import device_words, dictionary, hrv, import_runs, imports, units
 from .clock import day_of
 
 FILE = "held-import.json"
 # the Review's id: never a proposal's, whose ids are ULIDs
 ID = "held-import"
+# the device by its kind, never its own name, which is often its owner's (round 79, item 112): "HRV from your iPhone"
 LABEL = "HRV from {source}"
-OTHER_APP = "another app"
-# an Android app's package, Health Connect's name for an app that gives none: no link and no command
-PACKAGE = re.compile(r"^(?:com|org|net|io|de|uk|app|me)(?:\.[a-z0-9_]+){2,}$")
 
 
-def shown_source(name):
-    """An app's name as the window paints it inside Vitruvian's own lines: a name that holds a link or a command, or an
-    ID or a phone, is "another app" (round 40, D1-8: an export's app name was painted unfiltered)."""
-    text = str(name or "")
-    if PACKAGE.match(text):
-        return text
-    if not text or proposal.LINK_OR_COMMAND.search(text) or profile.scrub(text) != text:
-        return OTHER_APP
-    return text
+def tokened(entry):
+    """A held day as it is kept from round 79 on: an earlier version's kept its device's own name, which this file,
+    rewritten whole, no longer keeps."""
+    name = entry.get("source_name")
+    token = device_words.token(name)
+    if not isinstance(name, str) or token == name:
+        return entry
+    key = entry.get("key")
+    return {**entry, "source_name": token, "key": imports.tokened(key, name, token) if isinstance(key, str) else key}
+
+
+def matched(key):
+    """A key as held days are matched: by instant and device, whichever version kept it (imports.match_key)."""
+    return imports.match_key(key) if isinstance(key, str) else None
 
 
 # each held day's own number in Review, kept until it is saved or dropped (round 30, B-2)
@@ -37,7 +38,7 @@ PARKED, PARKED_FROM = "held_removed", "held_document"
 def rows(store):
     held = store.read_json(FILE)
     entries = [e for e in (held or {}).get("entries") or [] if isinstance(e, dict)] if isinstance(held, dict) else []
-    return _numbered(entries)
+    return _numbered([tokened(e) for e in entries])
 
 
 def _numbered(entries):
@@ -73,11 +74,12 @@ def add(store, entries, name):
     """Keeps these entries for Review, a later import's replacing an earlier one's of the same key; one the person
     discarded never comes back (round 38, M23: every re-import asked again)."""
     gone = discarded(store)
-    entries = [e for e in entries if e.get("key") not in gone]
+    out = {matched(k) for k in gone}
+    entries = [e for e in entries if matched(e.get("key")) not in out]
     if not entries:
         return
-    keys = {e["key"] for e in entries}
-    kept = [e for e in rows(store) if e.get("key") not in keys]
+    keys = {matched(e["key"]) for e in entries}
+    kept = [e for e in rows(store) if matched(e.get("key")) not in keys]
     store.write_json(
         FILE,
         {"document": name, "entries": _numbered(kept + [as_saved(e) for e in entries]), "discarded": sorted(gone)},
@@ -85,10 +87,11 @@ def add(store, entries, name):
 
 
 def discarded(store):
-    """The keys of the held days the person discarded."""
+    """The keys of the held days the person discarded, each device by its token: an earlier version kept its name,
+    which goes when the file is next written."""
     held = store.read_json(FILE)
     keys = held.get("discarded") if isinstance(held, dict) else None
-    return {k for k in keys if isinstance(k, str)} if isinstance(keys, list) else set()
+    return {imports.token_key(k) for k in keys if isinstance(k, str)} if isinstance(keys, list) else set()
 
 
 def _write(store, entries):
@@ -145,7 +148,7 @@ def park(store, run):
 
 def parked(store, run):
     log = store.read_json(import_runs.log_name(run)) if import_runs.own_id(run) else None
-    return [e for e in log.get(PARKED) or [] if isinstance(e, dict)] if isinstance(log, dict) else []
+    return [tokened(e) for e in log.get(PARKED) or [] if isinstance(e, dict)] if isinstance(log, dict) else []
 
 
 def unpark(store, run, record):
@@ -155,8 +158,8 @@ def unpark(store, run, record):
         back = parked(store, run)
         if not back:
             return 0
-        taken = set(record.keys()) | {e.get("key") for e in rows(store)}
-        fresh = [e for e in back if e.get("key") not in taken]
+        taken = {matched(k) for k in record.keys()} | {matched(e.get("key")) for e in rows(store)}
+        fresh = [e for e in back if matched(e.get("key")) not in taken]
         name = import_runs.log_name(run)
         log = store.read_json(name)
         if fresh:
@@ -220,7 +223,7 @@ def _row(v, n, e):
     shown = units.with_unit(units.num(e["value"], 0), m["canonical_unit"])
     return {
         "row": n,
-        "name": f"{LABEL.format(source=shown_source(e.get('source_name')))} · {m['label']}",
+        "name": f"{LABEL.format(source=device_words.of_entry(e))} · {m['label']}",
         "as_written": shown,
         "value": shown,
         "value_as_written": units.num(e["value"], 0),

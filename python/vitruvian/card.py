@@ -25,7 +25,7 @@ from .clock import day_of
 from .plan_text import numbers as numbers_in
 from .record import Record
 
-SCHEMA = 127
+SCHEMA = 128
 NEEDS_DATA = "Needs a weigh-in and a waist measurement"
 # the estimate's one line, in Definitions, the export and the README (D174)
 ESTIMATE_NOTE = "Estimate, on average about 3 points under a DEXA scan. A DEXA scan is more precise."
@@ -39,10 +39,11 @@ APPLE_STEPS = [
     "Send export.zip to this computer. LocalSend works best, since the file stays on your home network (here: "
     "Super + Ctrl + S → Receive). A cloud drive or a USB drive also works; the file is often too large for email.",
 ]
-# every export's last step: its zip onto the window, or from the list its view shows
+# every export's last step: its zip onto the window, or the way in its view shows: Choose files… on Add a document, the
+# button that opens it on onboarding. No folder is listed (round 79, item 111)
 LAST_STEP = {
-    "add": "Drop {zip} on this window, or Add it from the list below.",
-    "onboarding": "Drop {zip} on this window, or pick it from Downloads below.",
+    "add": "Drop {zip} on this window, or choose it with Choose files… above.",
+    "onboarding": "Drop {zip} on this window, or Add the file below.",
 }
 
 
@@ -530,7 +531,7 @@ def onboarding(v):
         "birth_year_waits": f"Next waits for a year from {details.FIRST_BIRTH_YEAR} to {v.today.year}.",
         "agent_set": bool(agent.default_agent(v.env)),
         "exports": exports("onboarding"),
-        # Add a document's steps: the same source, its last step naming the list below (D190)
+        # Add a document's steps: the same source, its last step naming Choose files… above (D190, round 79)
         "add_exports": exports("add"),
         "height_intro": height_intro(v),
         # a metric person on an en_US locale gets US units (review #27): onboarding says which, and where to change it

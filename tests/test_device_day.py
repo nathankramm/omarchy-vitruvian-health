@@ -42,12 +42,13 @@ class DeviceDayTest(unittest.TestCase):
             self.assertEqual(today_from(watch(metric, 60, 30, early) + whoop(metric, 50, late), metric), "Apple Watch")
             self.assertEqual(today_from(whoop(metric, 50, early) + watch(metric, 60, 30, late), metric), "Apple Watch")
 
-    def test_a_tie_goes_by_name_never_by_order(self):
+    def test_a_tie_goes_by_mark_never_by_order(self):
+        """A tie goes by each device's mark (round 79: the record keeps no name), whichever was added last."""
         early, late = "2026-10-30T09:00:00-05:00", "2026-10-30T21:00:00-05:00"
         a = today_from(watch("resting_hr", 60, 1, early) + whoop("resting_hr", 50, late))
         b = today_from(whoop("resting_hr", 50, early) + watch("resting_hr", 60, 1, late))
         self.assertEqual(a, b)
-        self.assertEqual(a, "WHOOP")
+        self.assertEqual(a, max(("Apple Watch", "WHOOP"), key=helpers.mark))
 
     def test_a_typed_value_still_beats_every_device(self):
         typed = helpers.entry("resting_hr", 55, TODAY.isoformat(), unit="bpm")

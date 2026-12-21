@@ -1,7 +1,8 @@
 """Add a document, redesigned (round 78, item 106): a drop area lit while a file is dragged over it, with Choose files…
 in it, Omarchy's own file picker (omarchy-file-select; under a test only a stand-in, never a real one); one question
-listing every file and where it goes, Add or Cancel, nothing before Add; ten files at a time; the five newest health
-files in Downloads, named by XDG, and no list at all where there is none."""
+listing every file and where it goes, Add or Cancel, nothing before Add; ten files at a time. Round 78's "Recent in
+Downloads" is gone since round 79 (item 111): tests/test_add_no_folder.py holds that no folder is listed. The Downloads
+folder XDG names is still where Restore looks for a backup."""
 
 import json
 import os
@@ -138,50 +139,28 @@ class SeveralFilesTest(unittest.TestCase):
 class PickerTest(unittest.TestCase):
     """Choose files… runs Omarchy's picker; under a test only the stand-in, and none where none is there."""
 
-    def recent(self, env):
-        out, code = helpers.run(helpers.new_home(), "recent-docs", env=env)
+    def offered(self, env):
+        out, code = helpers.run(helpers.new_home(), "readers", env=env)
         self.assertEqual(code, 0, out)
         return out
 
     def test_the_stand_in_by_its_path_several_files_and_adds_title(self):
         folder = stand_in_picker([])
-        out = self.recent({"VITRUVIAN_AGENT_BIN": folder})
+        out = self.offered({"VITRUVIAN_AGENT_BIN": folder})
         self.assertEqual(
             out.get("picker"), [os.path.join(folder, PICKER), "--title", "Choose files to add", "--multiple"]
         )
         self.assertEqual((out.get("no_picker"), out.get("picker_failed")), (NONE, FAILED))
 
     def test_none_without_a_stand_in(self):
-        self.assertEqual(self.recent({"VITRUVIAN_AGENT_BIN": scratch()}).get("picker"), [])
+        self.assertEqual(self.offered({"VITRUVIAN_AGENT_BIN": scratch()}).get("picker"), [])
         # a test never looks a real picker up: no stand-in folder named, no picker
         env = {"VITRUVIAN_AGENT_BIN": ""}
-        self.assertEqual(self.recent(env).get("picker"), [])
+        self.assertEqual(self.offered(env).get("picker"), [])
 
 
-class RecentTest(unittest.TestCase):
-    """The five newest health files in Downloads, under "Recent in"; nothing listed where there is none."""
-
-    def recent(self, downloads):
-        out, code = helpers.run(helpers.new_home(), "recent-docs", env={"VITRUVIAN_DOWNLOADS": downloads})
-        self.assertEqual(code, 0, out)
-        return out
-
-    def test_five_at_most(self):
-        folder = scratch()
-        files(folder, [f"HealthAutoExport-2026-10-0{n}-2026-10-30.json" for n in range(1, 8)])
-        out = self.recent(folder)
-        self.assertEqual(len(out["docs"]), 5)
-        self.assertTrue(out["title"].startswith("Recent in "), out["title"])
-
-    def test_no_health_file_lists_nothing(self):
-        folder = scratch()
-        files(folder, ["notes.docx", "budget.txt"])
-        out = self.recent(folder)
-        self.assertEqual((out["docs"], out["others"]), ([], []))
-
-    def test_a_folder_that_isnt_there_lists_nothing(self):
-        out = self.recent(os.path.join(scratch(), "gone"))
-        self.assertEqual((out["docs"], out["others"]), ([], []))
+class XdgTest(unittest.TestCase):
+    """The Downloads folder as XDG names it: where Restore from a backup looks (backup.where_found)."""
 
     def test_xdg_download_dir_names_the_folder(self):
         from vitruvian import xdg
@@ -199,7 +178,7 @@ class RecentTest(unittest.TestCase):
 
 
 # the page, top to bottom: the drop area with its button inside, lit while a file is dragged over it; the picker's
-# files asked about in one question; Cancel; and the list
+# files asked about in one question; Cancel
 PAGE = """
     { wait: "Drop files here", timeout: 30000 },
     function () {
@@ -220,8 +199,6 @@ PAGE = """
         drag.Drag.active = false;
         drag.destroy();
         rig.say("lit_after", zone.lit);
-        rig.say("listed", rig.allNamed("add-file").length);
-        rig.say("list_title", rig.byName("add-list-title") !== null);
         rig.clickItem(choose);
     },
     { wait: "Add 2 of 3 files?", timeout: 30000 },
@@ -257,14 +234,8 @@ class WindowTest(unittest.TestCase):
         picked = scratch()
         cls.paths = files(picked, ["lab.txt", "HealthAutoExport-2026-10-01-2026-10-30.json", "notes.docx"])
         cls.picker = stand_in_picker(cls.paths)
-        downloads = scratch()
-        files(downloads, [f"HealthAutoExport-2026-10-0{n}-2026-10-30.json" for n in range(1, 8)])
-        env = {"VITRUVIAN_AGENT_BIN": cls.picker, "VITRUVIAN_DOWNLOADS": downloads}
-        cls.m = test_seamless.journey(home, "add", PAGE, env=env)
-        empty = scratch()
-        cls.none = test_seamless.journey(
-            home, "add", NO_PICKER, env={"VITRUVIAN_AGENT_BIN": empty, "VITRUVIAN_DOWNLOADS": empty}
-        )
+        cls.m = test_seamless.journey(home, "add", PAGE, env={"VITRUVIAN_AGENT_BIN": cls.picker})
+        cls.none = test_seamless.journey(home, "add", NO_PICKER, env={"VITRUVIAN_AGENT_BIN": scratch()})
 
     def test_the_button_is_inside_the_drop_area(self):
         self.assertNotIn("miss", self.m)
@@ -298,9 +269,6 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(self.m.get("before_add"), f"add {self.m.get('activity_start')} true")
         self.assertEqual(self.m.get("after_cancel"), "add true true")
         self.assertEqual(self.m["opened"], [])
-
-    def test_five_recent_health_files(self):
-        self.assertEqual((self.m.get("listed"), self.m.get("list_title")), ("5", "true"))
 
     def test_no_picker_says_so(self):
         self.assertNotIn("miss", self.none)

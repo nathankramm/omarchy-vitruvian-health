@@ -87,15 +87,15 @@ class LinksTest(unittest.TestCase):
 
 
 class RefusalRoomTest(unittest.TestCase):
-    """Round 25: "An import is already running. Add this one when it finishes." was cut at the right edge; the
-    result beside a file's Add takes exactly the room the row leaves, never a floor past a narrow window's edge."""
+    """Round 25: "An import is already running. Add this one when it finishes." was cut at the right edge. With no
+    file rows (round 79, item 111), a refusal sits under the drop area, as wide as the page's text, never a floor past
+    a narrow window's edge."""
 
-    def test_the_room_is_what_the_row_leaves(self):
+    def test_the_room_is_the_pages(self):
         with open(os.path.join(helpers.REPO, "qml", "views", "AddPicker.qml"), encoding="utf-8") as f:
             qml = f.read()
-        # and what "Added Oct 20" takes on a row that says it (round 74)
-        taken = "action.width - root.nameWidth - root.dateWidth - (added.visible ? added.width + doc.spacing : 0)"
-        self.assertIn(f"room: column.width - {taken} - 3 * doc.spacing", qml)
+        drop_result = "\n            ".join(("room: root.measure", "host: root.host", 'view: "add"', 'slot: "drop"'))
+        self.assertIn(drop_result, qml)
         self.assertNotIn("Math.max(Style.space(200), column.width", qml)
 
 

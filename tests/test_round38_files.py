@@ -159,11 +159,12 @@ class ViaWindowTest(unittest.TestCase):
 
 
 class AddPickerTest(unittest.TestCase):
-    def test_m18_a_rows_add_asks_first(self):
+    def test_m18_what_is_chosen_asks_first(self):
+        """M18: a file's Add asks first, as a drop does; with no file rows since round 79, the picker's files do."""
         with open(HOME, encoding="utf-8") as f:
             text = f.read()
-        self.assertIn("onClicked: root.host.dropped([doc.modelData.path])", text)
-        self.assertNotIn("root.host.add(doc.modelData.path", text)
+        self.assertIn("root.host.dropped(paths);", text)
+        self.assertNotIn("root.host.add(", text)
 
 
 class RecordTest(unittest.TestCase):

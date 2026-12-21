@@ -3,6 +3,7 @@
 Every test and engine run uses VITRUVIAN_HOME inside a temporary folder and
 PYTHONDONTWRITEBYTECODE=1. Importing this module fails the suite otherwise."""
 
+import hashlib
 import itertools
 import json
 import os
@@ -314,6 +315,21 @@ def entry(metric, value, date, source="checkin", unit=None, **kw):
     }
     e.update(kw)
     return e
+
+
+def mark(name):
+    """A device's mark in the record: the record keeps "<its kind>#<mark>", never the device's own name, which is often
+    its owner's (round 79, item 112). Computed here, apart from the engine."""
+    return hashlib.sha256(name.encode("utf-8")).hexdigest()[:12]
+
+
+def token(kind, name):
+    return f"{kind}#{mark(name)}"
+
+
+def device(kept, *names):
+    """Which of a fixture's device names a kept token stands for; anything else as it is."""
+    return {mark(n): n for n in names}.get(str(kept).rpartition("#")[2], kept)
 
 
 def write_index(home, entries):

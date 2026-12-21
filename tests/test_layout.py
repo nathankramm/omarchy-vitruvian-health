@@ -79,9 +79,8 @@ BARE_ROW = """
 
 ADD_REFUSED = """
         function () {
-            var row = rig.byName("add-file");
             var said = "An import is already running. Add this one when it finishes.";
-            panel.report("add", row.modelData.path, said, false);
+            panel.report("add", "drop", said, false);
         }, 600,
 """
 
@@ -94,7 +93,8 @@ VIEWS = [
     ("setup", "setup", 'function () { var l = rig.byName("edit-equipment"); if (l) rig.clickItem(l); }, 500,'),
     ("details", "details", ""),
     ("add", "add", 'function () { rig.clickItem(rig.byName("add-export-steps")); }, 600,'),
-    # round 25: a file's refusal beside its Add was cut at the right edge
+    # round 25: a file's refusal beside its Add was cut at the right edge; since round 79 (no list) a drop's, under the
+    # drop area
     ("add_refused", "add", ADD_REFUSED),
     ("records", "records", ""),
     ("records_ask", "records", FIRST_REMOVE),

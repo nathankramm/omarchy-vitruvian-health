@@ -59,7 +59,7 @@ class CardShapeTest(unittest.TestCase):
         card, _ = helpers.run(home, "card")
         for key in ("schema", "bar", "quick", "body", "checkin", "onboarding", "theme", "start_view", "units"):
             self.assertIn(key, card)
-        self.assertEqual(card["schema"], 127)
+        self.assertEqual(card["schema"], 128)
         self.assertEqual(card["start_view"], "body")
 
     def test_onboarding_without_height(self):
@@ -85,7 +85,7 @@ class CardShapeTest(unittest.TestCase):
         )
         self.assertTrue(exports[0]["steps"][-1].startswith("Drop export.zip"))
         self.assertTrue(exports[2]["steps"][-1].startswith("Drop Health Connect.zip"))
-        self.assertEqual(exports[0]["steps"][-1], "Drop export.zip on this window, or pick it from Downloads below.")
+        self.assertEqual(exports[0]["steps"][-1], "Drop export.zip on this window, or Add the file below.")
         with open(os.path.join(helpers.REPO, "qml", "views", "Onboarding.qml"), encoding="utf-8") as f:
             qml = f.read()
         step = qml.split('visible: root.step === "exports"')[1].split("VButton {")[0]
@@ -94,7 +94,8 @@ class CardShapeTest(unittest.TestCase):
         self.assertIn('root.step = "exports"', qml)
 
     def test_the_apple_steps_are_nathans_with_one_difference(self):
-        """2026-11-09: one source; onboarding has no list below, so its last step names its button."""
+        """2026-11-09: one source; each view's last step names its own way in: Choose files… above on Add a document,
+        the button below on onboarding. No folder is listed (round 79, item 111)."""
         card = helpers.run(helpers.new_home(), "card")[0]["onboarding"]
         add, onboarding = card["add_exports"][0]["steps"], card["exports"][0]["steps"]
         self.assertEqual(
@@ -104,13 +105,15 @@ class CardShapeTest(unittest.TestCase):
                 "Send export.zip to this computer. LocalSend works best, since the file stays on your home network "
                 "(here: Super + Ctrl + S → Receive). A cloud drive or a USB drive also works; the file is often too "
                 "large for email.",
-                "Drop export.zip on this window, or Add it from the list below.",
+                "Drop export.zip on this window, or choose it with Choose files… above.",
             ],
         )
         self.assertEqual(onboarding[:2], add[:2])
         self.assertNotEqual(onboarding[2], add[2])
         with open(os.path.join(helpers.REPO, "qml", "views", "Onboarding.qml"), encoding="utf-8") as f:
-            self.assertIn('text: "Pick the file from Downloads"', f.read())
+            qml = f.read()
+        self.assertIn('text: "Add the file"', qml)
+        self.assertNotIn("Downloads", qml)
 
     def test_no_agent_set(self):
         card, _ = helpers.run(helpers.new_home(), "card", env={"VITRUVIAN_AGENT_FILE": "/nonexistent"})

@@ -15,7 +15,6 @@ READ = frozenset(
         "card",
         "theme",
         "open-folder",
-        "recent-docs",
         "readers",
         "backups",
         "ask-confirm",

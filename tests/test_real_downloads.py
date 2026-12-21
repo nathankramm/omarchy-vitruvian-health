@@ -1,7 +1,8 @@
 """Round 56, item 20: a test, a bench or a check by hand never reads the person's own Downloads or Documents. Rounds 54
-and 55 listed names from the real ~/Downloads, once through the engine: recent-docs run with only VITRUVIAN_HOME set,
-HOME the account's own. With VITRUVIAN_HOME set, the engine now takes no folder of the account's own Downloads or
-Documents, whether HOME's user-dirs.dirs or VITRUVIAN_DOWNLOADS names it, and reads the record's own downloads/ instead.
+and 55 listed names from the real ~/Downloads, once through the engine: recent-docs (Add's list, gone since round 79)
+run with only VITRUVIAN_HOME set, HOME the account's own. With VITRUVIAN_HOME set, the engine now takes no folder of the
+account's own Downloads or Documents, whether HOME's user-dirs.dirs or VITRUVIAN_DOWNLOADS names it, and reads the
+record's own downloads/ instead.
 A real install never sets VITRUVIAN_HOME: the window passes --data.
 
 Nothing here lists or opens the real folders. The engine's checks compare paths, with a user-dirs.dirs of the test's
@@ -89,9 +90,9 @@ class EngineTest(unittest.TestCase):
         env = {"HOME": ACCOUNT_HOME, "XDG_CONFIG_HOME": scratch()}
         self.assertEqual(xdg.downloads(env), THEIRS)
 
-    def test_recent_docs_with_only_vitruvian_home_set_lists_the_record_s_own(self):
-        """Round 54's run, in this process, under the suite's guard: on the old engine the guard stops its listing of
-        the real ~/Downloads, and the test errors."""
+    def test_backups_with_only_vitruvian_home_set_looks_in_the_record_s_own(self):
+        """Round 54's run, in this process, under the suite's guard, with the one verb that may still look in Downloads:
+        Restore from a backup's list. Add a document lists no folder since round 79 (item 111)."""
         home = helpers.new_home()
         env = {k: v for k, v in os.environ.items() if not k.startswith(("VITRUVIAN_", "XDG_"))}
         env.update(
@@ -107,11 +108,11 @@ class EngineTest(unittest.TestCase):
         mask = os.umask(0o077)
         self.addCleanup(os.umask, mask)
         with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(out):
-            code = cli.main(["recent-docs"])
+            code = cli.main(["backups"])
         said = json.loads(out.getvalue())
         self.assertEqual(code, 0)
-        self.assertEqual(said["folder"], os.path.join(home, "downloads"))
-        self.assertEqual(said["docs"], [])
+        self.assertEqual(said["backups"], [])
+        self.assertNotIn("Downloads", said["text"])
 
 
 if __name__ == "__main__":

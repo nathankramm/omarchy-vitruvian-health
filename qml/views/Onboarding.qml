@@ -413,7 +413,7 @@ VScroll {
                 spacing: Zoom.px(parent, Style.spacing.lg)
                 VButton {
                     id: pickExport
-                    text: "Pick the file from Downloads"
+                    text: "Add the file"
                     primary: true
                     onClicked: root.finish("add")
                 }

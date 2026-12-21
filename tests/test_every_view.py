@@ -2,8 +2,8 @@
 760 px, through tools/ipc-bench.sh, and Add's memory warning through tools/journey-bench.sh. Read, never run here (a
 whole run takes minutes; tests/test_live_kit.py runs the bench it calls): its people, its widths, its stand-ins for the
 local model, and where it writes. And tools/sample_fixture.py --near, its near-ideal person, --days, round 70's
-person whose Ask changed his training days, round 72's returning person and round 73's drop questions and
-legacy record, dark and light. All synthetic."""
+person whose Ask changed his training days, round 72's returning person and round 73's drop questions, dark and
+light. All synthetic."""
 
 import os
 import re
@@ -91,59 +91,45 @@ class EveryViewTest(unittest.TestCase):
         self.assertEqual(text.count('journeyed ask-days-light "$work/ask-days" plan "$work/keep.js"'), 1)
 
     def test_the_returning_person_dark_and_light_at_both_widths(self):
-        """Round 72: back 45 days on, Daily's newest data is old, the export he imported says Added, a picture whose
-        name says nothing of health waits behind Show all files, his document's notice was checked 8 days ago, and
-        onboarding's agent step has one go-ahead before Test it and one after, in both themes."""
+        """Round 72: back 45 days on, Daily's newest data is old, an export was imported 10 days ago, his document's
+        notice was checked 8 days ago, and onboarding's agent step has one go-ahead before Test it and one after, in
+        both themes. Add lists no folder since round 79 (item 111): no list or Show all files to picture."""
         text = script()
         self.assertIn('sample_fixture.py "$work/returning" --audit --today "$(date -d \'45 days ago\' +%F)"', text)
-        self.assertIn('"name": "export.zip", "size": os.path.getsize(export)', text)
+        self.assertIn('"name": "export.zip",', text)
         self.assertIn("checked = now - dt.timedelta(days=8)", text)
         self.assertIn('banner["at"] = checked.isoformat(timespec="seconds")', text)
         self.assertIn('("status.json", None, now - dt.timedelta(days=45)),', text)
         self.assertIn("os.utime(path, (when.timestamp(), when.timestamp()))", text)
-        for name in ("Lab results.png", "IMG_2041.png", "records-export.png"):
-            with self.subTest(name):
-                self.assertIn(f'>"$work/returning/downloads/{name}"', text)
         self.assertIn('  returning returning "$width" "$out/returning-$width"', text)
         self.assertIn('  returning returning-light "$width" "$out/returning-light-$width"', text)
-        self.assertIn('rm -f "$work/returning/downloads/sample-scan-0"{1,2,3,4,5,6,7,8}.pdf', text)
-        self.assertIn('rig.clickItem(rig.byName("add-show-all"));', text)
+        self.assertNotIn("add-show-all", text)
+        self.assertNotIn("add-file", text)
         self.assertIn('rig.clickItem(rig.byName("onboarding-test-agent"));', text)
-        for shot in ("add-list", "add-all", "onboarding-before-test", "onboarding-testing", "onboarding-after-test"):
+        for shot in ("onboarding-before-test", "onboarding-testing", "onboarding-after-test"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
                 # painted by its journey, and named among the pictures its journey is counted by
                 self.assertEqual(text.count(f"{shot}.png"), 2)
 
-    def test_the_drop_questions_and_the_legacy_record_dark_and_light_at_both_widths(self):
-        """Round 73: a drop's question for each reader, the line in its place after the reader is switched each way
-        while it is open, and Add's list on the record earlier versions left, with Vitruvian's own files behind Show
-        all files, in both themes."""
+    def test_the_drop_questions_dark_and_light_at_both_widths(self):
+        """Round 73: a drop's question for each reader, and the line in its place after the reader is switched each way
+        while it is open, in both themes. (Round 73's legacy record pictured Add's list, gone since round 79.)"""
         text = script()
         for person in ("near-ideal", "near-ideal-light"):
             with self.subTest(person):
                 self.assertEqual(text.count(f'journeyed {person} "$work/near-ideal" add "$work/drops.js"'), 1)
-        for person in ("legacy", "legacy-light"):
-            with self.subTest(person):
-                self.assertEqual(text.count(f'journeyed {person} "$work/legacy" add "$work/legacy.js"'), 1)
+        self.assertNotIn("legacy", text)
         for reader in ("local", "agent"):
             with self.subTest(reader):
                 self.assertIn(f'rig.clickItem(rig.byName("reader-{reader}"));', text)
-        # three, the one whose agent is gone (round 74), the local model's three (round 75), and Add's two (round 78)
-        self.assertEqual(text.count("panel.dropped(["), 9)
+        # three, the one whose agent is gone (round 74), the local model's three (round 75), Add's two (round 78), and
+        # the memory warning's lab report (round 79: no list to add it from)
+        self.assertEqual(text.count("panel.dropped(["), 10)
         for shot in ("drop-local", "drop-withdrawn", "drop-agent", "drop-withdrawn-local", "drop-import"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
                 self.assertIn(f"{shot}.png", text.split('drop_shots="', 1)[-1].split('"', 1)[0])
-        for shot in ("legacy-list", "legacy-all"):
-            with self.subTest(shot):
-                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
-                self.assertEqual(text.count(f"{shot}.png"), 3)
-        shapes = ('old_run("export.zip"', 'read("_ ".join(names)', 'read("lipids.pdf_ panel.pdf"', 'read("a1c.pdf"')
-        for shape in shapes:
-            with self.subTest(shape):
-                self.assertIn(shape, text)
-        self.assertIn('path("vitruvian-health.png")', text)
 
     def test_an_agent_that_is_gone_dark_and_light_at_both_widths(self):
         """Round 74: with his agent not installed, what a drop's answer and Make a plan say, in both themes; the agents

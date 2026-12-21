@@ -6,7 +6,7 @@ import re
 import zipfile
 from xml.parsers import expat
 
-from . import imports, unzip
+from . import device_words, imports, unzip
 
 NAME = "Apple Health"
 EXPORT = "an Apple Health export (export.zip)"
@@ -187,6 +187,7 @@ class Collector(imports.Collector):
             return
         unit = a.get("unit", "")
         source = imports.source_name(a.get("sourceName"))
+        self.kind_of(source, device_words.of_apple(source, a.get("device")))
         if kind in EVERY:
             self.add_every(EVERY[kind], start, value, unit, source)
         elif kind == HK + "Height":
@@ -212,7 +213,9 @@ class Collector(imports.Collector):
         except (KeyError, ValueError):
             stats.skip("no end date")
             return
-        self.add_sleep_record(imports.source_name(a.get("sourceName")), start, end, kind)
+        source = imports.source_name(a.get("sourceName"))
+        self.kind_of(source, device_words.of_apple(source, a.get("device")))
+        self.add_sleep_record(source, start, end, kind)
 
 
 def parse(path, on_progress=None, store=None):
@@ -305,9 +308,10 @@ def entries(col, stats, existing_keys, now, height_cm=None, source=SOURCE, prefi
     watch_days = {day for (_m, day, name) in col.hrv if name not in col.not_watch}
     col.hrv = {k: v for k, v in col.hrv.items() if k[2] not in col.not_watch or k[1] not in watch_days}
     cands = imports.candidates(col, stats, APPLE_UNITS, prefix)
-    return imports.to_entries(cands, existing_keys, now, stats, source, height_cm, imports.night_zones(col))
+    return imports.to_entries(cands, existing_keys, now, stats, source, height_cm, imports.night_zones(col), col.kinds)
 
 
 def held(col, new):
-    """The entries that wait in Review: HRV another app wrote (round 29)."""
-    return [e for e in new if e["metric"] == "hrv_sdnn" and e.get("source_name") in col.not_watch]
+    """The entries that wait in Review: HRV another app wrote (round 29), each kept by its device's token."""
+    apps = {device_words.identity(name) for name in col.not_watch}
+    return [e for e in new if e["metric"] == "hrv_sdnn" and device_words.identity(e.get("source_name")) in apps]

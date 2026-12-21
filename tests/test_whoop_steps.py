@@ -15,7 +15,7 @@ DELIVERY = "WHOOP emails you a link to a zip, usually within an hour (up to 24 h
 class WhoopStepsTest(unittest.TestCase):
     def test_both_views_offer_them(self):
         out, _ = helpers.run(helpers.new_home(), "card")
-        for key, last in (("exports", "pick it from Downloads below."), ("add_exports", "Add it from the list below.")):
+        for key, last in (("exports", "Add the file below."), ("add_exports", "choose it with Choose files… above.")):
             row = out["onboarding"][key][-1]
             self.assertEqual(row["title"], "WHOOP: data export (the zip WHOOP emails you)")
             self.assertEqual(row["steps"], [PATH, DELIVERY, f"Drop the zip on this window, or {last}"])

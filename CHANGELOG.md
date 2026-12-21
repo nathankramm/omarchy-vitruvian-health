@@ -2,6 +2,16 @@
 
 What changes for you, newest first.
 
+## 0.1.25 (2026-12-20)
+
+- Add a document no longer lists your Downloads folder: drop files or choose them. Vitruvian never looks through your
+  Downloads to offer you files, and the page shows whole the moment it opens. Each export's steps end on the way in
+  the page shows.
+- Vitruvian never shows or sends your devices' own names, which can carry yours: it says your iPhone, your watch, or
+  the app. Health says which one is used on a day two report: "On days your iPhone and another app both report steps,
+  your iPhone's count is used." A record kept before this version is said the same way.
+- Health Auto Export's steps suggest emailing the file to yourself, not AirDrop, which reaches no Omarchy computer.
+
 ## 0.1.24 (2026-12-20)
 
 - Health Auto Export's default export now works, sleep included. Quick Export as it opens (Summary) gives one figure a

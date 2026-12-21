@@ -64,7 +64,6 @@ def helpers_extra_read_verbs():
         ["plan-liftosaur-copy", "0" * 16, "--text"],
     ]
     return [
-        ["recent-docs"],
         ["readers"],
         ["agent-step"],
         ["proposal-check"],

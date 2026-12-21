@@ -90,12 +90,15 @@ differs from the blueprint, they win.
 │                          # intake.py = the ready rows save themselves; the "Added n values" banner (D168)
 │                          # import_runs.py = each import run in Records, its Remove and Restore (D237)
 │                          # whoop.py = WHOOP's export, read natively: resting heart rate, HRV (RMSSD), sleep (D238)
+│                          # device_words.py = a device's own name never leaves its import: the record keeps its kind and a
+│                          # mark, "your iPhone#<12 hex>", and every line says the kind (D592)
 │                          # health_auto_export.py = Health Auto Export's JSON, Version 2 with Summarize Data off, read
 │                          # by Apple Health's rules under its keys; every array it doesn't read passed over unread (D581);
 │                          # Summary, Quick Export's default, each day's figure as that day's, under keys of its own (D584)
 │                          # notices.py = notice-close: the notices the person closed, by their event, never said again (D587)
 │                          # picker.py = Choose files…: Omarchy's own picker, omarchy-file-select, on PATH or where Omarchy
-│                          # keeps it; under a test only a stand-in in VITRUVIAN_AGENT_BIN (D588)
+│                          # keeps it; under a test only a stand-in in VITRUVIAN_AGENT_BIN (D588); Add a document lists no
+│                          # folder: the drop area and the picker are the way in (D591)
 │                          # night_zone.py = a night's date says its time zone when it isn't the computer's (D452)
 │                          # unzip.py = any other zip, opened safely into a scratch folder, sorted for its job (D239)
 │                          # activity.py = the one status line for whatever runs, and its result (D241)
@@ -140,11 +143,6 @@ differs from the blueprint, they win.
 │                          # symptoms.py = a symptom in Limits is never a body part, and it stops the plan (D255)
 │                          # limit_rules.py = what Limits rules out by name, and every load cap, each held to what it names (D256)
 │                          # plan_flags.py = when the Plan tab asks for a rewrite: only when a plan written now would differ (D511)
-│                          # health_files.py = what Add lists from Downloads: exports, WHOOP's files, a PDF whose own text
-│                          # reads as a report, a photo or scan whose name says health; the rest behind Show all files (D512, D549);
-│                          # never Vitruvian's own files (D564)
-│                          # added_files.py = which of those the record read already: "Added Nov 11" in place of Add (D549),
-│                          # on a record an earlier version made too (D563)
 │                          # verbs_ask.py = Ask your agent: `ask` opens the default agent on ask-brief.json, one terminal at a
 │                          # time, in its own folder (D524, D528); ask_brief.py = ask-brief.json (D525), one read: each
 │                          # metric's latest values, the rest behind the read-only verbs, Definitions in their own file (D544)
@@ -332,7 +330,7 @@ as it is (D467). A test must fail on its mutant, not raise.
 - Every file is written atomically (a temp file in the same folder, then
   `os.replace`), folder 0700, files 0600, `umask 077`. An agent-written file
   is re-chmodded to 0600 when the engine reads it.
-- Read verbs (`card`, `report`, `recent-docs`, `readers`, `agent-test status`,
+- Read verbs (`card`, `report`, `readers`, `agent-test status`,
   `open-folder`, `agent-step`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`, `add-ask-check`,
   `plan-liftosaur`, `plan-liftosaur-copy`) never create the folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the

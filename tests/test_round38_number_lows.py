@@ -223,8 +223,9 @@ class SecondDeviceTest(unittest.TestCase):
         return helpers.run(home_with(*rows), "card", today=TODAY)[0]["health"]
 
     def test_the_device_that_counts_is_named(self):
-        health = self.health(*self.days("apple_health", "Apple Watch", 60.0), *self.days("whoop", "WHOOP", 57.0))
-        line = "On days WHOOP and Apple Watch both report resting heart rate, WHOOP's counts."
+        # WHOOP has the more days; each device by its kind, never its own name (round 79, item 112)
+        health = self.health(*self.days("apple_health", "Apple Watch", 60.0, 2), *self.days("whoop", "WHOOP", 57.0))
+        line = "On days WHOOP and your Apple Watch both report resting heart rate, WHOOP's reading is used."
         self.assertIn(line, health["daily_flags"])
         # and it is the one the average reads
         row = next(r for r in health["daily"] if r["id"] == "resting_hr")

@@ -641,11 +641,7 @@ WINDOW = """
         { until: function () { return rig.byName("reader-local").selected === true; } },
         function () {
             rig.say("send_button", rig.byName("add-send").text);
-            var add = null;
-            rig.each(rig.byName("add-file"), function (it) {
-                if (!add && it.text === "Add" && it.clicked !== undefined) add = it;
-            });
-            rig.clickItem(add);
+            panel.dropped(["%LAB%"]);
         },
         { until: function () { var b = rig.byName("drop-ask-go"); return b !== null && rig.shownChain(b); } },
         function () {
@@ -673,9 +669,10 @@ class WindowTest(unittest.TestCase):
         models.free(9.4)
         downloads = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, downloads)
-        # a lab report the list names by its own text (D512)
-        helpers.write_pdf(os.path.join(downloads, "synthetic-lipids.pdf"))
-        m = journey(person(), "add", WINDOW, env={**models.env(), "VITRUVIAN_DOWNLOADS": downloads})
+        # a lab report, dropped: Add lists no folder (round 79, item 111)
+        lab = os.path.join(downloads, "synthetic-lipids.pdf")
+        helpers.write_pdf(lab)
+        m = journey(person(), "add", WINDOW.replace("%LAB%", lab), env=models.env())
         self.assertNotIn("miss", m)
         self.assertTrue(
             m["privacy"].endswith(

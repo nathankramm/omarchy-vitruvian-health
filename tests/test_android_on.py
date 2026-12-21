@@ -48,7 +48,7 @@ class ShownTest(unittest.TestCase):
 
     def test_both_views_offer_both_exports(self):
         out, _ = helpers.run(helpers.new_home(), "card")
-        for key, last in (("exports", "pick it from Downloads below."), ("add_exports", "Add it from the list below.")):
+        for key, last in (("exports", "Add the file below."), ("add_exports", "choose it with Choose files… above.")):
             rows = out["onboarding"][key]
             self.assertEqual(
                 [r["title"] for r in rows],

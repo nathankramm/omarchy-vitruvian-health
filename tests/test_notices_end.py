@@ -7,10 +7,10 @@ import os
 import tempfile
 import time
 import unittest
+import zipfile
 
 import helpers
 import scenarios
-from test_health_files import apple_export
 from test_seamless import sample
 
 PID = "01SAMPLEPROPOSAL0000000000"
@@ -40,6 +40,12 @@ def card(home):
     out, code = helpers.run(home, "card", today=TODAY)
     assert code == 0, out
     return out
+
+
+def apple_export(path):
+    """An Apple Health export with nothing in it: an import that brings nothing."""
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("apple_health_export/export.xml", '<?xml version="1.0"?>\n<HealthData locale="en_US"/>\n')
 
 
 def an_export():

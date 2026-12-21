@@ -3,7 +3,7 @@
 import datetime as dt
 import math
 
-from . import dictionary, ideal, night_zone, units
+from . import device_words, dictionary, ideal, night_zone, units
 from .clock import iso
 from .store import new_id
 
@@ -20,6 +20,8 @@ LATEST_YEAR = 9000
 # an app's name as the record keeps it, in each value's key and source: one of 200,000 letters added 80 MB to the
 # index no Remove can shrink (round 35, D1-8, D2-2); a file's name is kept to as many (unzip.MAX_NAME)
 MAX_SOURCE = 80
+# the sources whose kind an export says, the first this many: any past them is shown by what its name says
+MAX_KINDS = 1000
 
 
 def source_name(text):
@@ -97,6 +99,7 @@ class Collector:
         self.sleep = {}  # (day, source) → {"staged": minutes, "session": minutes, "zone": {kind: offset}}
         self.woke = {}  # (metric, day, source) → the offset of the wake that dated a night's value (WHOOP's cycles)
         self.sleep_records = {}  # source → [(start, end, kind)]: Apple's records, until close_sleep
+        self.kinds = {}  # source → its kind as the export says it (device_words): the name stays inside this import
         self.sleep_count = 0
         self.too_many = 0
         self.out_of_range = 0
@@ -116,6 +119,13 @@ class Collector:
             self.too_many += 1
             return
         values.append(reading)
+
+    def kind_of(self, source, kind):
+        """A source's kind as its export says it: a phone's or a watch's over an app's or a device's."""
+        if not source or (source not in self.kinds and len(self.kinds) >= MAX_KINDS):
+            return
+        if self.kinds.get(source) in (None, device_words.APP, device_words.DEVICE):
+            self.kinds[source] = kind
 
     def on_export_day(self, day):
         """The export's own day is partial: it is skipped."""
@@ -401,18 +411,59 @@ def instant_key(key):
     return "|".join(parts)
 
 
-def to_entries(cands, existing_keys, now, stats, source, height_cm=None, zones=None):
+def _device_at(parts):
+    """Where a key's device starts: the part after its date, whatever its importer's prefix (Health Connect's holds a
+    "|") and whatever the device (a summarized day's names several, joined by "|"); None for a key that names none."""
+    for n, part in enumerate(parts[:-1]):
+        try:
+            dt.date.fromisoformat(part[:10])
+        except ValueError:
+            continue
+        return n + 1 if any(parts[n + 1 :]) else None
+    return None
+
+
+def _with_device(key, as_kept):
+    parts = str(key).split("|")
+    at = _device_at(parts)
+    if at is None:
+        return str(key)
+    return "|".join(parts[:at] + [as_kept("|".join(parts[at:]))])
+
+
+def match_key(key):
+    """A key as it is matched: its reading's instant, and its device by fingerprint, so a key an earlier version kept
+    with the device's own name is the same reading as its token's (round 79, item 112)."""
+    return instant_key(_with_device(key, device_words.identity))
+
+
+def token_key(key):
+    """A key with its device's token where an earlier version kept the device's own name."""
+    return _with_device(key, device_words.token)
+
+
+def tokened(key, source_name, token):
+    """The key with the device's token where its name was: a resting heart rate's, a step's or a night's names none."""
+    if source_name and key.endswith("|" + source_name):
+        return key[: -len(source_name)] + token
+    return key
+
+
+def to_entries(cands, existing_keys, now, stats, source, height_cm=None, zones=None, kinds=None):
     """New entries for unseen keys; a changed value supersedes the old entry. An export's height never
     rewrites every ideal: one that differs is skipped and counted (M-10, Q18). A key is matched as written, then
-    by its instant; the key kept is the one the export wrote. `zones` (night_zones): a night's value keeps the offset
-    it was dated in (D452)."""
-    by_instant = {instant_key(k): e for k, e in existing_keys.items()}
+    by its instant and device; the key kept is the one the export wrote, its device's name a token (device_words,
+    round 79). `zones` (night_zones): a night's value keeps the offset it was dated in (D452). `kinds`: each device's
+    kind as the export says it."""
+    by_instant = {match_key(k): e for k, e in existing_keys.items()}
     out = []
-    for key, metric, date, canonical, orig_value, orig_unit, source_name in cands:
+    for raw_key, metric, date, canonical, orig_value, orig_unit, source_name in cands:
         if not _date_in_range(date, now):
             stats.skip(DATE_OUT_OF_RANGE)
             continue
-        old = existing_keys.get(key) or by_instant.get(instant_key(key))
+        token = device_words.token(source_name, (kinds or {}).get(source_name))
+        key = tokened(raw_key, source_name, token)
+        old = existing_keys.get(key) or by_instant.get(match_key(key))
         value = round(canonical, 4)
         if metric == "height" and height_cm is not None and abs(height_cm - value) >= units.SAME_HEIGHT_CM:
             stats.skip(HEIGHT_DIFFERS)
@@ -438,7 +489,7 @@ def to_entries(cands, existing_keys, now, stats, source, height_cm=None, zones=N
                     "value": f"{orig_value:g}" if isinstance(orig_value, float) else str(orig_value),
                     "unit": orig_unit,
                 },
-                "source_name": source_name,
+                "source_name": token,
                 "doc": None,
                 "lab_range": None,
                 "supersedes": old["id"] if old is not None else None,

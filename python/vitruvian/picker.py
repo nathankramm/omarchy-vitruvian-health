@@ -33,5 +33,5 @@ def _found(env):
 
 
 def offer(env):
-    """What recent-docs gives the window for Choose files…: the command, and its words where it can't run."""
+    """What `readers` gives the window for Choose files…: the command, and its words where it can't run."""
     return {"picker": command(env), "no_picker": NONE, "picker_failed": FAILED}

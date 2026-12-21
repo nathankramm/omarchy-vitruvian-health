@@ -514,7 +514,7 @@ class MarkerTest(unittest.TestCase):
         self.assertEqual(out.get("name"), "Health Auto Export", out)
         imported(self, home, path)
         said = [json.dumps(out)]
-        for verb in (["card"], ["recent-docs"], ["ask-brief"], ["plan-brief"]):
+        for verb in (["card"], ["readers"], ["ask-brief"], ["plan-brief"]):
             got, _ = helpers.run(home, *verb, env=env, check=False)
             said.append(json.dumps(got, ensure_ascii=False))
         for root, _dirs, files in os.walk(home):
@@ -550,20 +550,6 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(source["runs"][0]["what"], f"{out['added']} values")
         self.assertEqual(source["runs"][0]["name"], "health export.json")
 
-    def test_the_add_list_lists_it_and_says_when_it_was_added(self):
-        home = home_with_height()
-        downloads = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
-        path = week().write(os.path.join(downloads, "health export.json"))
-        with open(os.path.join(downloads, "notes.json"), "w", encoding="utf-8") as f:
-            f.write('{"todo": ["call the gym"]}')
-        env = {"VITRUVIAN_DOWNLOADS": downloads}
-        before, _ = helpers.run(home, "recent-docs", env=env)
-        self.assertEqual([(d["name"], d["added"]) for d in before["docs"]], [("health export.json", "")])
-        self.assertIn("notes.json", [d["name"] for d in before["others"]])
-        imported(self, home, path)
-        after, _ = helpers.run(home, "recent-docs", env=env)
-        self.assertEqual([(d["name"], d["added"]) for d in after["docs"]], [("health export.json", "Added Oct 30")])
-
     def test_definitions_name_it_where_it_brings_a_value(self):
         groups = helpers.run(helpers.new_home(), "card")[0]["reference"]["groups"]
         refs = {r["id"]: r for g in groups for r in g["rows"]}
@@ -579,7 +565,14 @@ class RecordsTest(unittest.TestCase):
         self.assertIsNotNone(steps, list(rows))
         self.assertIn("Quick Export, as it opens, is the one to use: JSON, Version 2, Summary.", steps[1])
         self.assertIn("Only for several blood pressure readings a day, use Advanced instead", steps[2])
-        self.assertEqual(steps[-1], "Drop the JSON file on this window, or Add it from the list below.")
+        self.assertEqual(steps[-1], "Drop the JSON file on this window, or choose it with Choose files… above.")
+        # AirDrop reaches no Omarchy computer; a Summary file is small enough to email (round 79)
+        self.assertIn(
+            "Send the JSON file to this computer. LocalSend works best (here: Super + Ctrl + S → Receive); emailing it "
+            "to yourself, a cloud drive or a USB drive also works.",
+            steps,
+        )
+        self.assertNotIn("AirDrop", " ".join(steps))
 
 
 class WalkTest(unittest.TestCase):

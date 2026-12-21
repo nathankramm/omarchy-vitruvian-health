@@ -249,39 +249,9 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class SampleNeverReadsDownloadsTest(unittest.TestCase):
-    """D66: in sample mode Add a document lists the sample's own downloads/, never ~/Downloads."""
-
-    def fake_home(self):
-        home = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
-        os.makedirs(os.path.join(home, "Downloads"))
-        # a tax return, and a photo whose name says health: Add lists a folder only where it holds a health file
-        for name in ("CANARY-real-tax-return.pdf", "CANARY-real-lab-results.jpg"):
-            with open(os.path.join(home, "Downloads", name), "w") as f:
-                f.write("not a real file")
-        return home
-
-    def names(self, folder, home, **env):
-        env = {"HOME": home, "VITRUVIAN_DOWNLOADS": "", **env}
-        out, _ = helpers.run(folder, "recent-docs", env=env)
-        # every name the list shows, health files and the rest behind Show all files (D512)
-        return out, [d["name"] for d in out["docs"] + out["others"]]
-
-    def test_sample_mode_lists_only_the_sample(self):
-        home = self.fake_home()
-        out, names = self.names(copy("sample"), home)
-        self.assertEqual(names, ["sample-visit-summary.pdf", "sample-lab-report.pdf", "export.zip"])
-        self.assertTrue(out["folder"].endswith(os.path.join("sample", "downloads")))
-        self.assertNotIn("CANARY-real-tax-return.pdf", names)
-        self.assertNotIn("CANARY-real-lab-results.jpg", names)
-
-    def test_sample_mode_ignores_vitruvian_downloads_too(self):
-        out, names = self.names(copy("sample"), self.fake_home(), VITRUVIAN_DOWNLOADS=helpers.FIXTURES)
-        self.assertNotIn("synthetic-lab-report.txt", names)
-
-    def test_positive_control_a_real_folder_reads_downloads(self):
-        out, names = self.names(helpers.new_home(), self.fake_home())
-        self.assertEqual(sorted(names), ["CANARY-real-lab-results.jpg", "CANARY-real-tax-return.pdf"])
+class SampleExportTest(unittest.TestCase):
+    """The sample's own downloads/ holds a made-up export to drop on Add a document (D66): Add lists no folder since
+    round 79 (item 111), in sample mode or out of it."""
 
     def test_the_sample_export_is_an_apple_health_export(self):
         from vitruvian import apple_health

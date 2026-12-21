@@ -2,7 +2,7 @@
 rule in data/dictionary.json (`daily_ideal`) and the evidence in data/sources.json. HRV has no
 ideal: it is compared with its own 30-day mean from the same source and device."""
 
-from . import dictionary, units
+from . import device_words, dictionary, units
 from .clock import day_of, time_order
 
 MEAN_DAYS = 30
@@ -24,11 +24,11 @@ def _in_window(entry, today):
 
 
 def origin(entry):
-    """Where a reading came from: its source and, for an import, its device."""
+    """Where a reading came from: its source and, for an import, its device by fingerprint (device_words)."""
     device = entry.get("source_name")
     if device is None and entry.get("key"):
         device = str(entry["key"]).rsplit("|", 1)[-1]
-    return (entry.get("source"), device or "")
+    return (entry.get("source"), device_words.identity(device))
 
 
 def one_a_day(rows):

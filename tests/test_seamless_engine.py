@@ -242,26 +242,6 @@ class OldDataInWordsTest(unittest.TestCase):
         self.assertEqual(self.card(entries)["body"]["weight"]["note"], "from Oct 10")
 
 
-class DownloadsHeadingTest(unittest.TestCase):
-    """Also: Add a document's file list has a heading naming the folder it lists."""
-
-    def test_the_list_is_headed_by_its_folder(self):
-        parent = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
-        home = os.path.join(parent, "vitruvian")
-        helpers.write_index(home, scenarios.height_only())
-        downloads = os.path.join(parent, "Downloads")
-        os.makedirs(downloads)
-        out, _ = helpers.run(home, "recent-docs", env={"HOME": parent, "VITRUVIAN_DOWNLOADS": downloads})
-        self.assertEqual(out.get("title"), "Recent in ~/Downloads")
-
-    def test_a_folder_outside_home_is_named_whole(self):
-        home = helpers.new_home()
-        helpers.write_index(home, scenarios.height_only())
-        downloads = os.path.join(helpers.FIXTURES, "downloads")
-        out, _ = helpers.run(home, "recent-docs", env={"HOME": "/nonexistent", "VITRUVIAN_DOWNLOADS": downloads})
-        self.assertEqual(out.get("title"), "Recent in " + downloads)
-
-
 class FewerDaysTest(unittest.TestCase):
     """Also: a plan with fewer days than the setup allows says so (plan.py's rule stays: at most)."""
 

@@ -93,16 +93,32 @@ class ElsewhereTest(unittest.TestCase):
     def test_add_a_document(self):
         text = flat(section(readme(), "How Add a document works"))
         self.assertIn("Add an Apple Health, Health Auto Export, Health Connect or WHOOP export", text)
-        self.assertIn("Apple Health, Health Auto Export, Health Connect and WHOOP exports, PDFs", text)
 
     def test_add_a_document_drop_and_choose(self):
-        """Round 78, item 106: the drop area, Omarchy's picker and what it can't do, one question, five recent files."""
+        """Round 78, item 106: the drop area, Omarchy's picker and what it can't do, one question. Round 79, item 111:
+        no folder listed, and no export's steps name a list."""
         text = flat(section(readme(), "How Add a document works"))
         self.assertIn("Add a document opens on a place to drop files, with **Choose files…** inside it.", text)
         self.assertIn("opens Omarchy's own file picker", text)
         self.assertIn("so it may not open on your Downloads folder", text)
         self.assertIn("nothing happens before **Add**", text)
-        self.assertIn("**Recent in ~/Downloads** lists up to five of your health files", text)
+        self.assertIn(
+            "Add a document lists no folder and never looks through your Downloads: what you drop or choose is all it "
+            "sees.",
+            text,
+        )
+        self.assertNotIn("Recent in", readme())
+        self.assertNotIn("Show all files", readme())
+        self.assertNotIn("from the list in", readme())
+
+    def test_a_devices_own_name_is_never_said(self):
+        """Round 79, item 112: a device is said by its kind."""
+        leaves = flat(section(readme(), "What leaves your computer"))
+        self.assertIn("A device's own name often carries yours (\"Jane's iPhone\"). Vitruvian never keeps,", leaves)
+        self.assertIn(
+            '"On days WHOOP and your Apple Watch both report resting heart rate, WHOOP\'s reading is used."',
+            flat(section(readme(), "Health Connect export")),
+        )
 
     def test_the_daily_definitions_say_a_summarys_blood_pressure(self):
         self.assertIn(

@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **542** | **541** | **1** | **0** | **106** |
+| **549** | **548** | **1** | **0** | **106** |
 
 By round of first sighting:
 
@@ -81,6 +81,8 @@ By round of first sighting:
 | R77 own runs (odd files through the new reader, the window's keys, its pictures, its README) | 4 | 4 | 0 | 0 |
 | R78 (the owner's items 94 and 101–107, and the marketplace review of #18936) | 7 | 7 | 0 | 0 |
 | R78 own runs (its pictures of every view, its final check) | 3 | 3 | 0 | 0 |
+| R79 (the owner's items 111–114) | 5 | 5 | 0 | 0 |
+| R79 own runs (the card's words after the list went, its final check's mutant run) | 2 | 2 | 0 | 0 |
 
 ## How to read it
 
@@ -1081,6 +1083,13 @@ training days; and the marketplace review of #18936 at 3cd398b.
 | R78-8 | An agent's run could copy the plan's link to the clipboard | marketplace review #18936 (HANCORE-linux, at 3cd398b) | — | medium | privacy | FIXED 7324186d (test_clipboard_person.py: 4 of 5 fail on 84212c53, none raise): plan-liftosaur-copy and export-copy are the person's alone, refused from an agent's run with nothing on the clipboard; 2 mutants (clip78) | D590 |
 | R78-9 | "Copied the program text." opened past a short window's edge | R78 own runs (its pictures of every view: near-ideal-760's Copy for Liftosaur) | — | low | other | FIXED 0f8ff531, 0ec104b8 (test_liftosaur_text.py::NarrowWindowTest: fails on cc0393fb, the line under the buttons past the edge, and on 0f8ff531, at the edge under the bottom's fade): the Plan tab scrolls what a copy did into view, above the fade and the footer | D589 |
 | R78-10 | Seven window tests still held 0.1.23's notice timers and parts | R78 own runs (its final check: test_plan_shows, test_gear_link, test_plan_pdf_bench, test_intake_autosave, test_records_changelog, test_plan_ready, test_waiting_line; the commits' gates had not run them) | — | low | tooling | FIXED 71099492 (the seven pass on it; each failed on da1ccad1): each checks round 78's rule, no timer takes a notice or a question down; the PDF bench reads VNotice's words; the gear bench and the morning journey close the sample's import result first | D587 |
+| R79-1 | Add a document listed the Downloads folder | the owner's item 111 ("full removal. keeping it is just space bloat") | — | low | privacy | FIXED 2b88ee3e, 5d676a8c (test_add_no_folder.py: 6 of 8 fail on 4ab9b1cb, none raise): no verb or view lists a folder; recent-docs, health_files.py, added_files.py and Show all files gone; readers gives Choose files… its picker; 47 mutants of the removed code retired | D591 |
+| R79-2 | Add a document filled in after it showed | the owner's item 111 (the page shows at once) | — | low | other | FIXED e7097b86 (test_add_paints_whole.py: fails on 4ab9b1cb, the column 361 px on its first frame and 559 px settled): the window reads `readers` before it opens the page and keeps the answer | D591 |
+| R79-3 | A device's own name reached Health, Review, Ask's brief and the record | the owner's item 112 | — | medium | privacy | FIXED 0e524574 (test_device_names.py: "Quokka Smith's iPhone" in every export kind, in no verb's output, PDF or saved file; 7 of 10 fail on 4ab9b1cb, of the classes added after 6 of 7, none raise): the record keeps a kind and a mark, every line says the kind; 15 mutants (names79) | D592 |
+| R79-4 | The export steps and onboarding's button still named the list | R79 own runs (reading the card's words after the list went) | — | low | wording | FIXED 5d676a8c (test_engine_rules.py, test_whoop_steps.py, test_android_on.py, test_health_auto_export.py): Add's steps end "or choose it with Choose files… above.", onboarding's "or Add the file below.", its button "Add the file" | D591 |
+| R79-5 | Health Auto Export's send step offered AirDrop to a Mac | the owner's fix to the blog post's words (item 113) | — | low | wording | FIXED fa94d897 (test_health_auto_export.py: the step says email, never AirDrop): the window and the README say "emailing it to yourself, a cloud drive or a USB drive" | D581 |
+| R79-6 | The README's Health and Copy for Liftosaur pictures showed 0.1.24's words | the owner's item 114 | — | low | docs | FIXED 1b68e2d7 (the pictures re-made from the README sample, the code read back by zbarimg to the sample's link; test_hae_readme.py): Health says "your Apple Watch's reading is used", the panel has Copy program text | D592 |
+| R79-7 | A Health Connect cell past its bound was no longer caught by a test | R79 own runs (its final check's mutant run: d2-5 had no verdict in 1800 s) | — | low | other | FIXED 4e87d78a (test_files_round40.py: the app read as nothing is known by its package's mark; d2-5 killed in 6 s): since the record keeps no app's name, the test reads the mark instead | D592 |
 
 ## Unsure
 
