@@ -10,7 +10,7 @@ import unittest
 
 import helpers
 import test_seamless
-from test_heavyset_verbs import NO_SHORTCUT, SETUP, SHORTCUT, STEPS, clipboard, day_steps, read
+from test_heavyset_verbs import NO_SHORTCUT, SETUP, SHORTCUT, clipboard, code_steps, day_steps, read
 
 OPEN = """
     function () {
@@ -51,6 +51,22 @@ OPEN = """
             });
             return o.join(",");
         };
+        // of the steps painted: how many, the room above the first under the top's fade, the room under the last above
+        // the bottom's fade and the footer, and how many touch the code
+        rig.memo.stepsPlace = function () {
+            var view = rig.scroller(), code = rig.byName("heavyset-code"), steps = rig.allNamed("heavyset-step");
+            var c = code.mapToItem(view, 0, 0), top = 1e6, bottom = -1e6, over = 0;
+            steps.forEach(function (t) {
+                var at = t.mapToItem(view, 0, 0);
+                top = Math.min(top, at.y);
+                bottom = Math.max(bottom, at.y + t.height);
+                if (at.x < c.x + code.width && at.x + t.width > c.x
+                        && at.y < c.y + code.height && at.y + t.height > c.y)
+                    over++;
+            });
+            var below = view.height - view.endPadding - bottom;
+            return [steps.length, Math.round(top - 24), Math.round(below), over].join(",");
+        };
     },
     { until: function () { return rig.memo.shown("plan-export"); }, timeout: 60000 },
     function () {
@@ -87,6 +103,7 @@ KEYS = (
         rig.say("heavyset_back", rig.byName("heavyset-back").text);
         rig.say("codes_nav", rig.memo.shown("heavyset-next"));
         rig.say("steps", rig.allNamed("heavyset-step").map(function (t) { return t.text; }).join(" / "));
+        rig.say("steps_place", rig.memo.stepsPlace());
         rig.say("no_shortcut", rig.memo.shown("heavyset-no-shortcut") ? rig.byName("heavyset-no-shortcut").text : "");
         rig.say("setup_link", rig.memo.shown("heavyset-setup") ? rig.byName("heavyset-setup").text : "");
         rig.clickItem(rig.byName("heavyset-copy"));
@@ -130,6 +147,7 @@ CLICKS = (
         rig.say("nav_room", view.height - view.endPadding - (nav.mapToItem(view, 0, 0).y + nav.height));
         rig.say("day1", rig.byName("heavyset-day").text);
         rig.say("steps", rig.allNamed("heavyset-step").map(function (t) { return t.text; }).join(" / "));
+        rig.say("steps_place", rig.memo.stepsPlace());
         rig.clickItem(rig.byName("heavyset-next"));
     },
     300,
@@ -203,6 +221,18 @@ CLICKS = (
 )
 
 
+def steps_in_view(case, m, count):
+    """All of the panel's steps inside the view as it opened, none on the code."""
+    seen, above, below, over = (int(n) for n in m.get("steps_place", "0,0,0,0").split(","))
+    case.assertEqual((seen, over), (count, 0), m.get("steps_place"))
+    case.assertGreaterEqual(min(above, below), 0, m.get("steps_place"))
+
+
+def nested(text):
+    """The plan's folder as HeavySet nests it, from its first routine's line."""
+    return text.split("\n")[1].strip("/").replace("/", " › ")
+
+
 @unittest.skipUnless(test_seamless.HAS_SHELL, test_seamless.NEEDS)
 class KeyboardTest(unittest.TestCase):
     @classmethod
@@ -234,9 +264,13 @@ class KeyboardTest(unittest.TestCase):
 
     def test_the_sample_is_one_code_and_copy_plan_copies_it(self):
         self.assertEqual(self.m.get("codes_nav"), "false")
-        self.assertEqual(self.m.get("steps"), " / ".join(STEPS))
+        self.assertEqual(self.m.get("steps"), " / ".join(code_steps(nested(self.text))))
         self.assertEqual(self.m.get("said"), "true")
         self.assertEqual(read(self.clip), self.text)
+
+    def test_every_step_is_on_screen_as_it_opens_beside_the_code(self):
+        """Round 80e: the four steps and where the plan is, with nothing to scroll."""
+        steps_in_view(self, self.m, 5)
 
     def test_the_first_time_and_the_camera_alone_are_said_under_the_steps(self):
         self.assertEqual((self.m.get("setup_link"), self.m.get("no_shortcut")), (SETUP["link"], NO_SHORTCUT))
@@ -270,8 +304,11 @@ class DayCodesTest(unittest.TestCase):
     def test_the_steps_say_where_each_days_code_goes(self):
         """Round 80d: the first from the top of Routines, the next into the plan's folder, by its own name."""
         text = helpers.run(self.data, "plan-heavyset", today=dt.date.today().isoformat(), check=False)[0]["text"]
-        nested = text.split("\n")[1].strip("/").replace("/", " › ")
-        self.assertEqual(self.m.get("steps"), " / ".join(day_steps("Day 1", nested)))
+        self.assertEqual(self.m.get("steps"), " / ".join(day_steps("Day 1", nested(text))))
+
+    def test_every_step_is_on_screen_at_760_px_too(self):
+        """Round 80e: the five steps and where the plan is, in the narrow window, with nothing to scroll."""
+        steps_in_view(self, self.m, 6)
 
     def test_the_shortcuts_code_takes_the_days_place_and_gives_it_back(self):
         """Round 80b: the shortcut scans the first code it sees, so one code is on the screen at any time."""

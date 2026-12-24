@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **575** | **572** | **1** | **2** | **111** |
+| **578** | **575** | **1** | **2** | **111** |
 
 By round of first sighting:
 
@@ -90,6 +90,7 @@ By round of first sighting:
 | R80c own runs (the README's pictures) | 2 | 1 | 0 | 1 |
 | R80d (the owner's items 125 and 125b) | 4 | 4 | 0 | 0 |
 | R80d own runs (HeavySet's folder rule, read for the next plan) | 1 | 0 | 0 | 1 |
+| R80e (the owner's item 128) | 3 | 3 | 0 | 0 |
 
 ## How to read it
 
@@ -1123,6 +1124,9 @@ training days; and the marketplace review of #18936 at 3cd398b.
 | R80d-3 | The README and the 0.1.26 entry didn't say where in HeavySet to paste, or that a code a day was checked | the owner's items 125, 125b | R80b-1 | low | docs | FIXED de33fe40 (test_heavyset_readme.py: 4 of 9 fail on c8633f9c, none raise): the steps, the folder in one sentence, the check of 2026-12-23; heavyset.png re-made, its code read back by zbarimg to the same 800 bytes | D602 |
 | R80d-4 | Round 80c's local v0.1.26 held the codes and names the owner's iPhone showed to be wrong | the owner's item 125b | R80c-3 | medium | other | FIXED 3cffaf7a (test_release.py): never pushed, so undone and made again in D600's order | D600 |
 | R80d-5 | A later plan pasted from the top of Routines would make a second Vitruvian folder | R80d own runs (HeavySet's rule in item 125, read for the next plan; not tried on a phone) | — | low | other | OPEN: the owner's choice; one folder a plan, with no Vitruvian around it, would end it | D602 |
+| R80e-1 | HeavySet's panel didn't name the paste button, iOS's Allow Paste or where the plan went | the owner's item 128 (an iPhone's screens, 2026-12-23) | R80d-1 | low | wording | FIXED cc43548d (test_heavyset_verbs.py: 4 of 29 fail on 8c9cc806, none raise; test_workout_apps_window.py: 4 of 16): four numbered steps, a fifth with a code a day, and the plan's folder after them, all in view at 1100 and 760 px; 3 mutants killed | D604 |
+| R80e-2 | The README gave HeavySet's steps in one paragraph inside Make a plan, with no picture of the iPhone | the owner's item 128 | R80d-3 | low | docs | FIXED 43df9246 (test_heavyset_readme.py: 6 of 14 fail on 8c9cc806, none raise; test_readme_images.py: 2 of 6): HeavySet, step by step, the panel's own words under five screens of an iPhone with a ring on each tap; heavyset.png re-made, its code read back by zbarimg to the same 800 bytes | D605 |
+| R80e-3 | The way to skip Allow Paste was only in the panel's first-time view, not in the steps, where iOS asks | the owner's item 128 | R80b-1 | low | docs | FIXED cc43548d, b4435dbb (test_heavyset_readme.py): step 3 and the 0.1.27 entry name the setting, Paste from Other Apps, and its choice, Allow | D604 |
 
 ## Unsure
 

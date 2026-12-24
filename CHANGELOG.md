@@ -2,6 +2,15 @@
 
 What changes for you, newest first.
 
+## 0.1.27 (2026-12-23)
+
+- Copy for HeavySet is now a walkthrough you can follow without the README: numbered steps name every tap on your
+  iPhone, from the scan to Import and Choose, and the last line says which folder your plan is in. With a code a day,
+  one more step says where each next day's code goes.
+- iOS's Allow Paste is one of the steps, with the way to skip it: set Settings › Apps › HeavySet › Paste from Other Apps
+  to Allow.
+- The README has the same steps with pictures from an iPhone, under HeavySet, step by step.
+
 ## 0.1.26 (2026-12-23)
 
 - Copy for Liftosaur is now Export to workout app: pick Liftosaur or HeavySet. The app you picked last says "Last

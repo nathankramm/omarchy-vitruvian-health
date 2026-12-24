@@ -1,7 +1,8 @@
 """The README shows the window from the sample (round 23): Body, Health, Plan and Records, and the plan PDF on a phone,
-each crisp at the size GitHub shows it, with no metadata, and each reviewed by its sha256 before it ships (D203). Its
-demo (round 46) is a GIF at the top: 8 to 12 seconds, under 4 MB, looping, with no block but its frames' own. The hero
-above it (round 53) shows no data: tests/test_readme_hero.py holds it."""
+each crisp at the size GitHub shows it, with no metadata, and each reviewed by its sha256 before it ships (D203). The
+HeavySet steps (round 80e) are an iPhone's own screens with that sample's plan. Its demo (round 46) is a GIF at the top:
+8 to 12 seconds, under 4 MB, looping, with no block but its frames' own. The hero above it (round 53) shows no data:
+tests/test_readme_hero.py holds it."""
 
 import os
 import re
@@ -16,7 +17,7 @@ sys.path.insert(0, os.path.join(helpers.REPO, "tools"))
 import readme_hero  # noqa: E402
 
 WINDOWS = ("body", "health", "plan", "records", "liftosaur", "heavyset", "heavyset-shortcut")
-SHOTS = (*WINDOWS, "plan-pdf-phone")
+SHOTS = (*WINDOWS, "plan-pdf-phone", "heavyset-steps")
 DEMO = "docs/readme/demo.gif"
 HERO = ("docs/readme/hero-dark.png", "docs/readme/hero-light.png")
 IMG = re.compile(r'<img src="([^"]+)" width="(\d+)" alt="([^"]+)">')
@@ -135,8 +136,10 @@ class ReadmeImagesTest(unittest.TestCase):
         with open(os.path.join(helpers.REPO, "tools", "release-sweep.txt"), encoding="utf-8") as f:
             reviewed = {tuple(line.split("\t")[1:3]) for line in f if line.startswith("binary\t")}
         for path in [f"docs/readme/{name}.png" for name in SHOTS] + [DEMO, *HERO]:
-            with self.subTest(path=path), open(os.path.join(helpers.REPO, path), "rb") as f:
-                self.assertIn((hashlib.sha256(f.read()).hexdigest(), path), reviewed)
+            with self.subTest(path=path):
+                self.assertTrue(os.path.exists(os.path.join(helpers.REPO, path)), "no such picture")
+                with open(os.path.join(helpers.REPO, path), "rb") as f:
+                    self.assertIn((hashlib.sha256(f.read()).hexdigest(), path), reviewed)
 
 
 if __name__ == "__main__":

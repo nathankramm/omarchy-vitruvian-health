@@ -26,9 +26,15 @@ except ImportError:  # before round 80: no Copy for HeavySet
     verbs_heavyset = None
 
 # round 80b: the route the owner walked on an iPhone, the shortcut first, then HeavySet's own paste button; round 80d:
-# from the top of Routines, and a later day's into the plan's folder, opened on the folder screen
-PASTE = "2. In HeavySet, at the top of Routines, tap the paste button, then Import and Choose."
-STEPS = ["1. Run Send to HeavySet on your iPhone and point it at the code.", PASTE]
+# from the top of Routines, and a later day's into the plan's folder, opened on the folder screen; round 80e: every tap
+# by name, iOS's Allow Paste too, and where the plan is at the end
+TAPS = [
+    "2. At the top of Routines, tap the paste button (the middle one, between Edit and +).",
+    # round 80e's pictures at 760 px: a line that started with ›, so each keeps to the word before it
+    "3. Tap Allow Paste. To skip this next time: Settings\u00a0› Apps\u00a0› HeavySet\u00a0› "
+    "Paste from Other Apps\u00a0› Allow.",
+    "4. Tap Import, then Choose.",
+]
 NO_SHORTCUT = (
     "No shortcut? Point the Camera at the code, tap the code button at the bottom right, then Copy; open HeavySet and, "
     "at the top of Routines, tap paste."
@@ -48,15 +54,29 @@ NO_LIFTS = "This plan has no lifts, and a HeavySet routine holds only lifts, so 
 TOOL = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
 
 
-def day_steps(first, folder):
-    """A code a day's steps: the first code's day by name, the plan's folder as HeavySet nests it, its name on one
-    line."""
+def one_line(folder):
+    """The plan's folder as HeavySet nests it, its name never split over two lines."""
     top, plan = folder.split(" › ")
+    return f"{top}{chr(0xA0)}› {plan.replace(' ', chr(0xA0))}"
+
+
+def code_steps(folder):
+    """One code's steps, and where the plan is after them."""
     return [
-        f"1. Run Send to HeavySet and point it at {first}'s code.",
-        PASTE,
-        "3. For each next day, › shows its code: paste it the same way, but on the folder screen open "
-        f"{top} › {plan.replace(' ', chr(0xA0))}, then Choose.",
+        "1. On your iPhone, run Send to HeavySet and point it at the code. HeavySet opens.",
+        *TAPS,
+        f"Your plan is in {one_line(folder)}.",
+    ]
+
+
+def day_steps(first, folder):
+    """A code a day's steps: the first code's day by name, and each next day's into the plan's folder."""
+    return [
+        f"1. On your iPhone, run Send to HeavySet and point it at {first}'s code. HeavySet opens.",
+        *TAPS,
+        "5. For each next day,\u00a0› shows its code: repeat steps 1\u00a0to\u00a04, but on the folder screen open "
+        f"{one_line(folder)}, then Choose.",
+        f"Your plan is in {one_line(folder)}.",
     ]
 
 
@@ -101,7 +121,7 @@ class OneCodeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = sample_home()
-        cls.out, cls.code = helpers.run(cls.home, "plan-heavyset", "--qr", today=DAY, check=False)
+        cls.out, cls.code = helpers.run(cls.home, "plan-heavyset", "--qr", today=DAY, check=False, raw=True)
 
     def test_the_text_is_the_routines(self):
         self.assertEqual(self.code, 0, self.out)
@@ -125,7 +145,8 @@ class OneCodeTest(unittest.TestCase):
             (o["title"], o["lead"]),
             ("Copy for HeavySet", "Your plan's training days, exactly as HeavySet will read them:"),
         )
-        self.assertEqual(o["steps"], STEPS)
+        n, day = folder(SAMPLE.split("\n")[1])
+        self.assertEqual((n, o["steps"]), (1, code_steps(f"Vitruvian › Plan of {day}")))
         self.assertEqual(o.get("no_shortcut"), NO_SHORTCUT)
         self.assertEqual(
             o["another_way"],
@@ -288,8 +309,9 @@ class CodesTest(unittest.TestCase):
         carried = verbs_heavyset.codes(rows, self.PATH)
         self.assertEqual([c["label"] for c in carried], ["Day 2 of 3", "Day 3 of 3"])
         self.assertEqual([c["text"].split("\n")[1] == self.PATH for c in carried], [True, False])
-        self.assertEqual(self.steps(rows, carried, self.PATH), day_steps("Day 2", "Vitruvian › Plan of Jan 5 2026"))
-        self.assertEqual(self.steps(rows, carried[:1], self.PATH), STEPS)
+        nested = "Vitruvian › Plan of Jan 5 2026"
+        self.assertEqual(self.steps(rows, carried, self.PATH), day_steps("Day 2", nested))
+        self.assertEqual(self.steps(rows, carried[:1], self.PATH), code_steps(nested))
 
     def test_a_second_plan_that_day_has_its_own_folder_in_the_steps(self):
         path = "/Vitruvian/Plan 2 of Jan 5 2026"

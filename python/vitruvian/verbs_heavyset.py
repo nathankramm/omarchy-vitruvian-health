@@ -8,20 +8,24 @@ from . import cli, heavyset, plan, profile, qr, units, verbs_export, verbs_lifto
 
 TITLE = "Copy for HeavySet"
 LEAD = "Your plan's training days, exactly as HeavySet will read them:"
-# the route the owner walked end to end on an iPhone (2026-12-21, round 80b): the shortcut Send to HeavySet scans the
-# code, takes its text, copies it and opens HeavySet, where the person taps the paste button, Import, then Choose for
-# the folder. HeavySet did nothing with the clipboard by itself, so no line here says it does. It puts the folder a code
-# names inside the folder picked there, and never joins two of the same name (the owner's iPhone, 2026-12-23): so every
-# paste is from the top of Routines, and a later day's code names no folder, the person opening the plan's own
-PASTE = "2. In HeavySet, at the top of Routines, tap the paste button, then Import and Choose."
-STEPS = ("1. Run Send to HeavySet on your iPhone and point it at the code.", PASTE)
-# {day} is the first code's day: "Day 1", or the first day with a lift; {folder} the plan's own, "Vitruvian › Plan of …"
-DAY_STEPS = (
-    "1. Run Send to HeavySet and point it at {day}'s code.",
-    PASTE,
-    "3. For each next day, › shows its code: paste it the same way, but on the folder screen open {folder}, then "
-    "Choose.",
+# the route the owner walked end to end on an iPhone (2026-12-21, round 80b; each screen on 2026-12-23, round 80e): the
+# shortcut Send to HeavySet scans the code, takes its text, copies it and opens HeavySet, where the person taps the
+# paste button, iOS's Allow Paste while that setting is Ask, Import, then Choose for the folder. HeavySet did nothing
+# with the clipboard by itself, so no line here says it does. It puts the folder a code names inside the folder picked
+# there, and never joins two of the same name (the owner's iPhone, 2026-12-23): so every paste is from the top of
+# Routines, and a later day's code names no folder, the person opening the plan's own. {code} is "the code", or the
+# first day's when there is one a day; {folder} the plan's own, "Vitruvian › Plan of …"
+STEPS = (
+    "1. On your iPhone, run Send to HeavySet and point it at {code}. HeavySet opens.",
+    "2. At the top of Routines, tap the paste button (the middle one, between Edit and +).",
+    "3. Tap Allow Paste. To skip this next time: Settings › Apps › HeavySet › Paste from Other Apps › Allow.",
+    "4. Tap Import, then Choose.",
 )
+NEXT_DAYS = (
+    "5. For each next day, › shows its code: repeat steps 1\u00a0to\u00a04, but on the folder screen open {folder}, "
+    "then Choose."
+)
+WHERE = "Your plan is in {folder}."
 NO_SHORTCUT = (
     "No shortcut? Point the Camera at the code, tap the code button at the bottom right, then Copy; open HeavySet and, "
     "at the top of Routines, tap paste."
@@ -104,13 +108,16 @@ def codes(rows, path):
 
 
 def steps(rows, carried, path):
-    """The steps for one code, or for a code a day: the first one's day by name, as the panel opens on it, and the
-    plan's folder as HeavySet's screens nest it, its name never split across two lines."""
-    if len(carried) < 2:
-        return list(STEPS)
-    first = next(r["day"] for r in rows if r["lines"])
+    """The steps, every tap by name, and where the plan is after them: for one code, or for a code a day, the first
+    one's day by name, as the panel opens on it. The plan's folder is as HeavySet's screens nest it, its name never
+    split across two lines, and no line starts with a path's ›."""
     folder = " › ".join(part.replace(" ", units.NBSP) for part in path.strip("/").split("/"))
-    return [step.format(day=f"Day {first}", folder=folder) for step in DAY_STEPS]
+    if len(carried) < 2:
+        code, after = "the code", (WHERE,)
+    else:
+        first = next(r["day"] for r in rows if r["lines"])
+        code, after = f"Day {first}'s code", (NEXT_DAYS, WHERE)
+    return [step.format(code=code, folder=folder).replace(" ›", f"{units.NBSP}›") for step in (*STEPS, *after)]
 
 
 def _code(entry):

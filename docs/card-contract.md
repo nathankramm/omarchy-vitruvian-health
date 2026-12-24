@@ -11,6 +11,10 @@ folder in the first one only, and the last of its `steps` names that folder as H
 Dec 23 2026"). `text`, what Copy plan copies, names it for every routine, since it is pasted once. A routine's name is 32
 characters at most: "Vitruvian", the day, and the whole words of its title that fit.
 
+Not a schema change (2026-12-23, round 80e, D604): `plan-heavyset`'s `steps` name every tap on the iPhone, numbered, and
+end on a line with no number, where the plan is ("Your plan is in Vitruvian › Plan of Dec 23 2026."). One code has four
+numbered steps; a code a day has a fifth, for each next day's code.
+
 Schema 129 (2026-12-21, round 80, D593–D595): `plan.liftosaur_link` is now `plan.workout_link`, "Export to workout
 app ›", under the same rule: beside Save plan as PDF under a plan that passed, "" with none, with a plan whose doses are
 in its own words and when Your setup's units changed since the plan was written. Its click runs the new read verb

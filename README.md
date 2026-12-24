@@ -82,7 +82,7 @@ Liftosaur will read them, a code to scan, **Copy link** and **Copy program text*
 <img src="docs/readme/liftosaur.png" width="840" alt="Copy for Liftosaur with sample data: the steps for your phone and for Liftosaur's web editor, the code to scan, Copy link, Copy program text and the program's text">
 
 For HeavySet, the lifts as HeavySet routines, one a training day, a code to scan with a free Apple shortcut and **Copy
-plan**.
+plan**. Every tap on the iPhone is in [HeavySet, step by step](#heavyset-step-by-step).
 
 <img src="docs/readme/heavyset.png" width="840" alt="Copy for HeavySet with sample data: the steps for your iPhone, First time? Add the shortcut, the code to scan, Copy plan, what stays in your plan and the routines' text">
 
@@ -611,9 +611,25 @@ heels, chest up"), shown under it on the Plan tab and in the PDF. Vitruvian chec
 exercise: one line, never a link or a command, and nothing your Limits rule out. A plan written before 0.1.22 has no
 cues until your agent writes it again.
 
-**Export to workout app ›**, beside Save plan as PDF, asks which app you log your workouts in, Liftosaur or
-HeavySet, and opens that app's panel in its place; **‹ Workout apps** goes back, and the app you picked last says
-"Last used".
+The ideal is a lifelong goal, so there is no schedule: no week counts, no end date, no "ahead"
+or "behind". Vitruvian does not track the plan: no workout or meal logging, no reminders. It
+measures the outcome, waist first, and you can make a new plan whenever you want.
+
+When a value is worth a professional's look, Vitruvian says "Consider checking with your doctor."
+It shows that line itself beside your plan, for as long as it holds, and refuses a plan that argues
+with it. After a blood-pressure reading above 180/120, Vitruvian shows "Seek medical care now." on Health and
+Plan, and a plan says only "See your doctor before starting.", however long ago it was, until the readings after it
+make a 7-day average: a week of readings, on at least 3 days. One lower reading is not enough. A reading at or over
+160/100 shows "See your doctor soon." the same way, and so does an eGFR under 30 (KDIGO 2024). A symptom in Your setup (chest pain or tightness, dizziness,
+fainting, shortness of breath, palpitations) or a heart condition stops a plan as the blood pressure does, until you
+remove it. Vitruvian keeps
+measuring.
+
+### Export to workout app
+
+**Export to workout app ›**, beside Save plan as PDF on the Plan tab, asks which app you log your workouts in,
+Liftosaur or HeavySet, and opens that app's panel in its place; **‹ Workout apps** goes back, and the app you picked
+last says "Last used".
 
 [**Liftosaur**](https://www.liftosaur.com) is a free lifting app for iPhone, Android and the web that needs no
 account. Its panel shows the program exactly as Liftosaur will read it, a code to scan, **Copy link** and **Copy
@@ -631,16 +647,33 @@ program, which is always called "Vitruvian plan". Vitruvian doesn't follow what 
 routine a training day, a code to scan and **Copy plan**. The code goes through a free Apple shortcut, [Send to
 HeavySet](https://www.icloud.com/shortcuts/3de5ea5eb3b54f48a4934bb369b6e75c). Add it once: open that link on
 your iPhone, or click **First time? Add the shortcut ›**, scan the code there with the Camera and tap **Add
-Shortcut**. From then on, run Send to HeavySet and point it at the plan's code. HeavySet opens: at the top of Routines,
-tap the paste button, then **Import** and **Choose**. A plan too long for one code gets a code a day, with ‹ and ›
-between them: for each next day, › shows its code; paste it the same way, but on the folder screen open the plan's
-folder (Vitruvian › Plan of Dec 21 2026), then **Choose**. HeavySet adds the plan's folder from wherever you paste, so
-paste from the top of Routines, and for later days open the plan's folder on the folder screen. Importing needs
-HeavySet's upgrade: without it, imported routines stay locked.
+Shortcut**. Importing needs HeavySet's upgrade: without it, imported routines stay locked.
+
+#### HeavySet, step by step
+
+Step 1 is the code in [Vitruvian's window](#the-window-with-sample-data). The picture shows the taps after it, on an
+iPhone with the sample plan, each with its step's number.
+
+<img src="docs/readme/heavyset-steps.png" width="840" alt="The sample plan's import on an iPhone, five screens in order. Step 2, HeavySet's Routines screen: a ring on the paste button, between Edit and +. Step 3, iOS asks whether HeavySet may paste from Shortcuts: a ring on Allow Paste, above Don't Allow Paste. Step 4, Import Routines with the plan's text: a ring on Import. Step 4 again, the folder screen: a ring on Choose, at the bottom right. Last, the folder Plan of Dec 21 2026 with its three routines, Vitruvian Day 1 Upper body, Day 2 Lower body and Day 3 Full body.">
+
+1. On your iPhone, run Send to HeavySet and point it at the code. HeavySet opens.
+2. At the top of Routines, tap the paste button (the middle one, between **Edit** and **+**).
+3. Tap **Allow Paste**. To skip this next time: Settings › Apps › HeavySet › Paste from Other Apps › **Allow**.
+4. Tap **Import**, then **Choose**.
+
+Your plan is in Vitruvian › Plan of Dec 21 2026.
+
+A plan too long for one code gets a code a day, with ‹ and › between them, and one more step:
+
+5. For each next day, › shows its code: repeat steps 1 to 4, but on the folder screen open Vitruvian › Plan of Dec 21
+   2026, then **Choose**.
+
+HeavySet adds the plan's folder from wherever you paste, so paste from the top of Routines, and for later days open the
+plan's folder on the folder screen. iOS asks for **Allow Paste** at each import while Paste from Other Apps is set to
+Ask; set to Allow, it never asks, and step 3 is gone.
 
 To build the shortcut yourself, put four actions in this order: Scan QR or Barcode, Get Text from Input, Copy to
-Clipboard, Open App (HeavySet). Without Get Text from Input, HeavySet finds no routines to import. iOS asks to allow the
-paste; if it asks each time, set Settings › Apps › HeavySet › Paste from Other Apps to Allow. No shortcut? Point the
+Clipboard, Open App (HeavySet). Without Get Text from Input, HeavySet finds no routines to import. No shortcut? Point the
 Camera at the code, tap the code button at the bottom right, then Copy; open HeavySet and, at the top of Routines, tap
 paste. Or Copy plan and send the text to your iPhone another way.
 
@@ -655,24 +688,11 @@ HeavySet.
 Checked on a real iPhone on 2026-12-21, HeavySet upgraded: the sample plan pictured above came in as the folder
 Vitruvian › Plan of Dec 21 2026 with its three routines in order, every exercise with the right sets and reps; Bench
 Press, opened, had 4 sets, 6–8 reps, 2:00 rest and RPE 8. A code a day was checked on 2026-12-23: Day 2's routine,
-pasted with the plan's folder opened on the folder screen, landed beside Day 1's in Vitruvian › Plan of Dec 23 2026.
+pasted with the plan's folder opened on the folder screen, landed beside Day 1's in Vitruvian › Plan of Dec 23 2026. The
+steps' screens are from that iPhone, the same day.
 HeavySet has no fixed list of exercise names, so Vitruvian sends plain names such as Bench Press and Leg Press. If your
 HeavySet already has a lift under another name, the import adds it as a new exercise: open either one and use Merge &
 Replace Exercise to join them.
-
-The ideal is a lifelong goal, so there is no schedule: no week counts, no end date, no "ahead"
-or "behind". Vitruvian does not track the plan: no workout or meal logging, no reminders. It
-measures the outcome, waist first, and you can make a new plan whenever you want.
-
-When a value is worth a professional's look, Vitruvian says "Consider checking with your doctor."
-It shows that line itself beside your plan, for as long as it holds, and refuses a plan that argues
-with it. After a blood-pressure reading above 180/120, Vitruvian shows "Seek medical care now." on Health and
-Plan, and a plan says only "See your doctor before starting.", however long ago it was, until the readings after it
-make a 7-day average: a week of readings, on at least 3 days. One lower reading is not enough. A reading at or over
-160/100 shows "See your doctor soon." the same way, and so does an eGFR under 30 (KDIGO 2024). A symptom in Your setup (chest pain or tightness, dizziness,
-fainting, shortness of breath, palpitations) or a heart condition stops a plan as the blood pressure does, until you
-remove it. Vitruvian keeps
-measuring.
 
 ### Ask your agent
 

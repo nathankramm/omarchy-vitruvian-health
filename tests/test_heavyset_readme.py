@@ -1,7 +1,8 @@
 """Round 80b: what the README and the changelog say of HeavySet is what the owner's iPhone showed on 2026-12-21. The
 shortcut's link is the engine's own, its four actions in the order that works, the paste button is the person's tap, and
 nothing in the repo says HeavySet takes the routines by itself. Round 80c: HeavySet has no fixed list of exercise names,
-so nothing promises a match. Round 80d: where to paste, a later day's code too, and the check of it on 2026-12-23."""
+so nothing promises a match. Round 80d: where to paste, a later day's code too, and the check of it on 2026-12-23. Round
+80e: the README's steps are the panel's own, word for word, under a heading of their own with the iPhone's screens."""
 
 import json
 import os
@@ -11,7 +12,8 @@ import unittest
 import helpers
 from test_hae_readme import flat, readme, section
 from test_heavyset import MOST, SAMPLE
-from test_heavyset_verbs import SHORTCUT
+from test_heavyset_verbs import SHORTCUT, code_steps, day_steps
+from test_readme_images import IMG
 
 ACTIONS = "Scan QR or Barcode, Get Text from Input, Copy to Clipboard, Open App (HeavySet)"
 ALLOW = "set Settings › Apps › HeavySet › Paste from Other Apps to Allow"
@@ -19,6 +21,7 @@ FOLDER = (
     "HeavySet adds the plan's folder from wherever you paste, so paste from the top of Routines, and for later days "
     "open the plan's folder on the folder screen."
 )
+STEPS_PNG = "docs/readme/heavyset-steps.png"
 NEXT_DAYS = (
     "for each next day, › shows its code; paste it the same way, but on the folder screen open the plan's folder "
     "(Vitruvian › Plan of Dec 21 2026), then "
@@ -31,8 +34,9 @@ MERGE = (
     "use Merge & Replace Exercise to join them."
 )
 # round 80's claim, in two halves so this file isn't one of its holders: HeavySet asking by itself, or a button named
-# Import to tap first. Words split over a comment's or a quote's lines count
-CLAIMS = (r"offers?[\s#>]+to[\s#>]+" + "install", r"tap[\s#>]+\**" + r"Import\b")
+# Import to tap first: it is only ever the fourth step, after the paste (round 80e). Words split over a comment's or a
+# quote's lines count
+CLAIMS = (r"offers?[\s#>]+to[\s#>]+" + "install", r"(?<!4\. )tap[\s#>]+\**" + r"Import\b")
 # round 80b's promise of a match, in halves likewise. The decisions and the ledger keep it as what was said then
 PROMISES = (r"built-in[\s#>]+" + r"list\b", r"none[\s#>]+(?:is|confirmed)[\s#>]+" + r"yet\b")
 RECORDS = (os.path.join("docs", "decisions.md"), os.path.join("docs", "findings-ledger.md"))
@@ -78,24 +82,49 @@ class ReadmeTest(unittest.TestCase):
     def setUp(self):
         text = readme()
         start = text.find("**HeavySet** is a lifting app for iPhone.")
-        self.heavyset = flat(text[start : text.index("The ideal is a lifelong goal", start)])
+        self.heavyset = flat(text[start : text.index("\n### ", start)])
+        # the walkthrough alone, as a person reads it: no bold marks, the steps still line by line
+        self.walk = text[text.find("#### HeavySet, step by step\n") :].split("To build the shortcut", 1)[0]
         self.leaves = flat(section(text, "What leaves your computer"))
+
+    def test_the_steps_are_the_panels_own(self):
+        """Round 80e: the README reads as the window does, so a step changed in one is changed in both."""
+        self.assertTrue(self.walk.startswith("#### HeavySet, step by step"), "no walkthrough of its own")
+        said = flat(self.walk.replace("**", ""))
+        nested = "Vitruvian › Plan of Dec 21 2026"
+        one, days = ([flat(step) for step in steps] for steps in (code_steps(nested), day_steps("Day 1", nested)))
+        self.assertIn(" ".join(one), said)
+        self.assertIn(f"gets a code a day, with ‹ and › between them, and one more step: {days[4]}", said)
+        self.assertIn(FOLDER, said)
+
+    def test_allow_paste_is_skipped_by_the_setting(self):
+        self.assertIn(
+            "iOS asks for **Allow Paste** at each import while Paste from Other Apps is set to Ask; set to Allow, it "
+            "never asks, and step 3 is gone.",
+            flat(self.walk),
+        )
+
+    def test_the_picture_comes_before_the_steps_and_says_each_screen(self):
+        alts = {src: alt for src, _, alt in IMG.findall(self.walk)}
+        self.assertEqual(list(alts), [STEPS_PNG])
+        self.assertLess(self.walk.index(STEPS_PNG), self.walk.index("1. On your iPhone"))
+        order = ("sample plan", "a ring on the paste button", "a ring on Allow Paste", "a ring on Import")
+        order += ("a ring on Choose", "its three routines")
+        at = [alts[STEPS_PNG].find(words) for words in order]
+        self.assertEqual(at, sorted(at))
+        self.assertGreaterEqual(at[0], 0, alts[STEPS_PNG])
+
+    def test_the_picture_of_the_panel_leads_to_the_steps(self):
+        text = readme()
+        window = text[text.index("## The window, with sample data") : text.index("## What it needs")]
+        self.assertIn("[HeavySet, step by step](#heavyset-step-by-step)", window)
+        self.assertIn("\n#### HeavySet, step by step\n", text)
 
     def test_the_route_is_the_shortcut_then_the_paste_button(self):
         self.assertIn(f"[Send to HeavySet]({SHORTCUT})", self.heavyset)
         self.assertIn("**First time? Add the shortcut ›**", self.heavyset)
-        self.assertIn(
-            "run Send to HeavySet and point it at the plan's code. HeavySet opens: at the top of Routines, tap the "
-            "paste button, then **Import** and **Choose**.",
-            self.heavyset,
-        )
-        self.assertIn(
-            f"A plan too long for one code gets a code a day, with ‹ and › between them: {NEXT_DAYS}", self.heavyset
-        )
-        self.assertIn(f"{NEXT_DAYS}**Choose**. {FOLDER}", self.heavyset)
         self.assertIn("open HeavySet and, at the top of Routines, tap paste.", self.heavyset)
         self.assertIn(f"four actions in this order: {ACTIONS}.", self.heavyset)
-        self.assertIn(ALLOW, self.heavyset)
         self.assertIn("Importing needs HeavySet's upgrade", self.heavyset)
 
     def test_what_was_checked_on_a_real_iphone(self):
@@ -107,7 +136,8 @@ class ReadmeTest(unittest.TestCase):
         )
         self.assertIn(
             "A code a day was checked on 2026-12-23: Day 2's routine, pasted with the plan's folder opened on the "
-            "folder screen, landed beside Day 1's in Vitruvian › Plan of Dec 23 2026.",
+            "folder screen, landed beside Day 1's in Vitruvian › Plan of Dec 23 2026. The steps' screens are from that "
+            "iPhone, the same day.",
             self.heavyset,
         )
 
@@ -142,6 +172,13 @@ class ChangelogTest(unittest.TestCase):
         self.assertIn(
             "Checked on a real iPhone: the sample plan came in as the folder Vitruvian › Plan of Dec 21", entry
         )
+
+    def test_the_next_entry_names_the_walkthrough_and_the_setting(self):
+        with open(os.path.join(helpers.REPO, "CHANGELOG.md"), encoding="utf-8") as f:
+            entry = changelog("0.1.27") if "## 0.1.27 " in f.read() else ""
+        for said in ("every tap on your iPhone", ALLOW, "HeavySet, step by step"):
+            with self.subTest(said=said):
+                self.assertIn(said, entry)
 
 
 class NamesTest(unittest.TestCase):

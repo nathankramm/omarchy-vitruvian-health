@@ -83,8 +83,8 @@ differs from the blueprint, they win.
 │   │                      # program text and the web editor's way, the steps and what is sent where (D578, D589)
 │   ├── WorkoutApps.qml    # Export to workout app's chooser: Liftosaur, then HeavySet, "Last used", Esc and × (D594)
 │   ├── VCode.qml          # a QR code as qr.py's runs give it, whole pixels a module: every export code (D596)
-│   ├── HeavySetPanel.qml  # Copy for HeavySet: the shortcut's steps and, the first time, its own code in the plan's place
-│   │                      # (D596); the routines as HeavySet reads them, one code or a code a day with ‹ ›,
+│   ├── HeavySetPanel.qml  # Copy for HeavySet: every tap on the iPhone, numbered, and where the plan is after them (D604);
+│   │                      # the first time, the shortcut's own code in the plan's place (D596); the routines as HeavySet reads them, one code or a code a day with ‹ ›,
 │   │                      # Copy plan, what stays in the plan, the upgrade it needs (D593, D595)
 │   └── views/             # Onboarding, CheckIn, Body, Health, Plan, Records, …
 ├── python/vitruvian/      # the engine (stdlib only); cli.py lists every verb
@@ -126,7 +126,8 @@ differs from the blueprint, they win.
 │                          # adds a folder where you paste and never joins two of one name, so every paste is from the top
 │                          # of Routines, a later day's into the plan's folder on the folder screen (D602); Copy plan the
 │                          # person's alone (D595); the steps by the owner's Apple shortcut, whose link is SHORTCUT_URL
-│                          # there and nowhere else (D596)
+│                          # there and nowhere else (D596); STEPS there names each tap, and the README's list is the same
+│                          # words, held to them by a test (D604)
 │                          # workout_apps.py = plan-apps and plan-app-set: Export to workout app's chooser and the
 │                          # app picked last, in preferences.json (D594)
 │                          # qr.py = a QR code with the standard library: byte mode, level L, versions 1–40, the mask by
@@ -247,7 +248,8 @@ differs from the blueprint, they win.
 ├── tools/plan-bench/      # not shipped: people, headless runs, scorer, judge, cause labels, adversarial set; work stays under ~/.local/state (D177)
 ├── lint/                  # hand-written qmllint stubs
 └── docs/                  # decisions, card contract, preflight, build report; readme/ = the README's
-                           # screenshots, from the sample, never installed (D210)
+                           # screenshots, from the sample, never installed (D210); heavyset-steps.png is the owner's
+                           # iPhone with the sample's plan, made outside the repo (D605)
 ```
 
 ## Commands
