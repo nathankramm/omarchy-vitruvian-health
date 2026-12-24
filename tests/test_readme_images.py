@@ -6,11 +6,17 @@ above it (round 53) shows no data: tests/test_readme_hero.py holds it."""
 import os
 import re
 import struct
+import sys
 import unittest
+import zlib
 
 import helpers
 
-SHOTS = ("body", "health", "plan", "records", "plan-pdf-phone", "liftosaur")
+sys.path.insert(0, os.path.join(helpers.REPO, "tools"))
+import readme_hero  # noqa: E402
+
+WINDOWS = ("body", "health", "plan", "records", "liftosaur", "heavyset", "heavyset-shortcut")
+SHOTS = (*WINDOWS, "plan-pdf-phone")
 DEMO = "docs/readme/demo.gif"
 HERO = ("docs/readme/hero-dark.png", "docs/readme/hero-light.png")
 IMG = re.compile(r'<img src="([^"]+)" width="(\d+)" alt="([^"]+)">')
@@ -32,6 +38,23 @@ def png_size_and_chunks(path):
         chunks.add(data[i + 4 : i + 8].decode("ascii"))
         i += 12 + n
     return width, height, chunks
+
+
+def top_right(path, wide=540, tall=120):
+    """The pixels of a picture's top right corner, as rows of RGB."""
+    with open(path, "rb") as f:
+        parts = list(readme_hero.chunks(f.read()))
+    header = next(body for kind, body, _ in parts if kind == b"IHDR")
+    width, _, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", header)
+    assert (depth, color, interlace) == (8, 2, 0), path
+    raw = zlib.decompress(b"".join(body for kind, body, _ in parts if kind == b"IDAT"))
+    stride = width * 3
+    rows, prev = [], bytearray(stride)
+    for y in range(tall):
+        start = y * (stride + 1)
+        prev = readme_hero._unfilter(raw[start], bytearray(raw[start + 1 : start + 1 + stride]), prev, 3)
+        rows.append(bytes(prev[-wide * 3 :]))
+    return rows
 
 
 def gif_facts(path):
@@ -77,6 +100,14 @@ class ReadmeImagesTest(unittest.TestCase):
                 self.assertLessEqual(int(width), 840)
                 self.assertEqual(chunks, {"IHDR", "IDAT", "IEND"})
                 self.assertIn("sample", alt)
+
+    def test_every_window_shows_the_same_header(self):
+        """Every view has one header, Add a document and Ask your agent at its right. Round 80c: Body and Records were
+        still pictures from before Ask your agent."""
+        corners = {name: top_right(os.path.join(helpers.REPO, f"docs/readme/{name}.png")) for name in WINDOWS}
+        for name in WINDOWS:
+            with self.subTest(name=name):
+                self.assertTrue(corners[name] == corners["plan"], "its header is not the Plan picture's")
 
     def test_the_demo_opens_the_readme(self):
         text = readme()

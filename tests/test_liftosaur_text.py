@@ -91,11 +91,15 @@ class CopyTextTest(unittest.TestCase):
         self.assertFalse(os.path.exists(clip))
 
 
-# the panel opened, its words, then Copy program text with a real click
+# the panel opened, Liftosaur picked under Export to workout app (round 80), its words, then Copy program text with a
+# real click
 PANEL = """
-    { until: function () { var b = rig.byName("plan-liftosaur"); return b !== null && rig.shownChain(b); },
+    { until: function () { var b = rig.byName("plan-export"); return b !== null && rig.shownChain(b); },
       timeout: 60000 },
-    function () { rig.clickItem(rig.byName("plan-liftosaur")); },
+    function () { rig.clickItem(rig.byName("plan-export")); },
+    { until: function () { var r = rig.byName("workout-app-liftosaur"); return r !== null && rig.shownChain(r); },
+      timeout: 30000 },
+    function () { rig.clickItem(rig.byName("workout-app-liftosaur")); },
     { until: function () { var p = rig.byName("liftosaur-panel"); return p !== null && rig.shownChain(p); },
       timeout: 30000 },
     600,

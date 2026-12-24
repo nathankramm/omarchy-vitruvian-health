@@ -81,6 +81,11 @@ differs from the blueprint, they win.
 │   │                      # real buttons; Enter and Esc answer Ask's, Make a plan's and a drop's question (D538)
 │   ├── LiftosaurPanel.qml # Copy for Liftosaur: the program as Liftosaur reads it, its code to scan, Copy link, Copy
 │   │                      # program text and the web editor's way, the steps and what is sent where (D578, D589)
+│   ├── WorkoutApps.qml    # Export to workout app's chooser: Liftosaur, then HeavySet, "Last used", Esc and × (D594)
+│   ├── VCode.qml          # a QR code as qr.py's runs give it, whole pixels a module: every export code (D596)
+│   ├── HeavySetPanel.qml  # Copy for HeavySet: the shortcut's steps and, the first time, its own code in the plan's place
+│   │                      # (D596); the routines as HeavySet reads them, one code or a code a day with ‹ ›,
+│   │                      # Copy plan, what stays in the plan, the upgrade it needs (D593, D595)
 │   └── views/             # Onboarding, CheckIn, Body, Health, Plan, Records, …
 ├── python/vitruvian/      # the engine (stdlib only); cli.py lists every verb
 │                          # brief.py = plan-brief.json (D121), profile.py = the training profile (D122)
@@ -113,6 +118,17 @@ differs from the blueprint, they win.
 │                          # verbs_liftosaur.py = plan-liftosaur [--qr] and plan-liftosaur-copy SHA [--text]: the panel's
 │                          # words, the code, and the link or the program text copied only while the plan still builds
 │                          # it (D578, D589)
+│                          # heavyset.py = the shown plan's lifts as HeavySet routines, to the rules HeavySet's developer
+│                          # gave for every version: no commas in names, a group letter, parameters only, m:ss rest (D593);
+│                          # a routine's name 32 characters at most, cut after a whole word (D603)
+│                          # verbs_heavyset.py = plan-heavyset [--qr] and plan-heavyset-copy SHA: one code while the plan
+│                          # fits a version 20 code, else a code a day, the folder's line in the first one only: HeavySet
+│                          # adds a folder where you paste and never joins two of one name, so every paste is from the top
+│                          # of Routines, a later day's into the plan's folder on the folder screen (D602); Copy plan the
+│                          # person's alone (D595); the steps by the owner's Apple shortcut, whose link is SHORTCUT_URL
+│                          # there and nowhere else (D596)
+│                          # workout_apps.py = plan-apps and plan-app-set: Export to workout app's chooser and the
+│                          # app picked last, in preferences.json (D594)
 │                          # qr.py = a QR code with the standard library: byte mode, level L, versions 1–40, the mask by
 │                          # penalty (D579)
 │                          # pdf_pages.py = the plan PDF's first pass: the content's height, so the plan prints on one page (D188, D199)
@@ -163,6 +179,8 @@ differs from the blueprint, they win.
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)
 ├── data/liftosaur.json    # each catalog exercise as Liftosaur names it, its 218 built-in names, the migration version (D577)
+├── data/heavyset.json     # each catalog lift's plain name for HeavySet, which has no fixed list of names (D599): the one
+│                          # place a name changes; holds and cardio by their words, for the line that names them (D593)
 ├── data/figure_ratios.json  # tooling, not shipped: the engine figure's landmarks (D80)
 ├── assets/vitruvian-large.png  # large option 6, the onboarding welcome (D79)
 ├── assets/fonts/          # the PDFs' typeface, cut to Latin, with its OFL license (D185)
@@ -222,6 +240,8 @@ differs from the blueprint, they win.
 │                          # 1100 and 760 px, through ipc-bench.sh, the local model a stand-in short of memory (D501); ask-days
 │                          # dark and light, its questions and Undo through journey-bench.sh (D538, D539); Add's drop area,
 │                          # several files asked about at once, Records' import lines and a Summary imported (round 78)
+│                          # the chooser, with and without Last used, and HeavySet's panel, one code and a code a day (round 80),
+│                          # and its first-time view with the shortcut's code (round 80b)
 ├── tools/figure_from_ideal.py  # the engine figure as SVG, for a later "you vs ideal" (D80)
 ├── tools/readme_hero.py   # the README's hero, light and dark: the figure in each ink, every line on its baseline (D463)
 ├── tools/plan-bench/      # not shipped: people, headless runs, scorer, judge, cause labels, adversarial set; work stays under ~/.local/state (D177)
@@ -332,7 +352,8 @@ as it is (D467). A test must fail on its mutant, not raise.
   is re-chmodded to 0600 when the engine reads it.
 - Read verbs (`card`, `report`, `readers`, `agent-test status`,
   `open-folder`, `agent-step`, `ask-values`, `ask-weekly`, `ask-change`, `ask-confirm`, `coach-confirm`, `add-ask-check`,
-  `plan-liftosaur`, `plan-liftosaur-copy`) never create the folder.
+  `plan-liftosaur`, `plan-liftosaur-copy`, `plan-heavyset`, `plan-heavyset-copy`, `plan-apps`) never create the
+  folder.
 - `delete-all --confirm delete` removes only Vitruvian's own files, then the
   folder if it is empty.
 

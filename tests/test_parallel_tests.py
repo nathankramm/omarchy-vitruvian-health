@@ -140,6 +140,20 @@ class BudgetTest(unittest.TestCase):
             projected = tool.makespan([known.get(n, typical) for n in names], tool.GITHUB_CPUS) * tool.GITHUB_SLOWDOWN
             self.assertLessEqual(projected, timeout * 60 / 2, f"shard {k}/{count}")
 
+    def test_the_guard_holds_each_shard_to_1200_seconds(self):
+        """Round 80b: a shard projected at 1,343 s passed a budget of 1,350."""
+        timeout, _ = load().ci_job()
+        self.assertLessEqual(timeout * 60 / 2, 1200)
+
+    def test_the_record_names_the_suite(self):
+        """Round 80b: 139 of 570 modules had no recorded time, so each counted as the median, 4 s, and one shard
+        projected at 1,343 s beside another's 929. Past one module in twenty, record a 4-CPU run anew (--record)."""
+        tool = load()
+        known, _ = tool.recorded()
+        names = tool.modules()
+        missing = [n for n in names if n not in known]
+        self.assertLessEqual(len(missing), len(names) / 20, missing)
+
     def test_a_run_projected_past_half_the_timeout_fails(self):
         tool = load()
         folder = tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"])
@@ -244,7 +258,7 @@ class WorkflowTest(unittest.TestCase):
         with open(os.path.join(helpers.REPO, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             ci = f.read()
         job = load().python_job(ci)
-        self.assertIn('python3 -B tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/3"', job)
+        self.assertIn('python3 -B tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/4"', job)
         self.assertNotIn("unittest discover", job)
         # D456: the matrix runs every shard the command names, once
         shards = re.search(r"^        shard: \[(.*)\]$", job, re.M).group(1)
@@ -262,7 +276,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn('python: ["3.12", "3.x"]', job)
         self.assertIn("python-version: ${{ matrix.python }}", job)
         self.assertIn('[[ "${{ matrix.python }}" == 3.12 ]] || engine=(--engine-python "$(command -v python3)")', job)
-        self.assertIn('tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/3" "${engine[@]}"', job)
+        self.assertIn('tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/4" "${engine[@]}"', job)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,8 @@ READ = frozenset(
         "add-ask-check",
         "agent-step",
         "plan-liftosaur",
+        "plan-heavyset",
+        "plan-apps",
         "ask-values",
         "ask-weekly",
         "ask-change",
@@ -33,7 +35,8 @@ OWN_WORDS = frozenset(
     {"approve", "drop", "fix-row", "date-order", "coach", "ask", "local-model-stop", "setup-undo", "setup-keep"}
 )
 # everything else writes the record, the setup or the settings, starts a job, or puts something on the clipboard
-# (Copy for your agent, Copy link, Copy program text: the marketplace review of #18936 at 3cd398b): the person's alone
+# (Copy for your agent, Copy link, Copy program text: the marketplace review of #18936 at 3cd398b; Copy plan, round
+# 80): the person's alone
 PERSON = frozenset(
     {
         "add",
@@ -60,6 +63,9 @@ PERSON = frozenset(
         # started by Add a document beside the local model's read, never by an agent
         "local-watch",
         "log-weight",
+        # the app picked under Export to workout app, in the settings (round 80)
+        "plan-app-set",
+        "plan-heavyset-copy",
         "plan-liftosaur-copy",
         "plan-pdf",
         "profile-save",

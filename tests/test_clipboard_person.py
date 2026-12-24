@@ -47,6 +47,8 @@ class AgentRunTest(unittest.TestCase):
         out, code = helpers.run(cls.home, "plan-liftosaur", today=DAY)
         assert code == 0, out
         cls.sha = out["sha"]
+        # round 80: Copy plan's fingerprint, "" before Copy for HeavySet
+        cls.heavyset_sha = helpers.run(cls.home, "plan-heavyset", today=DAY, check=False)[0].get("sha", "")
 
     def refused(self, *args):
         clip, env = clipboard()
@@ -60,6 +62,10 @@ class AgentRunTest(unittest.TestCase):
     def test_copy_program_text_is_refused(self):
         self.refused("plan-liftosaur-copy", self.sha, "--text")
 
+    def test_copy_plan_for_heavyset_is_refused(self):
+        """Round 80: Copy plan, HeavySet's routines on the clipboard, is the person's too."""
+        self.refused("plan-heavyset-copy", self.heavyset_sha)
+
     def test_copy_for_your_agent_is_refused(self):
         self.refused("export-copy")
 
@@ -67,9 +73,12 @@ class AgentRunTest(unittest.TestCase):
         """plan-liftosaur only builds what the panel shows, and writes nothing anywhere."""
         out, code = under(self.home, clipboard()[1], "plan-liftosaur")
         self.assertEqual((code, out.get("sha")), (0, self.sha), out)
+        out, code = under(self.home, clipboard()[1], "plan-heavyset", "--qr")
+        self.assertEqual((code, out.get("sha")), (0, self.heavyset_sha), out)
 
     def test_the_window_still_copies(self):
-        for args in (("plan-liftosaur-copy", self.sha), ("plan-liftosaur-copy", self.sha, "--text"), ("export-copy",)):
+        copies = (("plan-liftosaur-copy", self.sha), ("plan-liftosaur-copy", self.sha, "--text"), ("export-copy",))
+        for args in copies + (("plan-heavyset-copy", self.heavyset_sha),):
             with self.subTest(verb=" ".join(args[:1] + args[2:])):
                 clip, env = clipboard()
                 out, code = helpers.run(self.home, *args, today=DAY, env=env)

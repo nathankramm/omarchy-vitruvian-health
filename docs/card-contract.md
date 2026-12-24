@@ -1,4 +1,29 @@
-# The card contract (schema 128)
+# The card contract (schema 130)
+
+Schema 130 (2026-12-23, round 80b, D596): `plan-heavyset` leads with the owner's Apple shortcut, Send to HeavySet.
+`steps` are its steps, for a code a day the first naming the first code's day; the new `no_shortcut` is the quiet line
+for the Camera alone. With `--qr` it gains `setup`, the first-time view in the panel's place: `{link, line, url, code,
+allow, privacy, back}`, `url` the shortcut's page on iCloud and `code` its own `{label, modules, runs}`. The window
+paints one code at a time. `plan-apps`' HeavySet `line` says the shortcut.
+
+Not a schema change (2026-12-23, round 80d, D602, D603): of `plan-heavyset`'s `codes`, a code a day names the plan's
+folder in the first one only, and the last of its `steps` names that folder as HeavySet nests it ("Vitruvian › Plan of
+Dec 23 2026"). `text`, what Copy plan copies, names it for every routine, since it is pasted once. A routine's name is 32
+characters at most: "Vitruvian", the day, and the whole words of its title that fit.
+
+Schema 129 (2026-12-21, round 80, D593–D595): `plan.liftosaur_link` is now `plan.workout_link`, "Export to workout
+app ›", under the same rule: beside Save plan as PDF under a plan that passed, "" with none, with a plan whose doses are
+in its own words and when Your setup's units changed since the plan was written. Its click runs the new read verb
+`plan-apps`, the chooser's words: `{ok, title, lead, rows, last_used, note, back, close}`, each row `{app, name,
+line, quiet, last}` in one fixed order, Liftosaur then HeavySet, `last` true only on the app picked last (none before
+the first pick). Picking a row runs `plan-app-set liftosaur|heavyset`, the person's alone, which keeps the pick in
+`preferences.json` as `workout_app`, then the app's own read verb: `plan-liftosaur --qr`, unchanged, or the new
+`plan-heavyset --qr`, `{ok, title, lead, text, sha, steps, another_way, upgrade, privacy, left_out, kept, no_lifts,
+copy, close, previous, next, previous_name, next_name, codes, too_long}`: `text` the plan's lifts as HeavySet routines,
+one a training day, `codes` the codes to scan, each `{label, modules, runs}`, one with no label while the whole text fits
+a version 20 code, else one a day labeled "Day 1 of 4", and `left_out` the one line naming what HeavySet can't hold.
+Copy plan runs `plan-heavyset-copy SHA`, the person's alone, through the same clipboard call as Copy link. Each panel's
+`‹ Workout apps` (the chooser's `back`) returns to the chooser.
 
 Schema 128 (2026-12-20, round 79, D591): Add a document lists no folder (item 111, the owner's decision). `recent-docs`
 is gone, and with it the Downloads list, its "Added Nov 11" and Show all files: the drop area and Choose files… are the

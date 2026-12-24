@@ -63,6 +63,10 @@ def helpers_extra_read_verbs():
         ["plan-liftosaur-copy", "0" * 16],
         ["plan-liftosaur-copy", "0" * 16, "--text"],
     ]
+    # Copy for HeavySet's routines and Copy plan (round 80)
+    heavyset = [["plan-heavyset"], ["plan-heavyset", "--qr"], ["plan-heavyset-copy", "0" * 16]]
+    # Export to workout app's chooser (round 80)
+    workout = [["plan-apps"]]
     return [
         ["readers"],
         ["agent-step"],
@@ -71,6 +75,8 @@ def helpers_extra_read_verbs():
         *ask,
         *asked,
         *liftosaur,
+        *heavyset,
+        *workout,
     ]
 
 

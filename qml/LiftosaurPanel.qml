@@ -7,13 +7,16 @@ import "zoom.js" as Zoom
 // Copy for Liftosaur (round 76): the plan's training days exactly as Liftosaur will read them, shown before anything is
 // shared; the code to scan beside the steps on the phone, Copy link, and what each way sends. A box as a question is
 // (round 70). The code is dark on light in either theme, with its quiet zone, each module whole pixels. Every word is
-// the engine's (plan-liftosaur --qr).
+// the engine's (plan-liftosaur --qr). Since round 80 it opens from Export to workout app's chooser, "‹ Workout apps"
+// over its title the way back, and Esc closes it.
 Rectangle {
     id: root
 
     property var host: null
     // plan-liftosaur's answer: the words, the program's text, the link's fingerprint and the code's runs
     property var program: null
+    // the chooser's way back, "‹ Workout apps" (round 80)
+    property string back: ""
     readonly property var code: root.program !== null ? root.program.qr : null
     readonly property real pad: Zoom.px(parent, Style.spacing.lg)
     readonly property real gap: Zoom.px(parent, Style.spacing.lg)
@@ -24,6 +27,7 @@ Rectangle {
     readonly property real headHeight: column.y + head.y + head.height + root.pad
 
     signal closed
+    signal backed
 
     objectName: "liftosaur-panel"
     implicitHeight: column.implicitHeight + 2 * root.pad
@@ -34,6 +38,8 @@ Rectangle {
     border.color: Commons.Color.accent
     Accessible.role: Accessible.Grouping
     Accessible.name: root.program !== null ? root.program.title : ""
+
+    Keys.onEscapePressed: root.closed()
 
     // what a copy did, under the buttons: the Plan tab scrolls it into view, which a short window cut off (round 78)
     signal resultShown(Item item)
@@ -65,6 +71,14 @@ Rectangle {
         width: root.width - 2 * root.pad
         spacing: Zoom.px(parent, Style.spacing.md)
 
+        // back to the chooser (round 80)
+        VLink {
+            objectName: "liftosaur-back"
+            visible: root.back !== ""
+            text: root.back
+            activeFocusOnTab: true
+            onClicked: root.backed()
+        }
         VText {
             objectName: "liftosaur-title"
             width: column.width
@@ -78,32 +92,13 @@ Rectangle {
 
             // the code with its quiet zone, light in either theme: whole pixels a module, as large as the line leaves
             // it up to 3 px
-            Rectangle {
+            VCode {
                 id: codeBox
-                readonly property int modules: root.code !== null ? root.code.modules : 0
-                readonly property int cell: codeBox.modules > 0 ? Math.max(2, Math.min(Math.floor(Zoom.px(parent, 3)), Math.floor(column.width / codeBox.modules))) : 0
+                objectName: "liftosaur-code"
                 visible: root.code !== null
-                width: codeBox.modules * codeBox.cell
-                height: codeBox.width
-                color: "#ffffff"
-
-                Canvas {
-                    id: canvas
-                    objectName: "liftosaur-code"
-                    anchors.fill: parent
-                    onWidthChanged: canvas.requestPaint()
-                    onPaint: {
-                        const ctx = canvas.getContext("2d");
-                        ctx.fillStyle = "#ffffff";
-                        ctx.fillRect(0, 0, canvas.width, canvas.height);
-                        if (root.code === null)
-                            return;
-                        ctx.fillStyle = "#000000";
-                        const cell = codeBox.cell;
-                        for (const run of root.code.runs)
-                            ctx.fillRect(run[0] * cell, run[1] * cell, run[2] * cell, cell);
-                    }
-                }
+                code: root.code
+                most: Zoom.px(parent, 3)
+                room: column.width
             }
             Column {
                 id: steps
@@ -162,16 +157,19 @@ Rectangle {
                         text: root.program !== null ? root.program.copy : ""
                         selected: true
                         onClicked: root.copyLink(false)
+                        onEscaped: root.closed()
                     }
                     VButton {
                         objectName: "liftosaur-copy-text"
                         text: root.program !== null ? root.program.copy_text : ""
                         onClicked: root.copyLink(true)
+                        onEscaped: root.closed()
                     }
                     VButton {
                         objectName: "liftosaur-close"
                         text: root.program !== null ? root.program.close : ""
                         onClicked: root.closed()
+                        onEscaped: root.closed()
                     }
                 }
                 // under the buttons, as wide as the steps: never past the panel's edge beside three buttons

@@ -37,13 +37,13 @@ CHANGED = "Your plan changed since this opened, so nothing was copied. Open Copy
 
 
 def shown(ctx):
-    """(plan, the tab's fields) while the Plan tab shows its Copy for Liftosaur button, else None."""
+    """(plan, the tab's fields) while the Plan tab shows its Export to workout app button, else None."""
     p = plan.current(ctx.store)
     if p is None:
         return None
     v = verbs_coach.view(ctx)
     painted = views_plan.plan_view(v, views_plan.coach_block(v))
-    return (p, painted) if painted.get("liftosaur_link") else None
+    return (p, painted) if painted.get("workout_link") else None
 
 
 def fingerprint(link):

@@ -12,19 +12,20 @@ permissions:
 
 jobs:
   python:
-    name: Python lint + format + tests (${{ matrix.python }}, shard ${{ matrix.shard }}/3)
+    name: Python lint + format + tests (${{ matrix.python }}, shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    # a process per module, one per core (D446). On GitHub's 4 vCPUs the whole suite took up to 32 of these 45 minutes
-    # (runs #3 to #6), 2.3 times a 4-CPU rehearsal, so each Python's suite is split in three runners' shards: each is
-    # projected to end in under half the limit, and tools/check.sh fails when one would not (D456)
-    timeout-minutes: 45
+    # a process per module, one per core (D446). On GitHub's 4 vCPUs the whole suite took up to 32 minutes (runs #3 to
+    # #6), 2.3 times a 4-CPU rehearsal, so each Python's suite is split between runners: each shard is projected to end
+    # in under half the limit, 1,200 s, and tools/check.sh fails when one would not (D456). Four since three came
+    # within 7 s of their budget (D598)
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         # the oldest Python the engine runs on and the newest: a suite only on 3.14 passed what 3.12 failed (D450)
         python: ["3.12", "3.x"]
         # every module in exactly one shard, by tests/durations.json (tools/parallel_tests.py --shard)
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -43,7 +44,7 @@ jobs:
           export TMPDIR=/tmp VITRUVIAN_HOME=/tmp/vitruvian-home PYTHONDONTWRITEBYTECODE=1
           engine=()
           [[ "${{ matrix.python }}" == 3.12 ]] || engine=(--engine-python "$(command -v python3)")
-          python3 -B tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/3" "${engine[@]}"
+          python3 -B tools/parallel_tests.py --jobs "$(nproc)" --shard "${{ matrix.shard }}/4" "${engine[@]}"
 
   # QML lint runs locally (tools/check.sh) against the installed shell; a CI
   # job needs a pinned omarchy commit for tools/lint-imports.sh (D9).

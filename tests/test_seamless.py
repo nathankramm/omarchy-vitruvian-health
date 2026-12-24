@@ -801,11 +801,13 @@ class FewerDaysSaidTest(unittest.TestCase):
         self.assertLess(plan.index("3 of your 4 days"), plan.index("Day 1"))
 
 
-# Copy for Liftosaur, clicked: where the panel's top and Copy link, under the code and the steps at 760 px, sit
-# against the view
+# Copy for Liftosaur, picked under Export to workout app (round 80): where the panel's top and Copy link, under the
+# code and the steps at 760 px, sit against the view
 LIFTOSAUR_OPENED = """
-        { until: function () { var b = rig.byName("plan-liftosaur"); return b !== null && rig.shownChain(b); } },
-        function () { rig.clickItem(rig.byName("plan-liftosaur")); },
+        { until: function () { var b = rig.byName("plan-export"); return b !== null && rig.shownChain(b); } },
+        function () { rig.clickItem(rig.byName("plan-export")); },
+        { until: function () { var r = rig.byName("workout-app-liftosaur"); return r !== null && rig.shownChain(r); } },
+        function () { rig.clickItem(rig.byName("workout-app-liftosaur")); },
         { until: function () { var p = rig.byName("liftosaur-panel"); return p !== null && rig.shownChain(p); } },
         600,
         function () {
@@ -821,14 +823,16 @@ LIFTOSAUR_OPENED = """
 @unittest.skipUnless(HAS_SHELL, NEEDS)
 class LiftosaurOpensInViewTest(unittest.TestCase):
     """Round 76: Copy for Liftosaur opens its panel in view at 760 px, under a plan's long header too: its code, steps
-    and Copy link whole, or its title at the view's top when they are taller than the view."""
+    and Copy link whole, or its title at the view's top, clear of the fade, when they are taller than the view."""
 
     def assertOpensInView(self, m):
         view_top, view_bottom = float(m["view_top"]), float(m["view_bottom"])
         panel_top, copy_bottom = float(m["panel_top"]), float(m["copy_bottom"])
         self.assertGreaterEqual(panel_top, view_top - 0.5)
         if copy_bottom > view_bottom + 0.5:
-            self.assertAlmostEqual(panel_top, view_top, delta=0.5)
+            # its title at the top, clear of the 24 px fade there (round 80)
+            self.assertGreaterEqual(panel_top, view_top + 23.5)
+            self.assertLessEqual(panel_top, view_top + 24.5)
 
     def test_a_plan_too_long_for_a_code(self):
         self.assertOpensInView(journey(sample("--audit"), "plan", LIFTOSAUR_OPENED, width=760))

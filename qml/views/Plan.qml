@@ -24,8 +24,12 @@ VScroll {
     // 2 s while a job runs, a new object each time, and a new plan remakes every row (round 34b)
     property var content: null
     property string contentText: ""
-    // Copy for Liftosaur's panel while it is open: plan-liftosaur's answer for the plan shown (round 76)
+    // Export to workout app (round 80): "" closed, "chooser", "liftosaur" or "heavyset"; the chooser's words
+    // (plan-apps), and each app's panel's answer for the plan shown while it is open (Copy for Liftosaur, round 76)
+    property string exporting: ""
+    property var apps: null
     property var liftosaur: null
+    property var heavyset: null
 
     contentHeight: column.implicitHeight
 
@@ -55,7 +59,7 @@ VScroll {
             return;
         root.contentText = text;
         // a program shown is the plan it was built from: another plan closes it
-        root.liftosaur = null;
+        root.closeExport();
         root.rows = Object.assign({}, root.rows, {
             "measured": false
         });
@@ -934,36 +938,87 @@ VScroll {
         });
     }
 
-    // Copy for Liftosaur opens its panel with the program built now, and a second click closes it (round 76)
-    function openLiftosaur() {
-        if (root.liftosaur !== null) {
-            root.liftosaur = null;
+    // Export to workout app opens its chooser, and a second click closes whatever it opened (round 80)
+    function openExport() {
+        if (root.exporting !== "") {
+            root.closeExport();
             return;
         }
-        root.host.run(["plan-liftosaur", "--qr"], function (result, code) {
-            if (!result || !result.ok)
-                root.host.report("plan", "actions", result ? result.error : "Vitruvian could not build the program. Try again.", false);
-            else {
-                root.liftosaur = result;
-                Qt.callLater(root.revealLiftosaur);
+        root.showApps();
+    }
+
+    // the chooser, its words read anew each time, so the app picked last says "Last used"
+    function showApps() {
+        root.host.run(["plan-apps"], function (result, code) {
+            if (!result || !result.ok) {
+                root.host.report("plan", "actions", result ? result.error : "Vitruvian could not open the workout apps. Try again.", false);
+                return;
             }
+            root.apps = result;
+            root.liftosaur = null;
+            root.heavyset = null;
+            root.exporting = "chooser";
+            Qt.callLater(root.revealExport);
         });
     }
 
-    // the panel just opened: its code, its steps and Copy link in view, or its title at the top when they're taller
-    // than the view; never further than that
-    function revealLiftosaur() {
-        const panel = liftosaurLoader.item;
+    // an app picked: kept as the one used last, then its panel in the chooser's place, with the program built now
+    function pickApp(app) {
+        root.host.run(["plan-app-set", app], function (saved, code) {
+            if (!saved || !saved.ok) {
+                root.host.report("plan", "actions", saved ? saved.error : "Vitruvian could not open that app. Try again.", false);
+                return;
+            }
+            root.host.run(["plan-" + app, "--qr"], function (result, code) {
+                // closed, or another app picked, while it was built: nothing opens
+                if (root.exporting !== "chooser")
+                    return;
+                if (!result || !result.ok) {
+                    root.host.report("plan", "actions", result ? result.error : "Vitruvian could not build the program. Try again.", false);
+                    return;
+                }
+                if (app === "heavyset")
+                    root.heavyset = result;
+                else
+                    root.liftosaur = result;
+                root.exporting = app;
+                Qt.callLater(root.revealExport);
+            });
+        });
+    }
+
+    function closeExport() {
+        root.exporting = "";
+        root.apps = null;
+        root.liftosaur = null;
+        root.heavyset = null;
+    }
+
+    // Esc or × in the chooser or a panel: closed, and the keyboard back on the button that opened it
+    function dismissExport() {
+        root.closeExport();
+        planExport.forceActiveFocus();
+    }
+
+    // what just opened: the chooser whole, or a panel's code, steps and copy in view, or its title at the top when
+    // they're taller than the view; clear of the top's fade, and of the bottom's fade and the footer (round 80's
+    // pictures: back at the chooser its title sat dimmed at the top; a code a day's ‹ Day 1 of 6 › under the footer);
+    // never further than that. It takes the keyboard: Esc closes it, the chooser's apps take Tab
+    function revealExport() {
+        const panel = [appsLoader, liftosaurLoader, heavysetLoader].map(loader => loader.item).find(item => !!item);
         if (!panel)
             return;
         panel.settle();
         column.forceLayout();
+        const fade = Zoom.px(root, Style.space(24));
+        const room = root.height - root.endPadding;
         const top = panel.mapToItem(root.contentItem, 0, 0).y;
-        const shown = Math.min(panel.headHeight, root.height);
-        if (top < root.contentY)
-            root.contentY = root.clampY(top);
-        else if (top + shown > root.contentY + root.height)
-            root.contentY = root.clampY(top + shown - root.height);
+        const shown = Math.min(panel.headHeight, room - fade);
+        if (top - fade < root.contentY)
+            root.contentY = root.clampY(top - fade);
+        else if (top + shown > root.contentY + room)
+            root.contentY = root.clampY(Math.min(top - fade, top + shown - room));
+        panel.forceActiveFocus();
     }
 
     // what a copy did, under the panel's buttons: in view above the bottom's fade and the footer, as the end of the
@@ -1018,7 +1073,7 @@ VScroll {
                     objectName: "plan-actions"
                     // where the last button's line ends: what was done goes beside it when it fits there
                     readonly property real end: {
-                        var last = [editSetup, planLiftosaur, planPdf, makePlan].find(function (b) {
+                        var last = [editSetup, planExport, planPdf, makePlan].find(function (b) {
                             return b.visible;
                         });
                         return last ? last.x + last.width + actions.spacing : 0;
@@ -1044,14 +1099,15 @@ VScroll {
                         text: root.active ? root.plan.pdf_link : ""
                         onClicked: root.savePlanPdf()
                     }
-                    // beside it: the days as a Liftosaur program, shown before it is shared (round 76)
+                    // beside it: the training days for a workout app, its chooser first (round 80; Copy for Liftosaur, round
+                    // 76), shown before anything is shared
                     VButton {
-                        id: planLiftosaur
-                        objectName: "plan-liftosaur"
-                        visible: root.active && root.plan.liftosaur_link !== ""
-                        text: root.active ? root.plan.liftosaur_link : ""
-                        selected: root.liftosaur !== null
-                        onClicked: root.openLiftosaur()
+                        id: planExport
+                        objectName: "plan-export"
+                        visible: root.active && root.plan.workout_link !== ""
+                        text: root.active ? root.plan.workout_link : ""
+                        selected: root.exporting !== ""
+                        onClicked: root.openExport()
                     }
                     // on the actions' line, never hanging off the setup line's end (round 18)
                     VButton {
@@ -1248,18 +1304,52 @@ VScroll {
             }
         }
 
-        // Copy for Liftosaur's panel, under the actions and over the plan: the program it sends, the code and the steps
+        // Export to workout app's chooser, under the actions and over the plan, and the app picked's panel in its place:
+        // the program it sends, the code and the steps (round 80)
+        Loader {
+            id: appsLoader
+            objectName: "workout-apps-loader"
+            active: root.active && root.exporting === "chooser" && root.apps !== null
+            visible: active
+            width: column.width
+            sourceComponent: WorkoutApps {
+                width: column.width
+                host: root.host
+                apps: root.apps
+                onPicked: app => root.pickApp(app)
+                onClosed: root.dismissExport()
+            }
+        }
         Loader {
             id: liftosaurLoader
             objectName: "liftosaur-loader"
-            active: root.active && root.liftosaur !== null
+            active: root.active && root.exporting === "liftosaur" && root.liftosaur !== null
             visible: active
             width: column.width
             sourceComponent: LiftosaurPanel {
                 width: column.width
                 host: root.host
                 program: root.liftosaur
-                onClosed: root.liftosaur = null
+                back: root.apps !== null ? root.apps.back : ""
+                onBacked: root.showApps()
+                onClosed: root.dismissExport()
+                onResultShown: item => root.revealCopied(item)
+            }
+        }
+        Loader {
+            id: heavysetLoader
+            objectName: "heavyset-loader"
+            active: root.active && root.exporting === "heavyset" && root.heavyset !== null
+            visible: active
+            width: column.width
+            sourceComponent: HeavySetPanel {
+                width: column.width
+                host: root.host
+                program: root.heavyset
+                back: root.apps !== null ? root.apps.back : ""
+                onBacked: root.showApps()
+                onClosed: root.dismissExport()
+                onSwapped: Qt.callLater(root.revealExport)
                 onResultShown: item => root.revealCopied(item)
             }
         }

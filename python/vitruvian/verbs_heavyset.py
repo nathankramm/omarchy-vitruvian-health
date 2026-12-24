@@ -1,0 +1,181 @@
+"""Copy for HeavySet's verbs (round 80): plan-heavyset says the shown plan's training days as HeavySet routines, the
+words of its panel and, with --qr, the codes to scan; plan-heavyset-copy puts that text on the clipboard. They read the
+plan the Plan tab shows and write nothing, and nothing leaves this computer."""
+
+import hashlib
+
+from . import cli, heavyset, plan, profile, qr, units, verbs_export, verbs_liftosaur
+
+TITLE = "Copy for HeavySet"
+LEAD = "Your plan's training days, exactly as HeavySet will read them:"
+# the route the owner walked end to end on an iPhone (2026-12-21, round 80b): the shortcut Send to HeavySet scans the
+# code, takes its text, copies it and opens HeavySet, where the person taps the paste button, Import, then Choose for
+# the folder. HeavySet did nothing with the clipboard by itself, so no line here says it does. It puts the folder a code
+# names inside the folder picked there, and never joins two of the same name (the owner's iPhone, 2026-12-23): so every
+# paste is from the top of Routines, and a later day's code names no folder, the person opening the plan's own
+PASTE = "2. In HeavySet, at the top of Routines, tap the paste button, then Import and Choose."
+STEPS = ("1. Run Send to HeavySet on your iPhone and point it at the code.", PASTE)
+# {day} is the first code's day: "Day 1", or the first day with a lift; {folder} the plan's own, "Vitruvian › Plan of …"
+DAY_STEPS = (
+    "1. Run Send to HeavySet and point it at {day}'s code.",
+    PASTE,
+    "3. For each next day, › shows its code: paste it the same way, but on the folder screen open {folder}, then "
+    "Choose.",
+)
+NO_SHORTCUT = (
+    "No shortcut? Point the Camera at the code, tap the code button at the bottom right, then Copy; open HeavySet and, "
+    "at the top of Routines, tap paste."
+)
+ANOTHER_WAY = (
+    "Or Copy plan, send the text to your iPhone another way, copy it there, open HeavySet and, at the top of Routines, "
+    "tap paste."
+)
+# the shortcut's page, the owner's own share of it on iCloud: the one place the engine and the window take it from
+SHORTCUT_URL = "https://www.icloud.com/shortcuts/3de5ea5eb3b54f48a4934bb369b6e75c"
+SETUP = {
+    "link": "First time? Add the shortcut ›",
+    "line": "Scan with your iPhone's Camera and tap Add Shortcut.",
+    "url": SHORTCUT_URL,
+    "allow": "If iOS asks each time, set Settings › Apps › HeavySet › Paste from Other Apps to Allow.",
+    "privacy": "This code opens Apple's page for the shortcut; it holds nothing of yours.",
+    "back": "‹ Back",
+}
+# HeavySet's developer, in writing (2026-12-21): routines written by hand, and so generated ones, are locked for anyone
+# who hasn't bought the upgrade
+UPGRADE = "Importing needs HeavySet's upgrade: without it, imported routines stay locked."
+PRIVACY = "Vitruvian sends nothing itself: the code holds the text, not a link."
+KEPT = "Your progression and habits stay in Vitruvian; HeavySet gets the training days."
+NO_LIFTS = "This plan has no lifts, and a HeavySet routine holds only lifts, so there's nothing to copy."
+TOO_LONG = "This plan is too long for a code to scan: use Copy plan and send the text to your iPhone another way."
+COPY = "Copy plan"
+COPIED = "Copied the plan."
+CLOSE = "Close"
+PREVIOUS = "‹"
+NEXT = "›"
+PREVIOUS_NAME = "Previous day"
+NEXT_NAME = "Next day"
+NO_PLAN = "There's no plan to copy: Copy for HeavySet sends the plan the Plan tab shows."
+CHANGED = "Your plan changed since this opened, so nothing was copied. Open Copy for HeavySet again."
+# the whole plan in one code while it fits a version 20 code (97 modules a side, 858 bytes): at the panel's 3 px a
+# module it is under 320 px with its quiet zone, a code a phone reads off a screen at arm's length. A longer plan gets a
+# code a day, each as large as its day needs
+ONE_CODE_VERSION = 20
+DAY_LABEL = "Day {} of {}"
+
+
+def fingerprint(text):
+    """What the window's Copy plan names, so it copies the plan it showed and none other."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def plan_folder(store, p):
+    """The plan's own folder in HeavySet: its day, and its place among the plans accepted that day."""
+    nth = sum(1 for q in plan.accepted_plans(store) if q.get("start_date") == p.get("start_date"))
+    return heavyset.folder(p["start_date"], nth)
+
+
+def built(ctx):
+    """(the routines, the folder's path, the whole text, what is left out) for the plan the tab shows, or None."""
+    found = verbs_liftosaur.shown(ctx)
+    if found is None:
+        return None
+    p, painted = found
+    catalog = profile.exercises()
+    rows = heavyset.routines(p, painted, catalog)
+    path = plan_folder(ctx.store, p)
+    return rows, path, heavyset.text(rows, path), heavyset.left_out(p, painted, rows, catalog)
+
+
+def codes(rows, path):
+    """The texts the codes carry: the whole plan in one while it fits a version 20 code or has one routine, else a
+    code a day, each labeled by its day in the plan ("Day 1 of 4"). Of those only the first names the folder: a second
+    code that did would make a second one beside it."""
+    lifted = [r for r in rows if r["lines"]]
+    if not lifted:
+        return []
+    whole = heavyset.text(rows, path)
+    version = qr.version_for(whole.encode("utf-8"))
+    if len(lifted) == 1 or (version is not None and version <= ONE_CODE_VERSION):
+        return [{"label": "", "text": whole}]
+    return [
+        {"label": DAY_LABEL.format(r["day"], len(rows)), "text": heavyset.routine_text(r, "" if n else path)}
+        for n, r in enumerate(lifted)
+    ]
+
+
+def steps(rows, carried, path):
+    """The steps for one code, or for a code a day: the first one's day by name, as the panel opens on it, and the
+    plan's folder as HeavySet's screens nest it, its name never split across two lines."""
+    if len(carried) < 2:
+        return list(STEPS)
+    first = next(r["day"] for r in rows if r["lines"])
+    folder = " › ".join(part.replace(" ", units.NBSP) for part in path.strip("/").split("/"))
+    return [step.format(day=f"Day {first}", folder=folder) for step in DAY_STEPS]
+
+
+def _code(entry):
+    grid = qr.encode(entry["text"].encode("utf-8"))
+    if grid is None:
+        return None
+    return {"label": entry["label"], "modules": len(grid) + 2 * qr.QUIET, "runs": qr.runs(grid)}
+
+
+def drawn(carried):
+    """(the codes the window paints, "") or, when a text won't fit a code, (no code, the reason)."""
+    out = [_code(entry) for entry in carried]
+    if None in out:
+        return [], TOO_LONG
+    return out, ""
+
+
+def verb_plan_heavyset(ctx, args):
+    if args not in ([], ["--qr"]):
+        return cli.refuse("usage: plan-heavyset [--qr]")
+    found = built(ctx)
+    if found is None:
+        return cli.refuse(NO_PLAN)
+    rows, path, text, left = found
+    carried = codes(rows, path)
+    out = {
+        "ok": True,
+        "title": TITLE,
+        "lead": LEAD,
+        "text": text,
+        "sha": fingerprint(text),
+        "steps": steps(rows, carried, path),
+        "no_shortcut": NO_SHORTCUT,
+        "another_way": ANOTHER_WAY,
+        "upgrade": UPGRADE,
+        "privacy": PRIVACY,
+        "left_out": left,
+        "kept": KEPT,
+        "no_lifts": "" if text else NO_LIFTS,
+        "copy": COPY,
+        "close": CLOSE,
+        "previous": PREVIOUS,
+        "next": NEXT,
+        "previous_name": PREVIOUS_NAME,
+        "next_name": NEXT_NAME,
+    }
+    if args == ["--qr"]:
+        out["codes"], out["too_long"] = drawn(carried)
+        out["setup"] = SETUP | {"code": _code({"label": "", "text": SHORTCUT_URL})}
+    return out, cli.EXIT_OK
+
+
+def verb_plan_heavyset_copy(ctx, args):
+    """plan-heavyset-copy SHA: the plan's text the window showed on the clipboard, only while the plan still builds
+    that text."""
+    if len(args) != 1:
+        return cli.refuse("usage: plan-heavyset-copy SHA")
+    found = built(ctx)
+    if found is None:
+        return cli.refuse(NO_PLAN)
+    text = found[2]
+    if not text or fingerprint(text) != args[0]:
+        return cli.refuse(CHANGED if text else NO_LIFTS)
+    out, code = verbs_export.clipboard(ctx, text, {"plan_text": text})
+    return (out | {"said": COPIED}, code) if code == cli.EXIT_OK else (out, code)
+
+
+VERBS = {"plan-heavyset": verb_plan_heavyset, "plan-heavyset-copy": verb_plan_heavyset_copy}

@@ -1,0 +1,433 @@
+{
+ "about": "Copy for HeavySet (rounds 80 to 80c): each catalog lift, the plain name its HeavySet line uses and where that name comes from. This table is the one place a name is changed. HeavySet has no fixed list of exercise names: a person's library is what they created, and its search suggests up to five names that vary (seen on a real iPhone on 2026-12-21 and 2026-12-23). So Vitruvian sends each lift's plain name, and a lift the person has under another name comes in as a new exercise. Holds and cardio are timed work, which a HeavySet routine can't hold: timed gives the words the panel names each by when it is left out.",
+ "sources": {
+  "plain": "Vitruvian's plain name for the lift",
+  "plain-imported": "Vitruvian's plain name for the lift; it imported as a new exercise on a real iPhone on 2026-12-21",
+  "plain-email": "Vitruvian's plain name for the lift; HeavySet's developer's email of 2026-12-21 has it in an example",
+  "plain-help": "Vitruvian's plain name for the lift; HeavySet's help page has it in an example"
+ },
+ "exercises": {
+  "back_extension": {
+   "name": "Back Extension",
+   "source": "plain"
+  },
+  "band_curl": {
+   "name": "Band Curl",
+   "source": "plain"
+  },
+  "band_face_pull": {
+   "name": "Band Face Pull",
+   "source": "plain"
+  },
+  "band_good_morning": {
+   "name": "Band Good Morning",
+   "source": "plain"
+  },
+  "band_lat_pull": {
+   "name": "Band Lat Pulldown",
+   "source": "plain"
+  },
+  "band_lateral_raise": {
+   "name": "Band Lateral Raise",
+   "source": "plain"
+  },
+  "band_lateral_walk": {
+   "name": "Band Lateral Walk",
+   "source": "plain"
+  },
+  "band_overhead_press": {
+   "name": "Band Overhead Press",
+   "source": "plain"
+  },
+  "band_press": {
+   "name": "Band Chest Press",
+   "source": "plain"
+  },
+  "band_pressdown": {
+   "name": "Band Triceps Pushdown",
+   "source": "plain"
+  },
+  "band_pull_apart": {
+   "name": "Band Pull Apart",
+   "source": "plain"
+  },
+  "band_row": {
+   "name": "Band Row",
+   "source": "plain"
+  },
+  "band_squat": {
+   "name": "Band Squat",
+   "source": "plain"
+  },
+  "barbell_back_squat": {
+   "name": "Squat",
+   "source": "plain"
+  },
+  "barbell_bench_press": {
+   "name": "Bench Press",
+   "source": "plain-imported"
+  },
+  "barbell_box_squat": {
+   "name": "Box Squat",
+   "source": "plain"
+  },
+  "barbell_calf_raise": {
+   "name": "Barbell Calf Raise",
+   "source": "plain"
+  },
+  "barbell_curl": {
+   "name": "Barbell Curl",
+   "source": "plain"
+  },
+  "barbell_deadlift": {
+   "name": "Deadlift",
+   "source": "plain-email"
+  },
+  "barbell_floor_press": {
+   "name": "Floor Press",
+   "source": "plain"
+  },
+  "barbell_front_squat": {
+   "name": "Front Squat",
+   "source": "plain"
+  },
+  "barbell_hip_thrust": {
+   "name": "Hip Thrust",
+   "source": "plain"
+  },
+  "barbell_incline_press": {
+   "name": "Incline Bench Press",
+   "source": "plain"
+  },
+  "barbell_lunge": {
+   "name": "Barbell Reverse Lunge",
+   "source": "plain"
+  },
+  "barbell_overhead_press": {
+   "name": "Overhead Press",
+   "source": "plain-help"
+  },
+  "barbell_rdl": {
+   "name": "Romanian Deadlift",
+   "source": "plain"
+  },
+  "barbell_row": {
+   "name": "Barbell Row",
+   "source": "plain"
+  },
+  "bird_dog": {
+   "name": "Bird Dog",
+   "source": "plain"
+  },
+  "bodyweight_lunge": {
+   "name": "Reverse Lunge",
+   "source": "plain"
+  },
+  "bodyweight_squat": {
+   "name": "Bodyweight Squat",
+   "source": "plain"
+  },
+  "box_jump": {
+   "name": "Box Jump",
+   "source": "plain"
+  },
+  "cable_curl": {
+   "name": "Cable Curl",
+   "source": "plain"
+  },
+  "cable_face_pull": {
+   "name": "Face Pull",
+   "source": "plain"
+  },
+  "cable_fly": {
+   "name": "Cable Fly",
+   "source": "plain"
+  },
+  "cable_lateral_raise": {
+   "name": "Cable Lateral Raise",
+   "source": "plain"
+  },
+  "cable_pressdown": {
+   "name": "Triceps Pushdown",
+   "source": "plain"
+  },
+  "cable_pull_through": {
+   "name": "Cable Pull Through",
+   "source": "plain"
+  },
+  "cable_row": {
+   "name": "Seated Cable Row",
+   "source": "plain"
+  },
+  "cable_woodchop": {
+   "name": "Cable Woodchop",
+   "source": "plain"
+  },
+  "calf_raise": {
+   "name": "Calf Raise",
+   "source": "plain"
+  },
+  "chin_up": {
+   "name": "Chin Up",
+   "source": "plain"
+  },
+  "db_bench_press": {
+   "name": "Dumbbell Bench Press",
+   "source": "plain"
+  },
+  "db_bulgarian_split_squat": {
+   "name": "Bulgarian Split Squat",
+   "source": "plain"
+  },
+  "db_calf_raise": {
+   "name": "Dumbbell Calf Raise",
+   "source": "plain"
+  },
+  "db_chest_supported_row": {
+   "name": "Chest Supported Dumbbell Row",
+   "source": "plain"
+  },
+  "db_curl": {
+   "name": "Dumbbell Curl",
+   "source": "plain"
+  },
+  "db_floor_press": {
+   "name": "Dumbbell Floor Press",
+   "source": "plain"
+  },
+  "db_goblet_squat": {
+   "name": "Goblet Squat",
+   "source": "plain"
+  },
+  "db_hammer_curl": {
+   "name": "Hammer Curl",
+   "source": "plain"
+  },
+  "db_hip_thrust": {
+   "name": "Dumbbell Hip Thrust",
+   "source": "plain"
+  },
+  "db_incline_press": {
+   "name": "Incline Dumbbell Press",
+   "source": "plain"
+  },
+  "db_lateral_raise": {
+   "name": "Lateral Raise",
+   "source": "plain"
+  },
+  "db_lunge": {
+   "name": "Dumbbell Reverse Lunge",
+   "source": "plain"
+  },
+  "db_one_arm_row": {
+   "name": "Dumbbell Row",
+   "source": "plain"
+  },
+  "db_pullover": {
+   "name": "Dumbbell Pullover",
+   "source": "plain"
+  },
+  "db_rdl": {
+   "name": "Dumbbell Romanian Deadlift",
+   "source": "plain"
+  },
+  "db_rear_delt_fly": {
+   "name": "Rear Delt Fly",
+   "source": "plain"
+  },
+  "db_shoulder_press": {
+   "name": "Dumbbell Shoulder Press",
+   "source": "plain"
+  },
+  "db_split_squat": {
+   "name": "Split Squat",
+   "source": "plain"
+  },
+  "db_step_up": {
+   "name": "Step Up",
+   "source": "plain"
+  },
+  "db_triceps_extension": {
+   "name": "Overhead Triceps Extension",
+   "source": "plain"
+  },
+  "dead_bug": {
+   "name": "Dead Bug",
+   "source": "plain"
+  },
+  "dip": {
+   "name": "Dips",
+   "source": "plain-email"
+  },
+  "glute_bridge": {
+   "name": "Glute Bridge",
+   "source": "plain"
+  },
+  "hanging_knee_raise": {
+   "name": "Hanging Knee Raise",
+   "source": "plain"
+  },
+  "hip_abduction": {
+   "name": "Hip Abduction",
+   "source": "plain"
+  },
+  "incline_push_up": {
+   "name": "Incline Push Up",
+   "source": "plain"
+  },
+  "inverted_row": {
+   "name": "Inverted Row",
+   "source": "plain"
+  },
+  "kb_deadlift": {
+   "name": "Kettlebell Deadlift",
+   "source": "plain"
+  },
+  "kb_goblet_squat": {
+   "name": "Kettlebell Goblet Squat",
+   "source": "plain"
+  },
+  "kb_press": {
+   "name": "Kettlebell Press",
+   "source": "plain"
+  },
+  "kb_row": {
+   "name": "Kettlebell Row",
+   "source": "plain"
+  },
+  "kb_swing": {
+   "name": "Kettlebell Swing",
+   "source": "plain"
+  },
+  "kb_turkish_getup": {
+   "name": "Turkish Get Up",
+   "source": "plain"
+  },
+  "lat_pulldown": {
+   "name": "Lat Pulldown",
+   "source": "plain"
+  },
+  "leg_curl": {
+   "name": "Leg Curl",
+   "source": "plain"
+  },
+  "leg_extension": {
+   "name": "Leg Extension",
+   "source": "plain"
+  },
+  "leg_press": {
+   "name": "Leg Press",
+   "source": "plain"
+  },
+  "machine_calf_raise": {
+   "name": "Machine Calf Raise",
+   "source": "plain"
+  },
+  "machine_chest_press": {
+   "name": "Machine Chest Press",
+   "source": "plain"
+  },
+  "machine_row": {
+   "name": "Machine Row",
+   "source": "plain"
+  },
+  "machine_shoulder_press": {
+   "name": "Machine Shoulder Press",
+   "source": "plain"
+  },
+  "med_ball_rotational_throw": {
+   "name": "Medicine Ball Rotational Throw",
+   "source": "plain"
+  },
+  "med_ball_slam": {
+   "name": "Medicine Ball Slam",
+   "source": "plain"
+  },
+  "med_ball_thruster": {
+   "name": "Medicine Ball Thruster",
+   "source": "plain"
+  },
+  "plyo_box_step_up": {
+   "name": "Box Step Up",
+   "source": "plain"
+  },
+  "pull_up": {
+   "name": "Pull Up",
+   "source": "plain"
+  },
+  "push_up": {
+   "name": "Push Up",
+   "source": "plain"
+  },
+  "sandbag_squat": {
+   "name": "Sandbag Squat",
+   "source": "plain"
+  },
+  "smith_machine_bench_press": {
+   "name": "Smith Machine Bench Press",
+   "source": "plain"
+  },
+  "smith_machine_hip_thrust": {
+   "name": "Smith Machine Hip Thrust",
+   "source": "plain"
+  },
+  "smith_machine_incline_press": {
+   "name": "Smith Machine Incline Press",
+   "source": "plain"
+  },
+  "smith_machine_squat": {
+   "name": "Smith Machine Squat",
+   "source": "plain"
+  },
+  "suspension_push_up": {
+   "name": "Suspension Push Up",
+   "source": "plain"
+  },
+  "suspension_row": {
+   "name": "Suspension Row",
+   "source": "plain"
+  },
+  "suspension_split_squat": {
+   "name": "Suspension Split Squat",
+   "source": "plain"
+  },
+  "trap_bar_deadlift": {
+   "name": "Trap Bar Deadlift",
+   "source": "plain"
+  }
+ },
+ "timed": {
+  "battle_rope_slams": "the battle ropes",
+  "battle_rope_waves": "the battle ropes",
+  "bike_intervals": "the bike",
+  "bike_steady": "the bike",
+  "db_farmer_carry": "the farmer carry",
+  "db_suitcase_carry": "the suitcase carry",
+  "elliptical_intervals": "the elliptical",
+  "elliptical_steady": "the elliptical",
+  "jump_rope_intervals": "the jump rope",
+  "jump_rope_steady": "the jump rope",
+  "kb_carry": "the kettlebell carry",
+  "outdoor_brisk_walk": "the brisk walk",
+  "outdoor_hill_walk": "the hill walk",
+  "outdoor_intervals": "the run-walk intervals",
+  "outdoor_run": "the run",
+  "outdoor_walk": "the walk",
+  "plank": "the plank",
+  "rower_intervals": "the rower",
+  "rower_steady": "the rower",
+  "sandbag_carry": "the sandbag carry",
+  "side_plank": "the side plank",
+  "ski_erg": "the ski erg",
+  "sled_drag": "the sled drag",
+  "sled_push": "the sled push",
+  "stair_climber_intervals": "the stair climber",
+  "stair_climber_steady": "the stair climber",
+  "swim": "the swim",
+  "trap_bar_carry": "the trap-bar carry",
+  "treadmill_incline_walk": "the treadmill",
+  "treadmill_run": "the treadmill",
+  "treadmill_walk": "the treadmill",
+  "wall_sit": "the wall sit"
+ }
+}

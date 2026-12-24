@@ -32,8 +32,9 @@ from .plan_text import sentences, word_text
 LABEL = "Make a plan"
 # a quiet action under a plan that passed; the engine prints it, and it opens nothing (D182)
 PDF_LINK = "Save plan as PDF"
-# beside it: the plan's training days as a Liftosaur program, a link and a code to scan (round 76)
-LIFTOSAUR_LINK = "Copy for Liftosaur"
+# beside it: the plan's training days for a workout app, Liftosaur or HeavySet, picked in the chooser it opens
+# (round 80; Copy for Liftosaur, round 76)
+WORKOUT_LINK = "Export to workout app \u203a"
 # the one reason with a way forward on the tab: "Check-in today · Start check-in ›" (D179)
 CHECK_IN_LINK = "Start check-in \u203a"
 RECORDS_LINK = "Records \u203a"
@@ -454,7 +455,7 @@ def plan_view(v, coach):
         "health_notes": [n["text"] for n in views_add.health_lines(v)],
         "setup_changed": None,
         "pdf_link": "",
-        "liftosaur_link": "",
+        "workout_link": "",
     }
     if not plans:
         # one line at a time: a failed plan says so, and `coach.reason` says what a plan needs (D175)
@@ -516,7 +517,7 @@ def plan_view(v, coach):
         # every limit, cap and hold, for the person to read the plan against, in the attention color (D375)
         "read_yourself": reading,
         "pdf_link": PDF_LINK,
-        # the days as a Liftosaur program, offered only when each dose is the plan's own numbers, and never in units
-        # Your setup no longer uses (round 76)
-        "liftosaur_link": LIFTOSAUR_LINK if changed is not UNITS and liftosaur.ready(p, profile.exercises()) else "",
+        # the days for a workout app, offered only when each dose is the plan's own numbers, and never in units Your
+        # setup no longer uses (round 76): both apps' sets are written from those numbers
+        "workout_link": WORKOUT_LINK if changed is not UNITS and liftosaur.ready(p, profile.exercises()) else "",
     }

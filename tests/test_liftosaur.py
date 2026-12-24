@@ -282,7 +282,8 @@ class SampleTest(unittest.TestCase):
 
     def test_the_card_offers_it_beside_the_pdf(self):
         plan = helpers.run(self.home, "card", today=DAY)[0]["plan"]
-        self.assertEqual((plan["pdf_link"], plan["liftosaur_link"]), ("Save plan as PDF", "Copy for Liftosaur"))
+        # round 80: one button for every workout app, Liftosaur picked under it
+        self.assertEqual((plan["pdf_link"], plan["workout_link"]), ("Save plan as PDF", "Export to workout app ›"))
 
     def test_the_terminal_gets_text_and_link_without_the_code(self):
         out, code = helpers.run(self.home, "plan-liftosaur", today=DAY)
@@ -294,7 +295,7 @@ class SampleTest(unittest.TestCase):
         """The sample's plan says "add 5 lb": in a metric window it asks for a rewrite, and offers no program."""
         card = helpers.run(self.home, "--units", "metric", "card", today=DAY)[0]["plan"]
         self.assertEqual(card["setup_changed"]["text"], "Your units changed")
-        self.assertEqual(card["liftosaur_link"], "")
+        self.assertEqual(card["workout_link"], "")
         out, code = helpers.run(self.home, "--units", "metric", "plan-liftosaur", today=DAY)
         self.assertEqual((code, out["error"]), (1, verbs_liftosaur.NO_PLAN))
 
@@ -328,7 +329,7 @@ class NoPlanTest(unittest.TestCase):
     def test_no_plan_no_button_and_no_program(self):
         home = coach_home()
         save_profile(home)
-        self.assertEqual(helpers.run(home, "card")[0]["plan"]["liftosaur_link"], "")
+        self.assertEqual(helpers.run(home, "card")[0]["plan"]["workout_link"], "")
         out, code = helpers.run(home, "plan-liftosaur")
         self.assertEqual((code, out["error"]), (1, verbs_liftosaur.NO_PLAN))
         out, code = helpers.run(home, "plan-liftosaur-copy", "0123456789abcdef")
@@ -339,7 +340,7 @@ class NoPlanTest(unittest.TestCase):
         b = save_profile(home)
         out, _ = check(home, valid_plan(b, sessions=[{"name": "Day 1", "exercises": [exercise("nope", "Nope")]}]))
         self.assertFalse(out["ok"])
-        self.assertEqual(helpers.run(home, "card")[0]["plan"]["liftosaur_link"], "")
+        self.assertEqual(helpers.run(home, "card")[0]["plan"]["workout_link"], "")
 
     def test_a_plan_with_its_doses_in_its_own_words_has_nothing_for_sets(self):
         catalog = profile.exercises()
@@ -369,7 +370,7 @@ class NoPlanTest(unittest.TestCase):
         as_saved = {"VITRUVIAN_PLANS_AS_SAVED": "1"}
         plan = helpers.run(home, "card", env=as_saved)[0]["plan"]
         self.assertEqual([e["prescription"] for e in plan["sessions"][0]["exercises"]], ["3 x 10"])
-        self.assertEqual((plan["pdf_link"], plan["liftosaur_link"]), ("Save plan as PDF", ""))
+        self.assertEqual((plan["pdf_link"], plan["workout_link"]), ("Save plan as PDF", ""))
         out, code = helpers.run(home, "plan-liftosaur", env=as_saved)
         self.assertEqual((code, out.get("error")), (1, verbs_liftosaur.NO_PLAN))
 

@@ -37,7 +37,10 @@
 # installed (round 74), what a drop's answer and Make a plan say (gone-add.png, gone-plan.png), dark and light; and
 # (round 76) Copy for Liftosaur's panel and Copy link, near-ideal's dark and light (liftosaur.png, liftosaur-copied.png,
 # liftosaur-text.png) and mid-journey's link too long for a code (liftosaur-too-long*.png); (round 78) Copy program
-# text (liftosaur-copied-text.png);
+# text (liftosaur-copied-text.png); (round 80) Export to workout app's chooser before any pick and after
+# (workout-apps.png, workout-apps-last-used.png), HeavySet's panel with one code, its first-time view with the shortcut's
+# code, Copy plan and its text (heavyset*.png)
+# for near-ideal, and a code a day with › for mid-journey (heavyset-days*.png), dark and light;
 # (round 75) every question about the local model, on this computer and on den, a paired computer: with the local model
 # his default agent, Ask's (ask-local-here.png, ask-local-paired.png), the line and the question asked again once the
 # model changed before Ask (ask-again.png), Rewrite plan's (plan-local-here.png, plan-local-paired.png), a drop's
@@ -406,10 +409,12 @@ JS
 add78_shots="add-empty.png add-dragging.png add-several.png notice-no-picker.png notice-importing.png"
 
 # round 76: Copy for Liftosaur's panel with a real click, then Copy link; for mid-journey, whose plan's link is too long
-# for a code, the same steps under LONG's names
+# for a code, the same steps under LONG's names. Round 80: Liftosaur picked under Export to workout app
 cat >"$work/liftosaur.js" <<'JS'
-        { until: function () { var b = rig.byName("plan-liftosaur"); return b !== null && rig.shownChain(b); } },
-        function () { rig.clickItem(rig.byName("plan-liftosaur")); },
+        { until: function () { var b = rig.byName("plan-export"); return b !== null && rig.shownChain(b); } },
+        function () { rig.clickItem(rig.byName("plan-export")); },
+        { until: function () { var r = rig.byName("workout-app-liftosaur"); return r !== null && rig.shownChain(r); } },
+        function () { rig.clickItem(rig.byName("workout-app-liftosaur")); },
         { until: function () { var p = rig.byName("liftosaur-panel"); return p !== null && rig.shownChain(p); } },
         600,
         function () { rig.memo.shot("@DIR@/%NAME%.png"); },
@@ -429,6 +434,56 @@ sed 's|%NAME%|liftosaur|g' "$work/liftosaur.js" >"$work/liftosaur-short.js"
 sed 's|%NAME%|liftosaur-too-long|g' "$work/liftosaur.js" >"$work/liftosaur-long.js"
 liftosaur_shots="liftosaur.png liftosaur-copied.png liftosaur-copied-text.png liftosaur-text.png"
 long_shots="liftosaur-too-long.png liftosaur-too-long-copied.png liftosaur-too-long-copied-text.png liftosaur-too-long-text.png"
+# round 80: Export to workout app: its chooser before any pick, HeavySet picked with a real click, its panel, Copy
+# plan and the routines' text, then ‹ Workout apps, HeavySet now "Last used"; for mid-journey, whose plan is past one
+# code, a code a day and › too
+cat >"$work/workout-head.js" <<'JS'
+        { until: function () { var b = rig.byName("plan-export"); return b !== null && rig.shownChain(b); } },
+        function () { rig.clickItem(rig.byName("plan-export")); },
+        { until: function () { var c = rig.byName("workout-apps"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/workout-apps.png"); },
+        function () { rig.clickItem(rig.byName("workout-app-heavyset")); },
+        { until: function () { var p = rig.byName("heavyset-panel"); return p !== null && rig.shownChain(p); } },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%.png"); },
+JS
+cat >"$work/workout-next.js" <<'JS'
+        function () { rig.clickItem(rig.byName("heavyset-next")); },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%-next.png"); },
+JS
+# round 80b: the first time, the shortcut's own code in the plan's place, and ‹ Back
+cat >"$work/workout-shortcut.js" <<'JS'
+        function () { rig.clickItem(rig.byName("heavyset-setup")); },
+        { until: function () { var c = rig.byName("heavyset-setup-code"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%-shortcut.png"); },
+        function () { rig.clickItem(rig.byName("heavyset-setup-back")); },
+        { until: function () { var c = rig.byName("heavyset-code"); return c !== null && rig.shownChain(c); } },
+        600,
+JS
+cat >"$work/workout-tail.js" <<'JS'
+        function () { rig.clickItem(rig.byName("heavyset-copy")); },
+        { wait: "Copied the plan.", timeout: 30000 },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%-copied.png"); },
+        function () { var s = rig.scroller(); s.contentY = Math.min(s.maxY, rig.byName("heavyset-text").mapToItem(s.contentItem, 0, 0).y); },
+        600,
+        function () { rig.memo.shot("@DIR@/%NAME%-text.png"); },
+        function () { rig.clickItem(rig.byName("heavyset-back")); },
+        { until: function () { var c = rig.byName("workout-apps"); return c !== null && rig.shownChain(c); } },
+        600,
+        function () { rig.memo.shot("@DIR@/workout-apps-last-used.png"); },
+JS
+cat "$work/workout-head.js" "$work/workout-shortcut.js" "$work/workout-tail.js" | sed 's|%NAME%|heavyset|g' \
+  >"$work/heavyset-short.js"
+cat "$work/workout-head.js" "$work/workout-shortcut.js" "$work/workout-next.js" "$work/workout-tail.js" |
+  sed 's|%NAME%|heavyset-days|g' >"$work/heavyset-days.js"
+heavyset_shots="workout-apps.png heavyset.png heavyset-shortcut.png heavyset-copied.png heavyset-text.png"
+heavyset_shots+=" workout-apps-last-used.png"
+days_shots="workout-apps.png heavyset-days.png heavyset-days-next.png heavyset-days-copied.png heavyset-days-text.png"
+days_shots+=" heavyset-days-shortcut.png workout-apps-last-used.png"
 summary=()
 # journeyed PERSON DATA VIEW JOURNEY.js WIDTH DIR NAME SHOT...: a journey with real clicks, its pictures into DIR
 journeyed() {
@@ -497,6 +552,10 @@ for width in 1100 760; do
     $liftosaur_shots
   journeyed mid-journey "$work/mid-journey" plan "$work/liftosaur-long.js" "$width" "$out/mid-journey-$width" \
     liftosaur-long $long_shots
+  journeyed near-ideal "$work/near-ideal" plan "$work/heavyset-short.js" "$width" "$out/near-ideal-$width" heavyset \
+    $heavyset_shots
+  journeyed mid-journey "$work/mid-journey" plan "$work/heavyset-days.js" "$width" "$out/mid-journey-$width" \
+    heavyset-days $days_shots
   one hae-new "$work/hae-new" "$width" "$out/hae-new-$width"
   one hae-added "$work/hae-added" "$width" "$out/hae-added-$width"
   one hae-summary "$work/hae-summary" "$width" "$out/hae-summary-$width"
@@ -520,6 +579,10 @@ for width in 1100 760; do
   locally near-ideal-light "$width" "$out/near-ideal-light-$width"
   journeyed near-ideal-light "$work/near-ideal" plan "$work/liftosaur-short.js" "$width" "$out/near-ideal-light-$width" \
     liftosaur $liftosaur_shots
+  journeyed near-ideal-light "$work/near-ideal" plan "$work/heavyset-short.js" "$width" "$out/near-ideal-light-$width" \
+    heavyset $heavyset_shots
+  journeyed mid-journey-light "$work/mid-journey" plan "$work/heavyset-days.js" "$width" \
+    "$out/mid-journey-light-$width" heavyset-days $days_shots
   one hae-new-light "$work/hae-new" "$width" "$out/hae-new-light-$width"
   one hae-added-light "$work/hae-added" "$width" "$out/hae-added-light-$width"
   one hae-summary-light "$work/hae-summary" "$width" "$out/hae-summary-light-$width"

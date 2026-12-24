@@ -34,8 +34,9 @@ your computer.
   it against its rules before you see it: it refuses what it reads breaking them, names what it couldn't read and,
   wherever you set Limits, asks you to read the plan against them yourself. Each exercise comes with one short cue on
   how to do it well. **Save plan as PDF** gives you one narrow page for your phone.
-- **Copy for Liftosaur.** Send your plan's training days to Liftosaur, the free lifting app, as a link or a code to
-  scan. Vitruvian builds it on your computer and sends nothing itself.
+- **Export to workout app.** Send your plan's training days to Liftosaur, the free lifting app, as a link or a code
+  to scan, or to HeavySet on your iPhone, as routines to scan or copy. Vitruvian builds both on your computer and
+  sends nothing itself.
 - **Ask your agent.** It asks first: it names the agent that will get your whole record, your trends and your plan,
   and who else sees it if the agent is hosted, and opens nothing until you click **Ask**. Then ask it anything. A
   change to your plan goes through Vitruvian's check like any other. It can change your training days too, only after
@@ -75,10 +76,19 @@ weight there too, and Vitruvian refuses a plan it reads cutting.
 
 <img src="docs/readme/plan-pdf-phone.png" width="420" alt="The plan PDF from the sample data on a phone">
 
-**Copy for Liftosaur.** The training days exactly as Liftosaur will read them, a code to scan, **Copy link** and
-**Copy program text**.
+**Export to workout app.** Pick the app you log your workouts in. For Liftosaur, the training days exactly as
+Liftosaur will read them, a code to scan, **Copy link** and **Copy program text**.
 
 <img src="docs/readme/liftosaur.png" width="840" alt="Copy for Liftosaur with sample data: the steps for your phone and for Liftosaur's web editor, the code to scan, Copy link, Copy program text and the program's text">
+
+For HeavySet, the lifts as HeavySet routines, one a training day, a code to scan with a free Apple shortcut and **Copy
+plan**.
+
+<img src="docs/readme/heavyset.png" width="840" alt="Copy for HeavySet with sample data: the steps for your iPhone, First time? Add the shortcut, the code to scan, Copy plan, what stays in your plan and the routines' text">
+
+**First time? Add the shortcut ›** shows the shortcut's own code in its place.
+
+<img src="docs/readme/heavyset-shortcut.png" width="840" alt="The first-time view of Copy for HeavySet, opened from the sample plan: the code for the shortcut's page, its link and the setting that stops iOS asking">
 
 **Records.** Every document added and every import, each with Remove, and Your data: Back up, Restore from a
 backup, Save PDF and Delete everything.
@@ -198,13 +208,19 @@ way before it is sent, and Add a document names your agent and who else receives
   to the search service your agent uses.
 - **Copy for your agent:** your record goes only to the clipboard, and from there wherever you
   paste it. Only your click in the window copies it; your agent can't.
-- **Copy for Liftosaur:** only your plan's training days: each day's exercises, sets, rests, cues and notes; no
-  progression, habit, measurement, lab, Limits, food line or summary. Vitruvian builds the link, its code and the
-  program text on your computer and sends nothing itself. Pasted into Liftosaur's **Import from link**, the link is
-  read on your phone, and the app keeps the program there, and in your Liftosaur account if you're signed in. Opened
-  in a browser, as scanning the code does on an iPhone, it sends the training days to Liftosaur to show them. The
-  program text goes to Liftosaur when you paste it into its web editor and save it to your account. Only your click
-  copies either; your agent can't.
+- **Export to workout app, Liftosaur:** only your plan's training days: each day's exercises, sets, rests, cues and
+  notes; no progression, habit, measurement, lab, Limits, food line or summary. Vitruvian builds the link, its code
+  and the program text on your computer and sends nothing itself. Pasted into Liftosaur's **Import from link**, the
+  link is read on your phone, and the app keeps the program there, and in your Liftosaur account if you're signed in.
+  Opened in a browser, as scanning the code does on an iPhone, it sends the training days to Liftosaur to show them.
+  The program text goes to Liftosaur when you paste it into its web editor and save it to your account. Only your
+  click copies either; your agent can't.
+- **Export to workout app, HeavySet:** only your plan's lifts: each training day's exercises, sets, reps, effort and
+  rests; no cue, gear, hold, cardio, progression, habit, measurement, lab, Limits, food line or summary. Vitruvian
+  builds the routines and their code on your computer and sends nothing itself: the code holds the text, not a link.
+  The Send to HeavySet shortcut runs on your iPhone, and Apple hosts only the shortcut, never your plan; the code that
+  adds it opens Apple's page for the shortcut and holds nothing of yours. HeavySet gets the routines when you paste them
+  into it. Only your click copies the plan; your agent can't.
 
 Your Apple Health export (`export.zip`), Health Auto Export file (JSON), Health Connect export (`Health Connect.zip`)
 or WHOOP export never goes to your agent; Vitruvian reads it itself. Any other zip does: your agent reads every document
@@ -595,17 +611,54 @@ heels, chest up"), shown under it on the Plan tab and in the PDF. Vitruvian chec
 exercise: one line, never a link or a command, and nothing your Limits rule out. A plan written before 0.1.22 has no
 cues until your agent writes it again.
 
-**Copy for Liftosaur**, beside Save plan as PDF, puts the plan's training days into
-[Liftosaur](https://www.liftosaur.com), a free lifting app for iPhone, Android and the web that needs no account. Its
-panel shows the program exactly as Liftosaur will read it, a code to scan, **Copy link** and **Copy program text**. On
-your phone, open Liftosaur › Import from link and paste the link; on Android, scanning the code with Liftosaur
-installed opens it in the app. Or, with a free Liftosaur account, open liftosaur.com/planner on a computer, choose
-**Full Program**, paste the program text over what is there and choose **Add this program to your account**: it
-appears in Liftosaur on your phone. Your progression and habits stay in Vitruvian; Liftosaur gets the training days. Each day comes in with its exercises, sets and rests; each exercise's note gives the reserve ("2 reps in
-reserve"), its cue and any gear Liftosaur's own line doesn't name. Vitruvian writes no weight: you pick your own, as
-the reserve says. An exercise Liftosaur has no name for comes in as one of your own through the link, and the panel
-names it; the program text can't bring one, so add it in Liftosaur first. Importing again asks before it replaces the program, which is always called "Vitruvian plan". Vitruvian
-doesn't follow what you log in Liftosaur.
+**Export to workout app ›**, beside Save plan as PDF, asks which app you log your workouts in, Liftosaur or
+HeavySet, and opens that app's panel in its place; **‹ Workout apps** goes back, and the app you picked last says
+"Last used".
+
+[**Liftosaur**](https://www.liftosaur.com) is a free lifting app for iPhone, Android and the web that needs no
+account. Its panel shows the program exactly as Liftosaur will read it, a code to scan, **Copy link** and **Copy
+program text**. On your phone, open Liftosaur › Import from link and paste the link; on Android, scanning the code
+with Liftosaur installed opens it in the app. Or, with a free Liftosaur account, open liftosaur.com/planner on a
+computer, choose **Full Program**, paste the program text over what is there and choose **Add this program to your
+account**: it appears in Liftosaur on your phone. Your progression and habits stay in Vitruvian; Liftosaur gets the
+training days. Each day comes in with its exercises, sets and rests; each exercise's note gives the reserve ("2 reps
+in reserve"), its cue and any gear Liftosaur's own line doesn't name. Vitruvian writes no weight: you pick your own,
+as the reserve says. An exercise Liftosaur has no name for comes in as one of your own through the link, and the panel
+names it; the program text can't bring one, so add it in Liftosaur first. Importing again asks before it replaces the
+program, which is always called "Vitruvian plan". Vitruvian doesn't follow what you log in Liftosaur.
+
+**HeavySet** is a lifting app for iPhone. Its panel shows the plan's lifts exactly as HeavySet will read them, one
+routine a training day, a code to scan and **Copy plan**. The code goes through a free Apple shortcut, [Send to
+HeavySet](https://www.icloud.com/shortcuts/3de5ea5eb3b54f48a4934bb369b6e75c). Add it once: open that link on
+your iPhone, or click **First time? Add the shortcut ›**, scan the code there with the Camera and tap **Add
+Shortcut**. From then on, run Send to HeavySet and point it at the plan's code. HeavySet opens: at the top of Routines,
+tap the paste button, then **Import** and **Choose**. A plan too long for one code gets a code a day, with ‹ and ›
+between them: for each next day, › shows its code; paste it the same way, but on the folder screen open the plan's
+folder (Vitruvian › Plan of Dec 21 2026), then **Choose**. HeavySet adds the plan's folder from wherever you paste, so
+paste from the top of Routines, and for later days open the plan's folder on the folder screen. Importing needs
+HeavySet's upgrade: without it, imported routines stay locked.
+
+To build the shortcut yourself, put four actions in this order: Scan QR or Barcode, Get Text from Input, Copy to
+Clipboard, Open App (HeavySet). Without Get Text from Input, HeavySet finds no routines to import. iOS asks to allow the
+paste; if it asks each time, set Settings › Apps › HeavySet › Paste from Other Apps to Allow. No shortcut? Point the
+Camera at the code, tap the code button at the bottom right, then Copy; open HeavySet and, at the top of Routines, tap
+paste. Or Copy plan and send the text to your iPhone another way.
+
+Your progression and habits stay in Vitruvian; HeavySet gets the training days. Each lift comes in with its sets, reps
+and rest (as minutes and seconds), and its reps in reserve as RPE, 10 minus the reps in reserve (2 in reserve is 8 RPE).
+Holds, cardio, cues, gear and each day's time stay in your plan; the panel names those your plan has. Each plan's
+routines go in a folder of their own, named for the day the plan starts ("Vitruvian/Plan of Dec 21 2026"), so a changed
+plan never mixes with the one before it. A routine is named for its day, "Vitruvian Day 1 Upper body", in 32 characters
+at most: a longer title is cut after a whole word. Vitruvian writes no weight, and doesn't follow what you log in
+HeavySet.
+
+Checked on a real iPhone on 2026-12-21, HeavySet upgraded: the sample plan pictured above came in as the folder
+Vitruvian › Plan of Dec 21 2026 with its three routines in order, every exercise with the right sets and reps; Bench
+Press, opened, had 4 sets, 6–8 reps, 2:00 rest and RPE 8. A code a day was checked on 2026-12-23: Day 2's routine,
+pasted with the plan's folder opened on the folder screen, landed beside Day 1's in Vitruvian › Plan of Dec 23 2026.
+HeavySet has no fixed list of exercise names, so Vitruvian sends plain names such as Bench Press and Leg Press. If your
+HeavySet already has a lift under another name, the import adds it as a new exercise: open either one and use Merge &
+Replace Exercise to join them.
 
 The ideal is a lifelong goal, so there is no schedule: no week counts, no end date, no "ahead"
 or "behind". Vitruvian does not track the plan: no workout or meal logging, no reminders. It
@@ -700,7 +753,7 @@ metric. The evidence behind each ideal and choice:
 
 **Tape sites.** Tape sites other than the waist are derived from the anchor using ANSUR II proportions: each site's ideal is a ratio × your height. The ratio is what an ordinary least-squares fit over all 4,082 men of the U.S. Army's ANSUR II survey (each site against height, waist-to-height and BMI) predicts for the 1.80 m anchor body (13.5% body fat, FFMI 22, waist 0.445 × height), divided by 180 cm. It is a statistical estimate, not a separately researched ideal. The anchor's waist-to-height of 0.445 sits at the 7th percentile of those men, near the edge of the data; the 41 men nearest the anchor agree within about 1–2%. Measure at the landmark shown in the Measuring guide. Sources: Gordon CC et al., *2012 Anthropometric Survey of U.S. Army Personnel: Methods and Summary Statistics*, NATICK/TR-15/007, 2014; Hotzman J et al., *Measurer's Handbook*, NATICK/TR-11/017, 2011 (landmarks, posture and allowable errors); Wiggermann 2019, *Hum Factors*, PMID 31034247; Kang 2024, *Ergonomics*, PMID 37083452.
 
-**Reps in reserve.** How many more good reps you could have done: the scale subjects used in Zourdos MC et al., *J Strength Cond Res* 2016;30:267–75, PMID 26049792 (RPE 10 = 0 in reserve, RPE 9 = 1), and the prediction a set ends on in Halperin I et al., *Sports Med* 2022;52:377–90, PMID 34542869 (12 studies, 414 people: off by about 1 rep). Verified 2026-11-04 through NCBI E-utilities and Crossref. It defines a word and prescribes nothing: how to progress is your agent's line in the plan.
+**Reps in reserve.** How many more good reps you could have done: the scale subjects used in Zourdos MC et al., *J Strength Cond Res* 2016;30:267–75, PMID 26049792 (RPE 10 = 0 in reserve, RPE 9 = 1), and the prediction a set ends on in Halperin I et al., *Sports Med* 2022;52:377–90, PMID 34542869 (12 studies, 414 people: off by about 1 rep). Verified 2026-11-04 through NCBI E-utilities and Crossref. For HeavySet, Export to workout app writes it on that scale, as RPE: 10 minus the reps in reserve, so 2 in reserve is 8 RPE. It defines a word and prescribes nothing: how to progress is your agent's line in the plan.
 
 **The V shape.** The fit gives a waist-to-chest ratio of 0.79, a strong V at the 2.7th percentile of Army men, and a shoulder-to-waist ratio of 1.48, broader than 96.9% of them. Studies find a lower waist-to-chest ratio more attractive (Swami 2007, PMID 17345919; Coy 2014, PMID 24958664; Garza & Byrd-Craven 2021, PMID 33057831), but none names an optimum, and none exists for a shoulder-to-waist circumference ratio. The figure's legs are the ANSUR II average (crotch height 0.490 × height), at or near the preferred leg length (Kiire 2016, PMID 26474977; Versluys & Skylark 2017, PMID 29134061).
 

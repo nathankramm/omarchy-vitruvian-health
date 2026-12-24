@@ -398,9 +398,20 @@ VERBS = {
 
 def verbs():
     """Every verb: these, then the Add, Coach, Ask and export phases' own."""
-    from . import ask_setup, backup, verbs_add, verbs_ask, verbs_coach, verbs_export, verbs_liftosaur
+    from . import (
+        ask_setup,
+        backup,
+        verbs_add,
+        verbs_ask,
+        verbs_coach,
+        verbs_export,
+        verbs_heavyset,
+        verbs_liftosaur,
+        workout_apps,
+    )
 
-    phases = (verbs_add, verbs_coach, verbs_ask, ask_setup, verbs_export, verbs_liftosaur, backup)
+    phases = (verbs_add, verbs_coach, verbs_ask, ask_setup, verbs_export, workout_apps, verbs_liftosaur, verbs_heavyset)
+    phases += (backup,)
     return {**VERBS, **{verb: run for phase in phases for verb, run in phase.VERBS.items()}}
 
 

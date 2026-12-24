@@ -2,6 +2,29 @@
 
 What changes for you, newest first.
 
+## 0.1.26 (2026-12-23)
+
+- Copy for Liftosaur is now Export to workout app: pick Liftosaur or HeavySet. The app you picked last says "Last
+  used", and ‹ Workout apps goes back to the choice.
+- HeavySet on your iPhone, through a free Apple shortcut, Send to HeavySet:
+  https://www.icloud.com/shortcuts/3de5ea5eb3b54f48a4934bb369b6e75c. Add it once with First time? Add the shortcut ›,
+  then run it and point it at the code: HeavySet opens, and at the top of Routines you tap the paste button, then Import
+  and Choose. To build the shortcut yourself, put four actions in this order: Scan QR or Barcode, Get Text from Input,
+  Copy to Clipboard, Open App (HeavySet). If iOS asks each time, set Settings › Apps › HeavySet › Paste from Other Apps
+  to Allow.
+- Each training day with lifts comes in as a HeavySet routine, with its sets, reps, rest as minutes and seconds, and
+  reps in reserve as RPE, in a folder of its own for the plan. Importing needs HeavySet's upgrade. Your progression and
+  habits stay in Vitruvian.
+- A plan too long for one code gets a code a day: for each next day, › shows its code; paste it the same way, but on the
+  folder screen open the plan's folder (Vitruvian › Plan of Dec 21 2026), then Choose. HeavySet adds the plan's folder
+  from wherever you paste, so paste from the top of Routines, and for later days open the plan's folder on the folder
+  screen.
+- Checked on a real iPhone: the sample plan came in as the folder Vitruvian › Plan of Dec 21 2026 with the right sets
+  and reps, and the exercise opened had its 2:00 rest and RPE 8. With a code a day, checked on Dec 23, Day 2's routine
+  landed beside Day 1's in the plan's folder. HeavySet has no fixed list of exercise names, so Vitruvian sends plain
+  names such as Bench Press and Leg Press. If your HeavySet already has a lift under another name, the import adds it as
+  a new exercise: open either one and use Merge & Replace Exercise to join them.
+
 ## 0.1.25 (2026-12-20)
 
 - Add a document no longer lists your Downloads folder: drop files or choose them. Vitruvian never looks through your

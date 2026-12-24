@@ -157,9 +157,33 @@ class EveryViewTest(unittest.TestCase):
         for shot in ("%NAME%", "%NAME%-copied", "%NAME%-copied-text", "%NAME%-text"):
             with self.subTest(shot):
                 self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
-        self.assertIn('rig.clickItem(rig.byName("plan-liftosaur"))', text)
+        self.assertIn('rig.clickItem(rig.byName("plan-export"))', text)
+        self.assertIn('rig.clickItem(rig.byName("workout-app-liftosaur"))', text)
         self.assertIn('rig.clickItem(rig.byName("liftosaur-copy"))', text)
         self.assertIn('rig.clickItem(rig.byName("liftosaur-copy-text"))', text)
+
+    def test_export_to_workout_app_heavyset_one_code_and_a_code_a_day_dark_and_light(self):
+        """Round 80: the chooser before and after a pick, HeavySet's panel, Copy plan and its text; one code for
+        near-ideal, a code a day and › for mid-journey. Round 80b: the first-time view with the shortcut's code."""
+        text = script()
+        for person, data, steps in (
+            ("near-ideal", "near-ideal", "heavyset-short"),
+            ("near-ideal-light", "near-ideal", "heavyset-short"),
+            ("mid-journey", "mid-journey", "heavyset-days"),
+            ("mid-journey-light", "mid-journey", "heavyset-days"),
+        ):
+            with self.subTest(person):
+                self.assertEqual(text.count(f'journeyed {person} "$work/{data}" plan "$work/{steps}.js"'), 1)
+        named = ("%NAME%", "%NAME%-shortcut", "%NAME%-next", "%NAME%-copied", "%NAME%-text")
+        for shot in ("workout-apps", "workout-apps-last-used", *named):
+            with self.subTest(shot):
+                self.assertIn(f'rig.memo.shot("@DIR@/{shot}.png")', text)
+        self.assertIn("heavyset-shortcut.png", re.search(r'^heavyset_shots="(.*)"$', text, re.M).group(1))
+        self.assertIn("heavyset-days-shortcut.png", text)
+        clicked = ("heavyset-setup", "heavyset-setup-back", "heavyset-next", "heavyset-copy", "heavyset-back")
+        for name in ("plan-export", "workout-app-heavyset", *clicked):
+            with self.subTest(name):
+                self.assertIn(f'rig.clickItem(rig.byName("{name}"))', text)
 
     def test_adds_page_records_imports_and_a_summary_dark_and_light_at_both_widths(self):
         """Round 78: Add's drop area, dragged over, three files asked about at once, Choose files… with no picker and

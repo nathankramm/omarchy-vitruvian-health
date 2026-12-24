@@ -12,6 +12,9 @@ NO_ZOOM = 100
 # what reads a document: the default agent, or Omarchy's local model (round 64)
 READER_KEY = "reader"
 READERS = ("agent", "local")
+# the workout app picked last under Export to workout app, which the chooser marks "Last used" (round 80)
+WORKOUT_KEY = "workout_app"
+WORKOUT_APPS = ("liftosaur", "heavyset")
 
 
 def forget_test_choices(store):
@@ -69,6 +72,16 @@ def reader(store):
 
 def set_reader(store, value):
     store.update_json(FILE, lambda d: {**_kept(d), READER_KEY: value})
+
+
+def workout_app(store):
+    """The workout app picked last, or "" before the first pick."""
+    value = _saved(store).get(WORKOUT_KEY)
+    return value if value in WORKOUT_APPS else ""
+
+
+def set_workout_app(store, app):
+    store.update_json(FILE, lambda d: {**_kept(d), WORKOUT_KEY: app})
 
 
 def setup_done(store):
