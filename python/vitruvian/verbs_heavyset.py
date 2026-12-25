@@ -14,7 +14,7 @@ LEAD = "Your plan's training days, exactly as HeavySet will read them:"
 # with the clipboard by itself, so no line here says it does. It puts the folder a code names inside the folder picked
 # there, and never joins two of the same name (the owner's iPhone, 2026-12-23): so every paste is from the top of
 # Routines, and a later day's code names no folder, the person opening the plan's own. {code} is "the code", or the
-# first day's when there is one a day; {folder} the plan's own, "Vitruvian › Plan of …"
+# first day's when there is one a day; {folder} the plan's own, "Vitruvian Plan of …"
 STEPS = (
     "1. On your iPhone, run Send to HeavySet and point it at {code}. HeavySet opens.",
     "2. At the top of Routines, tap the paste button (the middle one, between Edit and +).",
@@ -109,9 +109,9 @@ def codes(rows, path):
 
 def steps(rows, carried, path):
     """The steps, every tap by name, and where the plan is after them: for one code, or for a code a day, the first
-    one's day by name, as the panel opens on it. The plan's folder is as HeavySet's screens nest it, its name never
-    split across two lines, and no line starts with a path's ›."""
-    folder = " › ".join(part.replace(" ", units.NBSP) for part in path.strip("/").split("/"))
+    one's day by name, as the panel opens on it. The plan's folder is named as HeavySet lists it, never split across
+    two lines, and no line starts with a path's ›."""
+    folder = path.removeprefix("/").replace(" ", units.NBSP)
     if len(carried) < 2:
         code, after = "the code", (WHERE,)
     else:

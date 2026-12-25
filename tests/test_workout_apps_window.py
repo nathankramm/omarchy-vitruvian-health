@@ -228,9 +228,9 @@ def steps_in_view(case, m, count):
     case.assertGreaterEqual(min(above, below), 0, m.get("steps_place"))
 
 
-def nested(text):
-    """The plan's folder as HeavySet nests it, from its first routine's line."""
-    return text.split("\n")[1].strip("/").replace("/", " › ")
+def plan_folder(text):
+    """The plan's folder by its name in HeavySet, from its first routine's line."""
+    return text.split("\n")[1].removeprefix("/")
 
 
 @unittest.skipUnless(test_seamless.HAS_SHELL, test_seamless.NEEDS)
@@ -264,7 +264,7 @@ class KeyboardTest(unittest.TestCase):
 
     def test_the_sample_is_one_code_and_copy_plan_copies_it(self):
         self.assertEqual(self.m.get("codes_nav"), "false")
-        self.assertEqual(self.m.get("steps"), " / ".join(code_steps(nested(self.text))))
+        self.assertEqual(self.m.get("steps"), " / ".join(code_steps(plan_folder(self.text))))
         self.assertEqual(self.m.get("said"), "true")
         self.assertEqual(read(self.clip), self.text)
 
@@ -304,7 +304,7 @@ class DayCodesTest(unittest.TestCase):
     def test_the_steps_say_where_each_days_code_goes(self):
         """Round 80d: the first from the top of Routines, the next into the plan's folder, by its own name."""
         text = helpers.run(self.data, "plan-heavyset", today=dt.date.today().isoformat(), check=False)[0]["text"]
-        self.assertEqual(self.m.get("steps"), " / ".join(day_steps("Day 1", nested(text))))
+        self.assertEqual(self.m.get("steps"), " / ".join(day_steps("Day 1", plan_folder(text))))
 
     def test_every_step_is_on_screen_at_760_px_too(self):
         """Round 80e: the five steps and where the plan is, in the narrow window, with nothing to scroll."""

@@ -2,18 +2,22 @@
 shortcut's link is the engine's own, its four actions in the order that works, the paste button is the person's tap, and
 nothing in the repo says HeavySet takes the routines by itself. Round 80c: HeavySet has no fixed list of exercise names,
 so nothing promises a match. Round 80d: where to paste, a later day's code too, and the check of it on 2026-12-23. Round
-80e: the README's steps are the panel's own, word for word, under a heading of their own with the iPhone's screens."""
+80e: the README's steps are the panel's own, word for word, under a heading of their own with the iPhone's screens.
+Round 80g: a plan's folder is one level deep, and nothing names it inside another; the pictures show it so."""
 
 import json
 import os
 import re
+import shutil
+import subprocess
 import unittest
 
 import helpers
 from test_hae_readme import flat, readme, section
 from test_heavyset import MOST, SAMPLE
 from test_heavyset_verbs import SHORTCUT, code_steps, day_steps
-from test_readme_images import IMG
+from test_readme_images import IMG, png_size_and_chunks
+from vitruvian import heavyset
 
 ACTIONS = "Scan QR or Barcode, Get Text from Input, Copy to Clipboard, Open App (HeavySet)"
 ALLOW = "set Settings › Apps › HeavySet › Paste from Other Apps to Allow"
@@ -21,10 +25,10 @@ FOLDER = (
     "HeavySet adds the plan's folder from wherever you paste, so paste from the top of Routines, and for later days "
     "open the plan's folder on the folder screen."
 )
+PANEL_PNG = "docs/readme/heavyset.png"
 STEPS_PNG = "docs/readme/heavyset-steps.png"
 NEXT_DAYS = (
-    "for each next day, › shows its code; paste it the same way, but on the folder screen open the plan's folder "
-    "(Vitruvian › Plan of Dec 21 2026), then "
+    "for each next day, › shows its code; paste it the same way, but on the folder screen open the plan's folder, then "
 )
 NAMES = (
     "HeavySet has no fixed list of exercise names, so Vitruvian sends plain names such as Bench Press and Leg Press."
@@ -40,6 +44,8 @@ CLAIMS = (r"offers?[\s#>]+to[\s#>]+" + "install", r"(?<!4\. )tap[\s#>]+\**" + r"
 # round 80b's promise of a match, in halves likewise. The decisions and the ledger keep it as what was said then
 PROMISES = (r"built-in[\s#>]+" + r"list\b", r"none[\s#>]+(?:is|confirmed)[\s#>]+" + r"yet\b")
 RECORDS = (os.path.join("docs", "decisions.md"), os.path.join("docs", "findings-ledger.md"))
+# the folder's name before round 80g, inside one for every plan, in halves likewise
+NESTED = r"Vitruvian\W{0,4}[›/]\W{0,4}" + r"Plan\b"
 FOLDERS = ("agents", "data", "docs", "python/vitruvian", "qml", "tests", "tools")
 TEXT = (".md", ".py", ".qml", ".js", ".json", ".sh", ".txt")
 
@@ -77,6 +83,10 @@ class ClaimsTest(unittest.TestCase):
         ]
         self.assertEqual(found, [])
 
+    def test_nothing_names_the_folder_inside_another(self):
+        found = [(path, m.group(0)) for path, text in texts() if path not in RECORDS for m in re.finditer(NESTED, text)]
+        self.assertEqual(found, [])
+
 
 class ReadmeTest(unittest.TestCase):
     def setUp(self):
@@ -91,8 +101,8 @@ class ReadmeTest(unittest.TestCase):
         """Round 80e: the README reads as the window does, so a step changed in one is changed in both."""
         self.assertTrue(self.walk.startswith("#### HeavySet, step by step"), "no walkthrough of its own")
         said = flat(self.walk.replace("**", ""))
-        nested = "Vitruvian › Plan of Dec 21 2026"
-        one, days = ([flat(step) for step in steps] for steps in (code_steps(nested), day_steps("Day 1", nested)))
+        folder = "Vitruvian Plan of Dec 21 2026"
+        one, days = ([flat(step) for step in steps] for steps in (code_steps(folder), day_steps("Day 1", folder)))
         self.assertIn(" ".join(one), said)
         self.assertIn(f"gets a code a day, with ‹ and › between them, and one more step: {days[4]}", said)
         self.assertIn(FOLDER, said)
@@ -109,10 +119,27 @@ class ReadmeTest(unittest.TestCase):
         self.assertEqual(list(alts), [STEPS_PNG])
         self.assertLess(self.walk.index(STEPS_PNG), self.walk.index("1. On your iPhone"))
         order = ("sample plan", "a ring on the paste button", "a ring on Allow Paste", "a ring on Import")
-        order += ("a ring on Choose", "its three routines")
+        order += ("a ring on Choose", "the folder Vitruvian Plan of Dec 21 2026", "its three routines")
         at = [alts[STEPS_PNG].find(words) for words in order]
         self.assertEqual(at, sorted(at))
         self.assertGreaterEqual(at[0], 0, alts[STEPS_PNG])
+
+    def test_the_picture_is_two_rows_of_three_screens(self):
+        """Round 80g: six screens of one size, the last two the plan's folder and its routines."""
+        alt = next(alt for src, _, alt in IMG.findall(self.walk) if src == STEPS_PNG)
+        self.assertIn("six screens in order", alt)
+        wide, tall, _ = png_size_and_chunks(os.path.join(helpers.REPO, STEPS_PNG))
+        self.assertEqual((wide, tall), (1680, 2352))
+
+    @unittest.skipUnless(shutil.which("zbarimg"), "zbarimg isn't installed here")
+    def test_the_panels_picture_holds_the_sample_plans_routines(self):
+        """The code a reader scans off the README: the text that came in on the iPhone on 2026-12-25."""
+        got = subprocess.run(
+            ["zbarimg", "--quiet", "--raw", "-Sbinary", os.path.join(helpers.REPO, PANEL_PNG)],
+            capture_output=True,
+            timeout=60,
+        )
+        self.assertEqual(got.stdout.decode(), SAMPLE.replace("Nov 27 2026", "Dec 21 2026"))
 
     def test_the_picture_of_the_panel_leads_to_the_steps(self):
         text = readme()
@@ -129,15 +156,29 @@ class ReadmeTest(unittest.TestCase):
 
     def test_what_was_checked_on_a_real_iphone(self):
         self.assertIn(
-            "Checked on a real iPhone on 2026-12-21, HeavySet upgraded: the sample plan pictured above came in as the "
-            "folder Vitruvian › Plan of Dec 21 2026 with its three routines in order, every exercise with the right "
-            "sets and reps; Bench Press, opened, had 4 sets, 6–8 reps, 2:00 rest and RPE 8.",
+            "Checked on a real iPhone, HeavySet upgraded. On 2026-12-21 the sample plan pictured above came in with "
+            "its three routines in order, every exercise with the right sets and reps; Bench Press, opened, had 4 "
+            "sets, 6–8 reps, 2:00 rest and RPE 8.",
             self.heavyset,
         )
         self.assertIn(
             "A code a day was checked on 2026-12-23: Day 2's routine, pasted with the plan's folder opened on the "
-            "folder screen, landed beside Day 1's in Vitruvian › Plan of Dec 23 2026. The steps' screens are from that "
-            "iPhone, the same day.",
+            "folder screen, landed beside Day 1's. On 2026-12-25 the sample plan came in as one folder at the top of "
+            "Routines, Vitruvian Plan of Dec 21 2026, with its three routines. The steps' screens are from that "
+            "iPhone, on those last two days.",
+            self.heavyset,
+        )
+
+    def test_the_folders_name_and_what_heavyset_never_joins(self):
+        """Round 80g: one level, the name the export writes, a second plan's too."""
+        first, second = (heavyset.folder("2026-12-21", nth).removeprefix("/") for nth in (1, 2))
+        self.assertIn(
+            f'one folder of their own at the top of Routines, named for the day the plan starts ("{first}"; a second '
+            f'plan that day is "{second}")',
+            self.heavyset,
+        )
+        self.assertIn(
+            "HeavySet never joins two folders of the same name: the same plan pasted twice is there twice.",
             self.heavyset,
         )
 
@@ -170,7 +211,7 @@ class ChangelogTest(unittest.TestCase):
             with self.subTest(said=said[:40]):
                 self.assertIn(said, entry)
         self.assertIn(
-            "Checked on a real iPhone: the sample plan came in as the folder Vitruvian › Plan of Dec 21", entry
+            "Checked on a real iPhone: the sample plan came in as a folder of its own, dated Dec 21 2026,", entry
         )
 
     def test_the_next_entry_names_the_walkthrough_and_the_setting(self):
@@ -179,6 +220,14 @@ class ChangelogTest(unittest.TestCase):
         for said in ("every tap on your iPhone", ALLOW, "HeavySet, step by step"):
             with self.subTest(said=said):
                 self.assertIn(said, entry)
+
+    def test_the_newest_entry_says_the_folder_is_one_level_and_why(self):
+        with open(os.path.join(helpers.REPO, "CHANGELOG.md"), encoding="utf-8") as f:
+            entry = changelog("0.1.29") if "## 0.1.29 " in f.read() else ""
+        name = heavyset.folder("2026-12-21", 1).removeprefix("/")
+        self.assertIn(f"comes in as one folder at the top of Routines, {name} for example", entry)
+        self.assertIn("HeavySet never joins two folders of the same name", entry)
+        self.assertIn("its demo shows today's window, with Ask your agent and Export to workout app.", entry)
 
 
 class NamesTest(unittest.TestCase):

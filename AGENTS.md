@@ -120,7 +120,9 @@ differs from the blueprint, they win.
 │                          # it (D578, D589)
 │                          # heavyset.py = the shown plan's lifts as HeavySet routines, to the rules HeavySet's developer
 │                          # gave for every version: no commas in names, a group letter, parameters only, m:ss rest (D593);
-│                          # a routine's name 32 characters at most, cut after a whole word (D603)
+│                          # a routine's name 32 characters at most, cut after a whole word (D603); each plan's folder one
+│                          # level deep, "/Vitruvian Plan of Dec 21 2026": HeavySet never joins two folders of one name,
+│                          # so one for every plan came in again with each (D607)
 │                          # verbs_heavyset.py = plan-heavyset [--qr] and plan-heavyset-copy SHA: one code while the plan
 │                          # fits a version 20 code, else a code a day, the folder's line in the first one only: HeavySet
 │                          # adds a folder where you paste and never joins two of one name, so every paste is from the top
@@ -249,7 +251,8 @@ differs from the blueprint, they win.
 ├── lint/                  # hand-written qmllint stubs
 └── docs/                  # decisions, card contract, preflight, build report; readme/ = the README's
                            # screenshots, from the sample, never installed (D210); heavyset-steps.png is the owner's
-                           # iPhone with the sample's plan, made outside the repo (D605)
+                           # iPhone with the sample's plan, made outside the repo (D605, D608); demo.gif is today's
+                           # window, its header and Plan's buttons counted by a test (D608)
 ```
 
 ## Commands

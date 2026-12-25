@@ -31,7 +31,8 @@ LINE = re.compile(
     r"(?P<label>[A-Z])\. (?P<name>[^,]+), (?P<sets>\d+) sets, (?P<reps>\d+(?:-\d+)?) reps"
     r"(?:, (?P<rpe>\d+) RPE)?, (?P<rest>\d+:[0-5]\d) rest"
 )
-PATH = re.compile(r"/[A-Za-z0-9' -]+(?:/[A-Za-z0-9' -]+)+")
+# round 80g: one level, never a folder inside a folder: HeavySet would add the outer one again with every plan
+PATH = re.compile(r"/[A-Za-z0-9' -]+")
 NAME = re.compile(r"[A-Za-z][A-Za-z' -]*")
 TOOL = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
 SAMPLES = ("", "--near", "--cut", "--audit", "--overflow", "--review", "--estimate", "--days", "--cut --days")
@@ -46,19 +47,19 @@ NAMES = {ex_id: row["name"] for ex_id, row in json.loads(TABLE)["exercises"].ite
 SAMPLE = "\n".join(
     (
         "## Vitruvian Day 1 Upper body",
-        "/Vitruvian/Plan of Nov 27 2026",
+        "/Vitruvian Plan of Nov 27 2026",
         f"A. {NAMES['barbell_bench_press']}, 4 sets, 6-8 reps, 8 RPE, 2:00 rest",
         f"B. {NAMES['db_one_arm_row']}, 4 sets, 8-10 reps, 8 RPE, 1:30 rest",
         f"C. {NAMES['db_lateral_raise']}, 3 sets, 12 reps, 8 RPE, 1:00 rest",
         f"D. {NAMES['db_curl']}, 3 sets, 10-12 reps, 8 RPE, 1:00 rest",
         "## Vitruvian Day 2 Lower body",
-        "/Vitruvian/Plan of Nov 27 2026",
+        "/Vitruvian Plan of Nov 27 2026",
         f"A. {NAMES['barbell_back_squat']}, 4 sets, 5-8 reps, 8 RPE, 2:30 rest",
         f"B. {NAMES['barbell_rdl']}, 3 sets, 8 reps, 8 RPE, 2:00 rest",
         f"C. {NAMES['db_split_squat']}, 3 sets, 10 reps, 8 RPE, 1:30 rest",
         f"D. {NAMES['db_calf_raise']}, 3 sets, 15 reps, 8 RPE, 1:00 rest",
         "## Vitruvian Day 3 Full body",
-        "/Vitruvian/Plan of Nov 27 2026",
+        "/Vitruvian Plan of Nov 27 2026",
         f"A. {NAMES['barbell_deadlift']}, 3 sets, 5 reps, 8 RPE, 2:30 rest",
         f"B. {NAMES['inverted_row']}, 4 sets, 8-10 reps, 8 RPE, 1:30 rest",
         f"C. {NAMES['db_floor_press']}, 3 sets, 8-10 reps, 8 RPE, 1:30 rest",
@@ -101,7 +102,7 @@ def broken(text, folder=True):
             state = "header" if folder else "path"
         elif state == "header":
             if not PATH.fullmatch(line):
-                out.append(f"{where}: no folder path right after the routine's name")
+                out.append(f"{where}: no folder of one level right after the routine's name")
             state = "path"
         elif state in ("path", "exercise"):
             out += [f"{where}: {p}" for p in broken_exercise(line)]
@@ -426,13 +427,20 @@ class TimedTest(HeavySetTest):
 
 class FolderTest(HeavySetTest):
     def test_each_plan_has_a_folder_of_its_own(self):
-        self.assertEqual(heavyset.folder("2026-12-21"), "/Vitruvian/Plan of Dec 21 2026")
-        self.assertEqual(heavyset.folder("2026-12-21", 2), "/Vitruvian/Plan 2 of Dec 21 2026")
-        self.assertEqual(heavyset.folder("2026-01-05", 1), "/Vitruvian/Plan of Jan 5 2026")
+        self.assertEqual(heavyset.folder("2026-12-21"), "/Vitruvian Plan of Dec 21 2026")
+        self.assertEqual(heavyset.folder("2026-12-21", 2), "/Vitruvian Plan 2 of Dec 21 2026")
+        self.assertEqual(heavyset.folder("2026-01-05", 1), "/Vitruvian Plan of Jan 5 2026")
+
+    def test_it_is_never_inside_another(self):
+        """Round 80g: HeavySet puts a code's folder inside the one picked and never joins two of a name (the owner's
+        iPhone, 2026-12-23), so a folder for every plan came in again with each."""
+        for nth in (1, 2, 11):
+            with self.subTest(nth=nth):
+                self.assertEqual(heavyset.folder("2026-12-21", nth).count("/"), 1)
 
     def test_the_folder_comes_before_each_routines_first_exercise(self):
         p, painted = plan_of([("A", [lift("barbell_bench_press")]), ("B", [lift("barbell_back_squat")])])
-        path = "/Vitruvian/Plan of Dec 21 2026"
+        path = "/Vitruvian Plan of Dec 21 2026"
         text = heavyset.text(heavyset.routines(p, painted, profile.exercises()), path)
         self.assertEqual(
             text.split("\n"),

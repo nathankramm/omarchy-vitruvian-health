@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **580** | **577** | **1** | **2** | **111** |
+| **583** | **582** | **1** | **0** | **111** |
 
 By round of first sighting:
 
@@ -87,11 +87,12 @@ By round of first sighting:
 | R80 own runs (its pictures of every view and the README's, Omarchy's update, the name table's note) | 5 | 5 | 0 | 0 |
 | R80b (the owner's items 121b–122 and round 80's final check) | 6 | 6 | 0 | 0 |
 | R80c (the owner's item 124 and round 80b's plan) | 3 | 3 | 0 | 0 |
-| R80c own runs (the README's pictures) | 2 | 1 | 0 | 1 |
+| R80c own runs (the README's pictures) | 2 | 2 | 0 | 0 |
 | R80d (the owner's items 125 and 125b) | 4 | 4 | 0 | 0 |
-| R80d own runs (HeavySet's folder rule, read for the next plan) | 1 | 0 | 0 | 1 |
+| R80d own runs (HeavySet's folder rule, read for the next plan) | 1 | 1 | 0 | 0 |
 | R80e (the owner's item 128) | 3 | 3 | 0 | 0 |
 | R80f (the owner's item 133) | 2 | 2 | 0 | 0 |
+| R80g (the owner's items 137–138) | 3 | 3 | 0 | 0 |
 
 ## How to read it
 
@@ -1119,17 +1120,20 @@ training days; and the marketplace review of #18936 at 3cd398b.
 | R80c-2 | The README and the 0.1.26 entry said names are matched to HeavySet's own where confirmed | the owner's item 124 | R80b-5 | low | false claim | FIXED d925088d (test_heavyset_readme.py: 2 of 8 fail on 6f70628d, none raise; one of them over every text but the decisions and this ledger): plain names such as Bench Press and Leg Press, and Merge & Replace Exercise to join two | D599 |
 | R80c-3 | The local v0.1.26 held round 80's wrong HeavySet steps | round 80b's plan for this round | R80b-1 | medium | other | FIXED 9b16a2c1 (test_release.py): never pushed, so its history line, both local tags and the public clone's commit are gone, and release.sh makes v0.1.26 again | D600 |
 | R80c-4 | The README's Body and Records pictures had no Ask your agent in the header | R80c own runs (looking at the README's pictures) | — | low | docs | FIXED 80524b8c (test_readme_images.py: 1 of 6 fails on 6f70628d, for both, none raise): re-made from the README sample on Health's day; every window picture's header is the same to the pixel | D601 |
-| R80c-5 | The README's demo shows the window from before Ask your agent | R80c own runs (its frames) | — | low | docs | OPEN: a 12-second animation with its own tooling (round 64's), left for a round of its own | D601 |
+| R80c-5 | The README's demo shows the window from before Ask your agent | R80c own runs (its frames) | — | low | docs | FIXED 16d473b6 (test_readme_images.py::test_the_demo_shows_todays_window fails on de98661e): made again by round 64's tooling, offscreen, 12.0 s and smaller than it was | D601, D608 |
 | R80d-1 | Each day's code named the plan's folder, so Day 2's made a second Vitruvian in HeavySet | the owner's item 125 (an iPhone, 2026-12-23) | R80-3 | medium | other | FIXED 78e55270 (test_heavyset_verbs.py: 7 of 29 fail on c8633f9c, none raise; test_workout_apps_window.py: 3 of 14): only the first code names the folder, and the steps say to paste from the top of Routines and to open the plan's folder for each next day; 3 mutants killed | D602 |
 | R80d-2 | A day titled in a whole sentence gave a routine an 84-character name, cut off on HeavySet's page | the owner's item 125 | R80-1 | low | wording | FIXED c209ecd2 (test_heavyset.py: 3 of 23 fail on c8633f9c, none raise; every sample plan): 32 characters at most, cut on a whole word, no joining word last; 7 mutants killed | D603 |
 | R80d-3 | The README and the 0.1.26 entry didn't say where in HeavySet to paste, or that a code a day was checked | the owner's items 125, 125b | R80b-1 | low | docs | FIXED de33fe40 (test_heavyset_readme.py: 4 of 9 fail on c8633f9c, none raise): the steps, the folder in one sentence, the check of 2026-12-23; heavyset.png re-made, its code read back by zbarimg to the same 800 bytes | D602 |
 | R80d-4 | Round 80c's local v0.1.26 held the codes and names the owner's iPhone showed to be wrong | the owner's item 125b | R80c-3 | medium | other | FIXED 3cffaf7a (test_release.py): never pushed, so undone and made again in D600's order | D600 |
-| R80d-5 | A later plan pasted from the top of Routines would make a second Vitruvian folder | R80d own runs (HeavySet's rule in item 125, read for the next plan; not tried on a phone) | — | low | other | OPEN: the owner's choice; one folder a plan, with no Vitruvian around it, would end it | D602 |
+| R80d-5 | A later plan pasted from the top of Routines would make a second Vitruvian folder | R80d own runs (HeavySet's rule in item 125, read for the next plan; not tried on a phone) | — | low | other | FIXED abc1d8d5 (R80g-1): one folder a plan, with no Vitruvian around it, seen on the owner's iPhone on 2026-12-25 | D602, D607 |
 | R80e-1 | HeavySet's panel didn't name the paste button, iOS's Allow Paste or where the plan went | the owner's item 128 (an iPhone's screens, 2026-12-23) | R80d-1 | low | wording | FIXED cc43548d (test_heavyset_verbs.py: 4 of 29 fail on 8c9cc806, none raise; test_workout_apps_window.py: 4 of 16): four numbered steps, a fifth with a code a day, and the plan's folder after them, all in view at 1100 and 760 px; 3 mutants killed | D604 |
 | R80e-2 | The README gave HeavySet's steps in one paragraph inside Make a plan, with no picture of the iPhone | the owner's item 128 | R80d-3 | low | docs | FIXED 43df9246 (test_heavyset_readme.py: 6 of 14 fail on 8c9cc806, none raise; test_readme_images.py: 2 of 6): HeavySet, step by step, the panel's own words under five screens of an iPhone with a ring on each tap; heavyset.png re-made, its code read back by zbarimg to the same 800 bytes | D605 |
 | R80e-3 | The way to skip Allow Paste was only in the panel's first-time view, not in the steps, where iOS asks | the owner's item 128 | R80b-1 | low | docs | FIXED cc43548d, b4435dbb (test_heavyset_readme.py): step 3 and the 0.1.27 entry name the setting, Paste from Other Apps, and its choice, Allow | D604 |
 | R80f-1 | The README linked only Liftosaur's website, and HeavySet nowhere | the owner's item 133 | — | low | docs | FIXED 5f68615e (test_workout_apps_readme.py: 6 of 7 fail on 815d91af, none raise): one line an app, the App Store, Google Play and liftosaur.com for Liftosaur, the App Store for HeavySet, each address with no country and no tag | D606 |
 | R80f-2 | HeavySet, step by step began with the shortcut and never said to get it or the app first | the owner's item 133 | R80e-2 | low | docs | FIXED 5f68615e (the same tests): its first line says to get both, with a link up to them | D606 |
+| R80g-1 | A plan's HeavySet folder was inside one for every plan, which HeavySet never reuses | the owner's items 137–138 (an iPhone, 2026-12-25) | R80d-5 | low | other | FIXED abc1d8d5 (test_heavyset.py: 11 of 24 fail on de98661e, test_heavyset_verbs.py: 12 of 30, test_workout_apps_window.py: 2 of 16, none raise): one level, "/Vitruvian Plan of Dec 21 2026", in the text, the codes and every step; 5 mutants killed | D607 |
+| R80g-2 | The README's words and HeavySet pictures gave the old folder path | the owner's items 137–138 | R80e-2 | low | docs | FIXED abc1d8d5, a3b0614f (test_heavyset_readme.py: 9 of 19 fail on de98661e, none raise): the name in every sentence, the panel's picture read by zbarimg to the 800 bytes that came in on the iPhone, the steps' picture six screens; the 0.1.26 entry no longer gives the path | D607, D608 |
+| R80g-3 | The README's demo showed the window from before Ask your agent and Export to workout app | the owner's round 80g | R80c-5 | low | docs | FIXED 16d473b6 (test_readme_images.py: 1 of 7 fails on de98661e, none raise): 12.0 s and 1,617,068 bytes, from 1,661,938 | D608 |
 
 ## Unsure
 

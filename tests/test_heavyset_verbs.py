@@ -55,9 +55,8 @@ TOOL = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
 
 
 def one_line(folder):
-    """The plan's folder as HeavySet nests it, its name never split over two lines."""
-    top, plan = folder.split(" › ")
-    return f"{top}{chr(0xA0)}› {plan.replace(' ', chr(0xA0))}"
+    """The plan's folder by its name in HeavySet, never split over two lines."""
+    return folder.replace(" ", chr(0xA0))
 
 
 def code_steps(folder):
@@ -104,9 +103,14 @@ def grid_of(code):
 
 def folder(path):
     """(the plan's place among those accepted that day, the day) from a routine's folder line."""
-    m = re.fullmatch(r"/Vitruvian/Plan (?:(\d+) )?of ([A-Z][a-z]{2} \d{1,2} \d{4})", path)
+    m = re.fullmatch(r"/Vitruvian Plan (?:(\d+) )?of ([A-Z][a-z]{2} \d{1,2} \d{4})", path)
     assert m, path
     return int(m.group(1) or 1), m.group(2)
+
+
+def folder_lines(text):
+    """Every line of a text that HeavySet reads as a folder."""
+    return [line for line in text.split("\n") if line.startswith("/")]
 
 
 def overflow_home():
@@ -138,6 +142,12 @@ class OneCodeTest(unittest.TestCase):
         self.assertEqual(code["modules"], 17 + 4 * version + 8)
         self.assertEqual(self.out["too_long"], "")
 
+    def test_its_folder_is_one_level_in_the_text_and_the_code(self):
+        """Round 80g: "/Vitruvian Plan of Nov 27 2026" on every routine, never a folder inside a folder."""
+        self.assertEqual(self.code, 0, self.out)
+        for text in (self.out["text"], qr_oracle.read(grid_of(self.out["codes"][0]))[0].decode("utf-8")):
+            self.assertEqual(folder_lines(text), ["/Vitruvian Plan of Nov 27 2026"] * 3)
+
     def test_the_panels_words(self):
         self.assertEqual(self.code, 0, self.out)
         o = self.out
@@ -146,7 +156,7 @@ class OneCodeTest(unittest.TestCase):
             ("Copy for HeavySet", "Your plan's training days, exactly as HeavySet will read them:"),
         )
         n, day = folder(SAMPLE.split("\n")[1])
-        self.assertEqual((n, o["steps"]), (1, code_steps(f"Vitruvian › Plan of {day}")))
+        self.assertEqual((n, o["steps"]), (1, code_steps(f"Vitruvian Plan of {day}")))
         self.assertEqual(o.get("no_shortcut"), NO_SHORTCUT)
         self.assertEqual(
             o["another_way"],
@@ -243,21 +253,19 @@ class DayCodesTest(unittest.TestCase):
         self.assertEqual(self.code, 0, self.out)
         n, day = folder(self.out["text"].split("\n")[1])
         self.assertEqual(n, 1)
-        self.assertEqual(self.out["steps"], day_steps("Day 1", f"Vitruvian › Plan of {day}"))
+        self.assertEqual(self.out["steps"], day_steps("Day 1", f"Vitruvian Plan of {day}"))
 
     def test_only_the_first_code_names_the_folder(self):
         self.assertEqual(self.code, 0, self.out)
-        paths = []
-        for code in self.out["codes"]:
-            lines = qr_oracle.read(grid_of(code))[0].decode("utf-8").split("\n")
-            paths.append([line for line in lines if line.startswith("/")])
+        paths = [folder_lines(qr_oracle.read(grid_of(code))[0].decode("utf-8")) for code in self.out["codes"]]
         self.assertEqual(paths, [[self.out["text"].split("\n")[1]], [], []])
+        self.assertEqual(paths[0][0].count("/"), 1)
 
     def test_copy_plan_names_it_for_every_routine(self):
         """Copied whole and pasted once, from the top: each routine names the folder, as one code's do."""
         self.assertEqual(self.code, 0, self.out)
         self.assertEqual(broken(self.out["text"]), [])
-        self.assertEqual(self.out["text"].count("\n/Vitruvian/Plan of "), 3)
+        self.assertEqual(self.out["text"].count("\n/Vitruvian Plan of "), 3)
 
     def test_each_reads_back_to_its_routine(self):
         self.assertEqual(self.code, 0, self.out)
@@ -285,7 +293,7 @@ class CodesTest(unittest.TestCase):
     def setUp(self):
         self.assertIsNotNone(verbs_heavyset, "no Copy for HeavySet")
 
-    PATH = "/Vitruvian/Plan of Jan 5 2026"
+    PATH = "/Vitruvian Plan of Jan 5 2026"
     LONG = "A. Dumbbell Romanian Deadlift, 10 sets, 12-15 reps, 8 RPE, 10:00 rest"
 
     def routine(self, day, lines):
@@ -309,16 +317,16 @@ class CodesTest(unittest.TestCase):
         carried = verbs_heavyset.codes(rows, self.PATH)
         self.assertEqual([c["label"] for c in carried], ["Day 2 of 3", "Day 3 of 3"])
         self.assertEqual([c["text"].split("\n")[1] == self.PATH for c in carried], [True, False])
-        nested = "Vitruvian › Plan of Jan 5 2026"
-        self.assertEqual(self.steps(rows, carried, self.PATH), day_steps("Day 2", nested))
-        self.assertEqual(self.steps(rows, carried[:1], self.PATH), code_steps(nested))
+        named = "Vitruvian Plan of Jan 5 2026"
+        self.assertEqual(self.steps(rows, carried, self.PATH), day_steps("Day 2", named))
+        self.assertEqual(self.steps(rows, carried[:1], self.PATH), code_steps(named))
 
     def test_a_second_plan_that_day_has_its_own_folder_in_the_steps(self):
-        path = "/Vitruvian/Plan 2 of Jan 5 2026"
+        path = "/Vitruvian Plan 2 of Jan 5 2026"
         rows = [self.routine(n, [self.LONG] * 12) for n in (1, 2)]
         self.assertEqual(
             self.steps(rows, verbs_heavyset.codes(rows, path), path),
-            day_steps("Day 1", "Vitruvian › Plan 2 of Jan 5 2026"),
+            day_steps("Day 1", "Vitruvian Plan 2 of Jan 5 2026"),
         )
 
     def test_no_lifts_no_code(self):
@@ -336,8 +344,8 @@ class CodesTest(unittest.TestCase):
         earlier = {"start_date": "2026-01-04"}
         this = {"start_date": "2026-01-05"}
         for accepted, path in (
-            ([earlier, this], "/Vitruvian/Plan of Jan 5 2026"),
-            ([earlier, this, this], "/Vitruvian/Plan 2 of Jan 5 2026"),
+            ([earlier, this], "/Vitruvian Plan of Jan 5 2026"),
+            ([earlier, this, this], "/Vitruvian Plan 2 of Jan 5 2026"),
         ):
             with (
                 self.subTest(path=path),

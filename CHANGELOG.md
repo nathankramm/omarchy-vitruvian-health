@@ -2,6 +2,17 @@
 
 What changes for you, newest first.
 
+## 0.1.29 (2026-12-25)
+
+- A plan copied for HeavySet now comes in as one folder at the top of Routines, Vitruvian Plan of Dec 21 2026 for
+  example, not as a folder inside a Vitruvian folder. HeavySet never joins two folders of the same name, so every new
+  plan brought a second Vitruvian folder with it. With a code a day, open that one folder for each later day.
+- Checked on a real iPhone: the sample plan came in as that folder, with its three routines.
+- A plan already in HeavySet stays where it is. Paste it again only if you want it in the new folder, then delete the
+  old one.
+- The README's pictures of HeavySet show the new folder, and its demo shows today's window, with Ask your agent and
+  Export to workout app.
+
 ## 0.1.28 (2026-12-25)
 
 - The README links each workout app where you get it: Liftosaur on the App Store, Google Play and the web, and HeavySet
@@ -31,10 +42,9 @@ What changes for you, newest first.
   reps in reserve as RPE, in a folder of its own for the plan. Importing needs HeavySet's upgrade. Your progression and
   habits stay in Vitruvian.
 - A plan too long for one code gets a code a day: for each next day, › shows its code; paste it the same way, but on the
-  folder screen open the plan's folder (Vitruvian › Plan of Dec 21 2026), then Choose. HeavySet adds the plan's folder
-  from wherever you paste, so paste from the top of Routines, and for later days open the plan's folder on the folder
-  screen.
-- Checked on a real iPhone: the sample plan came in as the folder Vitruvian › Plan of Dec 21 2026 with the right sets
+  folder screen open the plan's folder, then Choose. HeavySet adds the plan's folder from wherever you paste, so paste
+  from the top of Routines, and for later days open the plan's folder on the folder screen.
+- Checked on a real iPhone: the sample plan came in as a folder of its own, dated Dec 21 2026, with the right sets
   and reps, and the exercise opened had its 2:00 rest and RPE 8. With a code a day, checked on Dec 23, Day 2's routine
   landed beside Day 1's in the plan's folder. HeavySet has no fixed list of exercise names, so Vitruvian sends plain
   names such as Bench Press and Leg Press. If your HeavySet already has a lift under another name, the import adds it as

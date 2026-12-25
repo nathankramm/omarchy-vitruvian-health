@@ -1,12 +1,16 @@
 """The README shows the window from the sample (round 23): Body, Health, Plan and Records, and the plan PDF on a phone,
 each crisp at the size GitHub shows it, with no metadata, and each reviewed by its sha256 before it ships (D203). The
 HeavySet steps (round 80e) are an iPhone's own screens with that sample's plan. Its demo (round 46) is a GIF at the top:
-8 to 12 seconds, under 4 MB, looping, with no block but its frames' own. The hero above it (round 53) shows no data:
-tests/test_readme_hero.py holds it."""
+8 to 12 seconds, under 4 MB, looping, with no block but its frames' own, and it shows today's window (round 80g). The
+hero above it (round 53) shows no data: tests/test_readme_hero.py holds it."""
 
+import bisect
+import itertools
 import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import unittest
 import zlib
@@ -83,6 +87,25 @@ def gif_facts(path):
     return width, height, hundredths / 100, blocks
 
 
+def magick(*args):
+    return subprocess.run(["magick", *args], capture_output=True, check=True, timeout=120).stdout
+
+
+def demo_row(seconds, y):
+    """The x of each button's side the demo shows on row y, this many seconds in: a side is one bright pixel wide."""
+    path = os.path.join(helpers.REPO, DEMO)
+    delays = [int(d) for d in magick("identify", "-format", "%T\n", path).split()]
+    frame = bisect.bisect_right(list(itertools.accumulate(delays)), seconds * 100)
+    row = magick(
+        *(f"{path}[0-{frame}]", "-coalesce", "-delete", "0--2", "-crop", f"1240x1+20+{y}"),
+        *("+repage", "-alpha", "off", "-depth", "8", "rgb:-"),
+    )
+    pixels = [row[i : i + 3] for i in range(0, len(row), 3)]
+    ground = max(set(pixels), key=pixels.count)
+    bright = [sum(abs(a - b) for a, b in zip(pixel, ground, strict=True)) > 60 for pixel in pixels] + [False]
+    return [20 + x for x in range(1, 1240) if bright[x] and not bright[x - 1] and not bright[x + 1]]
+
+
 class ReadmeImagesTest(unittest.TestCase):
     def test_each_view_and_the_phone_are_shown(self):
         shown = {src: int(width) for src, width, _ in IMG.findall(readme())}
@@ -128,6 +151,17 @@ class ReadmeImagesTest(unittest.TestCase):
         # it loops, and holds nothing but its frames' timing: no comment, no XMP, no other application's block
         self.assertEqual(blocks.get("NETSCAPE2.0"), 1)
         self.assertEqual(set(blocks), {"NETSCAPE2.0", "0xf9"})
+
+    @unittest.skipUnless(shutil.which("magick"), "ImageMagick isn't installed here")
+    def test_the_demo_shows_todays_window(self):
+        """Round 80g: it was from before Ask your agent and Export to workout app. The Plan tab, eight seconds in: the
+        header's four tabs, then Add a document and Ask your agent; below it, after Make a plan's filled button, Save
+        plan as PDF, Export to workout app and Edit setup. Each button is two sides."""
+        header = demo_row(8, 76)
+        self.assertEqual(len([x for x in header if x < 900]), 2 * 4, header)
+        self.assertEqual(len([x for x in header if x > 900]), 2 * 2, header)
+        actions = [x for x in demo_row(8, 128) if x < 760]
+        self.assertEqual(len(actions), 2 * 3, actions)
 
     @unittest.skipUnless(helpers.DEV_REPO, "the sweep is a dev-only file")
     def test_each_is_reviewed_by_its_sha256(self):

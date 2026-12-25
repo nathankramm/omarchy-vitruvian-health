@@ -13,8 +13,10 @@ from . import dose, profile
 from .dictionary import PLUGIN_ROOT
 
 TABLE_PATH = os.path.join(PLUGIN_ROOT, "data", "heavyset.json")
-# every plan's routines go in a folder of its own inside this one, so a changed plan never mixes with an older one
-FOLDER = "Vitruvian"
+# every plan's routines go in a folder of its own at the top of Routines, so a changed plan never mixes with an older
+# one. One level deep: HeavySet puts a code's folder inside the one picked and never joins two of a name, so a folder
+# for all plans came in a second time with each new plan (the owner's iPhone, 2026-12-23)
+FOLDER = "Vitruvian Plan"
 ROUTINE = "Vitruvian"
 # what HeavySet reads as a parameter wherever it stands in a part with a number: "2 warm-up sets" sets 2 sets and adds
 # a 2RM, from the "rm" in "warm" (its developer, 2026-12-21). A name holds no digit, so no keyword in it is ever read
@@ -89,10 +91,11 @@ def rpe(rir):
 
 
 def folder(start_date, nth=1):
-    """The plan's own folder, "/Vitruvian/Plan of Dec 21 2026"; a second plan accepted that day "Plan 2 of …"."""
+    """The plan's own folder, "/Vitruvian Plan of Dec 21 2026"; a second plan accepted that day "Vitruvian Plan 2 of
+    …"."""
     day = dt.date.fromisoformat(start_date)
     when = f"{MONTHS[day.month - 1]} {day.day} {day.year}"
-    return f"/{FOLDER}/" + (f"Plan of {when}" if nth <= 1 else f"Plan {nth} of {when}")
+    return f"/{FOLDER} of {when}" if nth <= 1 else f"/{FOLDER} {nth} of {when}"
 
 
 def exercise_name(ex, t):
