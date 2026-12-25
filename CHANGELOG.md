@@ -2,6 +2,12 @@
 
 What changes for you, newest first.
 
+## 0.1.28 (2026-12-25)
+
+- The README links each workout app where you get it: Liftosaur on the App Store, Google Play and the web, and HeavySet
+  on the App Store. HeavySet, step by step now says to get the app and the shortcut first.
+- Nothing in the app itself changed.
+
 ## 0.1.27 (2026-12-23)
 
 - Copy for HeavySet is now a walkthrough you can follow without the README: numbered steps name every tap on your

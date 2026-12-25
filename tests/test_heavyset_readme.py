@@ -81,7 +81,7 @@ class ClaimsTest(unittest.TestCase):
 class ReadmeTest(unittest.TestCase):
     def setUp(self):
         text = readme()
-        start = text.find("**HeavySet** is a lifting app for iPhone.")
+        start = text.find("**HeavySet** is a lifting app for iPhone only:")
         self.heavyset = flat(text[start : text.index("\n### ", start)])
         # the walkthrough alone, as a person reads it: no bold marks, the steps still line by line
         self.walk = text[text.find("#### HeavySet, step by step\n") :].split("To build the shortcut", 1)[0]

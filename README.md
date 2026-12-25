@@ -631,9 +631,13 @@ measuring.
 Liftosaur or HeavySet, and opens that app's panel in its place; **‹ Workout apps** goes back, and the app you picked
 last says "Last used".
 
-[**Liftosaur**](https://www.liftosaur.com) is a free lifting app for iPhone, Android and the web that needs no
-account. Its panel shows the program exactly as Liftosaur will read it, a code to scan, **Copy link** and **Copy
-program text**. On your phone, open Liftosaur › Import from link and paste the link; on Android, scanning the code
+**Liftosaur** is a free lifting app for iPhone, Android and the web that needs no account:
+[App Store](https://apps.apple.com/app/id1661880849) ·
+[Google Play](https://play.google.com/store/apps/details?id=com.liftosaur.www.twa) ·
+[liftosaur.com](https://www.liftosaur.com).
+
+Its panel shows the program exactly as Liftosaur will read it, a code to scan, **Copy link** and **Copy program
+text**. On your phone, open Liftosaur › Import from link and paste the link; on Android, scanning the code
 with Liftosaur installed opens it in the app. Or, with a free Liftosaur account, open liftosaur.com/planner on a
 computer, choose **Full Program**, paste the program text over what is there and choose **Add this program to your
 account**: it appears in Liftosaur on your phone. Your progression and habits stay in Vitruvian; Liftosaur gets the
@@ -643,13 +647,18 @@ as the reserve says. An exercise Liftosaur has no name for comes in as one of yo
 names it; the program text can't bring one, so add it in Liftosaur first. Importing again asks before it replaces the
 program, which is always called "Vitruvian plan". Vitruvian doesn't follow what you log in Liftosaur.
 
-**HeavySet** is a lifting app for iPhone. Its panel shows the plan's lifts exactly as HeavySet will read them, one
-routine a training day, a code to scan and **Copy plan**. The code goes through a free Apple shortcut, [Send to
+**HeavySet** is a lifting app for iPhone only: [App Store](https://apps.apple.com/app/id1171500310).
+
+Its panel shows the plan's lifts exactly as HeavySet will read them, one routine a training day, a code to scan and
+**Copy plan**. The code goes through a free Apple shortcut, [Send to
 HeavySet](https://www.icloud.com/shortcuts/3de5ea5eb3b54f48a4934bb369b6e75c). Add it once: open that link on
 your iPhone, or click **First time? Add the shortcut ›**, scan the code there with the Camera and tap **Add
 Shortcut**. Importing needs HeavySet's upgrade: without it, imported routines stay locked.
 
 #### HeavySet, step by step
+
+First get HeavySet and the Send to HeavySet shortcut on your iPhone: both links are
+[just above](#export-to-workout-app).
 
 Step 1 is the code in [Vitruvian's window](#the-window-with-sample-data). The picture shows the taps after it, on an
 iPhone with the sample plan, each with its step's number.
