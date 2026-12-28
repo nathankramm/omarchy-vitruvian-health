@@ -2,6 +2,22 @@
 
 What changes for you, newest first.
 
+## 0.1.31 (2026-12-28)
+
+- HeavySet's Timed Exercise switch is now a numbered step after the import, the fifth, or the sixth with a code a day,
+  and only when your plan has timed work. It says which exercises need it, where the switch is, and what an exercise's
+  line shows until it is on. For the sample plan: 6. Once for each of Plank, Rowing and Rowing Intervals that's new to
+  your HeavySet: in Exercises, the fourth tab, open it and turn on Timed Exercise, which stays on for later plans. Until
+  you do, its line shows Reps with no number; its seconds came in with the sets and any rest, and show once it's on.
+- Checked on a real iPhone on Dec 28: the switch stays on, so a later plan's timed exercise shows its seconds at once. A
+  move done on each side is an exercise of its own in HeavySet, with its own switch.
+- The README has a picture of the switch, with an exercise's line before and after it. It also says that, even with the
+  switch on, a routine's list shows "Reps -" for a timed exercise: open it to see its seconds.
+- Health Auto Export: Quick Export's Detailed currently leaves out sleep, a bug HealthyApps has confirmed and plans to
+  fix, so Summary is the one to use for sleep. Add a document's steps and the README say so.
+- The README says that HealthyApps gave Vitruvian's developer a free license for testing the import.
+- What Vitruvian sends to HeavySet hasn't changed: a plan already there needs no new import.
+
 ## 0.1.30 (2026-12-28)
 
 - Every exercise in your plan now reaches HeavySet, not only the lifts. A hold or a carry comes in with its sets,

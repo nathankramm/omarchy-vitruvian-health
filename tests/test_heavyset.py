@@ -307,6 +307,12 @@ class TableTest(HeavySetTest):
                 self.assertTrue(row["name"].strip())
                 self.assertIn(row["source"], t["sources"])
 
+    def test_every_catalog_exercise_is_a_lift_a_hold_or_cardio(self):
+        """Round 80i: routines() sends whatever isn't a lift as timed work, while TIMED_IDS counts holds and cardio
+        alone, so an exercise of a fourth kind would go with no name and no test would say so."""
+        kinds = {k: e.get("kind") for k, e in profile.exercises().items()}
+        self.assertEqual({k: kind for k, kind in kinds.items() if kind not in ("lift", "hold", "cardio")}, {})
+
     def test_no_two_exercises_share_a_name(self):
         """Round 80h: Timed Exercise is a switch of the exercise, so a lift of a timed one's name would lose its
         reps."""

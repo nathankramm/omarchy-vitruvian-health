@@ -1,8 +1,9 @@
 """The README shows the window from the sample (round 23): Body, Health, Plan and Records, and the plan PDF on a phone,
 each crisp at the size GitHub shows it, with no metadata, and each reviewed by its sha256 before it ships (D203). The
-HeavySet steps (round 80e) are an iPhone's own screens with that sample's plan. Its demo (round 46) is a GIF at the top:
-8 to 12 seconds, under 4 MB, looping, with no block but its frames' own, and it shows today's window (round 80g). The
-hero above it (round 53) shows no data: tests/test_readme_hero.py holds it."""
+HeavySet steps (round 80e) are an iPhone's own screens with that sample's plan, its Timed Exercise switch (round 80i)
+three more with a test's farmer carry. Its demo (round 46) is a GIF at the top: 8 to 12 seconds, under 4 MB, looping,
+with no block but its frames' own, and it shows today's window (round 80g). The hero above it (round 53) shows no data:
+tests/test_readme_hero.py holds it."""
 
 import bisect
 import itertools
@@ -21,7 +22,7 @@ sys.path.insert(0, os.path.join(helpers.REPO, "tools"))
 import readme_hero  # noqa: E402
 
 WINDOWS = ("body", "health", "plan", "records", "liftosaur", "heavyset", "heavyset-shortcut")
-SHOTS = (*WINDOWS, "plan-pdf-phone", "heavyset-steps")
+SHOTS = (*WINDOWS, "plan-pdf-phone", "heavyset-steps", "heavyset-timed")
 DEMO = "docs/readme/demo.gif"
 HERO = ("docs/readme/hero-dark.png", "docs/readme/hero-light.png")
 IMG = re.compile(r'<img src="([^"]+)" width="(\d+)" alt="([^"]+)">')

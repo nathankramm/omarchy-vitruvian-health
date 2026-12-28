@@ -29,7 +29,8 @@ SOURCE = "health_auto_export"
 FILE = "file"
 # the steps for this export in onboarding and Add a document, in the app's own words (help.healthyapps.dev: Manual
 # Export, Pricing, Supported Data): exporting needs its Basic tier after a 7-day trial; Quick Export's Summary, its
-# default, first (round 78, item 105a): small, quick, and the only Quick Export that holds sleep (item 107)
+# default, first (round 78, item 105a): small, quick, and the only Quick Export that holds sleep (item 107). HealthyApps
+# calls Detailed's missing sleep a bug it plans to fix (2026-12-28): try Detailed again after its update (D614)
 TITLE = "iPhone: Health Auto Export (JSON)"
 STEPS = [
     "Health Auto Export is a separate iPhone app by HealthyApps. Exporting needs its Basic tier (a one-time purchase) "
@@ -37,8 +38,8 @@ STEPS = [
     "In the app: Export → Manual Export. Quick Export, as it opens, is the one to use: JSON, Version 2, Summary. "
     "Choose the dates, then Export.",
     "Only for several blood pressure readings a day, use Advanced instead: Export Format: JSON, Export Version: "
-    "Version 2, Summarize Data off, and only the metrics you need. Quick Export's Detailed leaves out sleep and can be "
-    "too big to read.",
+    "Version 2, Summarize Data off, and only the metrics you need. Quick Export's Detailed can be too big to read, and "
+    "it currently leaves out sleep, a bug HealthyApps has confirmed and plans to fix: use Summary for sleep.",
     # a Summary file is small enough for email; AirDrop reaches no Omarchy computer (round 79)
     "Send the JSON file to this computer. LocalSend works best (here: Super + Ctrl + S → Receive); emailing it to "
     "yourself, a cloud drive or a USB drive also works.",

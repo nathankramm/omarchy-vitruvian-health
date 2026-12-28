@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **588** | **587** | **1** | **0** | **111** |
+| **594** | **593** | **1** | **0** | **113** |
 
 By round of first sighting:
 
@@ -95,6 +95,7 @@ By round of first sighting:
 | R80g (the owner's items 137–138) | 3 | 3 | 0 | 0 |
 | R80h (the owner's items 147b–150) | 4 | 4 | 0 | 0 |
 | R80h own runs (Omarchy's update) | 1 | 1 | 0 | 0 |
+| R80i (the owner's items 154–160) | 6 | 6 | 0 | 0 |
 
 ## How to read it
 
@@ -1141,6 +1142,12 @@ training days; and the marketplace review of #18936 at 3cd398b.
 | R80h-3 | A plan's folder counted every rewrite accepted that day: "Vitruvian Plan 20 of Dec 27 2026" | the owner's item 149 | R80-3 | medium | other | FIXED bb0e13c8 (test_heavyset_verbs.py: 20 of 37 fail on 1b01abd2, with R80h-1's, none raise): only a plan sent counts, a code shown or copied; twenty rewrites never sent, then one sent, has no number; 13 mutants killed | D610 |
 | R80h-4 | The README said only the lifts go, and its HeavySet picture showed the plan without its plank and rowing | the owner's item 150 | R80g-2 | low | docs | FIXED 17b5ae91 (test_heavyset_readme.py: 7 of 22 fail on 1b01abd2, none raise): how each kind goes, the switch after the steps, heavyset.png made again as a code a day; the iPhone's screens kept, with a line that they are from before | D611 |
 | R80h-5 | Six of the installed shell's files differed from lint/SHELL_SUMS after Omarchy's update, so tools/check.sh failed | R80h own runs | — | low | other | FIXED 6036f3c1: the tree lints clean against them, and the list records them | — |
+| R80i-1 | The Timed Exercise line had no number, didn't say an exercise switched on before can be skipped, and didn't say what one looks like until then, so an import that worked could look failed | the owner's items 154, 157 and 158 (an iPhone, 2026-12-28) | R80h-2 | medium | wording | FIXED 037cf8da (test_heavyset_verbs.py: 4 of 37 fail on 66953700; test_workout_apps_window.py: 2 of 17; test_heavyset_readme.py; none raise): the next numbered step, for an exercise new to that HeavySet, where the switch is and what the line shows until it is on; the README adds a routine's list and a move on each side; 9 mutants killed | D612 |
+| R80i-2 | The README named the switch in its text alone, with no picture of it | the owner's item 160 | — | low | docs | FIXED 037cf8da (test_heavyset_readme.py, test_readme_images.py: 2 of 7 fail on 66953700, none raise): heavyset-timed.png, the line before, the switch and the line after, said to be a test's farmer carry; heavyset.png made again | D613 |
+| R80i-3 | The README and the export's steps said Quick Export's Detailed leaves out sleep as if for good; its maker calls it a bug and will fix it | the owner's items 155 and 159 | — | low | docs | FIXED 3f14684f (test_hae_readme.py fails first on 66953700): it currently does, a confirmed bug, so Summary for sleep; to be tried again after their update | D614 |
+| R80i-4 | The README recommends Health Auto Export and names its price, but not that its maker gave the developer a free license | the owner's item 159 | — | low | docs | FIXED a903ee0e (test_hae_readme.py fails first on 66953700): one sentence beside the price | D614 |
+| R80i-5 | An exercise of a fourth kind would go to HeavySet as timed work with no name of its own, past every test | the owner's item 160 | — | low | other | FIXED dc73f53d (test_heavyset.py): it holds already, so its proof is a mutant that adds one, killed by the new test alone | D615 |
+| R80i-6 | Nothing here said when Vitruvian may write a word for timed work on a HeavySet line | the owner's items 156 and 159 | R80h-2 | low | other | FIXED 6df3cd33 (test_heavyset.py's grammar guard already refuses it): written down as not before HeavySet's help page documents one, and a mutant that writes "timed" on the line is killed | D612 |
 
 ## Unsure
 

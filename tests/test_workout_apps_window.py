@@ -273,7 +273,7 @@ class KeyboardTest(unittest.TestCase):
         self.assertEqual(read(self.clip), self.text)
 
     def test_every_step_is_on_screen_as_it_opens_beside_the_code(self):
-        """Round 80e: the four steps and where the plan is, with nothing to scroll; round 80h: and the switch."""
+        """Round 80e: the four steps and where the plan is, with nothing to scroll; round 80i: the switch the fifth."""
         steps_in_view(self, self.m, 6)
 
     def test_the_code_on_the_screen_counts_the_plan_as_sent(self):
@@ -318,8 +318,8 @@ class DayCodesTest(unittest.TestCase):
         self.assertEqual(self.m.get("sent"), "1")
 
     def test_every_step_is_on_screen_at_760_px_too(self):
-        """Round 80e: the five steps and where the plan is, in the narrow window, with nothing to scroll; round 80h: and
-        the switch."""
+        """Round 80e: the five steps and where the plan is, in the narrow window, with nothing to scroll; round 80i: the
+        switch the sixth."""
         steps_in_view(self, self.m, 7)
 
     def test_the_shortcuts_code_takes_the_days_place_and_gives_it_back(self):

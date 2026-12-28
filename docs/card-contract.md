@@ -3,7 +3,8 @@
 Schema 131 (2026-12-27, round 80h, D609, D610): every exercise of a training day is a line of `plan-heavyset`'s `text`
 and `codes`, timed work too: a hold or carry "A. Plank, 3 sets, 30 seconds, 1:00 rest", intervals a set a round with the
 easy piece as the rest, steady cardio "B. Rowing, 1 set, 1800 seconds". With timed work its `steps` end on one more line
-with no number, naming each timed exercise once: the Timed Exercise switch to turn on in HeavySet. `left_out` names only
+with no number, naming each timed exercise once: the Timed Exercise switch to turn on in HeavySet (since round 80i the
+next number, before where the plan is). `left_out` names only
 what the lines can't hold: form cues, gear, weights, each day's time, a hold's seconds in reserve, steady cardio's pace
 and the bad-weather swaps, each only when the plan has it. `no_lifts` is gone: a plan the window offers always has a
 line. The number in the plan's folder counts the plans sent to HeavySet that day, no longer the plans accepted: the new
@@ -28,6 +29,11 @@ next day's code.
 Not a schema change (2026-12-25, round 80g, D607): the plan's folder in `plan-heavyset`'s `text`, `codes` and `steps` is
 one level deep, "/Vitruvian Plan of Dec 21 2026" in the text and "Vitruvian Plan of Dec 21 2026" in the steps; a second
 plan of that day (since schema 131, a second one sent) is "Vitruvian Plan 2 of Dec 21 2026".
+
+Not a schema change (2026-12-28, round 80i, D612): with timed work, `plan-heavyset`'s `steps` have one more number, 5 for
+one code and 6 for a code a day: the Timed Exercise switch, for each timed exercise new to that HeavySet, where it is and
+what the exercise's line shows until it is on. The line with no number, where the plan is, ends the steps again. `text` and
+`codes` are as they were.
 
 Schema 129 (2026-12-21, round 80, D593–D595): `plan.liftosaur_link` is now `plan.workout_link`, "Export to workout
 app ›", under the same rule: beside Save plan as PDF under a plan that passed, "" with none, with a plan whose doses are

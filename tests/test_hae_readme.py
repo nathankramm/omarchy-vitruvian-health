@@ -7,6 +7,7 @@ import re
 import unittest
 
 import helpers
+from vitruvian import health_auto_export
 
 
 def readme():
@@ -36,6 +37,15 @@ class SectionTest(unittest.TestCase):
         self.assertIn("Exporting needs its Basic tier, a one-time purchase ($2.99 in the US App Store)", self.text)
         self.assertIn("once its first seven days are over", self.text)
 
+    def test_the_license_its_maker_gave_is_said_beside_the_price(self):
+        """Round 80i, item 155: in the paragraph that names the price, one sentence, and no thanks in it."""
+        first = self.text.split(" 1. In Health Auto Export:", 1)[0]
+        self.assertIn(
+            "Vitruvian needs nothing from Premium. HealthyApps gave Vitruvian's developer a free license for testing "
+            "the import; Vitruvian has no other tie to HealthyApps and gets nothing from a purchase.",
+            first,
+        )
+
     def test_the_settings_in_the_apps_words(self):
         """Round 78 (items 101, 105a): Quick Export as it opens, Summary, is the way; Detailed only through Advanced."""
         for words in (
@@ -48,9 +58,20 @@ class SectionTest(unittest.TestCase):
         ):
             self.assertIn(words, self.text)
 
-    def test_detailed_from_quick_export_leaves_out_sleep(self):
-        """Item 107: the owner's week of Detailed was 123 MB, with no sleep in it."""
-        self.assertIn("Quick Export's Detailed leaves out sleep and can be very large", self.text)
+    def test_detailed_from_quick_export_leaves_out_sleep_for_now(self):
+        """Item 107: the owner's week of Detailed was 123 MB, with no sleep in it. Round 80i, item 155: a bug, its maker
+        says, that an update will fix; the README and the export's own steps say so, and use Summary for sleep."""
+        self.assertIn(
+            "Quick Export's Detailed currently leaves out sleep, a bug HealthyApps has confirmed and plans to fix, "
+            "so Summary is the one to use for sleep. Detailed can also be very large:",
+            self.text,
+        )
+        self.assertIn(
+            "Quick Export's Detailed can be too big to read, and it currently leaves out sleep, a bug HealthyApps has "
+            "confirmed and plans to fix: use Summary for sleep.",
+            " ".join(health_auto_export.STEPS),
+        )
+        self.assertNotIn("Detailed leaves out sleep", flat(readme()) + " ".join(health_auto_export.STEPS))
         self.assertIn(
             '"This file is too big to read. In Health Auto Export, choose Summary (the default) and export again."',
             self.text,

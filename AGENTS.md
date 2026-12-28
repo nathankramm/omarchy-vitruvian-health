@@ -132,7 +132,9 @@ differs from the blueprint, they win.
 │                          # of Routines, a later day's into the plan's folder on the folder screen (D602); Copy plan the
 │                          # person's alone (D595); the steps by the owner's Apple shortcut, whose link is SHORTCUT_URL
 │                          # there and nowhere else (D596); STEPS there names each tap, and the README's list is the same
-│                          # words, held to them by a test (D604); the last names the exercises to turn Timed Exercise on for (D609)
+│                          # words, held to them by a test (D604); with timed work the last number names the exercises to turn
+│                          # Timed Exercise on for, once each, as it stays on (D609, D612); no line says a word for it before
+│                          # HeavySet's help page documents one
 │                          # workout_apps.py = plan-apps and plan-app-set: Export to workout app's chooser and the
 │                          # app picked last, in preferences.json (D594)
 │                          # qr.py = a QR code with the standard library: byte mode, level L, versions 1–40, the mask by
@@ -254,7 +256,8 @@ differs from the blueprint, they win.
 ├── lint/                  # hand-written qmllint stubs
 └── docs/                  # decisions, card contract, preflight, build report; readme/ = the README's
                            # screenshots, from the sample, never installed (D210); heavyset-steps.png is the owner's
-                           # iPhone with the sample's plan, made outside the repo (D605, D608); demo.gif is today's
+                           # iPhone with the sample's plan, made outside the repo (D605, D608), heavyset-timed.png its
+                           # Timed Exercise switch with a test's farmer carry (D613); demo.gif is today's
                            # window, its header and Plan's buttons counted by a test (D608)
 ```
 

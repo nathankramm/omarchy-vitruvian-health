@@ -4,7 +4,8 @@ nothing in the repo says HeavySet takes the routines by itself. Round 80c: Heavy
 so nothing promises a match. Round 80d: where to paste, a later day's code too, and the check of it on 2026-12-23. Round
 80e: the README's steps are the panel's own, word for word, under a heading of their own with the iPhone's screens.
 Round 80g: a plan's folder is one level deep, and nothing names it inside another; the pictures show it so. Round 80h:
-timed work goes too, its switch in HeavySet named as the panel names it, and a folder's number counts plans sent."""
+timed work goes too, its switch in HeavySet named as the panel names it, and a folder's number counts plans sent. Round
+80i: that switch is the next numbered step, with a picture of its own, and what a routine's list shows is said."""
 
 import json
 import os
@@ -29,6 +30,14 @@ FOLDER = (
 )
 PANEL_PNG = "docs/readme/heavyset.png"
 STEPS_PNG = "docs/readme/heavyset-steps.png"
+TIMED_PNG = "docs/readme/heavyset-timed.png"
+# the sample plan's timed exercises, as its lines name them
+TIMED = ("Plank", "Rowing", "Rowing Intervals")
+# the switch's line before it was a numbered step, as 0.1.30 said it
+SWITCH_80H = (
+    "Once: in HeavySet › Exercises, open Plank, Rowing and Rowing Intervals and turn on Timed Exercise. Their seconds "
+    "then show."
+)
 NEXT_DAYS = (
     "for each next day, › shows its code; paste it the same way, but on the folder screen open the plan's folder, then "
 )
@@ -104,18 +113,38 @@ class ReadmeTest(unittest.TestCase):
         self.assertTrue(self.walk.startswith("#### HeavySet, step by step"), "no walkthrough of its own")
         said = flat(self.walk.replace("**", ""))
         folder = "Vitruvian Plan of Dec 21 2026"
-        one, days = ([flat(step) for step in steps] for steps in (code_steps(folder), day_steps("Day 1", folder)))
-        self.assertIn(" ".join(one), said)
+        one, days = (
+            [flat(step) for step in steps] for steps in (code_steps(folder), day_steps("Day 1", folder, *TIMED))
+        )
+        self.assertIn(" ".join(one[:4]), said)
         self.assertIn(f"gets a code a day, with ‹ and › between them, and one more step: {days[4]}", said)
+        # round 80i: the sample's own six numbers in the panel's order, then where its plan is
+        at = [said.find(step) for step in (one[0], *days[1:])]
+        self.assertGreaterEqual(at[0], 0)
+        self.assertEqual(at, sorted(set(at)))
         self.assertIn(FOLDER, said)
 
-    def test_the_switch_for_timed_work_is_the_panels_line_after_the_import(self):
-        """Round 80h: with the sample plan's own timed exercises, as its panel ends."""
+    def test_the_switch_for_timed_work_is_the_panels_next_step(self):
+        """Round 80i: the sample's sixth, with its own timed exercises, then where the plan is."""
         said = flat(self.walk.replace("**", ""))
-        line = flat(turn_on("Plank", "Rowing", "Rowing Intervals"))
-        self.assertIn(line, said)
-        self.assertLess(said.index("5. For each next day"), said.index(line))
-        self.assertIn("only this switch shows its seconds; the sets and the rest are there without it.", said)
+        self.assertIn(
+            "the last step is a switch in HeavySet, the fifth with one code and the sixth with a code a day.", said
+        )
+        self.assertIn(f"{flat(turn_on(6, *TIMED))} Your plan is in Vitruvian Plan of Dec 21 2026.", said)
+        self.assertNotIn(SWITCH_80H, said)
+
+    def test_what_a_routines_list_shows_and_whose_switch_it_is(self):
+        """Round 80i, items 157 and 158: the owner's iPhone on 2026-12-28."""
+        said = flat(self.walk)
+        for line in (
+            'In a routine\'s list, a timed exercise shows "Reps -" even with the switch on: open it to see its '
+            "seconds.",
+            "so one you turned on before comes in with its seconds showing.",
+            "A move done on each side is an exercise of its own in HeavySet, with its own switch: Side Plank Each Side "
+            "isn't Side Plank.",
+        ):
+            with self.subTest(line=line[:40]):
+                self.assertIn(line, said)
 
     def test_how_timed_work_goes(self):
         """Round 80h: each kind as its line says it, and what stays in the plan by the panel's own words."""
@@ -140,7 +169,7 @@ class ReadmeTest(unittest.TestCase):
 
     def test_the_picture_comes_before_the_steps_and_says_each_screen(self):
         alts = {src: alt for src, _, alt in IMG.findall(self.walk)}
-        self.assertEqual(list(alts), [STEPS_PNG])
+        self.assertEqual([src for src in alts if src != TIMED_PNG], [STEPS_PNG])
         self.assertLess(self.walk.index(STEPS_PNG), self.walk.index("1. On your iPhone"))
         order = ("sample plan", "a ring on the paste button", "a ring on Allow Paste", "a ring on Import")
         order += ("a ring on Choose", "the folder Vitruvian Plan of Dec 21 2026", "its three routines")
@@ -154,6 +183,28 @@ class ReadmeTest(unittest.TestCase):
         self.assertIn("six screens in order", alt)
         wide, tall, _ = png_size_and_chunks(os.path.join(helpers.REPO, STEPS_PNG))
         self.assertEqual((wide, tall), (1680, 2352))
+
+    def test_the_switchs_picture_comes_before_its_step_and_says_it_is_a_test(self):
+        """Round 80i: three screens in one row, each as wide as the steps', of one exercise that isn't the sample's."""
+        alt = next((alt for src, _, alt in IMG.findall(self.walk) if src == TIMED_PNG), "")
+        order = (
+            "three screens in order",
+            "a farmer carry from a test, not from the sample plan",
+            "Reps with no number",
+        )
+        order += ("a ring on the Timed Exercise switch", "Secs, 40")
+        at = [alt.find(words) for words in order]
+        self.assertGreaterEqual(min(at), 0, alt)
+        self.assertEqual(at, sorted(at))
+        before, after = self.walk.split(TIMED_PNG, 1)
+        self.assertIn(
+            "The screens show one exercise, a farmer carry from a test that isn't in the sample plan: its line before, "
+            "the switch and its line after. The same goes for each exercise the step names.",
+            flat(before),
+        )
+        self.assertTrue(after.split("\n\n", 1)[1].startswith("6. Once for each of Plank,"), after[:900])
+        self.assertEqual(png_size_and_chunks(os.path.join(helpers.REPO, TIMED_PNG))[:2], (1680, 1279))
+        self.assertNotIn("Farmer Carry", SAMPLE)
 
     @unittest.skipUnless(shutil.which("zbarimg"), "zbarimg isn't installed here")
     def test_the_panels_picture_holds_the_sample_plans_first_day(self):
@@ -193,7 +244,9 @@ class ReadmeTest(unittest.TestCase):
             "Routines, Vitruvian Plan of Dec 21 2026, with its three routines. The steps' screens are from that "
             "iPhone, on those last two days. On 2026-12-27 timed work came in too: rowing intervals, a farmer carry "
             "and a kettlebell carry had their sets and rest at once, and with Timed Exercise turned on after the "
-            "import the routine showed the 40 seconds beside its 1:00 rest.",
+            "import the routine showed the 40 seconds beside its 1:00 rest. On 2026-12-28 a sample plan's plank, "
+            "steady rowing and rowing intervals each showed their seconds with the switch on, and in a later import "
+            "an exercise turned on before showed its seconds at once.",
             self.heavyset,
         )
 
@@ -258,14 +311,29 @@ class ChangelogTest(unittest.TestCase):
             with self.subTest(said=said):
                 self.assertIn(said, entry)
 
-    def test_the_newest_entry_says_timed_work_goes_the_switch_and_the_number(self):
+    def test_the_timed_works_entry_says_it_goes_the_switch_and_the_number(self):
         """Round 80h."""
         with open(os.path.join(helpers.REPO, "CHANGELOG.md"), encoding="utf-8") as f:
             entry = changelog("0.1.30") if "## 0.1.30 " in f.read() else ""
         for said in (
             "Every exercise in your plan now reaches HeavySet, not only the lifts.",
-            f"For the sample plan: {flat(turn_on('Plank', 'Rowing', 'Rowing Intervals'))}",
+            f"For the sample plan: {SWITCH_80H}",
             "a rewrite you never sent no longer counts.",
+        ):
+            with self.subTest(said=said[:40]):
+                self.assertIn(said, entry)
+
+    def test_the_newest_entry_says_the_switch_is_a_numbered_step(self):
+        """Round 80i: the sample's own step in full, that it stays on, and that what is sent is as it was."""
+        with open(os.path.join(helpers.REPO, "CHANGELOG.md"), encoding="utf-8") as f:
+            entry = changelog("0.1.31") if "## 0.1.31 " in f.read() else ""
+        for said in (
+            f"For the sample plan: {flat(turn_on(6, *TIMED))}",
+            "the switch stays on, so a later plan's timed exercise shows its seconds at once.",
+            'even with the switch on, a routine\'s list shows "Reps -"',
+            "a bug HealthyApps has confirmed and plans to fix, so Summary is the one to use for sleep.",
+            "HealthyApps gave Vitruvian's developer a free license for testing the import.",
+            "What Vitruvian sends to HeavySet hasn't changed",
         ):
             with self.subTest(said=said[:40]):
                 self.assertIn(said, entry)

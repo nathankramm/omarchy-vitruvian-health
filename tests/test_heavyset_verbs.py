@@ -59,33 +59,39 @@ def one_line(folder):
     return folder.replace(" ", chr(0xA0))
 
 
-def turn_on(*names):
-    """The one step for timed work (round 80h): HeavySet's own switch, for each of these exercises."""
-    said = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
-    whose = "Its" if len(names) == 1 else "Their"
-    return f"Once: in HeavySet\u00a0› Exercises, open {said} and turn on Timed Exercise. {whose} seconds then show."
+def turn_on(number, *names):
+    """The step for timed work, numbered after the import's own (round 80i): HeavySet's own switch, for each of these
+    exercises that is new there, where it is, and what its line shows until it is on."""
+    said = f"{names[0]}, if it's"
+    if len(names) > 1:
+        said = f"each of {', '.join(names[:-1])} and {names[-1]} that's"
+    return (
+        f"{number}. Once for {said} new to your HeavySet: in Exercises, the fourth tab, open it and turn on "
+        "Timed\u00a0Exercise, which stays on for later plans. Until you do, its line shows Reps with no number; its "
+        "seconds came in with the sets and any rest, and show once it's on."
+    )
 
 
 def code_steps(folder, *timed):
-    """One code's steps, where the plan is after them, and the switch when it has timed work."""
+    """One code's steps, the switch as the fifth when it has timed work, and last where the plan is."""
     return [
         "1. On your iPhone, run Send to HeavySet and point it at the code. HeavySet opens.",
         *TAPS,
+        *([turn_on(5, *timed)] if timed else []),
         f"Your plan is in {one_line(folder)}.",
-        *([turn_on(*timed)] if timed else []),
     ]
 
 
 def day_steps(first, folder, *timed):
-    """A code a day's steps: the first code's day by name, each next day's into the plan's folder, and the switch when
-    the plan has timed work."""
+    """A code a day's steps: the first code's day by name, each next day's into the plan's folder, the switch as the
+    sixth when the plan has timed work, and last where the plan is."""
     return [
         f"1. On your iPhone, run Send to HeavySet and point it at {first}'s code. HeavySet opens.",
         *TAPS,
         "5. For each next day,\u00a0› shows its code: repeat steps 1\u00a0to\u00a04, but on the folder screen open "
         f"{one_line(folder)}, then Choose.",
+        *([turn_on(6, *timed)] if timed else []),
         f"Your plan is in {one_line(folder)}.",
-        *([turn_on(*timed)] if timed else []),
     ]
 
 
@@ -175,9 +181,9 @@ class OneCodeTest(unittest.TestCase):
             ("Copy for HeavySet", "Your plan's training days, exactly as HeavySet will read them:"),
         )
         n, day = folder(SHORT.split("\n")[1])
-        self.assertEqual((n, o["steps"][:5]), (1, code_steps(f"Vitruvian Plan of {day}")))
-        # round 80h: each timed exercise once, by the name its line has, in the plan's order
-        self.assertEqual(o["steps"][5:], [turn_on("Rowing", "Plank", "Rowing Intervals")])
+        # round 80h: each timed exercise once, by the name its line has, in the plan's order; round 80i: the fifth step
+        timed = ("Rowing", "Plank", "Rowing Intervals")
+        self.assertEqual((n, o["steps"]), (1, code_steps(f"Vitruvian Plan of {day}", *timed)))
         self.assertEqual(o.get("no_shortcut"), NO_SHORTCUT)
         self.assertEqual(
             o["another_way"],
@@ -344,8 +350,9 @@ class CodesTest(unittest.TestCase):
         except (AttributeError, TypeError):  # before round 80b, and before 80d's folder in the last step
             return None
 
-    def test_timed_work_adds_the_switch_after_the_import(self):
-        """Round 80h: each timed exercise once, by the name its line has, whichever days it is on; no step with none."""
+    def test_timed_work_adds_the_switch_as_the_next_step(self):
+        """Round 80h: each timed exercise once, by the name its line has, whichever days it is on; no step with none.
+        Round 80i: numbered after the import's own, 5 for one code, 6 for a code a day, and where the plan is last."""
         one = [self.routine(1, [self.LONG], ["Plank"])]
         named = "Vitruvian Plan of Jan 5 2026"
         carried = verbs_heavyset.codes(one, self.PATH)
@@ -443,7 +450,7 @@ class PlansTest(unittest.TestCase):
         self.assertEqual(name, "## Vitruvian Day 1 Easy day")
         self.assertRegex(path, r"^/Vitruvian Plan of ")
         self.assertEqual(lines, ["A. Plank, 3 sets, 40 seconds, 0:45 rest", "B. Outdoor Walk, 1 set, 1500 seconds"])
-        self.assertEqual(got["steps"][-1], turn_on("Plank", "Outdoor Walk"))
+        self.assertEqual(got["steps"][-2], turn_on(5, "Plank", "Outdoor Walk"))
         self.assertIn("steady cardio's pace and the bad-weather swaps; they stay in your plan.", got["left_out"])
         self.assertEqual([qr_oracle.read(grid_of(c))[0].decode() for c in got["codes"]], [got["text"]])
         clip, env = clipboard()

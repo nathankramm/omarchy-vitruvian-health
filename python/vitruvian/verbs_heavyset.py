@@ -28,9 +28,16 @@ NEXT_DAYS = (
     "then Choose."
 )
 WHERE = "Your plan is in {folder}."
-# an import adds a new exercise as one of reps, its seconds kept but hidden, and no text turns this on (the owner's
-# iPhone, 2026-12-27); once on, it is on for every later plan, whose line finds the exercise by its name
-TIMED = "Once: in HeavySet › Exercises, open {names} and turn on Timed Exercise. {whose} seconds then show."
+# the step after the import's own, for a plan with timed work: an import adds a new exercise as one of reps, its seconds
+# kept but hidden, and no text turns this on (the owner's iPhone, 2026-12-27). Once on, it stays on: a later plan's line
+# finds the exercise by its name and shows its seconds untouched (item 157, the owner's iPhone, 2026-12-28), so only an
+# exercise new to that HeavySet needs it. No line carries a word for timed work before HeavySet's help page documents
+# one, and then this step goes (D612)
+TIMED = (
+    "{number}. Once for {names} new to your HeavySet: in Exercises, the fourth tab, open it and turn on "
+    "Timed\u00a0Exercise, which stays on for later plans. Until you do, its line shows Reps with no number; its "
+    "seconds came in with the sets and any rest, and show once it's on."
+)
 NO_SHORTCUT = (
     "No shortcut? Point the Camera at the code, tap the code button at the bottom right, then Copy; open HeavySet and, "
     "at the top of Routines, tap paste."
@@ -117,16 +124,17 @@ def codes(rows, path):
 
 
 def steps(rows, carried, path):
-    """The steps, every tap by name, where the plan is after them and, when it has timed work, the switch to turn on
-    once for each timed exercise: for one code, or for a code a day, the first one's day by name, as the panel opens on
-    it. The plan's folder is named as HeavySet lists it, never split across two lines, and no line starts with a path's
-    ›."""
+    """The steps, every tap by name and numbered without a gap, then where the plan is: for one code, or for a code a
+    day, the first one's day by name, as the panel opens on it. With timed work the last number is the switch to turn on
+    for each timed exercise. The plan's folder is named as HeavySet lists it, never split across two lines, and no line
+    starts with a path's ›."""
     folder = path.removeprefix("/").replace(" ", units.NBSP)
-    code, after = ("the code", [WHERE]) if len(carried) < 2 else ("Day 1's code", [NEXT_DAYS, WHERE])
+    code, taps = ("the code", [*STEPS]) if len(carried) < 2 else ("Day 1's code", [*STEPS, NEXT_DAYS])
     names = heavyset.timed_names(rows)
     if names:
-        after.append(TIMED.format(names=heavyset.listed(names), whose="Its" if len(names) == 1 else "Their"))
-    return [step.format(code=code, folder=folder).replace(" ›", f"{units.NBSP}›") for step in (*STEPS, *after)]
+        which = f"{names[0]}, if it's" if len(names) == 1 else f"each of {heavyset.listed(names)} that's"
+        taps.append(TIMED.format(number=len(taps) + 1, names=which))
+    return [step.format(code=code, folder=folder).replace(" ›", f"{units.NBSP}›") for step in (*taps, WHERE)]
 
 
 def _code(entry):

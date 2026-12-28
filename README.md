@@ -342,7 +342,8 @@ swings with hydration, too much for the gap to the ideal (see Body fat under Mea
 Health Auto Export is a separate iPhone app, by HealthyApps, that saves what Apple Health holds to a file. Its JSON is
 the quick way in: the values Vitruvian reads, over the dates you pick, where `export.zip` holds everything Apple Health
 has. Exporting needs its Basic tier, a one-time purchase ($2.99 in the US App Store), once its first seven days are
-over; Vitruvian needs nothing from Premium.
+over; Vitruvian needs nothing from Premium. HealthyApps gave Vitruvian's developer a free license for testing the
+import; Vitruvian has no other tie to HealthyApps and gets nothing from a purchase.
 
 1. In Health Auto Export: **Export** › **Manual Export**. Quick Export, as it opens, is the one to use: JSON,
    Version 2, **Summary**. Choose the dates (it starts at the last 30 days), then **Export**.
@@ -361,9 +362,9 @@ readings, or where the app rounded a figure.
 **Detailed** keeps every reading. You need it only for several blood pressure readings a day, and then only through
 **Advanced**: **Export Format**: JSON. **Export Version**: Version 2. Turn **Summarize Data** off. Under **Select
 Health Metrics**, choose only what you need (Blood Pressure, say), pick a **Date Range**, then **Export**. Quick
-Export's Detailed leaves out sleep and can be very large: a week of everything can pass 100 MB, and a file over 256 MB
-is refused before it is read: "This file is too big to read. In Health Auto Export, choose Summary (the default) and
-export again."
+Export's Detailed currently leaves out sleep, a bug HealthyApps has confirmed and plans to fix, so Summary is the one to
+use for sleep. Detailed can also be very large: a week of everything can pass 100 MB, and a file over 256 MB is refused
+before it is read: "This file is too big to read. In Health Auto Export, choose Summary (the default) and export again."
 
 Vitruvian reads from either file only the values it reads from Apple Health's own export: weight, height, waist,
 resting heart rate, HRV (SDNN), blood pressure, VO₂ max, steps and sleep, a Detailed file's readings by Apple Health's
@@ -671,22 +672,30 @@ Vitruvian sent timed work, so the plan's plank and its Day 4, Rowing, aren't in 
 3. Tap **Allow Paste**. To skip this next time: Settings › Apps › HeavySet › Paste from Other Apps › **Allow**.
 4. Tap **Import**, then **Choose**.
 
-Your plan is in Vitruvian Plan of Dec 21 2026. HeavySet shows the whole name in the list of folders and cuts it short
-inside the folder.
-
-A plan too long for one code gets a code a day, with ‹ and › between them, and one more step:
+A plan too long for one code, as the sample plan is, gets a code a day, with ‹ and › between them, and one more step:
 
 5. For each next day, › shows its code: repeat steps 1 to 4, but on the folder screen open Vitruvian Plan of Dec 21
    2026, then **Choose**.
 
-When the plan has timed work (holds, carries, cardio), the last step names those exercises. For the sample plan:
+When the plan has timed work (holds, carries, cardio), the last step is a switch in HeavySet, the fifth with one code and
+the sixth with a code a day. It names the plan's timed exercises, here the sample plan's.
 
-Once: in HeavySet › Exercises, open Plank, Rowing and Rowing Intervals and turn on **Timed Exercise**. Their seconds
-then show.
+The screens show one exercise, a farmer carry from a test that isn't in the sample plan: its line before, the switch and
+its line after. The same goes for each exercise the step names.
 
-HeavySet adds a new exercise as one of reps, and only this switch shows its seconds; the sets and the rest are there
-without it. An exercise keeps its name from plan to plan, so you turn each on once; one that is your own goes by your
-plan's words for it.
+<img src="docs/readme/heavyset-timed.png" width="840" alt="Timed Exercise on an iPhone, three screens in order, with a farmer carry from a test, not from the sample plan. Before: the carry's line in its routine shows Reps with no number, 3 sets and Rest Duration 1:00. Then the exercise's own screen, from the fourth tab at the bottom: a ring on the Timed Exercise switch, still off. After: the same line shows Secs, 40, with its 3 sets and Rest Duration 1:00.">
+
+6. Once for each of Plank, Rowing and Rowing Intervals that's new to your HeavySet: in **Exercises**, the fourth tab,
+   open it and turn on **Timed Exercise**, which stays on for later plans. Until you do, its line shows Reps with no
+   number; its seconds came in with the sets and any rest, and show once it's on.
+
+Your plan is in Vitruvian Plan of Dec 21 2026. HeavySet shows the whole name in the list of folders and cuts it short
+inside the folder.
+
+In a routine's list, a timed exercise shows "Reps -" even with the switch on: open it to see its seconds. An exercise
+keeps its name from plan to plan, so one you turned on before comes in with its seconds showing. A move done on each side
+is an exercise of its own in HeavySet, with its own switch: Side Plank Each Side isn't Side Plank. One that is your own
+goes by your plan's words for it.
 
 HeavySet adds the plan's folder from wherever you paste, so paste from the top of Routines, and for later days open the
 plan's folder on the folder screen. iOS asks for **Allow Paste** at each import while Paste from Other Apps is set to
@@ -716,7 +725,10 @@ day was checked on 2026-12-23: Day 2's routine, pasted with the plan's folder op
 Day 1's. On 2026-12-25 the sample plan came in as one folder at the top of Routines, Vitruvian Plan of Dec 21 2026, with
 its three routines. The steps' screens are from that iPhone, on those last two days. On 2026-12-27 timed work came in
 too: rowing intervals, a farmer carry and a kettlebell carry had their sets and rest at once, and with Timed Exercise
-turned on after the import the routine showed the 40 seconds beside its 1:00 rest.
+turned on after the import the routine showed the 40 seconds beside its 1:00 rest. On 2026-12-28 a sample plan's plank,
+steady rowing and rowing intervals each showed their seconds with the switch on, and in a later import an exercise turned
+on before showed its seconds at once.
+
 HeavySet has no fixed list of exercise names, so Vitruvian sends plain names such as Bench Press and Leg Press. If your
 HeavySet already has a lift under another name, the import adds it as a new exercise: open either one and use Merge &
 Replace Exercise to join them.
