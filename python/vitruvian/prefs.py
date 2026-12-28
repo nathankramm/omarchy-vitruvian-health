@@ -15,6 +15,9 @@ READERS = ("agent", "local")
 # the workout app picked last under Export to workout app, which the chooser marks "Last used" (round 80)
 WORKOUT_KEY = "workout_app"
 WORKOUT_APPS = ("liftosaur", "heavyset")
+# the plans of one day sent to HeavySet, each by its mark, in the order they were: its folder's number counts them, and
+# another day's start over (round 80h)
+SENT_KEY = "heavyset_sent"
 
 
 def forget_test_choices(store):
@@ -82,6 +85,28 @@ def workout_app(store):
 
 def set_workout_app(store, app):
     store.update_json(FILE, lambda d: {**_kept(d), WORKOUT_KEY: app})
+
+
+def _sent(d, day):
+    sent = d.get(SENT_KEY)
+    marks = sent.get("plans") if isinstance(sent, dict) and sent.get("day") == day else None
+    return marks if isinstance(marks, list) else []
+
+
+def heavyset_sent(store, day):
+    """The marks of the plans of `day` sent to HeavySet, in the order they were."""
+    return _sent(_saved(store), day)
+
+
+def add_heavyset_sent(store, day, mark):
+    """One more plan of `day` sent; one sent already keeps its place."""
+
+    def add(d):
+        kept = _kept(d)
+        marks = _sent(kept, day)
+        return {**kept, SENT_KEY: {"day": day, "plans": marks if mark in marks else [*marks, mark]}}
+
+    store.update_json(FILE, add)
 
 
 def setup_done(store):

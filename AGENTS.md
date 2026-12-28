@@ -118,18 +118,21 @@ differs from the blueprint, they win.
 │                          # verbs_liftosaur.py = plan-liftosaur [--qr] and plan-liftosaur-copy SHA [--text]: the panel's
 │                          # words, the code, and the link or the program text copied only while the plan still builds
 │                          # it (D578, D589)
-│                          # heavyset.py = the shown plan's lifts as HeavySet routines, to the rules HeavySet's developer
-│                          # gave for every version: no commas in names, a group letter, parameters only, m:ss rest (D593);
+│                          # heavyset.py = the shown plan's training days as HeavySet routines, to the rules HeavySet's
+│                          # developer gave for every version: no commas in names, a group letter, parameters only, m:ss rest
+│                          # (D593); every exercise a line, a hold's or cardio's by sets and seconds, never reps (D609);
 │                          # a routine's name 32 characters at most, cut after a whole word (D603); each plan's folder one
 │                          # level deep, "/Vitruvian Plan of Dec 21 2026": HeavySet never joins two folders of one name,
 │                          # so one for every plan came in again with each (D607)
-│                          # verbs_heavyset.py = plan-heavyset [--qr] and plan-heavyset-copy SHA: one code while the plan
+│                          # verbs_heavyset.py = plan-heavyset [--qr], plan-heavyset-copy SHA and plan-heavyset-sent SHA,
+│                          # which the window runs once a code is on the screen: the folder's number counts the plans sent
+│                          # that day, in preferences.json, never the plans accepted (D610); one code while the plan
 │                          # fits a version 20 code, else a code a day, the folder's line in the first one only: HeavySet
 │                          # adds a folder where you paste and never joins two of one name, so every paste is from the top
 │                          # of Routines, a later day's into the plan's folder on the folder screen (D602); Copy plan the
 │                          # person's alone (D595); the steps by the owner's Apple shortcut, whose link is SHORTCUT_URL
 │                          # there and nowhere else (D596); STEPS there names each tap, and the README's list is the same
-│                          # words, held to them by a test (D604)
+│                          # words, held to them by a test (D604); the last names the exercises to turn Timed Exercise on for (D609)
 │                          # workout_apps.py = plan-apps and plan-app-set: Export to workout app's chooser and the
 │                          # app picked last, in preferences.json (D594)
 │                          # qr.py = a QR code with the standard library: byte mode, level L, versions 1–40, the mask by
@@ -182,8 +185,8 @@ differs from the blueprint, they win.
 ├── data/sources.json      # why each metric is tracked and its ideal's source, for Definitions (D135)
 ├── data/equipment.json    # the fixed equipment keys, the commercial-gym list and the body parts (D122)
 ├── data/liftosaur.json    # each catalog exercise as Liftosaur names it, its 218 built-in names, the migration version (D577)
-├── data/heavyset.json     # each catalog lift's plain name for HeavySet, which has no fixed list of names (D599): the one
-│                          # place a name changes; holds and cardio by their words, for the line that names them (D593)
+├── data/heavyset.json     # each catalog exercise's plain name for HeavySet, which has no fixed list of names (D599): the
+│                          # one place a name changes; the lifts, and the holds and cardio under timed (D609)
 ├── data/figure_ratios.json  # tooling, not shipped: the engine figure's landmarks (D80)
 ├── assets/vitruvian-large.png  # large option 6, the onboarding welcome (D79)
 ├── assets/fonts/          # the PDFs' typeface, cut to Latin, with its OFL license (D185)

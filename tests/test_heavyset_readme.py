@@ -3,7 +3,8 @@ shortcut's link is the engine's own, its four actions in the order that works, t
 nothing in the repo says HeavySet takes the routines by itself. Round 80c: HeavySet has no fixed list of exercise names,
 so nothing promises a match. Round 80d: where to paste, a later day's code too, and the check of it on 2026-12-23. Round
 80e: the README's steps are the panel's own, word for word, under a heading of their own with the iPhone's screens.
-Round 80g: a plan's folder is one level deep, and nothing names it inside another; the pictures show it so."""
+Round 80g: a plan's folder is one level deep, and nothing names it inside another; the pictures show it so. Round 80h:
+timed work goes too, its switch in HeavySet named as the panel names it, and a folder's number counts plans sent."""
 
 import json
 import os
@@ -15,7 +16,8 @@ import unittest
 import helpers
 from test_hae_readme import flat, readme, section
 from test_heavyset import MOST, SAMPLE
-from test_heavyset_verbs import SHORTCUT, code_steps, day_steps
+from test_heavyset import NAMES as PLAIN
+from test_heavyset_verbs import SHORTCUT, code_steps, day_steps, turn_on
 from test_readme_images import IMG, png_size_and_chunks
 from vitruvian import heavyset
 
@@ -107,6 +109,28 @@ class ReadmeTest(unittest.TestCase):
         self.assertIn(f"gets a code a day, with ‹ and › between them, and one more step: {days[4]}", said)
         self.assertIn(FOLDER, said)
 
+    def test_the_switch_for_timed_work_is_the_panels_line_after_the_import(self):
+        """Round 80h: with the sample plan's own timed exercises, as its panel ends."""
+        said = flat(self.walk.replace("**", ""))
+        line = flat(turn_on("Plank", "Rowing", "Rowing Intervals"))
+        self.assertIn(line, said)
+        self.assertLess(said.index("5. For each next day"), said.index(line))
+        self.assertIn("only this switch shows its seconds; the sets and the rest are there without it.", said)
+
+    def test_how_timed_work_goes(self):
+        """Round 80h: each kind as its line says it, and what stays in the plan by the panel's own words."""
+        for said in (
+            "A hold or a carry comes in with its sets, seconds and rest; one done on each side is one line, and its "
+            "seconds are for each side.",
+            "Intervals are a set for each round, the hard piece its seconds and the easy piece its rest.",
+            "Steady cardio is one set of its whole time in seconds: 30 minutes is 1800.",
+            "Cues, gear, each day's time, a hold's seconds in reserve and steady cardio's pace stay in your plan",
+        ):
+            with self.subTest(said=said[:40]):
+                self.assertIn(said, self.heavyset)
+        self.assertIn(f"A. {PLAIN['rower_steady']}, 1 set, 1800 seconds", SAMPLE)
+        self.assertIn("each day's exercises, sets, reps or seconds, effort and rests; no cue, gear,", self.leaves)
+
     def test_allow_paste_is_skipped_by_the_setting(self):
         self.assertIn(
             "iOS asks for **Allow Paste** at each import while Paste from Other Apps is set to Ask; set to Allow, it "
@@ -132,14 +156,16 @@ class ReadmeTest(unittest.TestCase):
         self.assertEqual((wide, tall), (1680, 2352))
 
     @unittest.skipUnless(shutil.which("zbarimg"), "zbarimg isn't installed here")
-    def test_the_panels_picture_holds_the_sample_plans_routines(self):
-        """The code a reader scans off the README: the text that came in on the iPhone on 2026-12-25."""
+    def test_the_panels_picture_holds_the_sample_plans_first_day(self):
+        """The code a reader scans off the README: with its timed work the sample is a code a day (round 80h), Day 1's
+        first, the folder's line in it."""
         got = subprocess.run(
             ["zbarimg", "--quiet", "--raw", "-Sbinary", os.path.join(helpers.REPO, PANEL_PNG)],
             capture_output=True,
             timeout=60,
         )
-        self.assertEqual(got.stdout.decode(), SAMPLE.replace("Nov 27 2026", "Dec 21 2026"))
+        first = SAMPLE.replace("Nov 27 2026", "Dec 21 2026").split("\n## ")[0]
+        self.assertEqual(got.stdout.decode().removesuffix("\n"), first)
 
     def test_the_picture_of_the_panel_leads_to_the_steps(self):
         text = readme()
@@ -156,26 +182,37 @@ class ReadmeTest(unittest.TestCase):
 
     def test_what_was_checked_on_a_real_iphone(self):
         self.assertIn(
-            "Checked on a real iPhone, HeavySet upgraded. On 2026-12-21 the sample plan pictured above came in with "
-            "its three routines in order, every exercise with the right sets and reps; Bench Press, opened, had 4 "
-            "sets, 6–8 reps, 2:00 rest and RPE 8.",
+            "Checked on a real iPhone, HeavySet upgraded. On 2026-12-21 the sample plan's lifts came in as three "
+            "routines in order, every exercise with the right sets and reps; Bench Press, opened, had 4 sets, 6–8 "
+            "reps, 2:00 rest and RPE 8.",
             self.heavyset,
         )
         self.assertIn(
             "A code a day was checked on 2026-12-23: Day 2's routine, pasted with the plan's folder opened on the "
             "folder screen, landed beside Day 1's. On 2026-12-25 the sample plan came in as one folder at the top of "
             "Routines, Vitruvian Plan of Dec 21 2026, with its three routines. The steps' screens are from that "
-            "iPhone, on those last two days.",
+            "iPhone, on those last two days. On 2026-12-27 timed work came in too: rowing intervals, a farmer carry "
+            "and a kettlebell carry had their sets and rest at once, and with Timed Exercise turned on after the "
+            "import the routine showed the 40 seconds beside its 1:00 rest.",
             self.heavyset,
         )
 
+    def test_the_steps_picture_says_it_is_from_before_timed_work(self):
+        self.assertIn(
+            "It was made before Vitruvian sent timed work, so the plan's plank and its Day 4, Rowing, aren't in it.",
+            flat(self.walk),
+        )
+
     def test_the_folders_name_and_what_heavyset_never_joins(self):
-        """Round 80g: one level, the name the export writes, a second plan's too."""
+        """Round 80g: one level, the name the export writes, a second plan's too; round 80h: a second one sent."""
         first, second = (heavyset.folder("2026-12-21", nth).removeprefix("/") for nth in (1, 2))
         self.assertIn(
-            f'one folder of their own at the top of Routines, named for the day the plan starts ("{first}"; a second '
-            f'plan that day is "{second}")',
+            f'one folder of their own at the top of Routines, named for the day the plan starts ("{first}"; the next '
+            f'plan you send that day is "{second}")',
             self.heavyset,
+        )
+        self.assertIn(
+            "A plan counts as sent once its panel shows a code or you copy it, never for being written.", self.heavyset
         )
         self.assertIn(
             "HeavySet never joins two folders of the same name: the same plan pasted twice is there twice.",
@@ -221,7 +258,19 @@ class ChangelogTest(unittest.TestCase):
             with self.subTest(said=said):
                 self.assertIn(said, entry)
 
-    def test_the_newest_entry_says_the_folder_is_one_level_and_why(self):
+    def test_the_newest_entry_says_timed_work_goes_the_switch_and_the_number(self):
+        """Round 80h."""
+        with open(os.path.join(helpers.REPO, "CHANGELOG.md"), encoding="utf-8") as f:
+            entry = changelog("0.1.30") if "## 0.1.30 " in f.read() else ""
+        for said in (
+            "Every exercise in your plan now reaches HeavySet, not only the lifts.",
+            f"For the sample plan: {flat(turn_on('Plank', 'Rowing', 'Rowing Intervals'))}",
+            "a rewrite you never sent no longer counts.",
+        ):
+            with self.subTest(said=said[:40]):
+                self.assertIn(said, entry)
+
+    def test_the_folders_entry_says_it_is_one_level_and_why(self):
         with open(os.path.join(helpers.REPO, "CHANGELOG.md"), encoding="utf-8") as f:
             entry = changelog("0.1.29") if "## 0.1.29 " in f.read() else ""
         name = heavyset.folder("2026-12-21", 1).removeprefix("/")

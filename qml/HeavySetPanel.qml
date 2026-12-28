@@ -180,12 +180,12 @@ Rectangle {
                 width: codeColumn.visible && steps.beside >= root.stepsLeast ? steps.beside : column.width
                 spacing: Zoom.px(parent, Style.spacing.sm)
 
-                // why there is no code, or nothing to copy
+                // why there is no code
                 VText {
                     objectName: "heavyset-too-long"
-                    visible: root.program !== null && (root.program.too_long || root.program.no_lifts) !== ""
+                    visible: root.program !== null && root.program.too_long !== ""
                     width: steps.width
-                    text: root.program !== null ? root.program.no_lifts || root.program.too_long || "" : ""
+                    text: root.program !== null ? root.program.too_long : ""
                     color: root.host ? root.host.attention : Commons.Color.urgent
                 }
                 Repeater {
@@ -216,7 +216,6 @@ Rectangle {
                 }
                 VText {
                     objectName: "heavyset-another-way"
-                    visible: root.program !== null && root.program.no_lifts === ""
                     width: steps.width
                     text: root.program !== null ? root.program.another_way : ""
                 }
@@ -237,7 +236,6 @@ Rectangle {
                     spacing: Zoom.px(parent, Style.spacing.md)
                     VButton {
                         objectName: "heavyset-copy"
-                        visible: root.program !== null && root.program.no_lifts === ""
                         text: root.program !== null ? root.program.copy : ""
                         selected: true
                         onClicked: root.copyPlan()
@@ -276,14 +274,12 @@ Rectangle {
         }
         VText {
             objectName: "heavyset-lead"
-            visible: root.program !== null && root.program.text !== ""
             width: column.width
             text: root.program !== null ? root.program.lead : ""
         }
         // the routines as HeavySet reads them, every line as it is sent; selectable, never edited here
         TextEdit {
             objectName: "heavyset-text"
-            visible: text !== ""
             width: column.width
             readOnly: true
             selectByMouse: true

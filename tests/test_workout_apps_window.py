@@ -2,8 +2,9 @@
 their order, Tab reaches each and Enter picks it; the app's panel opens in its place with ‹ Workout apps to come back,
 where the app just picked says "Last used"; Esc and × close it and the keyboard goes back to the button. HeavySet's
 panel: Copy plan with a real click, for a plan past one code a code a day with ‹ and ›, and the shortcut's own code in
-its place the first time, never two codes at once (round 80b). Nothing leaves this
-computer: the clipboard is wl-copy's stand-in. Every value is synthetic."""
+its place the first time, never two codes at once (round 80b); a code on the screen counts the plan as sent, once, and
+the last step names the exercises to turn Timed Exercise on for (round 80h). Nothing leaves this computer: the clipboard
+is wl-copy's stand-in. Every value is synthetic."""
 
 import datetime as dt
 import unittest
@@ -102,6 +103,7 @@ KEYS = (
         rig.say("heavyset_title", rig.byName("heavyset-title").text);
         rig.say("heavyset_back", rig.byName("heavyset-back").text);
         rig.say("codes_nav", rig.memo.shown("heavyset-next"));
+        rig.say("sent", rig.verbs("plan-heavyset-sent"));
         rig.say("steps", rig.allNamed("heavyset-step").map(function (t) { return t.text; }).join(" / "));
         rig.say("steps_place", rig.memo.stepsPlace());
         rig.say("no_shortcut", rig.memo.shown("heavyset-no-shortcut") ? rig.byName("heavyset-no-shortcut").text : "");
@@ -213,6 +215,7 @@ CLICKS = (
     600,
     function () {
         rig.say("last_after_liftosaur", rig.memo.lastOf("liftosaur") + "," + rig.memo.lastOf("heavyset"));
+        rig.say("sent", rig.verbs("plan-heavyset-sent"));
         rig.clickItem(rig.byName("workout-apps-close"));
     },
     600,
@@ -264,13 +267,18 @@ class KeyboardTest(unittest.TestCase):
 
     def test_the_sample_is_one_code_and_copy_plan_copies_it(self):
         self.assertEqual(self.m.get("codes_nav"), "false")
-        self.assertEqual(self.m.get("steps"), " / ".join(code_steps(plan_folder(self.text))))
+        steps = code_steps(plan_folder(self.text), "Rowing", "Plank", "Rowing Intervals")
+        self.assertEqual(self.m.get("steps"), " / ".join(steps))
         self.assertEqual(self.m.get("said"), "true")
         self.assertEqual(read(self.clip), self.text)
 
     def test_every_step_is_on_screen_as_it_opens_beside_the_code(self):
-        """Round 80e: the four steps and where the plan is, with nothing to scroll."""
-        steps_in_view(self, self.m, 5)
+        """Round 80e: the four steps and where the plan is, with nothing to scroll; round 80h: and the switch."""
+        steps_in_view(self, self.m, 6)
+
+    def test_the_code_on_the_screen_counts_the_plan_as_sent(self):
+        """Round 80h: once, as the panel opens."""
+        self.assertEqual(self.m.get("sent"), "1")
 
     def test_the_first_time_and_the_camera_alone_are_said_under_the_steps(self):
         self.assertEqual((self.m.get("setup_link"), self.m.get("no_shortcut")), (SETUP["link"], NO_SHORTCUT))
@@ -298,17 +306,21 @@ class DayCodesTest(unittest.TestCase):
     def test_a_code_a_day_with_previous_and_next(self):
         self.assertNotIn("miss", self.m)
         days = [self.m.get(k) for k in ("day1", "day2", "day3", "day4")]
-        self.assertEqual(days, ["Day 1 of 4", "Day 2 of 4", "Day 4 of 4", "Day 2 of 4"])
+        self.assertEqual(days, ["Day 1 of 4", "Day 2 of 4", "Day 3 of 4", "Day 2 of 4"])
         self.assertEqual(self.m.get("previous_name"), "Previous day")
 
     def test_the_steps_say_where_each_days_code_goes(self):
         """Round 80d: the first from the top of Routines, the next into the plan's folder, by its own name."""
         text = helpers.run(self.data, "plan-heavyset", today=dt.date.today().isoformat(), check=False)[0]["text"]
-        self.assertEqual(self.m.get("steps"), " / ".join(day_steps("Day 1", plan_folder(text))))
+        steps = day_steps("Day 1", plan_folder(text), "Rowing", "Rowing Intervals")
+        self.assertEqual(self.m.get("steps"), " / ".join(steps))
+        # HeavySet's codes were on the screen once; Liftosaur's panel after them counts nothing (round 80h)
+        self.assertEqual(self.m.get("sent"), "1")
 
     def test_every_step_is_on_screen_at_760_px_too(self):
-        """Round 80e: the five steps and where the plan is, in the narrow window, with nothing to scroll."""
-        steps_in_view(self, self.m, 6)
+        """Round 80e: the five steps and where the plan is, in the narrow window, with nothing to scroll; round 80h: and
+        the switch."""
+        steps_in_view(self, self.m, 7)
 
     def test_the_shortcuts_code_takes_the_days_place_and_gives_it_back(self):
         """Round 80b: the shortcut scans the first code it sees, so one code is on the screen at any time."""

@@ -4,6 +4,7 @@ zbarimg; plan-heavyset-copy puts that text on the clipboard, only while the plan
 nothing else, and nothing leaves this computer: the clipboard is wl-copy's stand-in. Every value is synthetic."""
 
 import datetime as dt
+import json
 import os
 import re
 import shutil
@@ -11,14 +12,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 import helpers
 import qr_oracle
 from test_coach import HOME_GYM, cardio, check, coach_home, exercise, save_profile, valid_plan
-from test_heavyset import SAMPLE, SAMPLE_LEFT_OUT, broken
+from test_heavyset import SAMPLE, SAMPLE_LEFT_OUT, SHORT, broken
 from test_liftosaur import DAY, FAKE_COPY, sample_home
 from test_qr import png
+from vitruvian import heavyset, plan, store
 
 try:
     from vitruvian import verbs_heavyset
@@ -50,7 +51,6 @@ SETUP = {
 }
 NO_PLAN = "There's no plan to copy: Copy for HeavySet sends the plan the Plan tab shows."
 CHANGED = "Your plan changed since this opened, so nothing was copied. Open Copy for HeavySet again."
-NO_LIFTS = "This plan has no lifts, and a HeavySet routine holds only lifts, so there's nothing to copy."
 TOOL = os.path.join(helpers.REPO, "tools", "sample_fixture.py")
 
 
@@ -59,23 +59,33 @@ def one_line(folder):
     return folder.replace(" ", chr(0xA0))
 
 
-def code_steps(folder):
-    """One code's steps, and where the plan is after them."""
+def turn_on(*names):
+    """The one step for timed work (round 80h): HeavySet's own switch, for each of these exercises."""
+    said = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    whose = "Its" if len(names) == 1 else "Their"
+    return f"Once: in HeavySet\u00a0› Exercises, open {said} and turn on Timed Exercise. {whose} seconds then show."
+
+
+def code_steps(folder, *timed):
+    """One code's steps, where the plan is after them, and the switch when it has timed work."""
     return [
         "1. On your iPhone, run Send to HeavySet and point it at the code. HeavySet opens.",
         *TAPS,
         f"Your plan is in {one_line(folder)}.",
+        *([turn_on(*timed)] if timed else []),
     ]
 
 
-def day_steps(first, folder):
-    """A code a day's steps: the first code's day by name, and each next day's into the plan's folder."""
+def day_steps(first, folder, *timed):
+    """A code a day's steps: the first code's day by name, each next day's into the plan's folder, and the switch when
+    the plan has timed work."""
     return [
         f"1. On your iPhone, run Send to HeavySet and point it at {first}'s code. HeavySet opens.",
         *TAPS,
         "5. For each next day,\u00a0› shows its code: repeat steps 1\u00a0to\u00a04, but on the folder screen open "
         f"{one_line(folder)}, then Choose.",
         f"Your plan is in {one_line(folder)}.",
+        *([turn_on(*timed)] if timed else []),
     ]
 
 
@@ -102,7 +112,7 @@ def grid_of(code):
 
 
 def folder(path):
-    """(the plan's place among those accepted that day, the day) from a routine's folder line."""
+    """(the plan's place among those sent that day, the day) from a routine's folder line."""
     m = re.fullmatch(r"/Vitruvian Plan (?:(\d+) )?of ([A-Z][a-z]{2} \d{1,2} \d{4})", path)
     assert m, path
     return int(m.group(1) or 1), m.group(2)
@@ -113,6 +123,15 @@ def folder_lines(text):
     return [line for line in text.split("\n") if line.startswith("/")]
 
 
+def short_home():
+    """The shipped sample on the README's day: a hold, a finishing row and a rowing day, and still one code."""
+    home = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "short")
+    env = {**os.environ, "VITRUVIAN_TODAY": DAY}
+    env.pop("VITRUVIAN_NOW", None)
+    subprocess.run([sys.executable, "-B", TOOL, home, "--today", DAY], check=True, capture_output=True, env=env)
+    return home
+
+
 def overflow_home():
     home = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "overflow")
     subprocess.run([sys.executable, "-B", TOOL, home, "--overflow"], check=True, capture_output=True)
@@ -120,16 +139,16 @@ def overflow_home():
 
 
 class OneCodeTest(unittest.TestCase):
-    """The README sample: three routines, 800 bytes, one code a phone reads off the screen."""
+    """The shipped sample: three routines, timed work in each, 734 bytes, one code a phone reads off the screen."""
 
     @classmethod
     def setUpClass(cls):
-        cls.home = sample_home()
+        cls.home = short_home()
         cls.out, cls.code = helpers.run(cls.home, "plan-heavyset", "--qr", today=DAY, check=False, raw=True)
 
     def test_the_text_is_the_routines(self):
         self.assertEqual(self.code, 0, self.out)
-        self.assertEqual(self.out["text"], SAMPLE)
+        self.assertEqual(self.out["text"], SHORT)
         self.assertEqual(broken(self.out["text"]), [])
 
     def test_one_code_reads_back_to_the_text(self):
@@ -137,7 +156,7 @@ class OneCodeTest(unittest.TestCase):
         self.assertEqual([c["label"] for c in self.out["codes"]], [""])
         code = self.out["codes"][0]
         text, version = qr_oracle.read(grid_of(code))[:2]
-        self.assertEqual(text, SAMPLE.encode("utf-8"))
+        self.assertEqual(text, SHORT.encode("utf-8"))
         self.assertLessEqual(version, 20)
         self.assertEqual(code["modules"], 17 + 4 * version + 8)
         self.assertEqual(self.out["too_long"], "")
@@ -155,8 +174,10 @@ class OneCodeTest(unittest.TestCase):
             (o["title"], o["lead"]),
             ("Copy for HeavySet", "Your plan's training days, exactly as HeavySet will read them:"),
         )
-        n, day = folder(SAMPLE.split("\n")[1])
-        self.assertEqual((n, o["steps"]), (1, code_steps(f"Vitruvian Plan of {day}")))
+        n, day = folder(SHORT.split("\n")[1])
+        self.assertEqual((n, o["steps"][:5]), (1, code_steps(f"Vitruvian Plan of {day}")))
+        # round 80h: each timed exercise once, by the name its line has, in the plan's order
+        self.assertEqual(o["steps"][5:], [turn_on("Rowing", "Plank", "Rowing Intervals")])
         self.assertEqual(o.get("no_shortcut"), NO_SHORTCUT)
         self.assertEqual(
             o["another_way"],
@@ -167,7 +188,7 @@ class OneCodeTest(unittest.TestCase):
         self.assertEqual(o["privacy"], "Vitruvian sends nothing itself: the code holds the text, not a link.")
         self.assertEqual(o["kept"], "Your progression and habits stay in Vitruvian; HeavySet gets the training days.")
         self.assertEqual(o["left_out"], SAMPLE_LEFT_OUT)
-        self.assertEqual((o["copy"], o["close"], o["no_lifts"]), ("Copy plan", "Close", ""))
+        self.assertEqual((o["copy"], o["close"]), ("Copy plan", "Close"))
         self.assertEqual((o["previous_name"], o["next_name"]), ("Previous day", "Next day"))
 
     def test_only_qr_is_a_word(self):
@@ -189,7 +210,7 @@ class OneCodeTest(unittest.TestCase):
             png(grid_of(self.out["codes"][0]), path)
             got = subprocess.run(["zbarimg", "--quiet", "--raw", "-Sbinary", path], capture_output=True, timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
-        self.assertEqual(got.stdout.removesuffix(b"\n"), SAMPLE.encode("utf-8"))
+        self.assertEqual(got.stdout.removesuffix(b"\n"), SHORT.encode("utf-8"))
 
 
 class ShortcutTest(unittest.TestCase):
@@ -247,25 +268,27 @@ class DayCodesTest(unittest.TestCase):
     def test_a_code_a_day(self):
         self.assertEqual(self.code, 0, self.out)
         self.assertGreater(len(self.out["text"].encode("utf-8")), 858)
-        self.assertEqual([c["label"] for c in self.out["codes"]], ["Day 1 of 4", "Day 2 of 4", "Day 4 of 4"])
+        self.assertEqual([c["label"] for c in self.out["codes"]], [f"Day {n} of 4" for n in (1, 2, 3, 4)])
 
     def test_its_steps_name_the_first_day_and_the_plans_own_folder(self):
         self.assertEqual(self.code, 0, self.out)
         n, day = folder(self.out["text"].split("\n")[1])
         self.assertEqual(n, 1)
-        self.assertEqual(self.out["steps"], day_steps("Day 1", f"Vitruvian Plan of {day}"))
+        self.assertEqual(
+            self.out["steps"], day_steps("Day 1", f"Vitruvian Plan of {day}", "Rowing", "Rowing Intervals")
+        )
 
     def test_only_the_first_code_names_the_folder(self):
         self.assertEqual(self.code, 0, self.out)
         paths = [folder_lines(qr_oracle.read(grid_of(code))[0].decode("utf-8")) for code in self.out["codes"]]
-        self.assertEqual(paths, [[self.out["text"].split("\n")[1]], [], []])
+        self.assertEqual(paths, [[self.out["text"].split("\n")[1]], [], [], []])
         self.assertEqual(paths[0][0].count("/"), 1)
 
     def test_copy_plan_names_it_for_every_routine(self):
         """Copied whole and pasted once, from the top: each routine names the folder, as one code's do."""
         self.assertEqual(self.code, 0, self.out)
         self.assertEqual(broken(self.out["text"]), [])
-        self.assertEqual(self.out["text"].count("\n/Vitruvian Plan of "), 3)
+        self.assertEqual(self.out["text"].count("\n/Vitruvian Plan of "), 4)
 
     def test_each_reads_back_to_its_routine(self):
         self.assertEqual(self.code, 0, self.out)
@@ -296,14 +319,24 @@ class CodesTest(unittest.TestCase):
     PATH = "/Vitruvian Plan of Jan 5 2026"
     LONG = "A. Dumbbell Romanian Deadlift, 10 sets, 12-15 reps, 8 RPE, 10:00 rest"
 
-    def routine(self, day, lines):
-        return {"day": day, "title": "Legs", "name": f"Vitruvian Day {day} Legs", "lines": lines}
+    def routine(self, day, lines, timed=()):
+        return {"day": day, "title": "Legs", "name": f"Vitruvian Day {day} Legs", "lines": lines, "timed": list(timed)}
 
     def test_one_routine_is_one_code_however_long(self):
-        rows = [self.routine(1, [self.LONG] * 12), self.routine(2, [])]
+        rows = [self.routine(1, [self.LONG] * 12)]
         carried = verbs_heavyset.codes(rows, self.PATH)
         self.assertGreater(len(carried[0]["text"].encode("utf-8")), 858)
         self.assertEqual([c["label"] for c in carried], [""])
+
+    def test_the_whole_plan_is_one_code_up_to_version_20(self):
+        """858 bytes, the most a version 20 code holds, are one code; a byte more is a code a day."""
+        for size, labels in ((858, [""]), (859, ["Day 1 of 2", "Day 2 of 2"])):
+            with self.subTest(size=size):
+                rows = [self.routine(n, [self.LONG] * 4) for n in (1, 2)]
+                short = size - len(heavyset.text(rows, self.PATH).encode("utf-8"))
+                self.assertGreater(short, 0)
+                rows[1]["name"] += "s" * short
+                self.assertEqual([c["label"] for c in verbs_heavyset.codes(rows, self.PATH)], labels)
 
     def steps(self, *args):
         try:
@@ -311,15 +344,25 @@ class CodesTest(unittest.TestCase):
         except (AttributeError, TypeError):  # before round 80b, and before 80d's folder in the last step
             return None
 
-    def test_the_first_step_names_the_day_the_panel_opens_on(self):
-        """A first day with no lifts has no code: the panel opens on day 2's, the one that names the folder."""
-        rows = [self.routine(1, []), *(self.routine(n, [self.LONG] * 12) for n in (2, 3))]
-        carried = verbs_heavyset.codes(rows, self.PATH)
-        self.assertEqual([c["label"] for c in carried], ["Day 2 of 3", "Day 3 of 3"])
-        self.assertEqual([c["text"].split("\n")[1] == self.PATH for c in carried], [True, False])
+    def test_timed_work_adds_the_switch_after_the_import(self):
+        """Round 80h: each timed exercise once, by the name its line has, whichever days it is on; no step with none."""
+        one = [self.routine(1, [self.LONG], ["Plank"])]
         named = "Vitruvian Plan of Jan 5 2026"
-        self.assertEqual(self.steps(rows, carried, self.PATH), day_steps("Day 2", named))
-        self.assertEqual(self.steps(rows, carried[:1], self.PATH), code_steps(named))
+        carried = verbs_heavyset.codes(one, self.PATH)
+        self.assertEqual(self.steps(one, carried, self.PATH), code_steps(named, "Plank"))
+        days = [
+            self.routine(1, [self.LONG] * 12, ["Plank", "Rowing"]),
+            self.routine(2, [self.LONG] * 12),
+            self.routine(3, [self.LONG] * 12, ["Rowing", "Sled Push", "Plank"]),
+        ]
+        carried = verbs_heavyset.codes(days, self.PATH)
+        self.assertEqual(
+            self.steps(days, carried, self.PATH), day_steps("Day 1", named, "Plank", "Rowing", "Sled Push")
+        )
+        lifts = [self.routine(n, [self.LONG] * 12) for n in (1, 2)]
+        self.assertEqual(
+            self.steps(lifts, verbs_heavyset.codes(lifts, self.PATH), self.PATH), day_steps("Day 1", named)
+        )
 
     def test_a_second_plan_that_day_has_its_own_folder_in_the_steps(self):
         path = "/Vitruvian Plan 2 of Jan 5 2026"
@@ -329,9 +372,6 @@ class CodesTest(unittest.TestCase):
             day_steps("Day 1", "Vitruvian Plan 2 of Jan 5 2026"),
         )
 
-    def test_no_lifts_no_code(self):
-        self.assertEqual(verbs_heavyset.codes([self.routine(1, [])], self.PATH), [])
-
     def test_a_text_past_any_code_gets_none_and_says_so(self):
         too_long = (
             "This plan is too long for a code to scan: use Copy plan and send the text to your iPhone another way."
@@ -339,19 +379,6 @@ class CodesTest(unittest.TestCase):
         carried = [{"label": "", "text": "x" * 2954}]
         self.assertEqual(verbs_heavyset.drawn(carried), ([], too_long))
         self.assertEqual(verbs_heavyset.drawn([{"label": "", "text": "x" * 2953}])[1], "")
-
-    def test_a_plans_folder_counts_only_its_own_day(self):
-        earlier = {"start_date": "2026-01-04"}
-        this = {"start_date": "2026-01-05"}
-        for accepted, path in (
-            ([earlier, this], "/Vitruvian Plan of Jan 5 2026"),
-            ([earlier, this, this], "/Vitruvian Plan 2 of Jan 5 2026"),
-        ):
-            with (
-                self.subTest(path=path),
-                mock.patch.object(verbs_heavyset.plan, "accepted_plans", return_value=accepted),
-            ):
-                self.assertEqual(verbs_heavyset.plan_folder(None, this), path)
 
 
 class CopyTest(unittest.TestCase):
@@ -393,7 +420,7 @@ class NoPlanTest(unittest.TestCase):
 
 
 class PlansTest(unittest.TestCase):
-    """Plans of its own: one with no lifts, one a day names, two accepted the same day."""
+    """Plans of its own: one of nothing but timed work, one a day names."""
 
     @classmethod
     def setUpClass(cls):
@@ -401,37 +428,28 @@ class PlansTest(unittest.TestCase):
         equipment = {**HOME_GYM["equipment"], "rower": True, "outdoor_route": True}
         cls.b = save_profile(cls.home, limits="", equipment=equipment)
 
-    def accept(self, sessions):
-        out, _ = check(self.home, valid_plan(self.b, sessions=sessions))
-        self.assertTrue(out["ok"], out)
-        got, code = helpers.run(self.home, "plan-heavyset", "--qr")
-        self.assertEqual(code, 0, got)
-        return got
-
-    def test_a_plan_with_no_lifts_says_so(self):
+    def test_a_plan_with_no_lifts_goes_too(self):
+        """Round 80h: every exercise goes, so a plan of holds and cardio is a routine like any other."""
         plank = {"id": "plank", "name": "Plank", "sets": 3, "seconds": 40, "rest_s": 45, "left_s": 10}
-        got = self.accept(
-            [
-                {
-                    "name": "Day 1: easy day",
-                    "exercises": [
-                        {**plank, "workaround": "", "bad_weather": ""},
-                        cardio("outdoor_walk", "Outdoor walk", minutes=25, bad_weather="the same time on the rower"),
-                    ],
-                }
-            ]
-        )
-        self.assertEqual((got["text"], got["no_lifts"], got["codes"]), ("", NO_LIFTS, []))
+        exercises = [
+            {**plank, "workaround": "", "bad_weather": ""},
+            cardio("outdoor_walk", "Outdoor walk", minutes=25, bad_weather="the same time on the rower"),
+        ]
+        out, _ = check(self.home, valid_plan(self.b, sessions=[{"name": "Day 1: easy day", "exercises": exercises}]))
+        self.assertTrue(out["ok"], out)
+        got, code = helpers.run(self.home, "plan-heavyset", "--qr", raw=True)
+        self.assertEqual(code, 0, got)
+        name, path, *lines = (got["text"] or "\n").split("\n")
+        self.assertEqual(name, "## Vitruvian Day 1 Easy day")
+        self.assertRegex(path, r"^/Vitruvian Plan of ")
+        self.assertEqual(lines, ["A. Plank, 3 sets, 40 seconds, 0:45 rest", "B. Outdoor Walk, 1 set, 1500 seconds"])
+        self.assertEqual(got["steps"][-1], turn_on("Plank", "Outdoor Walk"))
+        self.assertIn("steady cardio's pace and the bad-weather swaps; they stay in your plan.", got["left_out"])
+        self.assertEqual([qr_oracle.read(grid_of(c))[0].decode() for c in got["codes"]], [got["text"]])
         clip, env = clipboard()
-        out, code = helpers.run(self.home, "plan-heavyset-copy", got.get("sha", ""), env=env)
-        self.assertEqual((code, out.get("error")), (1, NO_LIFTS), out)
-        self.assertFalse(os.path.exists(clip))
-
-    def test_a_second_plan_the_same_day_gets_its_own_folder(self):
-        first = self.accept([{"name": "Day 1: legs", "exercises": [exercise()]}])
-        second = self.accept([{"name": "Day 1: legs", "exercises": [exercise(sets=4)]}])
-        (n, day), (m, same) = (folder(got["text"].split("\n")[1]) for got in (first, second))
-        self.assertEqual((m, same), (n + 1, day))
+        out, code = helpers.run(self.home, "plan-heavyset-copy", got["sha"], env=env)
+        self.assertEqual((code, out.get("copied")), (0, True), out)
+        self.assertEqual(read(clip), got["text"])
 
     def test_no_record_value_reaches_the_text(self):
         limits = "The quokka bar feels odd on Tuesdays."
@@ -447,6 +465,140 @@ class PlansTest(unittest.TestCase):
                 self.assertNotIn(marker, got["text"])
         for habit in p["habits"]:
             self.assertNotIn(habit, got["text"])
+
+
+class SentTest(unittest.TestCase):
+    """Round 80h: the folder's number counts the plans the person sent that day, a code shown or Copy plan, never the
+    rewrites an agent made on the way: twenty of those once made a day's one plan "Vitruvian Plan 20 of …"."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.accepted = coach_home()
+        b = save_profile(cls.accepted, limits="", equipment=HOME_GYM["equipment"])
+        out, _ = check(cls.accepted, valid_plan(b, sessions=[{"name": "Day 1: legs", "exercises": [exercise()]}]))
+        assert out["ok"], out
+        cls.day = plan.current(store.Store(cls.accepted))["start_date"]
+
+    def setUp(self):
+        """One plan accepted, the day's first."""
+        self.home = os.path.join(tempfile.mkdtemp(dir=os.environ["VITRUVIAN_HOME"]), "sent")
+        shutil.copytree(self.accepted, self.home)
+        self.kept = store.Store(self.home)
+        self.rewrites = 0
+
+    def rewrite(self):
+        """Another plan accepted that day, a minute on, as the agent's own rewrites are."""
+        self.rewrites += 1
+        p = plan.current(self.kept)
+        at = dt.datetime.fromisoformat(p["accepted_at"]) + dt.timedelta(minutes=1)
+        p["accepted_at"] = at.isoformat(timespec="seconds")
+        p["sessions"][0]["exercises"][0]["rest_s"] = 60 + self.rewrites
+        plan.save(self.kept, p)
+
+    def panel(self):
+        """(the folder's number, the text's fingerprint) as the panel shows them."""
+        got, code = helpers.run(self.home, "plan-heavyset", "--qr", raw=True)
+        self.assertEqual(code, 0, got)
+        paths = set(folder_lines(got["text"]))
+        self.assertEqual(len(paths), 1, paths)
+        n, day = folder(paths.pop())
+        named = f"Vitruvian Plan {n} of {day}" if n > 1 else f"Vitruvian Plan of {day}"
+        self.assertEqual(got["steps"][4], f"Your plan is in {one_line(named)}.")
+        return n, got["sha"]
+
+    def send(self, sha):
+        """What the window runs once the panel shows a code."""
+        out, code = helpers.run(self.home, "plan-heavyset-sent", sha, check=False)
+        self.assertEqual((code, out), (0, {"ok": True}))
+
+    def test_twenty_rewrites_never_sent_then_one_sent_has_no_number(self):
+        for _ in range(20):
+            self.rewrite()
+        self.assertEqual(len(plan.accepted_plans(self.kept)), 21)
+        n, sha = self.panel()
+        self.assertEqual(n, 1)
+        self.send(sha)
+        self.assertEqual(self.panel(), (1, sha))
+
+    def test_the_next_one_sent_that_day_is_the_second(self):
+        self.send(self.panel()[1])
+        # three rewrites, only the last sent: the second, not the fourth
+        for _ in range(3):
+            self.rewrite()
+        n, sha = self.panel()
+        self.assertEqual(n, 2)
+        # shown twice, sent once; the same plan opened again keeps its number
+        self.send(sha)
+        self.send(sha)
+        self.assertEqual(self.panel(), (2, sha))
+        self.rewrite()
+        self.assertEqual(self.panel()[0], 3)
+
+    def test_reading_it_sends_nothing(self):
+        """The panel's text is built before a code is on the screen, and an agent may read it."""
+        self.panel()
+        self.panel()
+        self.assertNotIn("preferences.json", os.listdir(self.home))
+        self.rewrite()
+        self.assertEqual(self.panel()[0], 1)
+
+    def test_copy_plan_sends_it(self):
+        clip, env = clipboard()
+        n, sha = self.panel()
+        out, code = helpers.run(self.home, "plan-heavyset-copy", sha, env=env)
+        self.assertEqual((n, code, out.get("copied")), (1, 0, True), out)
+        self.rewrite()
+        self.assertEqual(self.panel()[0], 2)
+
+    def test_a_copy_that_failed_sends_nothing(self):
+        out, code = helpers.run(
+            self.home, "plan-heavyset-copy", self.panel()[1], env={"VITRUVIAN_WL_COPY": "/usr/bin/false"}
+        )
+        self.assertEqual((code, out.get("error")), (1, "Copying to the clipboard failed."), out)
+        self.rewrite()
+        self.assertEqual(self.panel()[0], 1)
+
+    def test_a_plan_no_longer_shown_is_not_counted(self):
+        sha = self.panel()[1]
+        self.rewrite()
+        out, code = helpers.run(self.home, "plan-heavyset-sent", sha, check=False)
+        self.assertEqual(
+            (code, out.get("error")),
+            (1, "Your plan changed since this opened, so this one isn't counted as sent."),
+        )
+        for args in ((), (sha, "--qr")):
+            out, code = helpers.run(self.home, "plan-heavyset-sent", *args, check=False)
+            self.assertEqual((code, out.get("error")), (1, "usage: plan-heavyset-sent SHA"), out)
+        self.assertEqual(self.panel()[0], 1)
+
+    def test_another_days_plans_start_over_and_the_other_settings_stay(self):
+        helpers.run(self.home, "zoom", "in")
+        self.send(self.panel()[1])
+        path = os.path.join(self.home, "preferences.json")
+        kept = json.loads(read(path))
+        self.assertEqual((kept.get("zoom_percent"), len(kept["heavyset_sent"]["plans"])), (110, 1))
+        kept["heavyset_sent"]["day"] = "2020-01-01"
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(kept, f)
+        n, sha = self.panel()
+        self.assertEqual(n, 1)
+        self.send(sha)
+        now = json.loads(read(path))
+        self.assertNotEqual(now["heavyset_sent"]["day"], "2020-01-01")
+        self.assertEqual((now.get("zoom_percent"), len(now["heavyset_sent"]["plans"])), (110, 1))
+
+    def test_a_settings_file_of_another_shape_counts_as_none_sent(self):
+        for sent in ("x", 3, [], {}, {"day": 1, "plans": ["a"]}, {"plans": ["a"]}):
+            with self.subTest(sent=sent):
+                with open(os.path.join(self.home, "preferences.json"), "w", encoding="utf-8") as f:
+                    json.dump({"heavyset_sent": sent}, f)
+                self.assertEqual(self.panel()[0], 1)
+
+    def test_no_plan_nothing_sent(self):
+        home = helpers.new_home()
+        out, code = helpers.run(home, "plan-heavyset-sent", "0123456789abcdef", check=False)
+        self.assertEqual((code, out.get("error")), (1, NO_PLAN), out)
+        self.assertFalse(os.path.exists(home))
 
 
 if __name__ == "__main__":

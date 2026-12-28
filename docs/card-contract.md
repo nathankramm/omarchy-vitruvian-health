@@ -1,4 +1,14 @@
-# The card contract (schema 130)
+# The card contract (schema 131)
+
+Schema 131 (2026-12-27, round 80h, D609, D610): every exercise of a training day is a line of `plan-heavyset`'s `text`
+and `codes`, timed work too: a hold or carry "A. Plank, 3 sets, 30 seconds, 1:00 rest", intervals a set a round with the
+easy piece as the rest, steady cardio "B. Rowing, 1 set, 1800 seconds". With timed work its `steps` end on one more line
+with no number, naming each timed exercise once: the Timed Exercise switch to turn on in HeavySet. `left_out` names only
+what the lines can't hold: form cues, gear, weights, each day's time, a hold's seconds in reserve, steady cardio's pace
+and the bad-weather swaps, each only when the plan has it. `no_lifts` is gone: a plan the window offers always has a
+line. The number in the plan's folder counts the plans sent to HeavySet that day, no longer the plans accepted: the new
+`plan-heavyset-sent SHA`, the person's alone, which the window runs once the panel shows a code, and
+`plan-heavyset-copy` keep each in `preferences.json` as `heavyset_sent`, `{day, plans}`, one day's at a time.
 
 Schema 130 (2026-12-23, round 80b, D596): `plan-heavyset` leads with the owner's Apple shortcut, Send to HeavySet.
 `steps` are its steps, for a code a day the first naming the first code's day; the new `no_shortcut` is the quiet line
@@ -17,7 +27,7 @@ next day's code.
 
 Not a schema change (2026-12-25, round 80g, D607): the plan's folder in `plan-heavyset`'s `text`, `codes` and `steps` is
 one level deep, "/Vitruvian Plan of Dec 21 2026" in the text and "Vitruvian Plan of Dec 21 2026" in the steps; a second
-plan accepted that day is "Vitruvian Plan 2 of Dec 21 2026".
+plan of that day (since schema 131, a second one sent) is "Vitruvian Plan 2 of Dec 21 2026".
 
 Schema 129 (2026-12-21, round 80, D593–D595): `plan.liftosaur_link` is now `plan.workout_link`, "Export to workout
 app ›", under the same rule: beside Save plan as PDF under a plan that passed, "" with none, with a plan whose doses are

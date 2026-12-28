@@ -1,7 +1,8 @@
 """Copy for HeavySet (round 80): the shown plan's training days as HeavySet routines, one a training day, in the plain
 text HeavySet imports, built here and sent nowhere. Its help page's syntax: "## Name", a "/Folder/Path" line, then
 "A. Overhead Press, 3 sets, 8-12 reps, 3:30 rest"; and the rules HeavySet's developer gave in writing on 2026-12-21, so
-every version reads it alike. Only lifts go: a routine holds sets, reps, RPE and rest, no timed work and no note."""
+every version reads it alike. Every exercise goes: a lift by its sets, reps, RPE and rest, a hold or cardio by its sets
+and seconds (round 80h). A routine holds no note."""
 
 import datetime as dt
 import json
@@ -35,12 +36,15 @@ NAME_MOST = 32
 # a name cut short never ends on one of these: "Lower body the"
 JOINING = frozenset(("and", "or", "the", "a", "an", "of", "with", "to", "for", "in", "on", "then", "first"))
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-LEFT_OUT = "Not in HeavySet: {}{}; they stay in your plan."
+LEFT_OUT = "Not in HeavySet: {}; they stay in your plan."
+# a move done on each side is one line, its seconds for a side, so its name says so, as the plan's does: "Side plank,
+# each side", never "one in each hand", which is how a carry is held
+EACH_SIDE = re.compile(r"(?<!\bin )(?<!\bon )\b(?:each|per) (?:side|arm|leg|hand)\b", re.I)
 
 
 def table():
-    """Each catalog lift's plain name for HeavySet and where it comes from, and each timed item's words: the one place a
-    name is changed. HeavySet has no fixed list of names to match (round 80c)."""
+    """Each catalog exercise's plain name for HeavySet and where it comes from, the lifts and the timed ones apart: the
+    one place a name is changed. HeavySet has no fixed list of names to match (round 80c)."""
     with open(TABLE_PATH, encoding="utf-8") as f:
         return json.load(f)
 
@@ -91,17 +95,24 @@ def rpe(rir):
 
 
 def folder(start_date, nth=1):
-    """The plan's own folder, "/Vitruvian Plan of Dec 21 2026"; a second plan accepted that day "Vitruvian Plan 2 of
-    …"."""
+    """The plan's own folder, "/Vitruvian Plan of Dec 21 2026"; a second plan of that day sent to HeavySet "Vitruvian
+    Plan 2 of …"."""
     day = dt.date.fromisoformat(start_date)
     when = f"{MONTHS[day.month - 1]} {day.day} {day.year}"
     return f"/{FOLDER} of {when}" if nth <= 1 else f"/{FOLDER} {nth} of {when}"
 
 
 def exercise_name(ex, t):
-    """HeavySet's name for a catalog lift, as the table has it; a lift of the plan's own by its words, made safe."""
+    """HeavySet's name for a catalog exercise, as the table has it, a timed one's with the plan's "each side"; an
+    exercise of the plan's own by its words, made safe."""
     row = t["exercises"].get(ex.get("id"))
-    return row["name"] if row is not None else safe_name(ex.get("name")) or "Exercise"
+    if row is not None:
+        return row["name"]
+    row = t["timed"].get(ex.get("id"))
+    if row is None:
+        return safe_name(ex.get("name")) or "Exercise"
+    side = EACH_SIDE.search(str(ex.get("name") or ""))
+    return f"{row['name']} {side.group(0).title()}" if side else row["name"]
 
 
 def exercise_line(letter, name, ex, no_rir=False):
@@ -113,22 +124,46 @@ def exercise_line(letter, name, ex, no_rir=False):
     return ", ".join(parts + [rest(ex["rest_s"])])
 
 
+def timed_line(letter, name, ex, kind):
+    """ "A. Plank, 3 sets, 30 seconds, 1:00 rest": a hold or cardio, its seconds the duration HeavySet keeps for a timed
+    exercise (the owner's iPhone, 2026-12-27), never with reps. Intervals are a set a round, the hard piece its seconds
+    and the easy piece its rest; steady cardio is one set of all its time, with nothing to rest for."""
+    if kind == "hold":
+        sets, seconds, pause = ex["sets"], ex["seconds"], [rest(ex["rest_s"])]
+    elif ex["effort"] == "intervals":
+        sets, seconds, pause = dose.rounds(ex), ex["hard_s"], [rest(ex["easy_s"])]
+    else:
+        sets, seconds, pause = 1, ex["minutes"] * 60, []
+    return ", ".join([f"{letter}. {name}", f"{sets} set{'' if sets == 1 else 's'}", f"{seconds} seconds", *pause])
+
+
 def routines(p, painted, catalog=None):
-    """Each training day as a routine: its number in the plan, its title, its name, and a line for each lift. A day
-    with no lift has no lines, and goes nowhere."""
+    """Each training day as a routine: its number in the plan, its name, a line for each exercise in the plan's order,
+    and the names of its timed ones."""
     catalog = catalog if catalog is not None else profile.exercises()
     t = table()
     out = []
     for n, (raw, shown) in enumerate(zip(p.get("sessions") or [], painted.get("sessions") or [], strict=True), 1):
-        lines = []
-        for ex in raw.get("exercises") or []:
-            if dose.kind_of(ex, catalog) != "lift":
-                continue
-            no_rir = (catalog.get(ex.get("id")) or {}).get("no_rir", False)
-            lines.append(exercise_line(LETTERS[len(lines)], exercise_name(ex, t), ex, no_rir))
-        title = " ".join(str(shown.get("title") or "").split())
-        out.append({"day": n, "title": title, "name": routine_name(shown.get("day"), title), "lines": lines})
+        lines, timed = [], []
+        for letter, ex in zip(LETTERS, raw.get("exercises") or [], strict=False):
+            kind, name = dose.kind_of(ex, catalog), exercise_name(ex, t)
+            if kind == "lift":
+                no_rir = (catalog.get(ex.get("id")) or {}).get("no_rir", False)
+                lines.append(exercise_line(letter, name, ex, no_rir))
+            else:
+                lines.append(timed_line(letter, name, ex, kind))
+                timed.append(name)
+        out.append(
+            {"day": n, "name": routine_name(shown.get("day"), shown.get("title")), "lines": lines, "timed": timed}
+        )
     return out
+
+
+def timed_names(rows):
+    """The plan's timed exercises as HeavySet will list them, each once, in the plan's order: the ones the person turns
+    Timed Exercise on for, since an import adds a new one as a reps exercise and can't (the owner's iPhone,
+    2026-12-27)."""
+    return list(dict.fromkeys(name for r in rows for name in r["timed"]))
 
 
 def routine_text(routine, path):
@@ -139,36 +174,34 @@ def routine_text(routine, path):
 
 
 def text(rows, path):
-    """Every routine with a lift, one after another, each naming the folder: pasted once, they land in one."""
-    return "\n".join(routine_text(r, path) for r in rows if r["lines"])
+    """Every routine, one after another, each naming the folder: pasted once, they land in one."""
+    return "\n".join(routine_text(r, path) for r in rows)
 
 
-def _said(items, word):
-    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} {word} {items[-1]}"
+def listed(items):
+    """ "Plank", or "Plank, Rowing and Side Plank Each Side"."""
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
 
 
-def left_out(p, painted, rows, catalog=None):
-    """What HeavySet's routines can't hold, named so nothing goes unsaid: the line under each exercise, each day's
-    time, the timed work by its words, and a day with no lift. "" when nothing is left out."""
-    catalog = catalog if catalog is not None else profile.exercises()
-    t = table()
+def left_out(p, painted):
+    """What HeavySet's routines can't hold, named so nothing goes unsaid: the lines under each exercise, a weight
+    the plan states, each day's time, a hold's seconds in reserve (HeavySet's RPE is for reps) and how hard steady
+    cardio is. "" when nothing is left out."""
+    exercises = [e for s in p.get("sessions") or [] for e in s.get("exercises") or []]
     shown = [e for s in painted.get("sessions") or [] for e in s.get("exercises") or []]
     items = []
     if any(e.get("cue") or e.get("workaround") for e in shown):
         items.append("form cues")
     if any(e.get("gear_shown") for e in shown):
         items.append("gear")
+    if any(str(e.get("load") or "").strip() for e in exercises):
+        items.append("weights")
     if any(s.get("minutes") for s in painted.get("sessions") or []):
         items.append("each day's time")
-    for s in p.get("sessions") or []:
-        for ex in s.get("exercises") or []:
-            if dose.kind_of(ex, catalog) in (None, "lift"):
-                continue
-            words = t["timed"].get(ex.get("id")) or " ".join(str(ex.get("name") or "").split())
-            if words and words not in items:
-                items.append(words)
-    if not items:
-        return ""
-    empty = [r["title"] or f"day {r['day']}" for r in rows if not r["lines"]]
-    days = f" (so no routine for {_said(empty, 'or')})" if empty else ""
-    return LEFT_OUT.format(_said(items, "and"), days)
+    if any("left_s" in e for e in exercises):
+        items.append("each hold's seconds in reserve")
+    if any(e.get("effort") in dose.TALK for e in exercises):
+        items.append("steady cardio's pace")
+    if any(e.get("bad_weather") for e in shown):
+        items.append("the bad-weather swaps")
+    return LEFT_OUT.format(listed(items)) if items else ""

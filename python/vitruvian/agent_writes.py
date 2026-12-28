@@ -66,6 +66,8 @@ PERSON = frozenset(
         # the app picked under Export to workout app, in the settings (round 80)
         "plan-app-set",
         "plan-heavyset-copy",
+        # a code the window showed: which plans were sent, in the settings (round 80h)
+        "plan-heavyset-sent",
         "plan-liftosaur-copy",
         "plan-pdf",
         "profile-save",

@@ -982,6 +982,9 @@ VScroll {
                 else
                     root.liftosaur = result;
                 root.exporting = app;
+                // a code on the screen is a plan sent: the next plan's folder counts it (round 80h)
+                if (app === "heavyset" && result.codes.length > 0)
+                    root.host.run(["plan-heavyset-sent", result.sha], null);
                 Qt.callLater(root.revealExport);
             });
         });

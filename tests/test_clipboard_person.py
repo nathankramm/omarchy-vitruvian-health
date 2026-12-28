@@ -66,6 +66,10 @@ class AgentRunTest(unittest.TestCase):
         """Round 80: Copy plan, HeavySet's routines on the clipboard, is the person's too."""
         self.refused("plan-heavyset-copy", self.heavyset_sha)
 
+    def test_counting_a_plan_as_sent_is_refused(self):
+        """Round 80h: a plan is sent once the window showed its code, never by an agent's run."""
+        self.refused("plan-heavyset-sent", self.heavyset_sha)
+
     def test_copy_for_your_agent_is_refused(self):
         self.refused("export-copy")
 

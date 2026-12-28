@@ -81,10 +81,10 @@ Liftosaur will read them, a code to scan, **Copy link** and **Copy program text*
 
 <img src="docs/readme/liftosaur.png" width="840" alt="Copy for Liftosaur with sample data: the steps for your phone and for Liftosaur's web editor, the code to scan, Copy link, Copy program text and the program's text">
 
-For HeavySet, the lifts as HeavySet routines, one a training day, a code to scan with a free Apple shortcut and **Copy
-plan**. Every tap on the iPhone is in [HeavySet, step by step](#heavyset-step-by-step).
+For HeavySet, every exercise as a line of a HeavySet routine, one routine a training day, a code to scan with a free
+Apple shortcut and **Copy plan**. Every tap on the iPhone is in [HeavySet, step by step](#heavyset-step-by-step).
 
-<img src="docs/readme/heavyset.png" width="840" alt="Copy for HeavySet with sample data: the steps for your iPhone, First time? Add the shortcut, the code to scan, Copy plan, what stays in your plan and the routines' text">
+<img src="docs/readme/heavyset.png" width="840" alt="Copy for HeavySet with sample data: the steps for your iPhone, the exercises to turn Timed Exercise on for, First time? Add the shortcut, Day 1's code to scan with ‹ and › for the other days, Copy plan, what stays in your plan and the routines' text">
 
 **First time? Add the shortcut ›** shows the shortcut's own code in its place.
 
@@ -215,8 +215,8 @@ way before it is sent, and Add a document names your agent and who else receives
   Opened in a browser, as scanning the code does on an iPhone, it sends the training days to Liftosaur to show them.
   The program text goes to Liftosaur when you paste it into its web editor and save it to your account. Only your
   click copies either; your agent can't.
-- **Export to workout app, HeavySet:** only your plan's lifts: each training day's exercises, sets, reps, effort and
-  rests; no cue, gear, hold, cardio, progression, habit, measurement, lab, Limits, food line or summary. Vitruvian
+- **Export to workout app, HeavySet:** only your plan's training days: each day's exercises, sets, reps or seconds,
+  effort and rests; no cue, gear, progression, habit, measurement, lab, Limits, food line or summary. Vitruvian
   builds the routines and their code on your computer and sends nothing itself: the code holds the text, not a link.
   The Send to HeavySet shortcut runs on your iPhone, and Apple hosts only the shortcut, never your plan; the code that
   adds it opens Apple's page for the shortcut and holds nothing of yours. HeavySet gets the routines when you paste them
@@ -649,7 +649,7 @@ program, which is always called "Vitruvian plan". Vitruvian doesn't follow what 
 
 **HeavySet** is a lifting app for iPhone only: [App Store](https://apps.apple.com/app/id1171500310).
 
-Its panel shows the plan's lifts exactly as HeavySet will read them, one routine a training day, a code to scan and
+Its panel shows the plan's training days exactly as HeavySet will read them, one routine a day, a code to scan and
 **Copy plan**. The code goes through a free Apple shortcut, [Send to
 HeavySet](https://www.icloud.com/shortcuts/3de5ea5eb3b54f48a4934bb369b6e75c). Add it once: open that link on
 your iPhone, or click **First time? Add the shortcut ›**, scan the code there with the Camera and tap **Add
@@ -661,7 +661,8 @@ First get HeavySet and the Send to HeavySet shortcut on your iPhone: both links 
 [just above](#export-to-workout-app).
 
 Step 1 is the code in [Vitruvian's window](#the-window-with-sample-data). The picture shows the taps after it, on an
-iPhone with the sample plan, each with its step's number, then the plan's folder and its routines.
+iPhone with the sample plan, each with its step's number, then the plan's folder and its routines. It was made before
+Vitruvian sent timed work, so the plan's plank and its Day 4, Rowing, aren't in it.
 
 <img src="docs/readme/heavyset-steps.png" width="840" alt="The sample plan's import on an iPhone, six screens in order. Step 2, HeavySet's Routines screen: a ring on the paste button, between Edit and +. Step 3, iOS asks whether HeavySet may paste from Shortcuts: a ring on Allow Paste, above Don't Allow Paste. Step 4, Import Routines with the plan's text: a ring on Import. Step 4 again, the folder screen: a ring on Choose, at the bottom right. Then your plan: in Routines, under HeavySet's own Improvised Workout, the folder Vitruvian Plan of Dec 21 2026, 3 items. Last, inside it, its three routines, Vitruvian Day 1 Upper body, Day 2 Lower body and Day 3 Full body.">
 
@@ -678,6 +679,15 @@ A plan too long for one code gets a code a day, with ‹ and › between them, a
 5. For each next day, › shows its code: repeat steps 1 to 4, but on the folder screen open Vitruvian Plan of Dec 21
    2026, then **Choose**.
 
+When the plan has timed work (holds, carries, cardio), the last step names those exercises. For the sample plan:
+
+Once: in HeavySet › Exercises, open Plank, Rowing and Rowing Intervals and turn on **Timed Exercise**. Their seconds
+then show.
+
+HeavySet adds a new exercise as one of reps, and only this switch shows its seconds; the sets and the rest are there
+without it. An exercise keeps its name from plan to plan, so you turn each on once; one that is your own goes by your
+plan's words for it.
+
 HeavySet adds the plan's folder from wherever you paste, so paste from the top of Routines, and for later days open the
 plan's folder on the folder screen. iOS asks for **Allow Paste** at each import while Paste from Other Apps is set to
 Ask; set to Allow, it never asks, and step 3 is gone.
@@ -687,20 +697,26 @@ Clipboard, Open App (HeavySet). Without Get Text from Input, HeavySet finds no r
 Camera at the code, tap the code button at the bottom right, then Copy; open HeavySet and, at the top of Routines, tap
 paste. Or Copy plan and send the text to your iPhone another way.
 
-Your progression and habits stay in Vitruvian; HeavySet gets the training days. Each lift comes in with its sets, reps
-and rest (as minutes and seconds), and its reps in reserve as RPE, 10 minus the reps in reserve (2 in reserve is 8 RPE).
-Holds, cardio, cues, gear and each day's time stay in your plan; the panel names those your plan has. Each plan's
-routines go in one folder of their own at the top of Routines, named for the day the plan starts ("Vitruvian Plan of Dec
-21 2026"; a second plan that day is "Vitruvian Plan 2 of Dec 21 2026"), so a changed plan never mixes with the one before
-it. HeavySet never joins two folders of the same name: the same plan pasted twice is there twice. A routine is named for
-its day, "Vitruvian Day 1 Upper body", in 32 characters at most: a longer title is cut after a whole word. Vitruvian
-writes no weight, and doesn't follow what you log in HeavySet.
+Your progression and habits stay in Vitruvian; HeavySet gets the training days, every exercise in them. Each lift comes
+in with its sets, reps and rest (as minutes and seconds), and its reps in reserve as RPE, 10 minus the reps in reserve
+(2 in reserve is 8 RPE). A hold or a carry comes in with its sets, seconds and rest; one done on each side is one line,
+and its seconds are for each side. Intervals are a set for each round, the hard piece its seconds and the easy piece its
+rest. Steady cardio is one set of its whole time in seconds: 30 minutes is 1800. Cues, gear, each day's time, a hold's
+seconds in reserve and steady cardio's pace stay in your plan; the panel names those your plan has. Each plan's routines
+go in one folder of their own at the top of Routines, named for the day the plan starts ("Vitruvian Plan of Dec 21
+2026"; the next plan you send that day is "Vitruvian Plan 2 of Dec 21 2026"), so a changed plan never mixes with the one
+before it. A plan counts as sent once its panel shows a code or you copy it, never for being written. HeavySet never
+joins two folders of the same name: the same plan pasted twice is there twice. A routine is named for its day,
+"Vitruvian Day 1 Upper body", in 32 characters at most: a longer title is cut after a whole word. Vitruvian writes no
+weight, and doesn't follow what you log in HeavySet.
 
-Checked on a real iPhone, HeavySet upgraded. On 2026-12-21 the sample plan pictured above came in with its three routines
-in order, every exercise with the right sets and reps; Bench Press, opened, had 4 sets, 6–8 reps, 2:00 rest and RPE 8. A
-code a day was checked on 2026-12-23: Day 2's routine, pasted with the plan's folder opened on the folder screen, landed
-beside Day 1's. On 2026-12-25 the sample plan came in as one folder at the top of Routines, Vitruvian Plan of Dec 21
-2026, with its three routines. The steps' screens are from that iPhone, on those last two days.
+Checked on a real iPhone, HeavySet upgraded. On 2026-12-21 the sample plan's lifts came in as three routines in order,
+every exercise with the right sets and reps; Bench Press, opened, had 4 sets, 6–8 reps, 2:00 rest and RPE 8. A code a
+day was checked on 2026-12-23: Day 2's routine, pasted with the plan's folder opened on the folder screen, landed beside
+Day 1's. On 2026-12-25 the sample plan came in as one folder at the top of Routines, Vitruvian Plan of Dec 21 2026, with
+its three routines. The steps' screens are from that iPhone, on those last two days. On 2026-12-27 timed work came in
+too: rowing intervals, a farmer carry and a kettlebell carry had their sets and rest at once, and with Timed Exercise
+turned on after the import the routine showed the 40 seconds beside its 1:00 rest.
 HeavySet has no fixed list of exercise names, so Vitruvian sends plain names such as Bench Press and Leg Press. If your
 HeavySet already has a lift under another name, the import adds it as a new exercise: open either one and use Merge &
 Replace Exercise to join them.

@@ -11,7 +11,7 @@ reports of rounds 25, 26, 28, 29, 31 and 32 (their Skipped and Left lists), `doc
 
 | Rows | FIXED | PARTLY | OPEN | Rows with a repeat sighting |
 |---|---|---|---|---|
-| **583** | **582** | **1** | **0** | **111** |
+| **588** | **587** | **1** | **0** | **111** |
 
 By round of first sighting:
 
@@ -93,6 +93,8 @@ By round of first sighting:
 | R80e (the owner's item 128) | 3 | 3 | 0 | 0 |
 | R80f (the owner's item 133) | 2 | 2 | 0 | 0 |
 | R80g (the owner's items 137–138) | 3 | 3 | 0 | 0 |
+| R80h (the owner's items 147b–150) | 4 | 4 | 0 | 0 |
+| R80h own runs (Omarchy's update) | 1 | 1 | 0 | 0 |
 
 ## How to read it
 
@@ -1134,6 +1136,11 @@ training days; and the marketplace review of #18936 at 3cd398b.
 | R80g-1 | A plan's HeavySet folder was inside one for every plan, which HeavySet never reuses | the owner's items 137–138 (an iPhone, 2026-12-25) | R80d-5 | low | other | FIXED abc1d8d5 (test_heavyset.py: 11 of 24 fail on de98661e, test_heavyset_verbs.py: 12 of 30, test_workout_apps_window.py: 2 of 16, none raise): one level, "/Vitruvian Plan of Dec 21 2026", in the text, the codes and every step; 5 mutants killed | D607 |
 | R80g-2 | The README's words and HeavySet pictures gave the old folder path | the owner's items 137–138 | R80e-2 | low | docs | FIXED abc1d8d5, a3b0614f (test_heavyset_readme.py: 9 of 19 fail on de98661e, none raise): the name in every sentence, the panel's picture read by zbarimg to the 800 bytes that came in on the iPhone, the steps' picture six screens; the 0.1.26 entry no longer gives the path | D607, D608 |
 | R80g-3 | The README's demo showed the window from before Ask your agent and Export to workout app | the owner's round 80g | R80c-5 | low | docs | FIXED 16d473b6 (test_readme_images.py: 1 of 7 fails on de98661e, none raise): 12.0 s and 1,617,068 bytes, from 1,661,938 | D608 |
+| R80h-1 | Holds, carries and cardio never reached HeavySet, only a line that they stayed in the plan | the owner's items 147b, 148 and 150 (an iPhone, 2026-12-27) | R80-1 | medium | other | FIXED 17b5ae91 (test_heavyset.py: 20 of 36 fail on 1b01abd2, none raise): every exercise a line, timed work by its seconds, and Not in HeavySet names only what a line can't hold; every sample's codes read back by zbarimg; 17 mutants killed | D609 |
+| R80h-2 | A timed exercise comes into HeavySet with its seconds hidden, and nothing said how to show them | the owner's item 150 | R80e-1 | medium | wording | FIXED 17b5ae91 (test_heavyset_verbs.py, test_workout_apps_window.py): the steps end on the switch, for the plan's own timed exercises, each once, in the panel, the README and the changelog; in view at 1100 and 760 px; 4 mutants killed | D609 |
+| R80h-3 | A plan's folder counted every rewrite accepted that day: "Vitruvian Plan 20 of Dec 27 2026" | the owner's item 149 | R80-3 | medium | other | FIXED bb0e13c8 (test_heavyset_verbs.py: 20 of 37 fail on 1b01abd2, with R80h-1's, none raise): only a plan sent counts, a code shown or copied; twenty rewrites never sent, then one sent, has no number; 13 mutants killed | D610 |
+| R80h-4 | The README said only the lifts go, and its HeavySet picture showed the plan without its plank and rowing | the owner's item 150 | R80g-2 | low | docs | FIXED 17b5ae91 (test_heavyset_readme.py: 7 of 22 fail on 1b01abd2, none raise): how each kind goes, the switch after the steps, heavyset.png made again as a code a day; the iPhone's screens kept, with a line that they are from before | D611 |
+| R80h-5 | Six of the installed shell's files differed from lint/SHELL_SUMS after Omarchy's update, so tools/check.sh failed | R80h own runs | — | low | other | FIXED 6036f3c1: the tree lints clean against them, and the list records them | — |
 
 ## Unsure
 

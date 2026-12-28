@@ -63,8 +63,9 @@ def helpers_extra_read_verbs():
         ["plan-liftosaur-copy", "0" * 16],
         ["plan-liftosaur-copy", "0" * 16, "--text"],
     ]
-    # Copy for HeavySet's routines and Copy plan (round 80)
-    heavyset = [["plan-heavyset"], ["plan-heavyset", "--qr"], ["plan-heavyset-copy", "0" * 16]]
+    # Copy for HeavySet's routines, Copy plan (round 80) and a code shown (round 80h)
+    heavyset = [["plan-heavyset"], ["plan-heavyset", "--qr"]]
+    heavyset += [["plan-heavyset-copy", "0" * 16], ["plan-heavyset-sent", "0" * 16]]
     # Export to workout app's chooser (round 80)
     workout = [["plan-apps"]]
     return [

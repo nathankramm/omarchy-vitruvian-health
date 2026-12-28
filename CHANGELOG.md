@@ -2,6 +2,22 @@
 
 What changes for you, newest first.
 
+## 0.1.30 (2026-12-28)
+
+- Every exercise in your plan now reaches HeavySet, not only the lifts. A hold or a carry comes in with its sets,
+  seconds and rest, intervals as a set for each round with the easy piece as the rest, and steady cardio as one set of
+  its whole time in seconds. A day of nothing but cardio is a routine too.
+- HeavySet adds a new exercise as one of reps and hides its seconds until you turn on its Timed Exercise switch, so the
+  steps end by naming yours. For the sample plan: Once: in HeavySet › Exercises, open Plank, Rowing and Rowing Intervals
+  and turn on Timed Exercise. Their seconds then show.
+- Checked on a real iPhone on Dec 27: rowing intervals, a farmer carry and a kettlebell carry came in with their sets
+  and rest at once, and with the switch turned on after the import the farmer carry showed its 40 seconds.
+- The line under the steps, Not in HeavySet, now names only what a routine can't hold: form cues, gear, weights, each
+  day's time, a hold's seconds in reserve, steady cardio's pace and the bad-weather swaps, when your plan has them.
+- The number in a plan's folder counts only the plans you sent to HeavySet that day. The first has none, and the next
+  one you send is Vitruvian Plan 2; a rewrite you never sent no longer counts.
+- A plan that no longer fits one code with its timed work gets a code a day, as a longer plan always has.
+
 ## 0.1.29 (2026-12-25)
 
 - A plan copied for HeavySet now comes in as one folder at the top of Routines, Vitruvian Plan of Dec 21 2026 for
